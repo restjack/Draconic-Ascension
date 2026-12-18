@@ -9,7 +9,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -83,8 +82,8 @@ public final class QuarryRestoreGameTests {
             for (int z = 0; z < 16; z++) {
                 h.assertBlockPresent(Blocks.STONE, s.inF(x, 1, z));
                 for (int y = 2; y <= 4; y++) {
-                    Block want = y == 2 && cave.test(x, z) ? Blocks.AIR : Blocks.DIRT;
-                    h.assertBlockPresent(want, s.inF(x, y, z));
+                    if (y == 2 && cave.test(x, z)) h.assertBlockPresent(Blocks.AIR, s.inF(x, y, z));
+                    else QuarryFixGameTests.soil(h, s.inF(x, y, z));
                 }
                 if (!s.inF(x, 5, z).equals(keep)) h.assertBlockPresent(Blocks.GRASS_BLOCK, s.inF(x, 5, z));
             }
@@ -219,8 +218,8 @@ public final class QuarryRestoreGameTests {
                 .thenExecute(() -> {
                     for (int x = 0; x < 16; x++)
                         for (int z = 0; z < 16; z++) {
-                            h.assertBlockPresent(Blocks.DIRT, s.inF(x, 1, z)); // only dirt fed: the stone layer is dirt
-                            h.assertBlockPresent(Blocks.DIRT, s.inF(x, 4, z));
+                            QuarryFixGameTests.soil(h, s.inF(x, 1, z)); // only dirt fed: the stone layer is dirt
+                            QuarryFixGameTests.soil(h, s.inF(x, 4, z));
                             h.assertBlockPresent(Blocks.AIR, s.inF(x, 5, z));
                         }
                     h.assertValueEqual(t.restored(), 1_024L, "the dirt it had put back");
@@ -274,7 +273,7 @@ public final class QuarryRestoreGameTests {
                 .thenExecute(() -> {
                     h.assertValueEqual(t.restored(), 4L, "all four back");
                     h.assertValueEqual(t.energy.getOPStored(), 5L, "510 OP each");
-                    for (int i = 0; i < 4; i++) h.assertBlockPresent(Blocks.DIRT, s.inF(i, 1, 0));
+                    for (int i = 0; i < 4; i++) QuarryFixGameTests.soil(h, s.inF(i, 1, 0));
                 })
                 .thenSucceed();
     }
