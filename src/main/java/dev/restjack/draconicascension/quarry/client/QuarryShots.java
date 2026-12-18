@@ -2,7 +2,9 @@ package dev.restjack.draconicascension.quarry.client;
 
 import codechicken.lib.data.MCDataOutput;
 import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import dev.restjack.draconicascension.ManagedBytes;
+import dev.restjack.draconicascension.export.ExportCrop;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
 import dev.restjack.draconicascension.quarry.Quarries;
@@ -169,7 +171,7 @@ public final class QuarryShots {
         return f;
     }
 
-    /** Wyvern, Box mode: 25 x 25 x 25 on the east side, its top level with the controller ({@code flatten}: the Flatten mountain preset to Y 60). */
+    /** Wyvern, Box mode: 25 x 25 x 25 on the east side, its top level with the controller ({@code flatten}: Quick shape Flatten to Y 60, #586: the Flatten shape, level at Y 59). */
     private static Screen box(boolean flatten) {
         QuarryTile t = tile(QuarryMath.WYVERN);
         QuarryMath.Spec s = QuarryMath.Spec.DEFAULT.withMode(QuarryMath.BOX).onSide(QuarryMath.EAST).resized(25, 25, 25);
@@ -475,17 +477,45 @@ public final class QuarryShots {
      */
     private static Screen open(QuarryTile tile, int page, java.util.function.Function<QuarryJobLayout, QuarryJobLayout.Rect> where) {
         Inventory inv = ScreenExport.noPlayerInventory();
-        return new QuarryScreen.Screen(new QuarryMenu(0, inv, tile), inv, tile.getBlockState().getBlock().getName(), page) {
-            @Override
-            public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTicks) {
-                super.extractRenderState(g, mouseX, mouseY, partialTicks);
-                GuiElement<?> root = getModularGui().getRoot();
-                QuarryJobLayout.Rect r = where.apply(QuarryScreen.jobLayout());
-                double x = root.xMin() + r.x() + Math.min(r.w() / 2, 40), y = root.yMin() + r.y() + r.h() / 2.0;
-                GuiElement<?> e = under(root, x, y);
-                if (e != null) e.renderTooltip(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender.convert(g), x, y);
-            }
-        };
+        return new TipScreen(new QuarryMenu(0, inv, tile), inv, tile.getBlockState().getBlock().getName(), page, where);
+    }
+
+    /**
+     * #582: the screen of {@link #open(QuarryTile, int, java.util.function.Function)}. It keeps the box its tooltip was
+     * drawn in (Brandon's Core draws the background through {@code toolTipBackground}), so the export crop holds the
+     * whole tooltip, not only the block window.
+     */
+    private static final class TipScreen extends QuarryScreen.Screen implements ScreenExport.DrawsTooltip {
+        private final java.util.function.Function<QuarryJobLayout, QuarryJobLayout.Rect> where;
+        private ExportCrop.Box tip;
+
+        TipScreen(QuarryMenu menu, Inventory inv, net.minecraft.network.chat.Component title, int page,
+                  java.util.function.Function<QuarryJobLayout, QuarryJobLayout.Rect> where) {
+            super(menu, inv, title, page);
+            this.where = where;
+        }
+
+        @Override
+        public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTicks) {
+            super.extractRenderState(g, mouseX, mouseY, partialTicks);
+            GuiElement<?> root = getModularGui().getRoot();
+            QuarryJobLayout.Rect r = where.apply(QuarryScreen.jobLayout());
+            double x = root.xMin() + r.x() + Math.min(r.w() / 2, 40), y = root.yMin() + r.y() + r.h() / 2.0;
+            GuiElement<?> e = under(root, x, y);
+            if (e == null) return;
+            e.renderTooltip(new GuiRender(net.minecraft.client.Minecraft.getInstance(), g) {
+                @Override
+                public void toolTipBackground(double x0, double y0, double w, double h, int c1, int c2, int c3, int c4, boolean b) {
+                    tip = new ExportCrop.Box(x0, y0, x0 + w, y0 + h);
+                    super.toolTipBackground(x0, y0, w, h, c1, c2, c3, c4, b);
+                }
+            }, x, y);
+        }
+
+        @Override
+        public ExportCrop.Box tooltipBox() {
+            return tip;
+        }
     }
 
     /** The last drawn (topmost) shown element with a tooltip under {@code x, y}, or null. */

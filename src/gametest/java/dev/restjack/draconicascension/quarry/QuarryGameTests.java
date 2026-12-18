@@ -583,8 +583,8 @@ public final class QuarryGameTests {
     }
 
     /**
-     * Presets on an 8 x 3 x 8 box on F's side with its depth at the controller's level: Flatten mines from the sky down
-     * to that Y on the side (8 x 8 x 3 of dirt, the rest stays); Clear sky is centred on the controller up to the
+     * Presets on an 8 x 3 x 8 box on F's side with its depth at the controller's level: Flatten (#586: the Flatten shape,
+     * level just under that Y) mines from the sky down to that Y on the side (8 x 8 x 3 of dirt, the rest stays); Clear sky is centred on the controller up to the
      * sky; Basement runs down from just under the controller from its corner.
      */
     static void boxPresets(GameTestHelper h) {
@@ -614,7 +614,9 @@ public final class QuarryGameTests {
                     h.assertValueEqual(cellar[4], py - 1, "basement: from just under the controller");
                     h.assertValueEqual(cellar[1], py - 3, "basement: its height kept");
                     ok(h, t.setup(null, QuarryMath.preset(b0, QuarryMath.FLATTEN, py, maxY)), "Flatten mountain");
+                    h.assertValueEqual(t.setup().mode(), QuarryMath.FLAT, "flatten: the Flatten shape (#586)");
                     h.assertValueEqual(t.planOf(t.setup()).bounds()[4], maxY, "flatten: from the sky");
+                    h.assertValueEqual(t.planOf(t.setup()).bounds()[1], py, "flatten: down to the depth Y");
                     ok(h, t.start(null), "Start");
                 })
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
