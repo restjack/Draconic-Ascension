@@ -340,6 +340,8 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry: when a chunk is done it is swept once: sand or gravel that fell into the pit and stray blocks
+  are mined (not what Keep structures, the edge seals or the sand rule keep); the end message gives the count (#570).
 - Crystal Quarry: the running frame is a full outline round the chunk being mined, level on uneven ground, with
   a beam down each corner to the layer being dug, in place of the four corner brackets (#556).
 - Crystal Quarry: with Extra Heads, a head that gets a layer ahead waits for the others, so the heads go down

@@ -8910,6 +8910,7 @@
   "msg.draconicascension.quarry.info.drain.off": "Mine: Everything",
   "msg.draconicascension.quarry.ores_removed": "At %s %s %s: Ores only was removed; this job now digs.",
   "msg.draconicascension.quarry.restore.done": "Land put back: %s blocks.",
+  "msg.draconicascension.quarry.swept": "Pit swept: %s blocks that fell in or were left, mined.",
   "msg.draconicascension.quarry.plugs": "Ice and stone it made inside the hole, mined: %s. Kept as the seal (liquid still outside): %s.",
   "screen.draconicascension.quarry.alerts": "Alerts",
   "screen.draconicascension.quarry.alerts.info": "A chat message to the owner. Problems: no power, storage full, blocked, or waiting for blocks, once per cause until it changes, and each find. Problems + done also says when a job is done and the next one starts. Off by default.",
