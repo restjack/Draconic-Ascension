@@ -66,6 +66,8 @@ neoForge {
             // -Pserver_bench=<kinds|all> (#382): the dedicated-server tick check (tools/run_server_bench.py, docs/BENCH.md)
             if (project.hasProperty('server_bench')) systemProperty 'draconicascension.serverbench', project.property('server_bench').toString()
             if (project.hasProperty('bench_commit')) systemProperty 'draconicascension.bench.commit', project.property('bench_commit').toString()
+            // -Pbench_jvm_args="-Xlog:gc*:file=..." (#592): extra JVM arguments for the bench server, split on spaces
+            if (project.hasProperty('bench_jvm_args')) jvmArguments.addAll(project.property('bench_jvm_args').toString().trim().split(/\s+/) as List)
         }
         // GameTests (job 22): a headless server that runs every draconicascension:* test, writes a JUnit-like report
         // and exits with the number of failed required tests. Separate task, not part of build/check.
