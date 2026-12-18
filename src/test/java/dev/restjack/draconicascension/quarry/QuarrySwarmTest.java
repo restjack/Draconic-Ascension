@@ -123,4 +123,38 @@ class QuarrySwarmTest {
             for (int seg = 0; seg < n; seg++)
                 assertTrue(QuarrySwarm.arcPower(QuarryFrame.Look.FULL, t, seg, n, true) <= QuarrySwarm.arcPower(QuarryFrame.Look.FULL, t, seg, n, false) + 1e-6);
     }
+
+    @Test
+    void crystalBodyIsTheCrystalsShapeFacingOut() {
+        // #555: 8 triangles, the crystal's own shape a little bigger, each front face looking away from the middle
+        double x = 10.5, y = 70, z = -3.5, size = 0.6, spin = 0.7;
+        double[][][] tri = QuarrySwarm.crystalBody(x, y, z, size, spin);
+        assertEquals(8, tri.length);
+        double s = size * QuarrySwarm.BODY_GROW, top = Double.NEGATIVE_INFINITY, bottom = Double.POSITIVE_INFINITY;
+        for (double[][] t : tri) {
+            assertEquals(3, t.length);
+            double[] u = sub(t[1], t[0]), v = sub(t[2], t[0]);
+            double[] n = {u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]};
+            double[] c = {(t[0][0] + t[1][0] + t[2][0]) / 3 - x, (t[0][1] + t[1][1] + t[2][1]) / 3 - y, (t[0][2] + t[1][2] + t[2][2]) / 3 - z};
+            assertTrue(n[0] * c[0] + n[1] * c[1] + n[2] * c[2] > 0, "front face out (culling keeps the outside)");
+            for (double[] p : t) {
+                top = Math.max(top, p[1]);
+                bottom = Math.min(bottom, p[1]);
+            }
+        }
+        assertEquals(y + s, top, 1e-9);
+        assertEquals(y - s, bottom, 1e-9);
+        // it is bigger than the edges it covers: each middle corner sits on the edges' corner direction, further out
+        double ang = spin, r = size * QuarrySwarm.WAIST;
+        double[] corner = tri[0][2];
+        assertEquals(Math.atan2(Math.sin(ang), Math.cos(ang)), Math.atan2(corner[2] - z, corner[0] - x), 1e-9);
+        assertTrue(Math.hypot(corner[0] - x, corner[2] - z) > r);
+        // and it holds the core with its end glow
+        assertTrue(QuarrySwarm.CORE_SPAN * size + 2 * QuarrySwarm.CORE_WIDTH * size < s);
+        assertTrue(QuarrySwarm.BODY_ALPHA > 0 && QuarrySwarm.BODY_ALPHA < 0.3F, "a faint glow, not a solid block");
+    }
+
+    private static double[] sub(double[] a, double[] b) {
+        return new double[]{a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+    }
 }

@@ -142,6 +142,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     /** Drops everything (logout, level change). */
     static void clear() {
         ALL.clear();
+        QuarryCrystalBody.clear();
         endBatch();
         anchor = null;
         batchLevel = null;
@@ -318,7 +319,9 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         private void swarm(QuarryTile t, ClientLevel level, RiftBeamBatch<BeamAnchor> b, QuarryFrame.Look look, long now, double[] home,
                            double sumOut, boolean running, boolean low, boolean finishing, long f, Vec3 cam) {
             int rgb = QuarrySwarm.rgb(finishing, low);
-            crystal(b, home, QuarrySwarm.crystalSize(now, running, sumOut), rgb);
+            double size = QuarrySwarm.crystalSize(now, running, sumOut);
+            crystal(b, home, size, rgb);
+            QuarryCrystalBody.show(this, home[0], home[1], home[2], size, spin, rgb, now); // #555: its body keeps clouds behind it
             if (finishing && look.extras() && f >= QuarrySwarm.FLY_TICKS) { // the shards are home: a beam goes up for 10 s
                 float fade = Math.min(1, (QuarrySwarm.FLY_TICKS + QuarryFrame.BEACON_TICKS - f) / 20F);
                 beacon.feed(b, home[0], home[1] + QuarrySwarm.CRYSTAL_SIZE, home[2], home[0], home[1] + BEACON_HEIGHT, home[2], QuarryFrame.GREEN, 0.22F,
@@ -357,7 +360,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
 
         /** The big crystal: a glowing core and eight edges (an eight-sided crystal), turning. */
         private void crystal(RiftBeamBatch<BeamAnchor> b, double[] at, double size, int rgb) {
-            double x = at[0], y = at[1], z = at[2], r = size * 0.55;
+            double x = at[0], y = at[1], z = at[2], r = size * QuarrySwarm.WAIST;
             double core = size * QuarrySwarm.CORE_SPAN; // #558: thinner and shorter, so its end glows stay inside the crystal
             crystal[0].feed(b, x, y - core, z, x, y + core, z, rgb, (float) (QuarrySwarm.CORE_WIDTH * size), 1F);
             for (int i = 0; i < 4; i++) {

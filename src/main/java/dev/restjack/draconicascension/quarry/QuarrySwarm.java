@@ -123,6 +123,34 @@ public final class QuarrySwarm {
         return CRYSTAL_HIGH - CRYSTAL_SIZE * (1 + PULSE);
     }
 
+    /** #555: the crystal's see-through body is this much bigger than its edges (so it covers their glow), and this bright. */
+    public static final double BODY_GROW = 1.12;
+    public static final float BODY_ALPHA = 0.18F;
+    /** The crystal's middle is this wide, a share of its half height (where its eight edges meet). */
+    public static final double WAIST = 0.55;
+
+    /**
+     * #555: the big crystal's body, the same eight-sided shape as its edges (a tip up, four corners round its middle turned
+     * by {@code spin}, a tip down), {@link #BODY_GROW} bigger: 8 triangles of 3 corners {x, y, z}, each wound so its
+     * front faces out. The client draws it faintly and writes its depth, so clouds (drawn after) stay behind it.
+     */
+    public static double[][][] crystalBody(double x, double y, double z, double size, double spin) {
+        double s = size * BODY_GROW, r = s * WAIST;
+        double[] top = {x, y + s, z}, bottom = {x, y - s, z};
+        double[][] mid = new double[4][];
+        for (int i = 0; i < 4; i++) {
+            double ang = spin + i * Math.PI / 2;
+            mid[i] = new double[]{x + Math.cos(ang) * r, y, z + Math.sin(ang) * r};
+        }
+        double[][][] tri = new double[8][][];
+        for (int i = 0; i < 4; i++) {
+            double[] a = mid[i], b = mid[(i + 1) % 4];
+            tri[i] = new double[][]{top, b, a};
+            tri[4 + i] = new double[][]{bottom, a, b};
+        }
+        return tri;
+    }
+
     /** A cluster's flight one tick on: out toward 1 while its head mines, home toward 0 when it does not. */
     public static float fly(float out, boolean wantOut) {
         return Math.max(0, Math.min(1, out + (wantOut ? 1F : -1F) / FLY_TICKS));
