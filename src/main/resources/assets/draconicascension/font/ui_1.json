@@ -1,5 +1,6 @@
 {
   "providers": [
+    { "type": "bitmap", "file": "draconicascension:font/icons_8.png", "height": 8, "ascent": 7, "chars": ["\u2714\u2713\u231b\u2716\u2715\u25cb\u2605\u2606\u2302\u27f3\u2192\u2190\u2194\u2191\u2193\u2b06", "\u2b07\u25c0\u25b6\u25b2\u25be\u25a0\u25c6\u25c7\u2315\u270e\u2022\u0000\u0000\u0000\u0000\u0000"] },
     { "type": "ttf", "file": "draconicascension:roboto-medium.ttf", "size": 9.0, "oversample": 1.0, "shift": [0.0, 0.0], "skip": "+×•±∞−" },
     { "type": "reference", "id": "minecraft:default" }
   ]

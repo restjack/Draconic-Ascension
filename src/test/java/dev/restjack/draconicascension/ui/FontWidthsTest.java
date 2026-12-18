@@ -33,6 +33,7 @@ class FontWidthsTest {
     void skippedAndMissingCharactersUseThePixelFont() {
         assertEquals(FontWidths.pixel("•"), FontWidths.smooth("•"), "the font skips the dot");
         assertEquals(3, FontWidths.pixel("•"), "the pixel font's dot");
-        assertEquals(FontWidths.pixel("✔"), FontWidths.smooth("✔"), "Roboto has no tick");
+        assertEquals(FontWidths.pixel("✔"), FontWidths.smooth("✔"), "the tick comes from DA's icon sheet in both (#568)");
+        assertEquals(8, FontWidths.pixel("✔"), "7 px of art and 1 px space");
     }
 }
