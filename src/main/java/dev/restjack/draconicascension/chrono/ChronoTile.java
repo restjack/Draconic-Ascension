@@ -178,6 +178,8 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     private boolean indexed, signalRead;
     /** It ran this tick (it paid for its blocks), so it claims them against weaker crystals (#512 follow-up). */
     private boolean claiming;
+    /** #587: a fresh look at the cube: mark its machines with their speed (the Chrono tag) on the next running tick. */
+    private boolean markDue;
     private long scannedVersion = -1;
     private int ticks;
     /** #559: the index version the list was last built for while it was not running. */
@@ -306,7 +308,15 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     private void setClaiming(boolean v) {
         if (claiming == v) return;
         claiming = v;
+        if (v) markDue = true;
+        else unmarkAll();
         ChronoIndex.changed();
+    }
+
+    /** #587: it stopped speeding its machines up: their Chrono tag goes at once. */
+    private void unmarkAll() {
+        if (level == null || level.isClientSide()) return;
+        for (Machine m : machineList) ChronoSpeed.unmark(level, m.pos().asLong(), m.mult());
     }
 
     // ------------------------------------------------------------------ tick
@@ -358,6 +368,10 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         if (mult > 1) {
             speedMachines(sl, mult);
             speedGrowth(sl, mult);
+        }
+        if (markDue) { // #587: the Chrono tag, renewed at each look at the cube
+            markDue = false;
+            for (Machine m : machineList) ChronoSpeed.mark(sl, m.pos().asLong(), m.mult());
         }
     }
 
@@ -443,6 +457,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
      */
     void scan(ServerLevel sl) {
         scannedVersion = ChronoIndex.version();
+        markDue = true;
         machineList.clear();
         growthGroups.clear();
         greyGrowth.clear();
@@ -485,7 +500,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
             int why = notReason(st);
             if (why != NOT_NONE) {
                 // #590: a machine it will not speed up shows greyed, with the reason (never counted or paid for)
-                if (rowList != null && st.getTicker(sl, (BlockEntityType) be.getType()) != null) rowList.add(greyRow(ROW_MACHINE, p.asLong(), st.getBlock(), 1, why));
+                if (rowList != null && st.getTicker(sl, (BlockEntityType) be.getType()) != null) rowList.add(metered(greyRow(ROW_MACHINE, p.asLong(), st.getBlock(), 1, why), be));
                 continue;
             }
             BlockEntityTicker ticker = st.getTicker(sl, (BlockEntityType) be.getType());
@@ -494,7 +509,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
             int sp = speedForInBox(p.asLong(), st.getBlock(), true);
             boolean taken = sp > 1 && (taken(rivals, p, st.getBlock(), true, sp) || ChronoBurst.beatsCrystal(sl, p, sp));
             if (sp > 1 && !taken) machineList.add(new Machine(be, p, st.getBlock(), (BlockEntityTicker<BlockEntity>) ticker, sp));
-            if (rowList != null) rowList.add(row(ROW_MACHINE, p.asLong(), st.getBlock(), 1, sp > 1 && !taken ? 1 : 0, taken));
+            if (rowList != null) rowList.add(metered(row(ROW_MACHINE, p.asLong(), st.getBlock(), 1, sp > 1 && !taken ? 1 : 0, taken), be));
         }
     }
 
@@ -568,6 +583,13 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         return t;
     }
 
+    /** #587: the machine's own measured draw ({@code d}, OP a tick over the last second) where it can be read safely. */
+    private static CompoundTag metered(CompoundTag row, BlockEntity be) {
+        long d = ChronoSpeed.measuredDraw(be);
+        if (d >= 0) row.putLong("d", d);
+        return row;
+    }
+
     /** #590: a greyed row: a block in the cube it will not speed up, and why ({@code x}, {@link ChronoLogic#NOT_KEYS}). */
     private CompoundTag greyRow(int kind, long key, Block block, int found, int why) {
         CompoundTag t = row(kind, key, block, found, 0, false);
@@ -625,6 +647,8 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     public static int notReason(BlockState st, Tuning t) {
         if (st.getBlock() instanceof ChronoCrystalBlock) return NOT_CRYSTAL;
         if (listed(st, t)) return NOT_SERVER;
+        // #587: the server switch for Draconic Ascension blocks
+        if (!t.daBlocks() && ChronoLogic.daStopped(false, BuiltInRegistries.BLOCK.getKey(st.getBlock()).toString())) return NOT_SERVER;
         if (st.is(NO_GAIN_TAG)) return NOT_NO_GAIN;
         if (st.is(BLOCKED_TAG)) return NOT_UNSAFE;
         return NOT_NONE;
@@ -667,6 +691,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
 
     @Override
     public void setRemoved() {
+        unmarkAll(); // #587
         super.setRemoved();
         if (level != null && !level.isClientSide()) ChronoIndex.remove(this);
     }

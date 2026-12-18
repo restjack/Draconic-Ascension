@@ -507,7 +507,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             statusOk.set(good);
             statusSeq.set(statusSeq.get() + 1);
         });
-        installIOTracker(energy);
+        dev.restjack.draconicascension.GameTickIO.install(energy); // #587: measured by game tick, so a Chrono speed-up shows
     }
 
     /**
@@ -571,6 +571,16 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (pl == null || cursor.index >= pl.total()) return 0;
         Part part = pl.part(cursor.index);
         return QuarryModules.withPercent(QuarryMath.cost(tuning(), tier, distance(part)), modulePercent());
+    }
+
+    /** #587: the speed a Chrono Crystal (or burst) runs it at (1: none), checked once a second; the screen's card says it. */
+    public final ManagedByte chronoX = register(new ManagedByte("chrono_x", (byte) 1, DataFlags.SYNC_CONTAINER));
+
+    /** #587: the Chrono tag, once a second (only on a change it syncs). */
+    private void chronoTick(ServerLevel sl) {
+        if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), 20) != 0) return;
+        int x = Math.min(127, dev.restjack.draconicascension.chrono.ChronoSpeed.at(sl, worldPosition));
+        if (chronoX.get() != x) chronoX.set((byte) x);
     }
 
     /**
@@ -1753,6 +1763,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         look.tick(sl, worldPosition, formed.get(), st); // #514: the crystal's status (only on a change)
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), COMPARATOR_TICKS) == 0) comparatorTick(sl); // #515
         alert(sl, st);
+        chronoTick(sl); // #587
         if (oresNote && sl.getGameTime() % 20 == 0) oresNote(sl);
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), BOARD_TICKS) == 0) toBoard(sl);
         index.set(pieceNow());
@@ -4106,8 +4117,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             pct = QuarryInfo.percent(done, partial, n);
             QuarryModules.Active m = activeModules();
             double speed = QuarryMath.perHead(QuarryMath.speed(tuning(), tier) * QuarryModules.speedFactor(effects(), m), heads(), extraHeadPercent()); // #572
-            left = QuarryInfo.secondsLeft(blocks, speed * heads());
-            opt = QuarryInfo.opPerTick(costPerBlock(), speed, heads());
+            int chrono = dev.restjack.draconicascension.chrono.ChronoSpeed.at(level, worldPosition); // #587: a Chrono speed-up
+            left = QuarryInfo.secondsLeft(blocks, speed * heads() * chrono);
+            opt = QuarryInfo.opPerTick(costPerBlock(), speed * chrono, heads());
         } else if (finished.get()) {
             pct = 100;
             left = 0;

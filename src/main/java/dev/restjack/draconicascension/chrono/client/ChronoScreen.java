@@ -83,8 +83,11 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
     private static final String P = "screen.draconicascension.chrono_crystal.";
     static final int W = 298, H = 236, ROW = 19, X = 24;
     static final int SWITCH_Y = 56, LIST_MODE_Y = 73, STATUS_Y = 90, STATUS_H = 24, HEAD_Y = 118, LIST_TOP = 128, LIST_ROWS = 5;
-    /** Row columns from the right edge: the speed cell (SPD_X from the right, SPD_W wide), the power (POW_W, right-aligned). */
-    static final int NAME_X = 25, SPD_X = 96, SPD_W = 40, POW_W = 48;
+    /**
+     * Row columns from the right edge (#587): the block's own draw, normal -> now (BLK_W, right-aligned), what the crystal
+     * pays for the row (CHR_W, right-aligned), and the speed cell (SPD_X from the right, SPD_W wide).
+     */
+    static final int NAME_X = 25, SPD_W = 40, BLK_W = 64, CHR_W = 32, SPD_X = 3 + BLK_W + 4 + CHR_W + 4 + SPD_W;
     private static final int GOLD = 0xFFFFAA00, MARK = 0xFFFFD77A, VALUE = 0xFF7FE8DE, LOCATE_ON = 0xFF6A2FA8;
 
     private ChronoTile tile;
@@ -142,13 +145,15 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
 
         // the stats box (top right): top speed, the cube, what it speeds up, power a tick
         GuiElement<?> statBox = FlatButton.box(root).setTooltip(this::statsTip);
-        place(statBox, root, W - 73, 16, 68, 5 * 11 + 4);
+        place(statBox, root, W - 73, 16, 68, 6 * 11 + 4);
         List<Supplier<Component>> lines = List.of(
                 () -> tr("stat.line.speed", tile.multiplier()),
                 () -> tr("stat.area.value", size(0), size(1), size(2)),
                 () -> tr("stat.line.machines", tile.machines.get()),
                 () -> tr("stat.line.growth", tile.growing.get()),
-                () -> op(tile.costNow.get()).copy().withStyle(s -> s.withColor(rgb(GOLD))));
+                () -> tr("stat.line.chrono", tile.creative() ? tr("free") : Component.literal(NumberFormat.shortNum(tile.costNow.get())))
+                        .withStyle(s -> s.withColor(rgb(GOLD))),
+                () -> tr("stat.line.blocks", NumberFormat.shortNum(blocksExtra())).withStyle(s -> s.withColor(rgb(VALUE)))); // #587
         for (int i = 0; i < lines.size(); i++)
             place(new GuiText(statBox, lines.get(i)).setTextColour(ListColours::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true),
                     statBox, 4, 3 + i * 11, 61, 9);
@@ -185,8 +190,10 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
                 .setTooltip(this::headTip), root, rowLeft + NAME_X, HEAD_Y, rowRight - SPD_X - 4 - (rowLeft + NAME_X), 9);
         place(new GuiText(root, tr("head.speed")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT)
                 .setTooltip(() -> List.of(tr("tip.speed"), tr("tip.speed.info").withStyle(ChatFormatting.GRAY))), root, rowRight - SPD_X, HEAD_Y, SPD_W, 9);
-        place(new GuiText(root, tr("head.power")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.RIGHT)
-                .setTooltip(() -> List.of(tr("tip.power"))), root, rowRight - 3 - POW_W, HEAD_Y, POW_W, 9);
+        place(new GuiText(root, tr("head.chrono")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.RIGHT)
+                .setTooltip(() -> List.of(tr("tip.power"))), root, rowRight - 3 - BLK_W - 4 - CHR_W, HEAD_Y, CHR_W, 9);
+        place(new GuiText(root, tr("head.draw")).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.RIGHT) // #587
+                .setTooltip(() -> List.of(tr("tip.draw.head"), tr("tip.draw.info").withStyle(ChatFormatting.GRAY))), root, rowRight - 3 - BLK_W, HEAD_Y, BLK_W, 9);
         list = new GuiList<String>(frame).setDisplayBuilder((parent, key) -> new Row(parent, key)).setItemSpacing(0);
         Constraints.bind(list, frame, 1);
         new GuiText(frame, tr("empty")).setTextColour(ListColours::dim).setShadow(false).setEnabled(rowMap::isEmpty)
@@ -329,6 +336,46 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
         return ChronoLogic.cost(tile.tuning().baseCost(), rowSpeed(row), n);
     }
 
+    /** #587: the block's own measured draw, OP a tick (-1: it can't be read safely for this block). */
+    private static long rowMeasured(CompoundTag row) {
+        return row.contains("d") ? Math.max(0, row.getLongOr("d", 0L)) : -1;
+    }
+
+    /** #587: the speed the crystal runs this row's machine at now (1: not sped up by it). */
+    private int rowRunning(CompoundTag row) {
+        int sp = rowSpeed(row);
+        return row.getIntOr("r", 0) > 0 && rowAllowed(row) && sp > 1 && notReason(row) == ChronoLogic.NOT_NONE ? sp : 1;
+    }
+
+    /** #587: what the blocks in the list draw on top of their normal rate because this crystal speeds them up. */
+    private long blocksExtra() {
+        long sum = 0;
+        for (CompoundTag r : rowMap.values()) {
+            long e = ChronoLogic.extraDraw(rowMeasured(r), rowRunning(r));
+            sum = sum > Long.MAX_VALUE - e ? Long.MAX_VALUE : sum + e;
+        }
+        return sum;
+    }
+
+    /** #587: "Normal 32.4k OP/t · now 518k OP/t (measured) · Chrono 192 OP/t", or that the block's draw is not known. */
+    private Component drawLine(CompoundTag row) {
+        long d = rowMeasured(row);
+        Component chrono = op(rowCost(row));
+        if (d < 0) return tr("tip.draw.unknown", chrono).withStyle(ChatFormatting.GRAY);
+        return tr("tip.draw", NumberFormat.opt(ChronoLogic.normalDraw(d, rowRunning(row))), NumberFormat.opt(d), chrono).withStyle(ChatFormatting.GRAY);
+    }
+
+    /** #587: the row's draw cell: "32.4k -> 518k" while sped up, the measured draw alone when not, "-" when not known. */
+    private String drawCell(Font font, CompoundTag row) {
+        long d = rowMeasured(row);
+        if (d < 0) return "-";
+        int sp = rowRunning(row);
+        if (sp <= 1) return NumberFormat.shortNum(d);
+        String normal = NumberFormat.shortNum(ChronoLogic.normalDraw(d, sp)), now = NumberFormat.shortNum(d);
+        String wide = tr("row.draw", normal, now).getString();
+        return font.width(wide) <= BLK_W ? wide : Texts.trim(font, normal + ">" + now, BLK_W);
+    }
+
     private void writeRow(int id, CompoundTag row, java.util.function.Consumer<codechicken.lib.data.MCDataOutput> rest) {
         boolean m = machine(row);
         tile.sendPacketToServer(out -> {
@@ -402,12 +449,13 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
             return rowMap.get(key);
         }
 
-        /** 0 tick box, 4 locate eye, 1 name, 2 speed cell, 3 power. */
+        /** 0 tick box, 4 locate eye, 1 name, 2 speed cell, 3 the Chrono power, 5 the block's own draw (#587). */
         private int zone(double x) {
             double fromLeft = x - xMin(), fromRight = xMax() - x;
             if (fromLeft < 13) return 0;
             if (fromLeft < NAME_X - 1) return 4;
-            if (fromRight <= POW_W + 4) return 3;
+            if (fromRight <= BLK_W + 5) return 5;
+            if (fromRight <= BLK_W + 7 + CHR_W + 2) return 3;
             if (fromRight <= SPD_X) return 2;
             return 1;
         }
@@ -433,6 +481,7 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
         private List<Component> tip() {
             CompoundTag row = row();
             if (row == null) return List.of();
+            if (zone(mx) == 5) return List.of(tr("tip.draw.head"), drawLine(row), tr("tip.draw.info").withStyle(ChatFormatting.DARK_GRAY)); // #587
             if (notReason(row) != ChronoLogic.NOT_NONE && zone(mx) != 1 && zone(mx) != 4)
                 return List.of(name(row).copy().withStyle(ChatFormatting.AQUA), stateLine(row)); // #590
             return switch (zone(mx)) {
@@ -454,6 +503,7 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
                         t.add(tr("tip.at", p.getX() + ", " + p.getY() + ", " + p.getZ()).withStyle(ChatFormatting.GRAY));
                     }
                     t.add(stateLine(row));
+                    if (machine(row)) t.add(drawLine(row)); // #587
                     if (machine(row)) t.addAll(ScreenKit.hints(LocateButton.hint(lit(row))));
                     yield t;
                 }
@@ -507,10 +557,14 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
                 render.drawString(Texts.trim(font, word, SPD_W - 6), bx + 3, mid, sp > 1 ? ListColours.on(0xFFE0A640) : ListColours.dim(), false);
             }
 
-            // the row's power a tick
+            // what the crystal pays for the row a tick
             long cost = rowCost(row);
             String pw = cost > 0 ? NumberFormat.shortNum(cost) : tile.creative() && runs ? tr("free").getString() : "-";
-            render.drawString(pw, right - 3 - font.width(pw), mid, ListColours.on(cost > 0 ? VALUE : ListColours.DARK_DIM), false);
+            double chrRight = right - 3 - BLK_W - 4;
+            render.drawString(pw, chrRight - font.width(pw), mid, ListColours.on(cost > 0 ? GOLD : ListColours.DARK_DIM), false);
+            // #587: the block's own draw, normal -> now (measured)
+            String dw = drawCell(font, row);
+            render.drawString(dw, right - 3 - font.width(dw), mid, ListColours.on(rowMeasured(row) > 0 && !grey ? VALUE : ListColours.DARK_DIM), false);
         }
     }
 
@@ -601,7 +655,8 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
                 StatRows.row(tr("stat.area"), tr("stat.area.value", size(0), size(1), size(2))),
                 StatRows.row(tr("stat.machines"), Component.literal(Integer.toString(tile.machines.get()))),
                 StatRows.row(tr("stat.growth"), Component.literal(Integer.toString(tile.growing.get()))),
-                StatRows.row(tr("stat.cost"), op(tile.costNow.get()), rgb(GOLD)));
+                StatRows.row(tr("stat.cost"), op(tile.costNow.get()), rgb(GOLD)),
+                StatRows.row(tr("stat.blocks"), Component.literal("+" + NumberFormat.opt(blocksExtra())), rgb(VALUE))); // #587
     }
 
     /** Status line 2: the power stored (the power a tick is in the stats box, so it is not said twice). */

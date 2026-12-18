@@ -23,6 +23,7 @@ public final class ChronoConfig {
     private static final ModConfigSpec.LongValue BASE;
     private static final ModConfigSpec.IntValue CAP, CREATIVE_RADIUS, BURST_MULT, BURST_SECONDS, BURST_COOLDOWN;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCKED;
+    private static final ModConfigSpec.BooleanValue DA_BLOCKS;
     private static final ModConfigSpec.IntValue[] RADIUS = new ModConfigSpec.IntValue[TIERS];
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS];
 
@@ -39,6 +40,9 @@ public final class ChronoConfig {
                         "reactors, storage, energy crystals, wards, the Chaos Crux and Feeder, AgriTech planters). Growth only speeds up the",
                         "block tag draconicascension:chrono_growth. Patterns: an id (\"minecraft:hopper\"), a tag (\"#c:chests\") or a whole mod (\"@somemod\").")
                 .defineListAllowEmpty("blocked", List.of(), () -> "", o -> o instanceof String);
+        DA_BLOCKS = B.comment("#587: false stops every Chrono Crystal and Chrono burst speeding up Draconic Ascension blocks (machines, the",
+                        "Crystal Quarry). To stop only some, list their ids in blocked, e.g. \"draconicascension:chaotic_quarry_controller\".")
+                .define("speedDaBlocks", d.daBlocks());
         CREATIVE_RADIUS = B.comment("The Creative crystal's radius limit.").defineInRange("creativeRadius", d.creativeRadius(), 1, 16);
         ChronoLogic.Burst db = ChronoLogic.Burst.DEFAULT;
         B.comment("#513: the Chrono burst of a Shield Gauntlet with the Chrono Burst Module: it speeds up the machine the wearer",
@@ -97,6 +101,6 @@ public final class ChronoConfig {
             radius[t] = RADIUS[t].get();
             buffer[t] = BUFFER[t].get();
         }
-        return new ChronoLogic.Tuning(BASE.get(), CAP.get(), radius, CREATIVE_RADIUS.get(), buffer, List.copyOf(BLOCKED.get()));
+        return new ChronoLogic.Tuning(BASE.get(), CAP.get(), radius, CREATIVE_RADIUS.get(), buffer, List.copyOf(BLOCKED.get()), DA_BLOCKS.get());
     }
 }

@@ -115,7 +115,7 @@ public class CompactGeneratorTile extends TileBCore implements IRSSwitchable, Me
         items.setStackValidator(this::canHold);
         items.setContentsChangeListener(slot -> setChanged());
         automation = items.view(this::canInsert, this::canExtract);
-        installIOTracker(opStorage);
+        dev.restjack.draconicascension.GameTickIO.install(opStorage); // #587: measured by game tick, so a Chrono speed-up shows
     }
 
     public int tier() {

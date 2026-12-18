@@ -48,6 +48,7 @@ public final class ChronoGameTests {
         list.addAll(ChronoRowGameTests.tests()); // #559
         list.addAll(ChronoChaosGameTests.tests()); // #566
         list.addAll(ChronoListGameTests.tests()); // #590
+        list.addAll(ChronoMeterGameTests.tests()); // #587
         return list;
     }
 

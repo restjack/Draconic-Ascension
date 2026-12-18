@@ -195,7 +195,7 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
             }
             setSide(side, code);
         });
-        installIOTracker(energy);
+        dev.restjack.draconicascension.GameTickIO.install(energy); // #587: measured by game tick, so a Chrono speed-up shows
     }
 
     public int tier() {

@@ -227,6 +227,13 @@ public final class ChronoBurst {
         return r != null && ChronoLogic.burstBeats(r.mult, crystalMult);
     }
 
+    /** #587: the multiplier of a burst running on the machine at {@code pos}, or 0 (the Chrono tag, {@link ChronoSpeed#at}). */
+    static int runningAt(Level level, BlockPos pos) {
+        Map<Long, Run> m = BY_LEVEL.get(level);
+        Run r = m == null ? null : m.get(pos.asLong());
+        return r == null ? 0 : r.mult;
+    }
+
     /** The player's running burst's multiplier, or 0. */
     public static int running(Player p) {
         Run r = BY_PLAYER.get(p.getUUID());

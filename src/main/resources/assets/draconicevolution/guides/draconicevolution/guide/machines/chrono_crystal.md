@@ -46,6 +46,14 @@ Short of energy, it waits and speeds nothing up. The **Control** tab sets how re
 - Only the owner, their team or an op can change its settings.
 - Jade shows its state, what it speeds up and what it costs.
 
+## Sped-up machines
+
+A sped-up machine works and draws power as many times faster as its speed. Draconic Ascension machines measure the power they really draw over the last second, so their screens and Jade show the real number, and Jade says "Sped up 16x by Chrono Crystal". The Crystal Quarry's Jobs card and Readout also multiply their speed and time left.
+
+In the crystal's list, **Chrono** is what the crystal pays for a row, and **Normal -> now** is the block's own draw before and after the speed-up (measured). Blocks whose draw can't be read safely show "-". The stats box shows both totals: the crystal's cost and the blocks' extra draw.
+
+Draconic Ascension blocks, the Quarry too, can be sped up unless the server turns that off (`speedDaBlocks` in the server config, or single blocks in its `blocked` list).
+
 ## Recipes
 
 The Drake crystal is crafted from Draconium, a clock, a Draconium Core and a **Dragon Heart**, so it comes after the Ender Dragon (a respawned dragon drops another heart). Each tier above is fused from the one below: the Wyvern one with a Wyvern Core, two clocks and a Nether Star; the Draconic one with two Awakened Cores, a Draconic Energy Core, two Awakened Draconium Ingots and Dragon's Breath; the Chaotic one with two Chaotic Cores, a Chaotic Energy Core, a Chaos Shard and an Echo Shard.

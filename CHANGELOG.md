@@ -15,6 +15,10 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Chrono Crystal (#587): sped-up DA machines show their real power (measured over the last second) and Jade says
+  "Sped up 16x by Chrono Crystal"; the Quarry's Jobs card and Readout multiply speed and time left; the crystal's list
+  shows each machine's normal and current draw next to the crystal's cost, with both totals; a server switch
+  (`speedDaBlocks`) stops crystals speeding up DA blocks.
 - Chrono Crystal (#590): Growth speeds up only growing plants (crops, saplings, cane, berries, budding amethyst and
   more), not grass, leaves or ice; storage, energy crystals, Rift and Weave blocks, wards and other unsafe blocks are
   never sped up, and the list shows them greyed with the reason.

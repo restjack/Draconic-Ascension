@@ -162,4 +162,23 @@ class ChronoLogicTest {
         assertFalse(boxesMeet(one, 0, 0, 0, one, 3, 0, 0));
         assertEquals(radiusMax(Tuning.DEFAULT, 2, false), offsetMax(Tuning.DEFAULT, 2, false), "the cube moves by up to the radius limit");
     }
+
+    /** #587: a sped-up block's normal and extra draw from the measured one; the server switch for DA blocks. */
+    @Test
+    void blockDrawAndDaSwitch() {
+        assertEquals(32_400, normalDraw(518_400, 16));
+        assertEquals(486_000, extraDraw(518_400, 16));
+        assertEquals(500, normalDraw(500, 1), "not sped up: the measured draw is its normal one");
+        assertEquals(0, extraDraw(500, 1));
+        assertEquals(-1, normalDraw(-1, 16), "not known stays not known");
+        assertEquals(0, extraDraw(-1, 16));
+        assertTrue(Tuning.DEFAULT.daBlocks(), "DA blocks can be sped up by default");
+        assertFalse(Tuning.DEFAULT.withDaBlocks(false).daBlocks());
+        assertTrue(daStopped(false, "draconicascension:chaotic_quarry_controller"));
+        assertFalse(daStopped(true, "draconicascension:chaotic_quarry_controller"));
+        assertFalse(daStopped(false, "minecraft:furnace"));
+        assertEquals("tip.not.server", notKey(NOT_SERVER));
+        assertEquals("tip.not.server", notKey(99), "an unknown reason reads as blocked by the server");
+        assertEquals("tip.not.growth", notKey(NOT_GROWTH));
+    }
 }
