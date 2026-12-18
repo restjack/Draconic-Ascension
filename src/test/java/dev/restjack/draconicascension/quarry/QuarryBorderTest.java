@@ -49,4 +49,14 @@ class QuarryBorderTest {
         assertEquals(60, d);
         assertEquals(55, QuarryBorder.deeper(d, 55));
     }
+
+    /** #592: the reused-array form writes the same beams and says how many: 4 edges, or 8 with the corner beams. */
+    @Test
+    void intoMatchesAndCounts() {
+        double[][] out = new double[8][6];
+        assertEquals(4, QuarryBorder.beamsInto(PIECE, 70, QuarryBorder.NO_DEPTH, out));
+        double[][] fresh = QuarryBorder.beams(PIECE, 70, 40);
+        assertEquals(8, QuarryBorder.beamsInto(PIECE, 70, 40, out));
+        for (int i = 0; i < 8; i++) assertArrayEquals(fresh[i], out[i], 1e-9, "beam " + i);
+    }
 }

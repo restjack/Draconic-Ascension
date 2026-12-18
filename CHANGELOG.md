@@ -207,6 +207,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry animation **Light** is now much cheaper to draw (#592): one shard and one laser for each head instead
+  of three shards and their rays, a shorter arc, the chunk's outline without its corner beams, and a few break
+  particles a block instead of the full burst. Full looks as before; Off still shows each head's beam only.
 - Screens (#569): buttons that showed a text character draw sharp HD icons: the vault list's search, sort, direction,
   rename and remove, the Portal Tablet and Pedestal page arrows, the "no side" cross on the sides cube and the Fusion
   Conductor's arrow; the Network Monitor's note key is a swatch; the Solar Crystal has the light flat slots; the

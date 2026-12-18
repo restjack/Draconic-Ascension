@@ -5,6 +5,7 @@ import dev.restjack.draconicascension.LookConfig;
 import dev.restjack.draconicascension.lance.client.BeamAnchor;
 import dev.restjack.draconicascension.quarry.QuarryBorder;
 import dev.restjack.draconicascension.quarry.QuarryFrame;
+import dev.restjack.draconicascension.quarry.QuarryLookCost;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarrySwarm;
 import dev.restjack.draconicascension.quarry.QuarryTile;
@@ -14,6 +15,7 @@ import dev.restjack.draconicascension.ui.ScreenClock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundSource;
@@ -122,8 +124,9 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
 
     /**
      * #526: a head mined a block: its own break sound (stone like stone, dirt like dirt) at the quarry's Sound volume,
-     * and its break particles unless the Quarry animation is Off. The server sends at most one a head every
-     * {@link QuarryFrame#BREAK_GAP} ticks, with that head's block in the heads update (#557).
+     * and its break particles: Full the game's own effect, Light (#592) a few ({@link QuarryLookCost#breakParticles}), Off
+     * none. The server sends at most one a head every {@link QuarryFrame#BREAK_GAP} ticks, with that head's block in the
+     * heads update (#557).
      */
     @Override
     public void broke(QuarryTile t, BlockPos at, net.minecraft.world.level.block.state.BlockState state) {
@@ -131,7 +134,18 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         if (level == null || t.getLevel() != level || state.isAir()) return;
         var me = Minecraft.getInstance().player; // #557: it comes with the heads update now, sent a bit wider
         if (me != null && me.distanceToSqr(at.getCenter()) > QuarryFrame.BREAK_RANGE * QuarryFrame.BREAK_RANGE) return;
-        if (LookConfig.quarryFrame() != QuarryFrame.Look.OFF) level.addDestroyBlockEffect(at, state);
+        QuarryFrame.Look look = LookConfig.quarryFrame();
+        if (LookConfig.benchNoBreakParticles) look = QuarryFrame.Look.OFF; // #592: the bench's step without them
+        int n = QuarryLookCost.breakParticles(look);
+        if (n >= QuarryLookCost.VANILLA_BREAK) level.addDestroyBlockEffect(at, state);
+        else if (n > 0) {
+            var rnd = level.getRandom();
+            BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, state);
+            for (int i = 0; i < n; i++) {
+                double dx = rnd.nextDouble() - 0.5, dy = rnd.nextDouble() - 0.5, dz = rnd.nextDouble() - 0.5;
+                level.addParticle(bits, at.getX() + 0.5 + dx * 0.8, at.getY() + 0.5 + dy * 0.8, at.getZ() + 0.5 + dz * 0.8, dx * 0.2, dy * 0.2 + 0.1, dz * 0.2);
+            }
+        }
         var sound = state.getSoundType();
         float v = dev.restjack.draconicascension.quarry.QuarryVolume.scale((sound.getVolume() + 1.0F) / 4.0F, volume(t));
         if (v > 0) level.playLocalSound(at, sound.getBreakSound(), SoundSource.BLOCKS, v, sound.getPitch() * 0.8F, false);
@@ -197,12 +211,18 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         private final Vector3 a = new Vector3(), b = new Vector3();
 
         void feed(RiftBeamBatch<BeamAnchor> batch, double ax, double ay, double az, double bx, double by, double bz, int rgb, float width, float power) {
+            feed(batch, ax, ay, az, bx, by, bz, rgb, width, power, true, true);
+        }
+
+        /** #592: with a glowing cap only at the ends asked for (an arc's joints have none). */
+        void feed(RiftBeamBatch<BeamAnchor> batch, double ax, double ay, double az, double bx, double by, double bz, int rgb, float width, float power,
+                  boolean capFrom, boolean capTo) {
             double dx = bx - ax, dy = by - ay, dz = bz - az;
             if (dx * dx + dy * dy + dz * dz < 1.0E-4 || power <= 0.01F) return;
             if (fx == null || !fx.isAlive()) fx = batch.beam();
             a.set(ax, ay, az);
             b.set(bx, by, bz);
-            fx.aim(a, b, rgb, width, power);
+            fx.aim(a, b, rgb, width, power, capFrom, capTo);
         }
     }
 
@@ -266,6 +286,9 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         final boolean[] restoring = new boolean[HEADS];
         private final float[] out = new float[HEADS];
         private final double[][] hover = new double[HEADS][];
+        /** #592: scratch reused every tick (no new arrays a tick): the crystal's spot, a cluster's spot, an arc's points, the frame's beams, two spark points. */
+        private final double[] home = new double[3], at = new double[3], spark0 = new double[3], spark1 = new double[3];
+        private final double[][] arcPoints = new double[QuarrySwarm.ARC_FULL + 1][3], frameBeams = new double[8][6];
         private double spin, orbit;
         /** #585: the crystal pulse's clock, faster at higher speed. */
         private double pulse;
@@ -290,13 +313,21 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             long f = finishAt == Long.MIN_VALUE ? -1 : now - finishAt;
             if (f < 0 || f > QuarrySwarm.FLY_TICKS + QuarryFrame.BEACON_TICKS) finishAt = Long.MIN_VALUE;
             boolean finishing = finishAt != Long.MIN_VALUE;
-            double[] home = {c.getX() + 0.5, c.getY() + QuarrySwarm.CRYSTAL_HIGH, c.getZ() + 0.5};
+            double[] home = this.home;
+            home[0] = c.getX() + 0.5;
+            home[1] = c.getY() + QuarrySwarm.CRYSTAL_HIGH;
+            home[2] = c.getZ() + 0.5;
             double sumOut = 0;
             for (int h = 0; h < HEADS; h++) {
                 Aim a = aims[h];
                 a.step();
                 if (a.target != QuarryFrame.NO_HEAD) depth = QuarryBorder.deeper(depth, BlockPos.getY(a.target)); // #556
-                if (a.set) hover[h] = new double[]{a.x, a.y + QuarrySwarm.HOVER, a.z};
+                if (a.set) { // #592: the same array each tick
+                    if (hover[h] == null) hover[h] = new double[3];
+                    hover[h][0] = a.x;
+                    hover[h][1] = a.y + QuarrySwarm.HOVER;
+                    hover[h][2] = a.z;
+                }
                 out[h] = hover[h] == null ? 0 : QuarrySwarm.fly(out[h], a.set && t.jobOn.get() && !finishing);
                 sumOut += out[h];
             }
@@ -358,14 +389,21 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                         Math.max(0.05F, fade));
             }
             int[] p = piece;
-            if (p != null && measured && t.jobOn.get()) markers(b, p, rgb);
+            if (p != null && measured && t.jobOn.get()) markers(b, look, p, rgb);
             boolean sparks = look.extras() && QuarrySwarm.sparkShows(now, low) && now % QuarrySwarm.SPARK_GAP == 0;
             for (int h = 0; h < HEADS; h++) {
                 if (out[h] <= 0 || hover[h] == null) continue;
-                double[] at = QuarrySwarm.curve(home, hover[h], QuarryFrame.ease(out[h]));
+                double[] at = QuarrySwarm.curveInto(home, hover[h], QuarryFrame.ease(out[h]), this.at);
                 Aim a = aims[h];
                 boolean working = out[h] >= 1 && running && a.set;
                 int hr = QuarryFrame.headRgb(rgb, restoring[h], low, finishing); // #574
+                if (look == QuarryFrame.Look.LIGHT) { // #592: one shard over the block and one laser down onto it
+                    double sy = at[1] + 0.15 * Math.sin(orbit * 2);
+                    shards[h * QuarrySwarm.SHARDS].feed(b, at[0], sy - 0.3, at[2], at[0], sy + 0.3, at[2], hr, 0.12F, 1F);
+                    if (working) lasers[h].feed(b, at[0], sy - 0.3, at[2], a.x, a.y, a.z, hr, 0.05F, 0.9F);
+                    arc(b, look, h, home, at, now, low, hr);
+                    continue;
+                }
                 for (int k = 0; k < QuarrySwarm.SHARDS; k++) {
                     double ang = QuarrySwarm.shardAngle(orbit + h, k);
                     double sx = at[0] + Math.cos(ang) * QuarrySwarm.ORBIT, sz = at[2] + Math.sin(ang) * QuarrySwarm.ORBIT;
@@ -382,10 +420,11 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         /** #558: head {@code h}'s curved energy arc from the crystal out to its shards (Full and Light; {@link QuarrySwarm#arcPower}). */
         private void arc(RiftBeamBatch<BeamAnchor> b, QuarryFrame.Look look, int h, double[] home, double[] at, long now, boolean low, int rgb) {
             int n = QuarrySwarm.arcSegments(look);
-            double[][] p = QuarrySwarm.arc(home, at, n);
-            for (int i = 0; i < n; i++) {
+            double[][] p = arcPoints;
+            QuarrySwarm.arcInto(home, at, n, p);
+            for (int i = 0; i < n; i++) { // #592: caps only at the arc's two outer ends
                 arcs[h * QuarrySwarm.ARC_FULL + i].feed(b, p[i][0], p[i][1], p[i][2], p[i + 1][0], p[i + 1][1], p[i + 1][2], rgb,
-                        QuarrySwarm.ARC_WIDTH, QuarrySwarm.arcPower(look, now, i, n, low));
+                        QuarrySwarm.ARC_WIDTH, QuarrySwarm.arcPower(look, now, i, n, low), QuarryLookCost.arcCapStart(i, n), QuarryLookCost.arcCapEnd(i, n));
             }
         }
 
@@ -405,12 +444,14 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         /**
          * #556: the frame round the chunk being mined ({@link QuarryBorder}): its four edges at one height over the highest
          * corner ground, and a beam down each corner to the layer being mined now (in place of #521's corner brackets).
+         * #592: Light draws the edges only ({@link QuarryLookCost#frameBeams}).
          */
-        private void markers(RiftBeamBatch<BeamAnchor> b, int[] p, int rgb) {
-            double[][] beams = QuarryBorder.beams(p, QuarryBorder.topY(cornerY), depth);
-            for (int i = 0; i < beams.length && i < markers.length; i++) {
+        private void markers(RiftBeamBatch<BeamAnchor> b, QuarryFrame.Look look, int[] p, int rgb) {
+            double[][] beams = frameBeams;
+            int n = Math.min(QuarryBorder.beamsInto(p, QuarryBorder.topY(cornerY), depth, beams), QuarryLookCost.frameBeams(look));
+            for (int i = 0; i < n && i < markers.length; i++) {
                 double[] e = beams[i];
-                if (e != null) markers[i].feed(b, e[0], e[1], e[2], e[3], e[4], e[5], rgb, 0.06F, 0.9F);
+                markers[i].feed(b, e[0], e[1], e[2], e[3], e[4], e[5], rgb, 0.06F, 0.9F);
             }
         }
 
@@ -420,7 +461,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             Aim a = aims[h];
             if (working) level.addParticle(ParticleTypes.ELECTRIC_SPARK, a.x, a.y + 0.5, a.z, (rnd.nextDouble() - 0.5) * 0.2, 0.1, (rnd.nextDouble() - 0.5) * 0.2);
             double g = rnd.nextDouble() * 0.9;
-            double[] p0 = QuarrySwarm.curve(hover[h], home, g), p1 = QuarrySwarm.curve(hover[h], home, g + 0.1);
+            double[] p0 = QuarrySwarm.curveInto(hover[h], home, g, spark0), p1 = QuarrySwarm.curveInto(hover[h], home, g + 0.1, spark1);
             boolean gold = oreAt != Long.MIN_VALUE && now - oreAt < ORE_LIFE * 2 && (now / QuarrySwarm.SPARK_GAP) % 2 == 0;
             level.addParticle(new DustParticleOptions(gold ? ORE_RGB : rgb, 0.8F), p0[0], p0[1], p0[2],
                     (p1[0] - p0[0]) * 0.12, (p1[1] - p0[1]) * 0.12, (p1[2] - p0[2]) * 0.12);

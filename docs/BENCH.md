@@ -232,6 +232,14 @@ result's `settings.quarryAnimation` says which look ran. The server part runs `q
 `unitsAtWork` (6 when every quarry started). `python tools/run_client_bench.py --perf --only quarries_working` runs
 it alone.
 
+#592: each miner's area is one whole chunk (both benches put the origin on a chunk corner), so its job is one piece
+and no piece change falls inside a recording. The restoring pit stays where it was, over four part chunks: on whole
+chunks of the flat world the world seed's ground matches and Restore only would have nothing to fill. `quarries_working_nobreak` (client only) is Full with no break particles
+(`LookConfig.benchNoBreakParticles`, the result's `settings.quarryBreakParticles`), to measure their share. The server
+part adds `quarryTicks` to a working-quarry kind: `markedTicks` (ticks in which a quarry began a new piece or ran an
+end-of-piece sweep), the slowest such tick and the slowest other tick (`markedMaxMspt`, `otherMaxMspt`), and the five
+slowest ticks with their `pieceChanges` and `sweeps` (`bench/TickMarks`), so a spike can be named.
+
 ### Server part
 
 `tools/run_server_bench.py` moves every other jar in `run/server/mods/` to `run/server/mods-off/` for the run (a dev

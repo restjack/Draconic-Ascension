@@ -126,7 +126,24 @@ class PerfPlanTest {
         assertTrue(n >= 4 && n <= 8, "4 to 8 quarries: " + n);
         assertTrue(PerfPlan.QUARRY_JOBS.stream().anyMatch(PerfPlan.QuarryJob::restore), "one restores");
         assertTrue(PerfPlan.QUARRY_JOBS.stream().anyMatch(j -> !j.restore()), "the rest mine");
-        for (PerfPlan.Kind k : List.of(full, light, off)) {
+        PerfPlan.Kind noBreak = kind("quarries_working_nobreak"); // #592
+        assertTrue(noBreak.client() && !noBreak.server(), "the step without break particles is client only");
+        assertEquals("FULL", noBreak.work().quarryLook());
+        assertFalse(noBreak.work().breakParticles());
+        assertTrue(full.work().breakParticles() && light.work().breakParticles() && off.work().breakParticles());
+        // #592: each area is one whole chunk, on both benches' origins (the client's 0, 0 and the server's), so no piece change
+        assertEquals(0, Math.floorMod(PerfPlan.SERVER_ORIGIN_X, 16));
+        assertEquals(0, Math.floorMod(PerfPlan.SERVER_ORIGIN_Z, 16));
+        assertEquals(16, PerfPlan.QUARRY_SIDE);
+        for (PerfPlan.QuarryJob j : PerfPlan.QUARRY_JOBS) {
+            if (j.restore()) { // the pit over part chunks, so Restore only fills it up to its wall (level ground)
+                assertNotEquals(0, Math.floorMod(j.areaX(), 16), "the pit straddles chunks: " + j);
+                continue;
+            }
+            assertEquals(0, Math.floorMod(j.areaX(), 16), "on a chunk edge: " + j);
+            assertEquals(0, Math.floorMod(j.areaZ(), 16), "on a chunk edge: " + j);
+        }
+        for (PerfPlan.Kind k : List.of(full, light, off, noBreak)) {
             assertEquals(n, k.count());
             List<PerfPlan.Placed> l = PerfPlan.layout(k);
             assertEquals(n * 10, l.size(), "a controller, 8 casings and the crystal each");

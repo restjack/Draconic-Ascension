@@ -34,17 +34,38 @@ public final class QuarryBorder {
      * the dig not yet under the outline, the corner beams are null.
      */
     public static double[][] beams(int[] p, double top, int depth) {
-        double x0 = p[0], z0 = p[1], x1 = p[2] + 1, z1 = p[3] + 1;
-        double[][] out = new double[8][];
-        out[0] = new double[]{x0, top, z0, x1, top, z0};
-        out[1] = new double[]{x1, top, z0, x1, top, z1};
-        out[2] = new double[]{x1, top, z1, x0, top, z1};
-        out[3] = new double[]{x0, top, z1, x0, top, z0};
-        if (depth == NO_DEPTH) return out;
-        double foot = Math.max(p.length > 5 ? p[5] : depth, depth);
-        if (foot > top - 0.5) return out;
-        double[][] corner = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}};
-        for (int i = 0; i < 4; i++) out[4 + i] = new double[]{corner[i][0], top, corner[i][1], corner[i][0], foot, corner[i][1]};
+        double[][] out = new double[8][6];
+        int n = beamsInto(p, top, depth, out);
+        for (int i = n; i < 8; i++) out[i] = null;
         return out;
+    }
+
+    /**
+     * #592: {@link #beams} into {@code out} (8 arrays of 6, reused each tick): returns how many it wrote, 4 (the edges
+     * only) or 8 (the edges and the corner beams).
+     */
+    public static int beamsInto(int[] p, double top, int depth, double[][] out) {
+        double x0 = p[0], z0 = p[1], x1 = p[2] + 1, z1 = p[3] + 1;
+        set(out[0], x0, top, z0, x1, top, z0);
+        set(out[1], x1, top, z0, x1, top, z1);
+        set(out[2], x1, top, z1, x0, top, z1);
+        set(out[3], x0, top, z1, x0, top, z0);
+        if (depth == NO_DEPTH) return 4;
+        double foot = Math.max(p.length > 5 ? p[5] : depth, depth);
+        if (foot > top - 0.5) return 4;
+        set(out[4], x0, top, z0, x0, foot, z0);
+        set(out[5], x1, top, z0, x1, foot, z0);
+        set(out[6], x1, top, z1, x1, foot, z1);
+        set(out[7], x0, top, z1, x0, foot, z1);
+        return 8;
+    }
+
+    private static void set(double[] e, double ax, double ay, double az, double bx, double by, double bz) {
+        e[0] = ax;
+        e[1] = ay;
+        e[2] = az;
+        e[3] = bx;
+        e[4] = by;
+        e[5] = bz;
     }
 }
