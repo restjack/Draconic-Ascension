@@ -340,8 +340,11 @@ def lamp(t):
     inner_models(i["lamp"], "off/", off_layers.pop("i"), off["old"])
     parts = (joined_parts(i["lamp"], "on/", on_layers, base["old"], LIT)
              + joined_parts(i["lamp"], "off/", off_layers, off["old"], UNLIT))
-    for b in (i["lamp"], i["inv_lamp"]):  # the hidden old inverted lamp is the same class (its own block: joins only its own)
-        write_json(os.path.join(A, "blockstates", b + ".json"), {"multipart": parts})
+    write_json(os.path.join(A, "blockstates", i["lamp"] + ".json"), {"multipart": parts})
+    # #552: the hidden old inverted lamp (#129) becomes the plain lamp on chunk load (LoadMigrations), so it gets one look
+    # (lit, as it was with no signal), the same as make_deco_blocks.retired_state, not the joined multipart
+    write_json(os.path.join(A, "blockstates", i["inv_lamp"] + ".json"),
+               {"variants": {"": {"model": f"{MOD}:block/deco/{i['lamp']}_on"}}})
 
 
 def rune(t):

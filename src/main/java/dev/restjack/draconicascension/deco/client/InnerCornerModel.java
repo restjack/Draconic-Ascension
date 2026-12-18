@@ -33,8 +33,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Inside corners of joined decorative blocks (#221). A face quarter whose two sides are joined but whose diagonal is
  * not ({@link DecoJoin#innerCorners}) is the concave corner of an L: the blockstate's multipart only knows the six
- * sides, so it draws the middle there. This model wraps the baked model of every joining block (Rift lamps, the old
- * inverted lamps, Rift rune stone, polished stone, Crystal Glass (#371), every tier), looks the diagonal up while the chunk mesh is built,
+ * sides, so it draws the middle there. This model wraps the baked model of every joining block (Rift lamps (not the old
+ * inverted ones, #552), Rift rune stone, polished stone, Crystal Glass (#371), every tier), looks the diagonal up while the chunk mesh is built,
  * and draws the inside-corner quarter models of tools/make_deco_connect.py ({@code ..._i}) there:
  * <ul>
  * <li>lamps and polished stone: the middle quads of that quarter are dropped and the inside-corner piece takes their
@@ -67,8 +67,8 @@ public final class InnerCornerModel extends DelegateBlockStateModel {
             for (String t : Deco.TIERS) {
                 var id = DecoIds.ids(t);
                 String lamp = "block/deco/join/" + id.get("lamp") + "/";
-                for (String b : List.of("lamp", "inv_lamp")) // the old inverted lamp uses the lamp's models
-                    LOOKS.add(new Look(Deco.ALL.get(id.get(b)).get(), lamp + "on/", lamp + "off/", false));
+                // #552: not the old inverted lamp: it has one look (it becomes the plain lamp on chunk load)
+                LOOKS.add(new Look(Deco.ALL.get(id.get("lamp")).get(), lamp + "on/", lamp + "off/", false));
                 LOOKS.add(new Look(Deco.ALL.get(id.get("rune")).get(), "block/deco/join/" + id.get("rune") + "/", null, true));
                 LOOKS.add(new Look(Deco.ALL.get(id.get("polished")).get(), "block/deco/join/" + id.get("polished") + "/", null, false));
                 for (String g : List.of("glass", "tinted_glass", "clear_glass")) // #371, #378: the frame's inside corner, like polished stone
