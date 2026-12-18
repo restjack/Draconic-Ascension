@@ -155,6 +155,10 @@ public final class Quarries {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<QuarryTile>> TILE = TILES.register("quarry_controller",
             () -> new BlockEntityType<>(QuarryTile::new, CONTROLLERS.stream().map(DeferredHolder::get).toArray(Block[]::new)));
 
+    /** #562: the parts' empty block entity, so power givers that need one (a DE I/O crystal) push into them. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<QuarryPartTile>> PART_TILE = TILES.register("quarry_part",
+            () -> new BlockEntityType<>(QuarryPartTile::new, CASING.get(), CRYSTAL.get()));
+
     public static final DeferredHolder<MenuType<?>, MenuType<QuarryMenu>> MENU = MENUS.register("quarry_controller",
             () -> IMenuTypeExtension.create(QuarryMenu::new));
 

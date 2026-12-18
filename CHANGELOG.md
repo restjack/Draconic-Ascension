@@ -340,6 +340,8 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry: a Draconic Evolution Energy I/O Crystal set to Output on the Quarry Crystal or a casing now fills
+  the quarry to the top; it gave nothing before, because the parts had no block entity (#562).
 - Crystal Quarry fixes from a code review (#540): an idle or stopped quarry lets go of its own chunk after a server
   restart; cables placed before the quarry was built get power in once it forms; an old Turn lane too wide for the
   tier loads as a plain Lane (it was refused or dropped from the queue); held enchanted books and other items with
