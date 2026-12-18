@@ -167,6 +167,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Weave I/O (#565): the 16 channel jewels on top now show the channels: dark when nothing uses the colour, lit in
+  its colour with a soft glow when a side, thread or link uses it, pulsing while something moved on it in the last
+  second, and all grey while the I/O's Control stops it.
 - Recipe balance (#567). Easier, no Nether Star before Wyvern: the Drake Compact Energy Core takes a Wyvern Energy
   Controller in place of Draconic's Energy Core block; the Drake Portal Tablet and Pedestal take a plain Dislocator;
   the Wyvern Weave Relay, I/O and Tap take a Wyvern Energy Relay Crystal and a Draconium Core (4M OP; the Wyvern Kit

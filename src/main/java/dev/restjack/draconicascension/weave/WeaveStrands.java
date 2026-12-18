@@ -83,6 +83,13 @@ public final class WeaveStrands {
         List<List<WeaveLinkChannels.End>> ends = new ArrayList<>();
         for (WeaveTile t : net) ends.add(t.channelEnds());
         List<List<WeaveLinkChannels.Strand>> strands = WeaveLinkChannels.compute(net.size(), pairs.toArray(int[][]::new), ends);
+        int[] linkColours = new int[net.size()]; // #565: the colours on each crystal's links, for its jewels
+        for (int k = 0; k < pairs.size(); k++)
+            for (WeaveLinkChannels.Strand st : strands.get(k)) {
+                linkColours[pairs.get(k)[0]] |= 1 << st.colour();
+                linkColours[pairs.get(k)[1]] |= 1 << st.colour();
+            }
+        for (int i = 0; i < net.size(); i++) net.get(i).linkColours(linkColours[i]);
         Map<Key, int[]> fresh = new HashMap<>();
         for (int k = 0; k < pairs.size(); k++)
             fresh.put(Key.of(net.get(pairs.get(k)[0]).getBlockPos(), net.get(pairs.get(k)[1]).getBlockPos()), pack(strands.get(k)));
