@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.quarry;
 
 import dev.restjack.draconicascension.ui.Feedback;
+import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.vault.VaultNetwork;
 import dev.restjack.draconicascension.vault.VaultTile;
 import net.minecraft.ChatFormatting;
@@ -141,6 +142,11 @@ public class QuarryModuleItem extends Item {
                     : Component.translatable(k + "rift_output.tank.none")).withStyle(ChatFormatting.AQUA));
             tips.detail(Component.translatable(k + "rift_output.how").withStyle(ChatFormatting.DARK_GRAY));
         }
+        if (kind == QuarryModules.Kind.XP_COLLECTOR) // #581: the tank sizes, or that the server has XP off
+            tips.detail((QuarryXp.enabled() ? Component.translatable(k + "xp_collector.tanks", NumberFormat.full(QuarryXp.tank(QuarryMath.DRAKE)),
+                    NumberFormat.full(QuarryXp.tank(QuarryMath.WYVERN)), NumberFormat.full(QuarryXp.tank(QuarryMath.DRACONIC)),
+                    NumberFormat.full(QuarryXp.tank(QuarryMath.CHAOTIC))) : Component.translatable(k + "xp_collector.off"))
+                    .withStyle(QuarryXp.enabled() ? ChatFormatting.GREEN : ChatFormatting.RED));
         tips.detail(Component.translatable(k + "where").withStyle(ChatFormatting.DARK_GRAY));
         tips.into(tip);
     }

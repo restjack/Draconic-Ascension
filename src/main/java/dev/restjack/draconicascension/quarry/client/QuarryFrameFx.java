@@ -72,9 +72,18 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     public void tick(QuarryTile t) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || t.getLevel() != level) return;
+        QuarryGhost.seen(t); // #578: the build helper keeps unformed controllers
+        QuarryHum.tick(t, level); // #585: the running sounds
+        QuarryRingFx.show(t, ScreenClock.ticks(level.getGameTime())); // #585: the progress ring
         Fx fx = ALL.computeIfAbsent(t.getBlockPos().immutable(), p -> new Fx());
         fx.seen = ScreenClock.ticks(level.getGameTime());
         fx.tick(t, level);
+    }
+
+    /** #578: the build helper's outline for a while. */
+    @Override
+    public void ghost(QuarryTile t) {
+        QuarryGhost.used(t);
     }
 
     @Override
@@ -153,6 +162,8 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     static void clear() {
         ALL.clear();
         QuarryCrystalBody.clear();
+        QuarryHum.clear(); // #585
+        QuarryRingFx.clear();
         endBatch();
         anchor = null;
         batchLevel = null;
@@ -256,6 +267,8 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         private final float[] out = new float[HEADS];
         private final double[][] hover = new double[HEADS][];
         private double spin, orbit;
+        /** #585: the crystal pulse's clock, faster at higher speed. */
+        private double pulse;
         long finishAt = Long.MIN_VALUE, oreAt = Long.MIN_VALUE;
         final List<Ore> ores = new ArrayList<>();
         final List<Place> places = new ArrayList<>();
@@ -288,6 +301,8 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 sumOut += out[h];
             }
             spin += QuarrySwarm.spinRate(running, low);
+            pulse += running ? dev.restjack.draconicascension.quarry.QuarryRing.pulseRate( // #585
+                    dev.restjack.draconicascension.quarry.QuarryModules.speedFactor(t.effects(), t.activeModules()), t.activeHeads(), t.extraHeadPercent()) : 1;
             orbit += QuarrySwarm.orbitRate(low);
             RiftBeamBatch<BeamAnchor> b = null;
             int[] p = piece;
@@ -334,7 +349,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         private void swarm(QuarryTile t, ClientLevel level, RiftBeamBatch<BeamAnchor> b, QuarryFrame.Look look, long now, double[] home,
                            double sumOut, boolean running, boolean low, boolean finishing, long f, Vec3 cam) {
             int rgb = QuarrySwarm.rgb(finishing, low);
-            double size = QuarrySwarm.crystalSize(now, running, sumOut);
+            double size = QuarrySwarm.crystalSize(pulse, running, sumOut); // #585: its own clock, faster at higher speed
             crystal(b, home, size, rgb);
             QuarryCrystalBody.show(this, home[0], home[1], home[2], size, spin, rgb, now); // #555: its body keeps clouds behind it
             if (finishing && look.extras() && f >= QuarrySwarm.FLY_TICKS) { // the shards are home: a beam goes up for 10 s

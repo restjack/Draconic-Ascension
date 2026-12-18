@@ -41,5 +41,7 @@ public final class QuarryOverlay {
         String dim = level.dimension().identifier().toString();
         QuarryNet.askIfDue(dim, t.getBlockPos(), false);
         QuarryRemoteItem.hudLines(QuarryNet.heard(dim, t.getBlockPos()), out);
+        Component xp = QuarryInfoText.xpLine(t.xp()); // #581
+        if (xp != null) out.add(xp);
     }
 }

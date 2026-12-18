@@ -55,7 +55,9 @@ public final class QuarryModules {
         AUTO_SMELT("auto_smelt", QuarryMath.WYVERN, null), SAFE_EDGES("safe_edges", QuarryMath.DRAKE, null),
         CLEAN_CUT("clean_cut", QuarryMath.DRAKE, null), MOB_GUARD("mob_guard", QuarryMath.DRAKE, null),
         LAVA_POWER("lava_power", QuarryMath.DRACONIC, null), RIFT_OUTPUT("rift_output", QuarryMath.DRACONIC, null),
-        OVERCLOCK("overclock", QuarryMath.CHAOTIC, null);
+        OVERCLOCK("overclock", QuarryMath.CHAOTIC, null),
+        // #581: keeps the XP of mined blocks ({@link QuarryXp})
+        XP_COLLECTOR("xp_collector", QuarryMath.DRAKE, null);
 
         /** The module type name of its items. */
         public final String type;
@@ -359,6 +361,7 @@ public final class QuarryModules {
             case MOB_GUARD -> c.mobGuard();
             case LAVA_POWER -> c.lavaPower();
             case RIFT_OUTPUT -> c.riftOutput();
+            case XP_COLLECTOR -> QuarryXp.COST_PERCENT; // #581
             case MUFFLER, SAFE_EDGES, OVERCLOCK -> 0; // #530: retired
         };
     }

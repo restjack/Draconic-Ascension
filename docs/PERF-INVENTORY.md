@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 275 | 136 | 154 |
-| Items (not block items) | 108 | 22 | 5 |
+| Items (not block items) | 109 | 22 | 5 |
 
 The 273 block items share their block's row.
 
@@ -56,7 +56,7 @@ The 273 block items share their block's row.
 | `chaotic_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `chaotic_launch_pad` | - | - | yes: launch_pads |
 | `chaotic_mob_grinder` | BER | block entity | yes: mob_grinders |
-| `chaotic_quarry_controller` | - | block entity | yes: quarries |
+| `chaotic_quarry_controller` | - | block entity | yes: quarries, quarries_working, quarries_working_light, quarries_working_off |
 | `chaotic_repair_station` | - | block entity | yes: repair_stations |
 | `chaotic_rift_charger` | BER | block entity | yes: rift_chargers |
 | `chaotic_rift_crystal` | BER | block entity | yes: rift_crystals |
@@ -240,8 +240,8 @@ The 273 block items share their block's row.
 | `polished_wyvern_stone_slab` | - | - | no (nothing to measure) |
 | `polished_wyvern_stone_stairs` | - | - | no (nothing to measure) |
 | `polished_wyvern_stone_wall` | - | - | no (nothing to measure) |
-| `quarry_casing` | - | - | yes: quarries |
-| `quarry_crystal` | - | - | yes: quarries |
+| `quarry_casing` | - | - | yes: quarries, quarries_working, quarries_working_light, quarries_working_off |
+| `quarry_crystal` | - | - | yes: quarries, quarries_working, quarries_working_light, quarries_working_off |
 | `rainbow_crystal_light` | - | - | no (nothing to measure) |
 | `rainbow_inverted_crystal_light` | - | - | no (nothing to measure) |
 | `rift_meter` | - | block entity | yes: rift_devices |
@@ -389,6 +389,7 @@ The 273 block items share their block's row.
 | `quarry_module_rift_output` | - | - | no (nothing to measure) |
 | `quarry_module_safe_edges` | - | - | no (nothing to measure) |
 | `quarry_module_speed` | - | - | no (nothing to measure) |
+| `quarry_module_xp_collector` | - | - | no (nothing to measure) |
 | `quarry_remote` | - | - | no (nothing to measure) |
 | `remote_range_card` | - | - | no (nothing to measure) |
 | `rift_colour_key` | - | - | no (nothing to measure) |

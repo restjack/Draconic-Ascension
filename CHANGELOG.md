@@ -34,6 +34,17 @@ CodeChicken Lib `port.3`.
 - Chrono Crystal (#590): Growth speeds up only growing plants (crops, saplings, cane, berries, budding amethyst and
   more), not grass, leaves or ice; storage, energy crystals, Rift and Weave blocks, wards and other unsafe blocks are
   never sped up, and the list shows them greyed with the reason.
+- Crystal Quarry Filter module has a Trash switch (#580): junk blocks (cobblestone, dirt, gravel, andesite, tuff,
+  netherrack and the like) are destroyed instead of stored, no Laser Drill needed. Restore keeps its dirt and stone, and
+  the Jobs card counts what was trashed. Off at first.
+- Crystal Quarry XP Collector module (#581): mined ores' XP goes into the controller's XP tank (by tier) or the Rift
+  Output's Rift Tank; take it as levels on the Modules tab or as liquid XP into a tank on an Output side. Off until the
+  server switches `[crystalQuarry.xpCollector] enabled` on.
+- Crystal Quarry build helper (#578): using a controller that is not formed, or holding a quarry part near it, shows an
+  outline of each casing and the crystal: green where placed, red where missing or blocked.
+- Crystal Quarry sounds and progress ring (#585): a soft hum while it mines (lower while it restores), start and stop
+  sounds, all at the quarry's Sound volume; a ring round the crystal fills with the job's progress in the state colours;
+  the floating crystal pulses faster at higher speed. The ring follows the Quarry animation setting (none with Off).
 - Chrono Crystal (#559): the screen is laid out like the Field Crystal's: Rad and Off per axis move and shape the cube
   (Show range draws it in the world), and a list of the machines and growing blocks in range with All / Allow / Deny,
   a tick box and a speed per row (Off up to the tier's speed) with that row's power a tick.
