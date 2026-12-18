@@ -1550,6 +1550,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return new long[]{f.getLongOr("b", 0L), f.getLongOr("op", 0L), f.getLongOr("miss", 0L), f.getIntOr("unl", 0)};
     }
 
+    /** #586 fix, client: the server's Flatten estimate from the ground when it is for plan {@code p}'s outline; else null. */
+    public QuarryFlatten.@Nullable Estimate flatShown(@Nullable Plan p) {
+        if (p == null) return null;
+        CompoundTag d = screenData.get();
+        if (!Arrays.equals(d.getIntArray("flatAt").orElse(new int[0]), p.bounds())) return null;
+        return QuarryFlatten.Estimate.load(d.getLongArray("flat").orElse(null));
+    }
+
     /** #589 client: where the pieces of the cost shown take their ground from: {saved, seed, level, being checked}; else null. */
     public int @Nullable [] fillAskFrom() {
         CompoundTag f = screenData.get().getCompound("fill").orElse(null);
@@ -3320,6 +3328,52 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** GameTests only (#586): the columns a Flatten left as too deep. */
     public long testFlatDeep;
 
+    /** #586 fix: the Setup Flatten estimate last worked out, for which outline ({@link Plan#bounds}) and when (game time). */
+    private QuarryFlatten.@Nullable Estimate flatEst;
+    private int @Nullable [] flatEstBounds;
+    private long flatEstAt = Long.MIN_VALUE;
+    /** #586 fix: the Setup Flatten estimate is read again at most once every this many ticks for the same outline. */
+    static final int FLAT_EST_TICKS = 100;
+
+    /**
+     * #586 fix: the Setup page's Flatten estimate for spec {@code s}, from the ground: for each column of a loaded piece,
+     * the blocks the quarry mines from above the level up to the heightmap's top (not what it steps over: air, liquid, unbreakable, block entities), and the fill from
+     * its floor ({@link QuarryFlatten#floor}, the cap as the job's) up to the level at the Restore's per-block cost; a
+     * piece whose chunk is not loaded counts as solid to the sky. Null when {@code s} is not a Flatten. Kept for
+     * {@link #FLAT_EST_TICKS} while the outline is the same.
+     */
+    QuarryFlatten.@Nullable Estimate flatEstimate(ServerLevel sl, Spec s) {
+        if (s == null || s.mode() != QuarryMath.FLAT) return null;
+        Plan pl = planOf(s);
+        if (pl == null) return null;
+        int[] b = pl.bounds();
+        long now = sl.getGameTime();
+        if (flatEst != null && Arrays.equals(b, flatEstBounds) && now >= flatEstAt && now - flatEstAt < FLAT_EST_TICKS) return flatEst;
+        QuarryMath.Tuning u = tuning();
+        int minY = sl.getMinY(), maxY = sl.getMaxY(), lv = QuarryMath.flatY(s, worldPosition.getY(), minY, maxY), cap = flatCap();
+        QuarryFlatten.Tally t = new QuarryFlatten.Tally();
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < pl.total(); i++) {
+            Part part = pl.part(i);
+            long cost = QuarryMath.cost(u, tier, distance(part)), fill = fillCost(u, part);
+            if (!sl.hasChunk(part.cx(), part.cz())) {
+                t.unloaded(part.cells(), lv, maxY, cost);
+                continue;
+            }
+            for (int x = part.x0(); x <= part.x1(); x++)
+                for (int z = part.z0(); z <= part.z1(); z++) {
+                    int fx = x, fz = z, top = Math.min(maxY, sl.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1);
+                    long cut = QuarryFlatten.cut(lv, top, y -> !QuarryWorld.skipped(sl, q.set(fx, y, fz), sl.getBlockState(q))); // as the dig steps over
+                    int floor = QuarryFlatten.floor(lv, cap, y -> y < minY || !sl.getBlockState(q.set(fx, y, fz)).isAir());
+                    t.column(cut, floor, lv, cost, fill);
+                }
+        }
+        flatEst = t.done();
+        flatEstBounds = b;
+        flatEstAt = now;
+        return flatEst;
+    }
+
     /**
      * What a piece is filled from: the seed's copy of its chunk when its top agrees with the ground kept before mining
      * ({@link QuarryRestore#verdict}); otherwise (the seed can't be asked, the copy failed, or they don't agree) the plain
@@ -3609,6 +3663,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         t.putLongArray("need", need);
         t.putLongArray("have", have);
         if (mode.get() == QuarryMath.TUNNEL) t.putLongArray("tstock", tunnelStock(sl)); // #538: the Setup page's floor and lights line
+        QuarryFlatten.Estimate fe = mode.get() == QuarryMath.FLAT ? flatEstimate(sl, setup()) : null; // #586 fix: the Setup estimate from the ground
+        if (fe != null && flatEstBounds != null) {
+            t.putLongArray("flat", fe.save());
+            t.putIntArray("flatAt", flatEstBounds);
+        }
         if (fillAsk != null && sl.getGameTime() - fillAsked <= QuarryFill.ASK_TICKS) { // #527: the cost the Restore press showed
             CompoundTag f = new CompoundTag();
             f.putLong("b", fillAsk.blocks());

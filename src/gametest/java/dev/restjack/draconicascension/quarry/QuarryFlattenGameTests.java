@@ -32,7 +32,8 @@ public final class QuarryFlattenGameTests {
                 new DAGameTests.Test("quarry_flatten_fills", box, 900, QuarryFlattenGameTests::fills),
                 new DAGameTests.Test("quarry_flatten_deep_hole", box, 600, QuarryFlattenGameTests::deepHole),
                 new DAGameTests.Test("quarry_flatten_waits_for_blocks", box, 900, QuarryFlattenGameTests::waitsForBlocks),
-                new DAGameTests.Test("quarry_flatten_above_land", box, 60, QuarryFlattenGameTests::aboveLand));
+                new DAGameTests.Test("quarry_flatten_above_land", box, 60, QuarryFlattenGameTests::aboveLand),
+                new DAGameTests.Test("quarry_flatten_estimate_from_ground", box, 60, QuarryFlattenGameTests::estimateFromGround));
     }
 
     /** A Wyvern quarry with power and an empty chest touching a casing (no Restore module). */
@@ -209,6 +210,43 @@ public final class QuarryFlattenGameTests {
                     h.assertValueEqual(statusKey(t), "msg.draconicascension.quarry.flatten.above", "the message");
                     flattenF(h, t, s, 1);
                     ok(h, t.start(null), "at the land's top it starts");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #586 fix: the Setup estimate is read from the ground, not the sky box. F is flat stone at y 1 (the level), a 2 x 2
+     * pillar to y 4 (12 blocks to cut) and one column dug to the floor (1 to fill); the air above is free. The sky box
+     * would be every cell from the world's top down to the level.
+     */
+    static void estimateFromGround(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        QuarryGameTests.fillF(h, s, 1, 1, Blocks.STONE);
+        for (int x = 3; x <= 4; x++) for (int z = 3; z <= 4; z++) for (int y = 2; y <= 4; y++) h.setBlock(s.inF(x, y, z), Blocks.STONE);
+        h.setBlock(s.inF(9, 1, 9), Blocks.AIR);
+        BlockPos chest = s.controller().offset(0, 0, 2);
+        QuarryTile t = ready(h, s, chest);
+        flattenF(h, t, s, 1);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    var sl = h.getLevel();
+                    QuarryFlatten.Estimate e = t.flatEstimate(sl, t.setup());
+                    h.assertTrue(e != null, "a Flatten has an estimate");
+                    h.assertValueEqual(e.cut(), 12L, "only the pillar is cut");
+                    h.assertValueEqual(e.fill(), 1L, "only the dug column is filled");
+                    h.assertValueEqual(e.deep(), 0L, "no hole too deep");
+                    h.assertValueEqual(e.unloaded(), 0L, "F is loaded");
+                    long sky = 256L * (sl.getMaxY() - h.absolutePos(s.inF(0, 1, 0)).getY());
+                    h.assertTrue(e.blocks() * 100 < sky, "far under the sky box: " + e.blocks() + " of " + sky);
+                    long each = e.cutOp() / e.cut();
+                    h.assertTrue(each > 0, "a cut block costs power");
+                    h.assertValueEqual(e.fillOp(), QuarryRestore.blockCost(each, t.moduleCosts().restore()), "the fill at the Restore's cost");
+                    // sent to the screen with the outline it is for
+                    var tag = t.screenTag(sl);
+                    h.assertValueEqual(QuarryFlatten.Estimate.load(tag.getLongArray("flat").orElse(null)), e, "synced");
+                    h.assertTrue(java.util.Arrays.equals(tag.getIntArray("flatAt").orElse(new int[0]), t.planOf(t.setup()).bounds()), "for this outline");
                 })
                 .thenSucceed();
     }

@@ -19,7 +19,8 @@ CodeChicken Lib `port.3`.
   each column below it from its own ground up (caves stay open), with dirt and stone from storage and the biome's surface
   on top. Built in (no Restore module). Waits when out of blocks; holes deeper than 32 are left open and reported; the
   level can't be above the land; kept structure parts above it go on the Finds list. Box's Quick shape Flatten now
-  switches to it.
+  switches to it. Its Setup estimate is read from the ground: the blocks above the level to cut and the gaps under it to
+  fill (shown apart in the tooltip, the fill at the Restore's cost), not every cell up to the sky.
 - Crystal Quarry on JourneyMap (#583): with JourneyMap installed, each of your and your team's quarries shows a waypoint
   at the controller and its job area's outline on the map, coloured by state (violet mining, teal restoring, amber
   waiting, green done, grey idle). Show on map switch on the Quarry settings window (on by default). Without JourneyMap
