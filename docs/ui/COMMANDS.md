@@ -96,3 +96,17 @@ Rift Tank fluids, liquid XP and power can't go into a vanilla container: the com
 | `/da export` | yes | says what it would move: the player's own (Personal) Vault channels into shulker boxes in barrels next to them; lists shared channels and Rift Tank contents it can't move | |
 | `/da export all [<pos>]` | yes | the same for every channel, one barrel group per owner, at the position given or the command's own | |
 | `/da export confirm` | yes | does the export asked for in the last 30 seconds; items stay in the Vault when there is no free spot for another barrel | |
+
+## Ward Crystals (#547)
+
+For a Ward left by a player who has gone. The list holds loaded Ward Crystals and every crystal the server has seen
+since #547 (a saved list); `show`, `off` and `on` load the crystal's chunk for a moment if needed. Off and on set the
+crystal's redstone control to Always off / Always on, so the owner sees why on its screen. Wards have no list of
+trusted players: `show` says who may change it (the owner, or the owner's team).
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da ward list [<player>]` | yes | every known Ward Crystal: owner, dimension, position, area size, on or off, power; click a row to show it | |
+| `/da ward show <dimension> <pos>` | yes | one Ward: area corners, who may change it, state, power and settings | |
+| `/da ward off <dimension> <pos>` | yes | switch the Ward off (it stays placed) | |
+| `/da ward on <dimension> <pos>` | yes | switch it back on | |

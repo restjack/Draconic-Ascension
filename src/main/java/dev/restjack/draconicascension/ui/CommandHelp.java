@@ -84,7 +84,12 @@ public final class CommandHelp {
             // before removing DA: Vault items into vanilla containers (admins, #451)
             op("/da export", "da.export"),
             op("/da export all [<pos>]", "da.export.all"),
-            op("/da export confirm", "da.export.confirm"));
+            op("/da export confirm", "da.export.confirm"),
+            // Ward Crystals (admins, #547)
+            op("/da ward list [<player>]", "da.ward.list"),
+            op("/da ward show <dimension> <pos>", "da.ward.show"),
+            op("/da ward off <dimension> <pos>", "da.ward.off"),
+            op("/da ward on <dimension> <pos>", "da.ward.on"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {

@@ -170,6 +170,7 @@ public final class DAGameTests {
             list.addAll(RecipeScriptGameTests.tests()); // issue #459
             list.addAll(dev.restjack.draconicascension.compat.ComputerGameTests.tests()); // issue #460
             list.addAll(SteadyInHandGameTests.tests()); // issue #508
+            list.addAll(WardCommandGameTests.tests()); // issue #547: /da ward
             all = List.copyOf(list);
         }
         return all;

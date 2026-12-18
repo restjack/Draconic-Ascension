@@ -337,6 +337,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     /** Called by the block when it is broken (not on unload): give back every ticket. */
     void onBroken() {
         WardIndex.remove(this);
+        WardRegistry.gone(this); // #547
         if (level instanceof ServerLevel sl) WardTickets.releaseAll(sl, worldPosition);
     }
 
@@ -353,6 +354,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         int i = 0;
         for (long k : warded) abs[i++] = ChunkPos.pack(cx() + WardLogic.dx(k), cz() + WardLogic.dz(k));
         WardIndex.put(this, abs);
+        WardRegistry.seen(this); // #547: /da ward list also finds it while its chunk is not loaded
     }
 
     // ------------------------------------------------------------------ ticking
@@ -753,6 +755,40 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         var tu = tuning();
         return WardLogic.status(state, capRefused, tu.serverLoadedCap(), WardLogic.secondsLeft(getEnergyStored(), Math.max(1, draw)),
                 RedstoneControl.STANDARD.mode(redstone), warded.size(), tu.budget()[getTier()], blocked);
+    }
+
+    /**
+     * #547 {@code /da ward on|off}: an op switches the ward on (redstone Always on) or off (Always off); it stays
+     * placed, and the owner sees the new redstone mode on the screen. Off takes effect at once. False: already so.
+     */
+    public boolean adminSwitch(boolean on) {
+        int want = on ? WardLogic.RS_IGNORE : WardLogic.RS_ALWAYS_OFF;
+        if (redstone == want) return false;
+        redstone = want;
+        if (!on && state != WardLogic.OFF) {
+            state = WardLogic.OFF;
+            WardIndex.changed();
+        }
+        updateBlock();
+        setChanged();
+        return true;
+    }
+
+    /** #547 {@code /da ward show}: who may change it ({@link WardLogic#SHARE_PRIVATE} and so on), the owner lock, the mob list mode, loaded chunks. */
+    public int share() {
+        return share;
+    }
+
+    public boolean ownerLocked() {
+        return ownerLock;
+    }
+
+    public int listMode() {
+        return listMode;
+    }
+
+    public int loadedCount() {
+        return loaded.size();
     }
 
     /** The saved redstone control code ({@link RedstoneControl#STANDARD}). */
