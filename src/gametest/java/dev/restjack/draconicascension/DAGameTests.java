@@ -172,6 +172,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.celestial.client.PendantPartsGameTests.tests()); // issue #426
             list.addAll(dev.restjack.draconicascension.lance.LanceCreativeGameTests.tests()); // issue #428
             list.addAll(RecipeScriptGameTests.tests()); // issue #459
+            list.addAll(QuarryRecipeGameTests.tests()); // issue #567: the Drake Quarry Controller fallback without drakeGear
             list.addAll(dev.restjack.draconicascension.compat.ComputerGameTests.tests()); // issue #460
             list.addAll(SteadyInHandGameTests.tests()); // issue #508
             list.addAll(AdminCommandGameTests.tests()); // issues #544-#546: /da chunks, /da quarry, /da owner

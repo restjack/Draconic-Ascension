@@ -87,10 +87,10 @@ fluids or energy move at its sides and threads; its redstone colours keep workin
 | Drake Weave Relay | shaped: a Diamond, 2 Redstone, an Iron Ingot, 3 Draconium Ingots |
 | Drake Weave I/O | shapeless: a Drake Weave Relay, a Comparator, a Repeater, a Draconium Ingot |
 | Drake Weave Tap (x2) | shapeless: a Draconium Ingot, a Hopper, an Ender Pearl, a Redstone |
-| Wyvern (fusion) | the Drake crystal + a Wyvern Core and 2 Ender Pearls |
+| Wyvern (fusion) | the Drake crystal + a Wyvern Energy Relay Crystal, a Draconium Core and 2 Ender Pearls (4M OP) |
 | Draconic (fusion) | the Wyvern crystal + an Awakened Core and 2 Eyes of Ender |
-| Chaotic (fusion) | the Draconic crystal + a Chaotic Core and 2 Small Chaos Fragments |
-| Weave Upgrade Kit (fusion) | the tier's core, the same two items and a Block of Redstone |
+| Chaotic (fusion) | the Draconic crystal + a Chaotic Core and 2 Large Chaos Fragments |
+| Weave Upgrade Kit (fusion) | the tier's core (a Wyvern Core for Wyvern), 2 Ender Pearls / Eyes of Ender / Large Chaos Fragments and a Block of Redstone |
 | Weave Design Card (x4) | shapeless: a Draconium Ingot, 2 Paper, a Redstone |
 
 A written Design Card crafted with up to 8 blank cards copies onto them (the written card stays).

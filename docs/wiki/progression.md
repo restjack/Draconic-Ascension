@@ -63,8 +63,8 @@ OP), then the Draconic Core; Draconic injectors or a Draconic Injector Upgrade K
 
 ## Chaotic
 
-**Step up:** the Chaotic Core (Chaos Shards, 100M OP); Chaotic injectors and the Chaotic Injector Upgrade Kit each need
-a Dragon Egg and 8M OP.
+**Step up:** the Chaotic Core (Chaos Shards, 100M OP); Chaotic injectors need a Dragon Egg and 8M OP; the
+Chaotic Injector Upgrade Kit takes a Dragon Heart instead.
 
 **Build next:**
 1. Gear: Chaotic armour and tools with your best modules.

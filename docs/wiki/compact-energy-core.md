@@ -57,7 +57,7 @@ never runs dry and never fills.
 
 | Tier | How |
 |---|---|
-| Drake | Crafting table: Draconic's Energy Core block in the middle, a Draconium Core on each side, Draconium Ingots in the corners, Redstone Blocks above and below |
+| Drake | Crafting table: Draconic's Wyvern Energy Controller in the middle, a Draconium Core on each side, Draconium Ingots in the corners, Redstone Blocks above and below |
 | Wyvern | Fusion on the Drake core: 2 Wyvern Energy Cores, 2 Draconium Blocks, 2 Wyvern Cores |
 | Draconic | Fusion on the Wyvern core: 2 Draconic Energy Cores, 2 Awakened Draconium Blocks, 2 Awakened Cores |
 | Chaotic | Fusion on the Draconic core: 2 Chaotic Energy Cores, 2 Large Chaos Fragments, 2 Chaotic Cores |

@@ -75,7 +75,7 @@ tanks nearby (Settings: Beams).
 | Drake Rift Tank | shaped: 4 Draconium Ingots, 3 Glass, a Bucket, an Ender Pearl |
 | Wyvern Rift Tank | fusion: Drake tank, a Wyvern Core, 2 Ender Pearls (8M OP) |
 | Draconic Rift Tank | fusion: Wyvern tank, an Awakened Core, 2 Eyes of Ender (64M OP) |
-| Chaotic Rift Tank | fusion: Draconic tank, a Chaotic Core, 2 Small Chaos Fragments (256M OP) |
+| Chaotic Rift Tank | fusion: Draconic tank, a Chaotic Core, 2 Large Chaos Fragments (256M OP) |
 | Fluid Filter Card | shapeless: Paper, a Bucket, a Hopper, a Draconium Ingot |
 | Bucket Card | shapeless: Paper, a Bucket, an Ender Pearl, a Draconium Ingot |
 

@@ -50,7 +50,7 @@ Each trip takes a little energy from the crystal you leave. Fill it with any Dra
 
 ## Recipes
 
-Two Drake Elevator Crystals are crafted from Draconium, amethyst shards, ender pearls and a Draconium Core. Each tier above is fused from the one below: a Wyvern Core with eyes of ender, an Awakened Core with shulker shells, a Chaotic Core with chaos fragments and an echo shard.
+Two Drake Elevator Crystals are crafted from Draconium, amethyst shards, ender pearls and a Draconium Core. Each tier above is fused from the one below: a Wyvern Core with eyes of ender, an Awakened Core with shulker shells, a Chaotic Core with Large Chaos Fragments and an echo shard.
 
 <Recipe id="draconicascension:elevator/drake_elevator_crystal" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:elevator/wyvern_elevator_crystal" fallbackText="This recipe is switched off on this server." />

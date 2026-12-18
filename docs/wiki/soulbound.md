@@ -30,7 +30,7 @@ Shaped crafting (on by default since 1.9.1; to turn it off set `soulbound = fals
 
 ```
 I E I      I = Draconium Ingot      E = Echo Shard
-C M C      C = Draconium Core       M = Module Core
+C M W      C = Draconium Core       M = Module Core      W = Wyvern Core
 I T I      T = Totem of Undying
 ```
 
