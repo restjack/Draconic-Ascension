@@ -164,4 +164,22 @@ class MigrationsTest {
                 assertEquals(popup || !line, shown.popup(), "line " + line + " popup " + popup);
             }
     }
+
+    /**
+     * #542: the retired quarry modules (Overclock, Safe Edges) stay registered for old worlds but are hidden: no
+     * creative tab, no JEI entry, no Information page. The modules the quarry takes, and the Laser Drill's own Muffler
+     * (retired in the quarry only), still show.
+     */
+    @Test
+    void retiredQuarryModulesAreHidden() {
+        assertTrue(Migrations.hidden("quarry_module_overclock"));
+        assertTrue(Migrations.hidden("quarry_module_safe_edges"));
+        assertNull(dev.restjack.draconicascension.compat.JeiInfo.family("quarry_module_overclock"), "no JEI page");
+        assertFalse(Migrations.hidden("quarry_module_speed"));
+        assertFalse(Migrations.hidden("quarry_module_auto_smelt"));
+        assertFalse(Migrations.hidden("item_drake_laser_muffler"));
+        assertEquals("quarry_module", dev.restjack.draconicascension.compat.JeiInfo.family("quarry_module_speed"));
+        for (var k : dev.restjack.draconicascension.quarry.QuarryModules.Kind.values())
+            if (k.own()) assertEquals(k.retired(), Migrations.hidden("quarry_module_" + k.key), k.key);
+    }
 }

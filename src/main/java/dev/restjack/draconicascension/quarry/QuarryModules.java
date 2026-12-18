@@ -128,6 +128,18 @@ public final class QuarryModules {
         }
     }
 
+    /**
+     * #542: true for the item id path of a retired quarry-only module ({@code quarry_module_overclock},
+     * {@code quarry_module_safe_edges}). The item stays registered so old worlds load, but no creative tab, JEI entry or
+     * Information page shows it ({@link dev.restjack.draconicascension.Migrations#hidden}). The retired Muffler is the
+     * Laser Drill's own item, so it still shows.
+     */
+    public static boolean retiredItem(String path) {
+        if (!path.startsWith("quarry_module_")) return false;
+        Kind k = Kind.ofKey(path.substring("quarry_module_".length()));
+        return k != null && k.own() && k.retired();
+    }
+
     /** The highest Fortune level (the Chaotic module; the Creative quarry's built-in one). */
     public static final int MAX_FORTUNE = 3;
 
@@ -315,23 +327,9 @@ public final class QuarryModules {
      * Overclock) have no cost any more.
      */
     public record Costs(int[] fortune, int silk, int shears, int liquidVoid, int filter, int restore, int speed, int efficiency,
-                        int oreScanner, int extraHead, int autoSmelt, int cleanCut, int mobGuard, int lavaPower, int riftOutput,
-                        int restoreOriginal) {
+                        int oreScanner, int extraHead, int autoSmelt, int cleanCut, int mobGuard, int lavaPower, int riftOutput) {
         public static final Costs DEFAULT = new Costs(new int[]{0, 10, 20, 30}, 10, 5, 5, 5, 10,
-                50, -20, 5, 10, 15, 5, 5, 0, 10, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
-
-        /** Part 4b's numbers; #517's Original restore at its default. */
-        public Costs(int[] fortune, int silk, int shears, int liquidVoid, int filter, int restore, int speed, int efficiency,
-                     int oreScanner, int extraHead, int autoSmelt, int cleanCut, int mobGuard, int lavaPower, int riftOutput) {
-            this(fortune, silk, shears, liquidVoid, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt, cleanCut,
-                    mobGuard, lavaPower, riftOutput, dev.restjack.draconicascension.laserdrill.LaserRestore.ORIGINAL_PERCENT);
-        }
-
-        /** #517: these numbers with the Original restore's percent (GameTests). */
-        public Costs withRestoreOriginal(int pct) {
-            return new Costs(fortune, silk, shears, liquidVoid, filter, restore, speed, efficiency, oreScanner, extraHead, autoSmelt,
-                    cleanCut, mobGuard, lavaPower, riftOutput, pct);
-        }
+                50, -20, 5, 10, 15, 5, 5, 0, 10);
 
         /** Part 4a's numbers, the new kinds at their defaults. */
         public Costs(int[] fortune, int silk, int shears, int liquidVoid, int filter, int restore) {
