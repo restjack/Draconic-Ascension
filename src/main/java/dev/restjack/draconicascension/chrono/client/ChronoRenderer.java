@@ -63,7 +63,7 @@ public class ChronoRenderer implements BlockEntityRenderer<ChronoTile, ChronoRen
         int look = CreativeLook.look(tile.creative(), tile.tier()); // #503: the Creative pink
         s.crystal = model.crystal(look, far);
         s.crystalMat = ChronoModel.crystalPose(time);
-        s.dial = model.dial();
+        s.dial = model.dial(look);
         s.dialMat = ChronoModel.dialPose(time);
         float speed = tile.state() == ChronoLogic.RUNNING ? Math.max(1, tile.multiplierNow.get()) : 0.25F;
         float dt = tile.clientHandTime < 0 ? 0 : Math.max(0, Math.min(20, time - tile.clientHandTime));

@@ -121,12 +121,39 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
         status.setTooltip(() -> List.of(statusTop(), powerLine(), tr("status.info").withStyle(ChatFormatting.GRAY)));
         place(status, root, 5, H - 5 - STATUS_H, W - 10, STATUS_H);
 
-        // last: the Control panel, then the Settings and Info windows lie over everything
-        control.attach(this::show);
-        GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
+        // last: the Control panel, then the Settings and Info windows lie over everything. #560: one window at a time
+        // (opening one closes the others), and opening or closing one leaves the status line to the real state.
+        control.attach(c -> {
+            if (control.isOpen()) {
+                if (settings.isOpen()) settings.toggle();
+                if (info.isOpen()) info.toggle();
+            }
+            showUnlessWindow(c);
+        });
+        GuiElement<?> sb = settings.attach(TOOLKIT, root, 170, SidePanel.TITLE + 13 + SidePanel.ROW + 4, c -> {
+            if (settings.isOpen()) control.close();
+            showUnlessWindow(c);
+        });
         SidePanel.flatHeading(sb, 0, 0, 160, Component.translatable("ui.draconicascension.side.look"));
         SidePanel.flatThemeRow(sb, 0, 13, this::show);
-        info.stats(this::infoStats).guide("chrono_crystal").info(TOOLKIT, root, 220, 0, this::infoLines, () -> Palette.BG.text(), this::show);
+        info.stats(this::infoStats).guide("chrono_crystal").info(TOOLKIT, root, 220, 0, this::infoLines, () -> Palette.BG.text(), c -> {
+            if (info.isOpen()) control.close();
+            showUnlessWindow(c);
+        });
+    }
+
+    /**
+     * #560: a side window's "Control opened" / "Settings closed" is not shown: the status line keeps the real state
+     * ("Speeding up 52 blocks at 16x"); the window itself shows that it opened. Every other message shows as usual.
+     */
+    private void showUnlessWindow(Component c) {
+        if (!windowMessage(c)) show(c);
+    }
+
+    /** True for the shared side-window open / close messages ({@code ui.draconicascension.side.opened / closed}). */
+    static boolean windowMessage(Component c) {
+        return c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && (t.getKey().equals("ui.draconicascension.side.opened") || t.getKey().equals("ui.draconicascension.side.closed"));
     }
 
     /** Sets the redstone mode the way Brandon's Core's own switch does (synced to the server), and says it. */

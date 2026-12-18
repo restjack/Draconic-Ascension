@@ -34,8 +34,10 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * The Chrono Crystal look (#512), from DA's shared crystal parts: the Field Crystal slab (block model, with the Chrono
  * clock face), DA's half crystal OBJ and crystal shader in the house tier colour ({@link TierColours}; Creative pink,
- * {@link CreativeLook}), and a flat steel dial ring over it that turns like a clock hand: faster the higher the
- * multiplier, slow while it is idle. Block space (0..1); shared by the block entity renderer and the item renderer.
+ * {@link CreativeLook}), and a flat dial ring round its foot with a steel hand that turns like a clock hand: faster the
+ * higher the multiplier, slow while it is idle. #560: the ring is the tier colour (a darker metal of it) and lies round
+ * the crystal's foot, wide of it, so it never cuts through the crystal. Block space (0..1); shared by the block entity
+ * renderer and the item renderer.
  */
 public final class ChronoModel {
     private static final RenderType FALLBACK = RenderTypes.entityTranslucent(Identifier.fromNamespaceAndPath(MODID, "textures/block/crystal_far.png"));
@@ -49,7 +51,11 @@ public final class ChronoModel {
 
     private final CCModel crystal;
     private final CrystalCache cache;
-    private CachedGeo dialGeo, handGeo;
+    /** #560: one dial per look (0 Drake .. 3 Chaotic, 4 Creative): the ring takes the look's colour. */
+    private final CachedGeo[] dialGeo = new CachedGeo[CreativeLook.LOOK + 1];
+    private CachedGeo handGeo;
+    /** #560: the dial ring: outer radius, width, half height; and its height over the slab top. */
+    static final float RING_R = 0.36F, RING_W = 0.03F, RING_H = 0.012F, DIAL_LIFT = 0.03F;
 
     public ChronoModel(boolean backfaced) {
         CCModel half = new OBJParser(Identifier.fromNamespaceAndPath(MODID, "models/block/crystal_half.obj")).quads().ignoreMtl().parse().get("Crystal");
@@ -81,10 +87,18 @@ public final class ChronoModel {
         return SocketCrystalPose.pose(0.5, SOCKET_Y - 0.005, 0.5, CRYSTAL_SCALE, time / 400F, POSE_SCRATCH);
     }
 
-    /** The dial: a flat steel ring round the crystal. Static; place it with {@link #dialPose}. */
-    ExtractedModel dial() {
-        if (dialGeo == null) dialGeo = CachedGeo.capture(b -> ring(b.getBuffer(STEEL), new Matrix4f(), 0.30F, 0.025F, 0.012F));
-        return dialGeo.frame();
+    /** #560: the ring's colour for a look: the tier colour, a little darker, like a tinted metal. */
+    static int ringArgb(int look) {
+        int c = look == CreativeLook.LOOK ? CreativeLook.RGB : TierColours.rgb(look);
+        int r = (c >> 16 & 255) * 3 / 4, g = (c >> 8 & 255) * 3 / 4, b = (c & 255) * 3 / 4;
+        return 0xFF000000 | r << 16 | g << 8 | b;
+    }
+
+    /** The dial: a flat ring in the look's colour round the crystal's foot. Static; place it with {@link #dialPose}. */
+    ExtractedModel dial(int look) {
+        int l = Math.clamp(look, 0, CreativeLook.LOOK);
+        if (dialGeo[l] == null) dialGeo[l] = CachedGeo.capture(b -> ring(b.getBuffer(STEEL), new Matrix4f(), RING_R, RING_W, RING_H, ringArgb(l)));
+        return dialGeo[l].frame();
     }
 
     /** The hand: a thin bar from the middle to the dial. Static; place it with {@link #handPose}. */
@@ -93,13 +107,14 @@ public final class ChronoModel {
         return handGeo.frame();
     }
 
+    /** #560: flat, just over the slab top, round the crystal's foot (was tilted through the crystal's middle). */
     static Matrix4f dialPose(float time) {
-        return new Matrix4f().translate(0.5F, (float) CRYSTAL_Y + 0.02F, 0.5F).rotateX(0.12F);
+        return new Matrix4f().translate(0.5F, (float) SOCKET_Y + DIAL_LIFT, 0.5F);
     }
 
     /** The hand turns once every {@code 120 / speed} ticks; {@code turns} is its angle in whole turns. */
     static Matrix4f handPose(float turns) {
-        return new Matrix4f().translate(0.5F, (float) CRYSTAL_Y + 0.02F, 0.5F).rotateX(0.12F).rotateY((float) (-turns * Math.PI * 2));
+        return new Matrix4f().translate(0.5F, (float) SOCKET_Y + DIAL_LIFT, 0.5F).rotateY((float) (-turns * Math.PI * 2));
     }
 
     /** Item look: the idle crystal and dial with the hand at ten past (no glow, #97). */
@@ -119,7 +134,7 @@ public final class ChronoModel {
         DEModelEmission.render(crystal, ccrs, mat);
         ccrs.baseColour = -1;
         VertexConsumer vc = buffers.getBuffer(STEEL);
-        ring(vc, dialPose(time), 0.30F, 0.025F, 0.012F);
+        ring(vc, dialPose(time), RING_R, RING_W, RING_H, ringArgb(look));
         bar(vc, handPose(1 / 6F));
     }
 
@@ -127,43 +142,46 @@ public final class ChronoModel {
 
     private static final int SEG = 32;
 
-    /** Flat steel band (outer radius r, width w, half height h), all four sides. */
-    private static void ring(VertexConsumer vc, Matrix4f m, float r, float w, float h) {
+    /** Flat metal band (outer radius r, width w, half height h) tinted {@code argb}, all four sides. */
+    private static void ring(VertexConsumer vc, Matrix4f m, float r, float w, float h, int argb) {
         float ri = r - w;
         for (int i = 0; i < SEG; i++) {
             double a0 = i * Math.PI * 2 / SEG, a1 = a0 + Math.PI * 2 / SEG;
             float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
             float cm = (float) Math.cos((a0 + a1) / 2), sm = (float) Math.sin((a0 + a1) / 2);
-            face(vc, m, 0, 1, 0, c0 * r, h, s0 * r, c1 * r, h, s1 * r, c1 * ri, h, s1 * ri, c0 * ri, h, s0 * ri);
-            face(vc, m, 0, -1, 0, c0 * ri, -h, s0 * ri, c1 * ri, -h, s1 * ri, c1 * r, -h, s1 * r, c0 * r, -h, s0 * r);
-            face(vc, m, cm, 0, sm, c0 * r, h, s0 * r, c0 * r, -h, s0 * r, c1 * r, -h, s1 * r, c1 * r, h, s1 * r);
-            face(vc, m, -cm, 0, -sm, c1 * ri, h, s1 * ri, c1 * ri, -h, s1 * ri, c0 * ri, -h, s0 * ri, c0 * ri, h, s0 * ri);
+            face(vc, m, argb, 0, 1, 0, c0 * r, h, s0 * r, c1 * r, h, s1 * r, c1 * ri, h, s1 * ri, c0 * ri, h, s0 * ri);
+            face(vc, m, argb, 0, -1, 0, c0 * ri, -h, s0 * ri, c1 * ri, -h, s1 * ri, c1 * r, -h, s1 * r, c0 * r, -h, s0 * r);
+            face(vc, m, argb, cm, 0, sm, c0 * r, h, s0 * r, c0 * r, -h, s0 * r, c1 * r, -h, s1 * r, c1 * r, h, s1 * r);
+            face(vc, m, argb, -cm, 0, -sm, c1 * ri, h, s1 * ri, c1 * ri, -h, s1 * ri, c0 * ri, -h, s0 * ri, c0 * ri, h, s0 * ri);
         }
     }
 
-    /** The hand: a flat bar along +x from just outside the crystal to the dial, 0.02 wide. */
+    /** The hand: a flat steel bar along +x from wide of the crystal's foot (#560) to the dial, 0.024 wide. */
     private static void bar(VertexConsumer vc, Matrix4f m) {
-        float x0 = 0.13F, x1 = 0.28F, w = 0.012F, h = 0.008F;
-        face(vc, m, 0, 1, 0, x0, h, -w, x1, h, -w, x1, h, w, x0, h, w);
-        face(vc, m, 0, -1, 0, x0, -h, w, x1, -h, w, x1, -h, -w, x0, -h, -w);
-        face(vc, m, 0, 0, -1, x0, h, -w, x0, -h, -w, x1, -h, -w, x1, h, -w);
-        face(vc, m, 0, 0, 1, x1, h, w, x1, -h, w, x0, -h, w, x0, h, w);
+        float x0 = HAND_FROM, x1 = RING_R - RING_W + 0.005F, w = 0.012F, h = 0.008F;
+        face(vc, m, -1, 0, 1, 0, x0, h, -w, x1, h, -w, x1, h, w, x0, h, w);
+        face(vc, m, -1, 0, -1, 0, x0, -h, w, x1, -h, w, x1, -h, -w, x0, -h, -w);
+        face(vc, m, -1, 0, 0, -1, x0, h, -w, x0, -h, -w, x1, -h, -w, x1, h, -w);
+        face(vc, m, -1, 0, 0, 1, x1, h, w, x1, -h, w, x0, -h, w, x0, h, w);
     }
+
+    /** #560: where the hand starts: past the crystal's widest part (0.25 x its scale) with a gap. */
+    static final float HAND_FROM = (float) (0.25 * CRYSTAL_SCALE) + 0.04F;
 
     private static final float[][] UV = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
     private static final Vector3f N = new Vector3f();
     private static final Vector3f[] V = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
 
     /** One quad, drawn both ways round so winding never hides it (render thread only). */
-    private static void face(VertexConsumer vc, Matrix4f m, float nx, float ny, float nz, float... p) {
+    private static void face(VertexConsumer vc, Matrix4f m, int argb, float nx, float ny, float nz, float... p) {
         Vector3f n = m.transformDirection(nx, ny, nz, N).normalize();
         for (int i = 0; i < 4; i++) m.transformPosition(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], V[i]);
-        for (int i = 0; i < 4; i++) steel(vc, V[i], UV[i], n, 1);
-        for (int i = 3; i >= 0; i--) steel(vc, V[i], UV[i], n, -1);
+        for (int i = 0; i < 4; i++) steel(vc, V[i], UV[i], n, 1, argb);
+        for (int i = 3; i >= 0; i--) steel(vc, V[i], UV[i], n, -1, argb);
     }
 
-    private static void steel(VertexConsumer vc, Vector3f p, float[] uv, Vector3f n, float sign) {
-        vc.addVertex(p.x, p.y, p.z).setColor(-1).setUv(uv[0], uv[1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT)
+    private static void steel(VertexConsumer vc, Vector3f p, float[] uv, Vector3f n, float sign, int argb) {
+        vc.addVertex(p.x, p.y, p.z).setColor(argb).setUv(uv[0], uv[1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT)
                 .setNormal(n.x * sign, n.y * sign, n.z * sign);
     }
 

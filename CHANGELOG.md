@@ -164,6 +164,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Chrono Crystal (#560): the dial ring is the tier colour and lies round the crystal's foot, clear of the crystal;
+  the Control, Settings and Info windows open one at a time; opening one keeps the real state on the status line;
+  Jade shows the stored energy once (its own FE bar is gone).
 - Chrono Crystal: the Drake crystal now takes a Dragon Heart (in place of the sugar), so it comes after the Ender
   Dragon (#561). The Draconic one now needs 2 Awakened Cores, a Draconic Energy Core and 2 Awakened Draconium Ingots
   (128M OP), the Chaotic one 2 Chaotic Cores, a Chaotic Energy Core and a Chaos Shard (1,000M OP) (#567).
