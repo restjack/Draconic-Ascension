@@ -15,7 +15,11 @@ public final class QuarryMath {
 
     public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, CREATIVE = 4, TIERS = 5;
     public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic", "creative"};
-    /** Mining heads per tier (a stat for now; Extra Head modules are part 4 of #511). */
+    /**
+     * The most mining heads per tier: the built-in head plus one for each Extra Head module fitted and on, never more than
+     * this (#511 part 4b). The heads share the chunk being mined, a strip each (#520), and the Heads setting may use fewer
+     * (#554, {@link QuarryHeads}).
+     */
     public static final int[] HEADS = {1, 1, 2, 3, 3};
     /** Module slots per tier (part 4 of #511; shown as a stat). Creative has every module built in. */
     public static final int[] MODULE_SLOTS = {2, 4, 6, 8, 0};
