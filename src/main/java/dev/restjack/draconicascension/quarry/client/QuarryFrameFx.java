@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.quarry.client;
 import codechicken.lib.vec.Vector3;
 import dev.restjack.draconicascension.LookConfig;
 import dev.restjack.draconicascension.lance.client.BeamAnchor;
+import dev.restjack.draconicascension.quarry.QuarryBorder;
 import dev.restjack.draconicascension.quarry.QuarryFrame;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarrySwarm;
@@ -236,6 +237,8 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         private final int[] cornerY = new int[4];
         private int midY;
         private boolean measured;
+        /** #556: the deepest layer a head has mined on this piece (from the heads' blocks), for the corner beams. */
+        private int depth = QuarryBorder.NO_DEPTH;
         /** Each head's block, its cluster's flight (0 home .. 1 at its head) and the point it hovers over (kept to fly home from). */
         final Aim[] aims = {new Aim(), new Aim(), new Aim()};
         private final float[] out = new float[HEADS];
@@ -267,6 +270,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             for (int h = 0; h < HEADS; h++) {
                 Aim a = aims[h];
                 a.step();
+                if (a.target != QuarryFrame.NO_HEAD) depth = QuarryBorder.deeper(depth, BlockPos.getY(a.target)); // #556
                 if (a.set) hover[h] = new double[]{a.x, a.y + QuarrySwarm.HOVER, a.z};
                 out[h] = hover[h] == null ? 0 : QuarrySwarm.fly(out[h], a.set && t.jobOn.get() && !finishing);
                 sumOut += out[h];
@@ -314,7 +318,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             }
         }
 
-        /** Full and Light: the crystal, the chunk's corner markers, each head's shards and beams, the tether; Full: sparks and the finish beam. */
+        /** Full and Light: the crystal, the chunk's frame (#556), each head's shards and beams, the tether; Full: sparks and the finish beam. */
         private void swarm(QuarryTile t, ClientLevel level, RiftBeamBatch<BeamAnchor> b, QuarryFrame.Look look, long now, double[] home,
                            double sumOut, boolean running, boolean low, boolean finishing, long f, Vec3 cam) {
             int rgb = QuarrySwarm.rgb(finishing, low);
@@ -363,15 +367,15 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             }
         }
 
-        /** Small L-shaped markers on the four corners of the chunk being mined, on the ground. */
+        /**
+         * #556: the frame round the chunk being mined ({@link QuarryBorder}): its four edges at one height over the highest
+         * corner ground, and a beam down each corner to the layer being mined now (in place of #521's corner brackets).
+         */
         private void markers(RiftBeamBatch<BeamAnchor> b, int[] p, int rgb) {
-            double[][] corner = {{p[0], p[1]}, {p[2] + 1, p[1]}, {p[2] + 1, p[3] + 1}, {p[0], p[3] + 1}};
-            double m = Math.min(QuarrySwarm.MARKER, Math.max(0.5, (Math.min(p[2] - p[0], p[3] - p[1]) + 1) / 3.0));
-            for (int i = 0; i < 4; i++) {
-                double x = corner[i][0], z = corner[i][1], y = cornerY[i] + 0.1;
-                double sx = i == 0 || i == 3 ? 1 : -1, sz = i < 2 ? 1 : -1;
-                markers[2 * i].feed(b, x, y, z, x + sx * m, y, z, rgb, 0.06F, 0.9F);
-                markers[2 * i + 1].feed(b, x, y, z, x, y, z + sz * m, rgb, 0.06F, 0.9F);
+            double[][] beams = QuarryBorder.beams(p, QuarryBorder.topY(cornerY), depth);
+            for (int i = 0; i < beams.length && i < markers.length; i++) {
+                double[] e = beams[i];
+                if (e != null) markers[i].feed(b, e[0], e[1], e[2], e[3], e[4], e[5], rgb, 0.06F, 0.9F);
             }
         }
 
@@ -409,8 +413,10 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             if (tag != pieceFrom) {
                 pieceFrom = tag;
                 int[] next = QuarryTile.framePiece(tag);
-                if (next == null || piece == null || next[0] != piece[0] || next[1] != piece[1] || next[2] != piece[2] || next[3] != piece[3])
+                if (next == null || piece == null || next[0] != piece[0] || next[1] != piece[1] || next[2] != piece[2] || next[3] != piece[3]) {
                     measured = false;
+                    depth = QuarryBorder.NO_DEPTH; // #556: a new piece is dug from its top
+                }
                 piece = next;
             }
             if (piece != null && !measured) measure(level, piece);
