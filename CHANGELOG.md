@@ -297,6 +297,9 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry: mined blocks now break with their own sound (stone like stone, dirt like dirt) and break particles,
+  at most twice a second a head and at the quarry's Sound volume, and each head's beam ends on the block it is mining
+  (#526).
 - Crystal Quarry: the Job page's Restore button no longer covers the "Stop at finds" switch; it has its own row under
   the map (#528).
 - Crystal Quarry: after a world reload, a resumed job's frame stands at the land's height round the area again, not

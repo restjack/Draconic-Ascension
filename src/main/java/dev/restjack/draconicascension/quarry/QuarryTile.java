@@ -156,6 +156,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * was put back (long: its position; at most one every {@link QuarryFill#FX_GAP} ticks a head).
      */
     public static final int PKT_FX_ORE = 20, PKT_FX_FINISH = 21, PKT_FX_PLACE = 22;
+    /** #526: each head's block (to players near, {@link QuarryFrame#HEAD_GAP}), and a mined block's break effect and sound. */
+    public static final int PKT_FX_HEADS = 23, PKT_FX_BREAK = 24;
     /** #530: step the Sound volume (int steps: 1 quieter, -1 louder; {@link QuarryVolume}). */
     public static final int PKT_VOLUME = 40;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
@@ -376,6 +378,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** #517: the storage sides ({@link QuarrySides}). {@link #sidesLegacy}: a save from before #517 with Restore fitted (see {@link #checkSides}). */
     private final QuarrySides sides = new QuarrySides();
     private boolean sidesLegacy, sidesDirty = true;
+    /** #526: each head's last mined block and when (game time), what was last sent of them, when, and each head's last break effect. */
+    private final long[] headAt = newFxSent(), headAtTick = newFxSent(), breakSent = newFxSent();
+    private long[] headsNow = new long[0];
+    private long headsSent = Long.MIN_VALUE;
+    /** GameTests only (#526): break effects sent, and head updates sent (to whoever was near, maybe nobody). */
+    public int testBreakFx, testHeadsSent;
     /** #527 redesign: when each head last sent the fill's beam and sound (game time). */
     private final long[] fillFxSent = newFxSent();
     /** #514: the parts' formed look (block states only). */
@@ -427,6 +435,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
         /** #527 redesign: a block was put back at {@code at}: the head's beam on it. */
         default void place(QuarryTile t, BlockPos at) {}
+
+        /** #526: the block each head mines now ({@link QuarryFrame#NO_HEAD}: none), built-in head first. */
+        default void heads(QuarryTile t, long[] at) {}
+
+        /** #526: a head mined {@code state} at {@code at}: its break effect and sound (at most one a head every {@link QuarryFrame#BREAK_GAP} ticks). */
+        default void broke(QuarryTile t, BlockPos at, BlockState state) {}
     }
 
     public static FxHook clientFx = FxHook.NONE;
@@ -470,6 +484,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
         setClientSidePacketHandler(PKT_FX_PLACE, in -> clientFx.place(this, BlockPos.of(in.readLong())));
+        setClientSidePacketHandler(PKT_FX_HEADS, in -> { // #526
+            int n = Math.min(in.readByte(), QuarryMath.HEADS[QuarryMath.CREATIVE]);
+            long[] at = new long[Math.max(0, n)];
+            for (int k = 0; k < at.length; k++) at[k] = in.readLong();
+            clientFx.heads(this, at);
+        });
+        setClientSidePacketHandler(PKT_FX_BREAK, in -> clientFx.broke(this, BlockPos.of(in.readLong()), Block.stateById(in.readInt())));
         installIOTracker(energy);
     }
 
@@ -1592,6 +1613,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         layer.set(cursor.started() ? cursor.y : 0);
         costNow.set(costPerBlock());
         frameState(sl, u);
+        headsFx(sl);
         tickets(sl, u, st);
     }
 
@@ -1732,6 +1754,62 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (packet == null) packet = sendPacketToClient(out -> out.writeLong(at.asLong()), PKT_FX_ORE);
             packet.sendToPlayer(p);
         }
+    }
+
+    /**
+     * #526: head {@code h} mines {@code state} at {@code at}: it is that head's block now ({@link #headsFx}), and the
+     * players near hear its own break sound and see its break effect (the client plays both at the quarry's Sound
+     * volume), at most once every {@link QuarryFrame#BREAK_GAP} ticks a head.
+     */
+    private void breakFx(ServerLevel sl, int h, BlockPos at, BlockState state) {
+        long now = sl.getGameTime();
+        int k = Math.max(0, Math.min(h, headAt.length - 1));
+        headAt[k] = at.asLong();
+        headAtTick[k] = now;
+        if (!QuarryFrame.due(now, breakSent[k], QuarryFrame.BREAK_GAP)) return;
+        breakSent[k] = now;
+        testBreakFx++;
+        var c = at.getCenter();
+        double r = QuarryFrame.BREAK_RANGE * QuarryFrame.BREAK_RANGE;
+        int id = Block.getId(state);
+        codechicken.lib.packet.PacketCustom packet = null;
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(c) > r) continue;
+            if (packet == null) packet = sendPacketToClient(out -> out.writeLong(at.asLong()).writeInt(id), PKT_FX_BREAK);
+            packet.sendToPlayer(p);
+        }
+    }
+
+    /**
+     * #526: each head's block ({@link QuarryFrame#headBlocks}) to the players near the controller or a head, when it
+     * changed and at most every {@link QuarryFrame#HEAD_GAP} ticks: one packet with a block a head (3 at most).
+     */
+    private void headsFx(ServerLevel sl) {
+        long now = sl.getGameTime();
+        if (!QuarryFrame.due(now, headsSent, QuarryFrame.HEAD_GAP)) return;
+        long[] at = QuarryFrame.headBlocks(headAt, headAtTick, jobOn.get() ? heads() : 0, now);
+        if (Arrays.equals(at, headsNow)) return;
+        headsNow = at;
+        headsSent = now;
+        testHeadsSent++;
+        double r = QuarryFrame.FX_RANGE * QuarryFrame.FX_RANGE;
+        codechicken.lib.packet.PacketCustom packet = null;
+        for (ServerPlayer p : sl.players()) {
+            boolean near = p.distanceToSqr(worldPosition.getCenter()) <= r;
+            for (int k = 0; k < at.length && !near; k++)
+                near = at[k] != QuarryFrame.NO_HEAD && p.distanceToSqr(BlockPos.of(at[k]).getCenter()) <= r;
+            if (!near) continue;
+            if (packet == null) packet = sendPacketToClient(out -> {
+                out.writeByte(at.length);
+                for (long a : at) out.writeLong(a);
+            }, PKT_FX_HEADS);
+            packet.sendToPlayer(p);
+        }
+    }
+
+    /** #526: the blocks the heads were last said to mine (GameTests). */
+    public long[] headBlocksNow() {
+        return headsNow.clone();
     }
 
     /** The job finished: the green fold and the beacon for the players near the controller (once a job). */
@@ -1988,6 +2066,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             ItemStack tool = QuarryWorld.tool(sl, m.fortune(), m.silk(), m.shears() && dev.restjack.draconicascension.laserdrill.LaserShears.shearable(bs));
             List<ItemStack> drops = new ArrayList<>(QuarryWorld.drops(sl, p, bs, as, tool));
             boolean ore = bs.is(Tags.Blocks.ORES);
+            breakFx(sl, h, p, bs); // #526: the block's own break effect and sound, and the head's block
             sl.removeBlock(p, false);
             made.remove(p.asLong()); // #519
             if (cost > 0) energy.modifyEnergyStored(-cost);
@@ -2253,6 +2332,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (cost > 0 && energy.getOPStored() < cost) return State.NO_POWER;
             BlockPos p = q.immutable();
             for (ItemStack d : QuarryWorld.drops(sl, p, bs, as, QuarryWorld.tool(sl, m.fortune(), m.silk(), false))) dropped(m, d);
+            breakFx(sl, 0, p, bs); // #526
             sl.removeBlock(p, false);
             if (cost > 0) energy.modifyEnergyStored(-cost);
             it.remove();

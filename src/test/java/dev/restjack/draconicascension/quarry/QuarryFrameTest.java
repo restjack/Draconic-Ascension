@@ -22,6 +22,20 @@ class QuarryFrameTest {
         assertEquals(QuarryFrame.GREEN, QuarryFrame.beaconRgb(QuarryMath.State.FINISHED, false));
     }
 
+    /** #526: a head shows the block it last mined while it mined within HEAD_IDLE ticks; none before or after. */
+    @Test
+    void headBlocksGoIdle() {
+        long a = 12345L, b = 678L, n = QuarryFrame.NO_HEAD;
+        long[] at = {a, b, n}, when = {100, 100 - QuarryFrame.HEAD_IDLE - 1, 100};
+        assertArrayEquals(new long[]{a, n, n}, QuarryFrame.headBlocks(at, when, 3, 100), "the second went idle, the third never mined");
+        assertArrayEquals(new long[]{a, n}, QuarryFrame.headBlocks(at, when, 2, 100), "only the heads at work");
+        assertArrayEquals(new long[]{n}, QuarryFrame.headBlocks(at, when, 1, 100 + QuarryFrame.HEAD_IDLE + 1), "idle after HEAD_IDLE ticks");
+        assertArrayEquals(new long[]{n}, QuarryFrame.headBlocks(at, when, 1, 50), "a clock that went back: none");
+        assertEquals(0, QuarryFrame.headBlocks(at, when, 0, 100).length);
+        assertTrue(QuarryFrame.HEAD_GAP >= 2 && QuarryFrame.HEAD_GAP <= 10, "a few packets a second at most");
+        assertEquals(dev.restjack.draconicascension.ui.UiSounds.MACHINE_GAP_TICKS, QuarryFrame.BREAK_GAP, "the style guide's repeat gap");
+    }
+
     @Test
     void settingDefaultsToFull() throws IOException {
         assertEquals(QuarryFrame.Look.FULL, QuarryFrame.Look.DEFAULT);

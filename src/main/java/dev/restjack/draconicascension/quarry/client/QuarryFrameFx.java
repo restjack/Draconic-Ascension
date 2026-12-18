@@ -91,6 +91,28 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         fx.places.add(new Place(at.immutable(), now, new Slot()));
     }
 
+    /** #526: the block each head mines now: each head's beam eases over to it. */
+    @Override
+    public void heads(QuarryTile t, long[] at) {
+        Fx fx = ALL.computeIfAbsent(t.getBlockPos().immutable(), p -> new Fx());
+        fx.aim(at);
+    }
+
+    /**
+     * #526: a head mined a block: its own break sound (stone like stone, dirt like dirt) at the quarry's Sound volume,
+     * and its break particles unless the Quarry animation is Off. The server sends at most one a head every
+     * {@link QuarryFrame#BREAK_GAP} ticks.
+     */
+    @Override
+    public void broke(QuarryTile t, BlockPos at, net.minecraft.world.level.block.state.BlockState state) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || t.getLevel() != level || state.isAir()) return;
+        if (LookConfig.quarryFrame() != QuarryFrame.Look.OFF) level.addDestroyBlockEffect(at, state);
+        var sound = state.getSoundType();
+        float v = dev.restjack.draconicascension.quarry.QuarryVolume.scale((sound.getVolume() + 1.0F) / 4.0F, volume(t));
+        if (v > 0) level.playLocalSound(at, sound.getBreakSound(), SoundSource.BLOCKS, v, sound.getPitch() * 0.8F, false);
+    }
+
     @Override
     public void finish(QuarryTile t) {
         if (!LookConfig.quarryFrame().extras()) return;
@@ -187,6 +209,37 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
 
     private record Ore(BlockPos at, long start, Slot glow, Slot home) {}
 
+    /**
+     * #526: where one head's beam ends: the block it mines (from the server, every few ticks), eased over a few ticks
+     * so the beam glides from block to block. Unset while the head mines nothing.
+     */
+    static final class Aim {
+        static final double EASE = 0.35;
+        double x, y, z;
+        boolean set;
+        long target = QuarryFrame.NO_HEAD;
+
+        /** One client tick toward the target; false while there is none. */
+        boolean step() {
+            if (target == QuarryFrame.NO_HEAD) {
+                set = false;
+                return false;
+            }
+            double tx = BlockPos.getX(target) + 0.5, ty = BlockPos.getY(target) + 0.5, tz = BlockPos.getZ(target) + 0.5;
+            if (!set) {
+                x = tx;
+                y = ty;
+                z = tz;
+                set = true;
+            } else {
+                x += (tx - x) * EASE;
+                y += (ty - y) * EASE;
+                z += (tz - z) * EASE;
+            }
+            return true;
+        }
+    }
+
     /** #527 redesign: a block put back, and its beam. */
     private record Place(BlockPos at, long start, Slot beam) {}
 
@@ -220,6 +273,12 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
 
         /** Part 4b: a frame for each Extra Head's piece. */
         final List<HeadFx> heads = new ArrayList<>();
+        /** #526: each head's beam end, built-in head first. */
+        final Aim[] aims = {new Aim(), new Aim(), new Aim()};
+
+        void aim(long[] at) {
+            for (int k = 0; k < aims.length; k++) aims[k].target = k < at.length ? at[k] : QuarryFrame.NO_HEAD;
+        }
         private final Slot[] pylons = slots(4), crystals = slots(4), rails = slots(4), scanLine = slots(4);
         private final Slot gantry = new Slot(), laser = new Slot(), scanLight = new Slot(), beacon = new Slot(), waypoint = new Slot();
 
@@ -235,6 +294,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             BlockPos c = t.getBlockPos();
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().position();
             adopt(t, level, look, now);
+            for (Aim a : aims) a.step(); // #526
             RiftBeamBatch<BeamAnchor> b = null;
             boolean low = t.lowPower.get();
             // the finish: green, folding into the controller, then the beacon (FULL only)
@@ -303,7 +363,8 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                     if (cam.distanceToSqr(mx, hf.frameY, mz) >= FAR * FAR) continue;
                     if (b == null) b = batch(level);
                     if (b == null) return;
-                    hf.draw(t, level, b, now, low, look);
+                    int k = heads.indexOf(hf) + 1;
+                    hf.draw(t, level, b, now, low, look, k < aims.length ? aims[k] : null);
                 }
             }
             if (!ores.isEmpty()) {
@@ -458,6 +519,11 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 }
             }
             if (t.stateNow() != QuarryMath.State.RUNNING) return;
+            Aim a = aims[0];
+            if (a.set) { // #526: the beam ends on the block the head mines
+                if (a.y < y - 0.3) laser.feed(b, a.x, y - 0.15, a.z, a.x, a.y, a.z, QuarryFrame.LASER, 0.05F, 1F);
+                return;
+            }
             int bx = (int) Math.floor(hx), bz = (int) Math.floor(gz);
             if (!level.hasChunk(bx >> 4, bz >> 4)) return;
             int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
@@ -528,7 +594,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             return true;
         }
 
-        void draw(QuarryTile t, ClientLevel level, RiftBeamBatch<BeamAnchor> b, long now, boolean low, QuarryFrame.Look look) {
+        void draw(QuarryTile t, ClientLevel level, RiftBeamBatch<BeamAnchor> b, long now, boolean low, QuarryFrame.Look look, @Nullable Aim aim) {
             double y = frameY;
             if (look.frame()) {
                 double[][] c = {{p[0] + 0.5, p[1] + 0.5}, {p[2] + 0.5, p[1] + 0.5}, {p[2] + 0.5, p[3] + 0.5}, {p[0] + 0.5, p[3] + 0.5}};
@@ -541,6 +607,10 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 }
             }
             if (t.stateNow() != QuarryMath.State.RUNNING) return;
+            if (aim != null && aim.set) { // #526: the beam ends on the block this head mines
+                if (aim.y < y - 0.3) laser.feed(b, aim.x, y - 0.15, aim.z, aim.x, aim.y, aim.z, QuarryFrame.LASER, 0.05F, 1F);
+                return;
+            }
             double x0 = p[0], z0 = p[1], x1 = p[2] + 1, z1 = p[3] + 1;
             double gz = z0 + 0.5 + (z1 - z0 - 1) * QuarryFrame.gantry(now + 17, low);
             double hx = x0 + 0.5 + (x1 - x0 - 1) * QuarryFrame.head(now + 17, low);

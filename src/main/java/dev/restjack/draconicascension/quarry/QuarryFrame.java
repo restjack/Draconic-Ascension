@@ -44,6 +44,28 @@ public final class QuarryFrame {
     /** Ore flashes go to players this close (blocks) to the ore. */
     public static final double FX_RANGE = 128;
 
+    /**
+     * #526: each head's block goes to the players near at most every this many ticks, and only when one changed (a
+     * working quarry: 4 small packets a second); a head that mined nothing for {@value #HEAD_IDLE} ticks has none.
+     */
+    public static final int HEAD_GAP = 5, HEAD_IDLE = 40;
+    /** #526: no block for this head (idle, waiting, or done). */
+    public static final long NO_HEAD = Long.MIN_VALUE;
+    /** #526: a mined block's break effect and sound, at most once every this many ticks a head (the style guide's repeat gap). */
+    public static final int BREAK_GAP = 10;
+    /** #526: break effects go to players this close (blocks) to the block. */
+    public static final double BREAK_RANGE = 48;
+
+    /**
+     * #526: the block each of {@code heads} heads shows now: the last it mined ({@code at}, {@link #NO_HEAD} for none) if
+     * it mined it within {@link #HEAD_IDLE} ticks of {@code now} ({@code when}: the game time it did), else none.
+     */
+    public static long[] headBlocks(long[] at, long[] when, int heads, long now) {
+        long[] out = new long[Math.max(0, Math.min(heads, Math.min(at.length, when.length)))];
+        for (int h = 0; h < out.length; h++) out[h] = at[h] != NO_HEAD && now - when[h] <= HEAD_IDLE && now >= when[h] ? at[h] : NO_HEAD;
+        return out;
+    }
+
     /** Is an event or update {@code gap} ticks after the last one ({@code last}; {@link Long#MIN_VALUE}: never) due at {@code now}? */
     public static boolean due(long now, long last, int gap) {
         return last == Long.MIN_VALUE || now - last >= gap || now < last;

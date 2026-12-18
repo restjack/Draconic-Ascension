@@ -56,6 +56,7 @@ public final class QuarryOwnModuleGameTests {
                 new DAGameTests.Test("quarry_own_module_head_fee", box, 200, QuarryOwnModuleGameTests::headFee),
                 new DAGameTests.Test("quarry_own_module_head_tickets", box, 400, QuarryOwnModuleGameTests::headTickets),
                 new DAGameTests.Test("quarry_heads_old_save", box, 400, QuarryOwnModuleGameTests::headsOldSave), // #520
+                new DAGameTests.Test("quarry_heads_break_fx", box, 400, QuarryOwnModuleGameTests::headsBreakFx), // #526
                 new DAGameTests.Test("quarry_own_module_auto_smelt", box, 200, QuarryOwnModuleGameTests::autoSmelt),
                 new DAGameTests.Test("quarry_top_under_sand_kept", box, 200, QuarryOwnModuleGameTests::topUnderSand),
                 new DAGameTests.Test("quarry_own_module_clean_cut", box, 200, QuarryOwnModuleGameTests::cleanCut),
@@ -421,6 +422,48 @@ public final class QuarryOwnModuleGameTests {
                         for (int y = 1; y <= 3; y++)
                             for (int z = 15; z <= 16; z++) h.assertBlockPresent(Blocks.AIR, s.inF(x, y, z));
                     h.assertValueEqual(countIn(h, chest(s), Items.COBBLESTONE), 12, "twelve in the chest");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #526: Draconic with an Extra Head mining two layers of F fast (2 blocks a tick a head). Each head's block is sent
+     * (both heads in their own strip), and at most every {@link QuarryFrame#HEAD_GAP} ticks; break effects go at most
+     * once every {@link QuarryFrame#BREAK_GAP} ticks a head, however fast it mines.
+     */
+    static void headsBreakFx(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 2, Blocks.COBBLESTONE);
+        QuarryTile t = quarry(h, s, QuarryMath.DRACONIC, 40);
+        boxInF(h, t, s, 0, 1, 0, 15, 2, 15);
+        put(h, t, QuarryModules.Kind.EXTRA_HEAD);
+        long[] from = {0};
+        int[] sent = {0}, fx = {0};
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> {
+                    long[] at = t.headBlocksNow();
+                    h.assertValueEqual(at.length, 2, "a block for each head");
+                    h.assertTrue(at[0] != QuarryFrame.NO_HEAD && at[1] != QuarryFrame.NO_HEAD, "both heads at work");
+                    int z0 = h.absolutePos(s.inF(0, 0, 0)).getZ();
+                    int a = BlockPos.getZ(at[0]) - z0, b = BlockPos.getZ(at[1]) - z0;
+                    h.assertTrue(a >= 0 && a < 8 && b >= 8 && b < 16, "each head in its own strip: rows " + a + " and " + b);
+                })
+                .thenExecute(() -> {
+                    from[0] = h.getLevel().getGameTime();
+                    sent[0] = t.testHeadsSent;
+                    fx[0] = t.testBreakFx;
+                })
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    long ticks = h.getLevel().getGameTime() - from[0];
+                    int heads = t.testHeadsSent - sent[0], breaks = t.testBreakFx - fx[0];
+                    h.assertTrue(t.mined.get() > 100, "it mined fast: " + t.mined.get());
+                    h.assertTrue(heads >= 1 && heads <= ticks / QuarryFrame.HEAD_GAP + 1, heads + " head updates in " + ticks + " ticks");
+                    h.assertTrue(breaks >= 2 && breaks <= 2 * (ticks / QuarryFrame.BREAK_GAP + 1), breaks + " break effects in " + ticks + " ticks");
+                    ok(h, t.stop(null), "Stop");
                 })
                 .thenSucceed();
     }
