@@ -43,6 +43,8 @@ Seen from above (C = Quarry Casing, Q = Quarry Controller, with the Quarry Cryst
 
 Once it is built the controller is boxed in: use any casing or the crystal to open its screen or put a module in. Used while not formed, it says what is missing.
 
+**Build helper:** use a placed controller that is not formed yet, or hold a Quarry Casing, the Quarry Crystal or a Quarry Controller near one, and an outline shows each spot: green where the right part is, red where it is missing or another block is in the way. It shows for 30 seconds after a use, and goes once the quarry forms.
+
 **Power** can go into the controller, any casing or the Quarry Crystal of a formed quarry. **Storage** goes on any casing. It never drops items: when the storage is full it holds them and waits.
 
 ## Tiers

@@ -72,9 +72,16 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     public void tick(QuarryTile t) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || t.getLevel() != level) return;
+        QuarryGhost.seen(t); // #578: the build helper keeps unformed controllers
         Fx fx = ALL.computeIfAbsent(t.getBlockPos().immutable(), p -> new Fx());
         fx.seen = ScreenClock.ticks(level.getGameTime());
         fx.tick(t, level);
+    }
+
+    /** #578: the build helper's outline for a while. */
+    @Override
+    public void ghost(QuarryTile t) {
+        QuarryGhost.used(t);
     }
 
     @Override

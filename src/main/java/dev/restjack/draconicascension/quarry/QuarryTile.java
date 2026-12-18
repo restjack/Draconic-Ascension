@@ -480,6 +480,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
         /** #526: a head mined {@code state} at {@code at}: its break effect and sound (at most one a head every {@link QuarryFrame#BREAK_GAP} ticks). */
         default void broke(QuarryTile t, BlockPos at, BlockState state) {}
+
+        /** #578: the player used this unformed controller (or a part of it): the build helper's outline shows. */
+        default void ghost(QuarryTile t) {}
     }
 
     public static FxHook clientFx = FxHook.NONE;
@@ -4535,7 +4538,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     @Override
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!(player instanceof ServerPlayer)) return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer)) {
+            if (!formed.get() && hand == InteractionHand.MAIN_HAND && (player.isShiftKeyDown() || fitOf(player.getMainHandItem()) == null))
+                clientFx.ghost(this); // #578: the build helper's outline
+            return InteractionResult.SUCCESS;
+        }
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         ItemStack held = player.getMainHandItem();
         if (!player.isShiftKeyDown() && fitOf(held) != null) { // part 4a: a module goes in a slot
