@@ -486,7 +486,7 @@ public final class SidesPicker {
         int col = mode.colour;
         boolean dashed = SideFrame.hidden(rel);
         if (mode == SideControl.Mode.OFF) {
-            r.drawString("✕", dx + a[2] - 3, dy + a[3] - 4, col, true);
+            FlatButton.cross(r, dx + a[2] - 3.5, dy + a[3] - 3.5, 7, col); // #569: the HD cross, no shadow (was a small "✕")
         } else {
             line(r, dx + a[0], dy + a[1], dx + a[2], dy + a[3], col, dashed);
             if (mode.in()) head(r, dx + a[0], dy + a[1], -n[0], -n[1], col);

@@ -270,7 +270,7 @@ public class ChargerScreen extends ContainerGuiProvider<ChargerMenu> {
     private void itemColumn(GuiElement<?> root, ContainerScreenAccess<ChargerMenu> screenAccess, ChargerMenu menu, int i, int x) {
         Supplier<String> icon = () -> discharging(i) ? "slot_discharge" : "slot_charge";
         GuiSlots slot = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.slotGroups[i], 0))
-                .setEmptyIcon(sl -> icon(icon.get()))
+                .setEmptyIcon(sl -> icon(ChargeIcons.slotHint(discharging(i))))
                 .setTooltip(() -> slotTip(i));
         place(slot, root, x, H - 25, 18, 18);
         place(button(TOOLKIT, root, icon, () -> cycleMode(i), () -> cycleMode(i), () -> modeTip(i)), root, x + 1, H - 42, 16, 16);

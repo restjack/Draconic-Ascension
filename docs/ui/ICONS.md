@@ -83,6 +83,17 @@ A page or button only one block has keeps its own sprite until a second block ge
   (`gadget/push`), the Crystal Weave card's "Toggle" option (`field_crystal/red_1`).
 - Hand-drawn word tabs (Core Monitor) stay words.
 
+## HD redraws (#569)
+
+A block's own icons redrawn in the flat HD style (`tools/make_hd_sprites.py`) go into an `hd/` folder beside the old
+16 px pixel art; the old files stay in the jar (owner rule 4) and are no longer drawn for those names.
+
+| Block | Redrawn (`<folder>/hd/`) | Code |
+|---|---|---|
+| Rift Charger, Charging page | `rift_charge/hd/`: g_armor, g_curios, g_offhand, g_hotbar, g_main, battery, below, revoke, page, slot_charge, slot_discharge (+ `_big` empty-slot hints), order_armor, order_curios, order_held, order_main | `riftcharge.client.ChargeIcons` |
+
+Still old pixel art, to redraw later: `ward_crystal/`, `gadget/`, `rift/`, `rift_vault/`, `catalyst/`, `field_crystal/`.
+
 ## Unused old art (kept)
 
 Files no screen draws any more. They stay in the jar (owner rule 4: keep old art); listed here so nobody wires them

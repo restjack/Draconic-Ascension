@@ -48,9 +48,9 @@ final class RiftUi {
         return () -> icon(name.get());
     }
 
-    /** "rift_charge/x" by default, or a full path under textures/gui/ ("gadget/area"). */
+    /** "rift_charge/x" by default (its HD redraw when there is one, #569: {@link ChargeIcons}), or a full path under textures/gui/ ("gadget/area"). */
     static Material icon(String name) {
-        return FieldCrystalClient.TEX.get(name.contains("/") ? name : "rift_charge/" + name);
+        return FieldCrystalClient.TEX.get(ChargeIcons.path(name));
     }
 
     /** 16 px flat toggle (#210): the picked blue with the icon when on, the plain flat button when off. */

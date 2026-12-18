@@ -93,6 +93,7 @@ final class WeaveMover {
                 if (n <= 0) return 0;
                 tx.commit();
                 if (paced) out.got += n;
+                e.io().noteTraffic(out.s.colour()); // #565: the Out end's jewel pulses too
                 return n;
             }
         });
@@ -140,6 +141,7 @@ final class WeaveMover {
             if (limit <= 0) return 0;
             long n = transfer(source, dest, limit);
             if (n > 0 && paced) out.got = (int) Math.min(Integer.MAX_VALUE, out.got + n);
+            if (n > 0) e.io().noteTraffic(out.s.colour()); // #565
             return Math.max(0, n);
         });
         if (moved > 0) in.turn++;

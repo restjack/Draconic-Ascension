@@ -171,6 +171,15 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Screens (#569): buttons that showed a text character draw sharp HD icons: the vault list's search, sort, direction,
+  rename and remove, the Portal Tablet and Pedestal page arrows, the "no side" cross on the sides cube and the Fusion
+  Conductor's arrow; the Network Monitor's note key is a swatch; the Solar Crystal has the light flat slots; the
+  Rift Charger's and Charging page's own icons are redrawn in the flat HD style (the old art stays in the jar).
+- Screens: status icons and other icon characters (tick, hourglass, cross, stars, house, arrows) are drawn from DA's
+  own sharp glyphs at every GUI scale, in the smooth and the pixel font, instead of the game's thin fallback (#568).
+- Weave I/O (#565): the 16 channel jewels on top now show the channels: dark when nothing uses the colour, lit in
+  its colour with a soft glow when a side, thread or link uses it, pulsing while something moved on it in the last
+  second, and all grey while the I/O's Control stops it.
 - Crystal Quarry Restore looks like the quarry at work (#574): each head's shards hover over the block it puts back,
   their beams meet on it and its arc runs to the crystal, all in teal; the place beam (Full and Light) and the block's
   place sound come per head at the Sound volume.

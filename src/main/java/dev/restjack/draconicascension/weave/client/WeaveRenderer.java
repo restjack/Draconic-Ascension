@@ -10,7 +10,9 @@ import dev.restjack.draconicascension.client.StatusGlow;
 import dev.restjack.draconicascension.client.StatusGlowRenderer;
 import dev.restjack.draconicascension.gadget.client.LookGeo;
 import dev.restjack.draconicascension.LookConfig;
+import dev.restjack.draconicascension.tank.client.TankJewels;
 import dev.restjack.draconicascension.weave.WeaveConfig;
+import dev.restjack.draconicascension.weave.WeaveJewels;
 import dev.restjack.draconicascension.weave.WeaveLinkChannels;
 import dev.restjack.draconicascension.weave.WeaveLogic;
 import dev.restjack.draconicascension.weave.WeaveTapBlock;
@@ -33,8 +35,8 @@ import java.util.List;
 /**
  * Weave crystal look 1 (#80, mockup docs/mockups/redstone-crystal/hd-look1.html): the slab and steel emitter are the
  * baked model; this draws the red round-brilliant diamond (slow turn and bob, glowing with a faint beam down to the
- * emitter while any colour is on, lit by the world when idle; shaded facets with light edges), the I/O's 16 jewels (lit for a
- * colour on the network that this I/O uses, dim when idle, an empty socket past the tier's colours), a colour plate
+ * emitter while any colour is on, lit by the world when idle; shaded facets with light edges), the I/O's 16 jewels (#565: lit for a
+ * colour a side, thread or link uses, pulsing on traffic, grey while stopped, an empty socket past the tier's colours), a colour plate
  * on each slab side that is In or Out, and the beams to linked crystals (in the
  * brightest colour that is on, dim when nothing is). Plain coloured geometry through vanilla render types.
  * <p>
@@ -55,7 +57,9 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         boolean io, on;
         /** #185: a Weave Tap's facing side (its small gem and beams are drawn here), or -1. */
         int tap = -1;
-        int lit, cards, colours, beamColour, glow;
+        int lit, colours, beamColour, glow;
+        /** #565: the jewels' use word and traffic mask ({@link WeaveJewels}). */
+        int jewelUse, jewelTraffic;
         final int[] sideCol = new int[6];
         float time;
         /**
@@ -90,7 +94,8 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         s.tap = tile.tapSide();
         s.lit = tile.litMask();
         s.on = s.lit != 0;
-        s.cards = tile.cardMask();
+        s.jewelUse = tile.jewelUse();
+        s.jewelTraffic = tile.jewelTraffic();
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) s.sideCol[d.ordinal()] = tile.sideColour(d);
         s.colours = WeaveConfig.tuning().colours()[tile.tier()];
         s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
@@ -155,10 +160,10 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
                     LookGeo.argb(RUBY, 0.35F), LookGeo.FULL_BRIGHT));
         }
 
-        if (s.io) {
-            collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> jewels(vc, p, s));
-            collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> sideMarks(vc, p, s));
-        }
+        if (s.io) collector.submitCustomGeometry(poseStack, LookGeo.GLOW, (p, vc) -> { // #565: jewels and side plates in one batch
+            jewels(vc, p, s);
+            sideMarks(vc, p, s);
+        });
 
         beams(s, poseStack, collector, camera, t, g[0], g[1], g[2]);
         threads(s, poseStack, collector, t, g[0], g[1], g[2]);
@@ -290,26 +295,79 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         }
     }
 
-    /** 16 sockets, four on each side of the slab top, in channel order. */
-    private static void jewels(VertexConsumer vc, PoseStack.Pose p, State s) {
+    /** The jewels' centres on the slab top, from the block's corner, per slot ({@link WeaveLogic#ORDER}): x, z. Built once. */
+    private static final float[] JEWEL_XZ = new float[WeaveLogic.COLOURS * 2];
+    /** #565: per dye, a lit jewel's 3 x 3 top cells ({@link TankJewels#cellColour}, the Rift Tank's key jewels), its side colour, its unused colour. */
+    private static final int[][] LIT_CELLS = new int[16][TankJewels.GRID * TankJewels.GRID];
+    private static final int[] LIT_SIDE = new int[16], DARK = new int[16];
+    private static final int GREY = LookGeo.argb(0x5A5A60, 1F), LIGHT_DIM = 0x00500050, LIGHT_WORLD = 0x00A000A0;
+    /** Jewel half size, height and top (block units). */
+    private static final float JR = 0.6F / 16F, JH = 0.5F / 16F, JY = 5F / 16F, CELL = 2 * JR / TankJewels.GRID, HALO = 0.25F / 16F;
+
+    static {
         float[] along = {3.5F, 6.5F, 9.5F, 12.5F};
         for (int slot = 0; slot < WeaveLogic.COLOURS; slot++) {
-            int dye = WeaveLogic.ORDER[slot];
             int side = slot / 4;
-            float u = along[slot % 4] / 16F, e = 1.5F / 16F, h = 0.5F / 16F;
-            float x = switch (side) { case 0 -> u; case 1 -> 1 - e; case 2 -> 1 - u; default -> e; };
-            float z = switch (side) { case 0 -> e; case 1 -> u; case 2 -> 1 - e; default -> 1 - u; };
-            int rgb = DyeColor.byId(dye).getTextureDiffuseColor() & 0xFFFFFF;
-            int argb;
-            int light = LookGeo.FULL_BRIGHT;
-            if (slot >= s.colours) {
-                argb = LookGeo.argb(SOCKET, 1F);
-                light = 0x00500050;
-            } else if ((s.lit >> dye & 1) != 0 && (s.cards >> dye & 1) != 0) argb = LookGeo.argb(rgb, 1F);
-            else argb = LookGeo.argb(LookGeo.mix(rgb, 0x101010, 0.7F), 1F);
-            float r = 0.6F / 16F;
-            LookGeo.box(vc, p, x - r, 5F / 16F, z - r, x + r, 5F / 16F + h, z + r, argb, light);
+            float u = along[slot % 4] / 16F, e = 1.5F / 16F;
+            JEWEL_XZ[slot * 2] = switch (side) { case 0 -> u; case 1 -> 1 - e; case 2 -> 1 - u; default -> e; };
+            JEWEL_XZ[slot * 2 + 1] = switch (side) { case 0 -> e; case 1 -> u; case 2 -> 1 - e; default -> 1 - u; };
         }
+        for (int dye = 0; dye < 16; dye++) {
+            int rgb = DyeColor.byId(dye).getTextureDiffuseColor() & 0xFFFFFF;
+            for (int cz = 0; cz < TankJewels.GRID; cz++)
+                for (int cx = 0; cx < TankJewels.GRID; cx++) LIT_CELLS[dye][cz * TankJewels.GRID + cx] = TankJewels.cellColour(rgb, cx, cz);
+            LIT_SIDE[dye] = LIT_CELLS[dye][TankJewels.GRID + 1]; // the middle cell: the lifted dye
+            DARK[dye] = LookGeo.argb(LookGeo.mix(rgb, 0x101010, 0.7F), 1F);
+        }
+    }
+
+    /**
+     * 16 sockets, four on each side of the slab top, in channel order (#565, {@link WeaveJewels#look}): dark when no
+     * side, thread or link uses the colour; lit (the Rift Tank's jewel cells, full bright, a soft halo) when one does;
+     * pulsing brighter while something moved on it in the last second; all grey while the Control stops the I/O; an
+     * empty socket past the tier's colours. Tables built once, nothing made per frame.
+     */
+    private static void jewels(VertexConsumer vc, PoseStack.Pose p, State s) {
+        float wave = WeaveJewels.pulse(s.time);
+        for (int slot = 0; slot < WeaveLogic.COLOURS; slot++) {
+            int dye = WeaveLogic.ORDER[slot];
+            float x = JEWEL_XZ[slot * 2], z = JEWEL_XZ[slot * 2 + 1];
+            switch (WeaveJewels.look(slot, dye, s.colours, s.jewelUse, s.jewelTraffic)) {
+                case SOCKET -> LookGeo.box(vc, p, x - JR, JY, z - JR, x + JR, JY + JH, z + JR, LookGeo.argb(SOCKET, 1F), LIGHT_DIM);
+                case GREY -> LookGeo.box(vc, p, x - JR, JY, z - JR, x + JR, JY + JH, z + JR, GREY, LIGHT_WORLD);
+                case DARK -> LookGeo.box(vc, p, x - JR, JY, z - JR, x + JR, JY + JH, z + JR, DARK[dye], LookGeo.FULL_BRIGHT);
+                case LIT -> litJewel(vc, p, x, z, dye, 0F);
+                case PULSE -> litJewel(vc, p, x, z, dye, wave);
+            }
+        }
+    }
+
+    /** A lit jewel: its sides, the 3 x 3 top cells a hair above, and a soft halo; {@code pulse} 0..1 lifts it toward white. */
+    private static void litJewel(VertexConsumer vc, PoseStack.Pose p, float x, float z, int dye, float pulse) {
+        float lift = 0.35F * pulse;
+        LookGeo.box(vc, p, x - JR, JY, z - JR, x + JR, JY + JH, z + JR, lifted(LIT_SIDE[dye], lift), LookGeo.FULL_BRIGHT);
+        float y = JY + JH + 0.05F / 16F, x0 = x - JR, z0 = z - JR;
+        int[] cells = LIT_CELLS[dye];
+        for (int cz = 0; cz < TankJewels.GRID; cz++)
+            for (int cx = 0; cx < TankJewels.GRID; cx++) {
+                int c = lifted(cells[cz * TankJewels.GRID + cx], lift);
+                float a = x0 + cx * CELL, b = z0 + cz * CELL;
+                top(vc, p, a, y, b, a + CELL, b + CELL, c);
+            }
+        int halo = LookGeo.argb(LookGeo.mix(cells[4], 0xFFFFFF, 0.3F * pulse), 0.22F + 0.3F * pulse);
+        LookGeo.box(vc, p, x - JR - HALO, JY, z - JR - HALO, x + JR + HALO, JY + JH + HALO, z + JR + HALO, halo, LookGeo.FULL_BRIGHT);
+    }
+
+    private static int lifted(int argb, float t) {
+        return t <= 0 ? argb : 0xFF000000 | LookGeo.mix(argb, 0xFFFFFF, t);
+    }
+
+    /** One flat quad facing up at height y. */
+    private static void top(VertexConsumer vc, PoseStack.Pose p, float x0, float y, float z0, float x1, float z1, int argb) {
+        vc.addVertex(p, x0, y, z0).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LookGeo.FULL_BRIGHT).setNormal(p, 0, 1, 0);
+        vc.addVertex(p, x0, y, z1).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LookGeo.FULL_BRIGHT).setNormal(p, 0, 1, 0);
+        vc.addVertex(p, x1, y, z1).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LookGeo.FULL_BRIGHT).setNormal(p, 0, 1, 0);
+        vc.addVertex(p, x1, y, z0).setColor(argb).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LookGeo.FULL_BRIGHT).setNormal(p, 0, 1, 0);
     }
 
     /** One quad: normal at n[no..no+2], corners at q[qo..qo+11]. */

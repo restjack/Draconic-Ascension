@@ -32,12 +32,17 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * that measures text outside an element ({@code Texts.trim} on a font it holds) asks {@link #current()}, never
  * {@code Minecraft.getInstance().font}.
  * <p>
- * Characters used as icons: the TrueType provider skips {@code + × • ± ∞ −}, so they come from the pixel font at
- * their usual size; Roboto has no ticks, crosses, hourglass or arrows at all, so those fall through to the pixel font
- * too. A minus or plus button label written as a hyphen goes through {@link #pixel(String)}.
+ * Characters used as icons (#568): ticks, crosses, the hourglass, stars, the house, arrows ... come from DA's own
+ * glyph sheet ({@code textures/font/icons_<8 N>.png}, {@code tools/make_font_icons.py}), the first provider of every
+ * DA font, so they are crisp and as bold as the text in both looks. With the option off, a DA screen draws the pixel
+ * font through {@code font/pixel_N.json} (the game's font plus that sheet), not the game's font itself, so it gets
+ * the same icons; letters look the same as before. The TrueType provider skips {@code + × ± ∞ −}, so they come from
+ * the pixel font at their usual size. A minus or plus button label written as a hyphen goes through
+ * {@link #pixel(String)}.
  * <p>
- * The game's font provider is private in {@link Font}, so it is read once by reflection; if that fails the pixel font
- * is used and the option does nothing. Draconic Evolution's, vanilla's and Jade's text stay pixel.
+ * The game's font provider is private in {@link Font}, so it is read once by reflection; if that fails the game's font
+ * is used (pixel, without DA's icons) and the option does nothing. Draconic Evolution's, vanilla's and Jade's text
+ * stay pixel.
  */
 public final class UiFont {
     /** DA's TrueType font (font/ui.json). */
@@ -55,27 +60,50 @@ public final class UiFont {
 
     /** The smooth font for the game's GUI scale now. */
     private static FontDescription smoothForScale() {
-        int s = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
-        return BY_SCALE[Math.max(1, Math.min(6, s))];
+        return BY_SCALE[guiScale()];
     }
-    /** Always the pixel font, also on a smooth screen (font/pixel.json: a reference to minecraft:default). */
+    /**
+     * Always the pixel font, also on a smooth screen (font/pixel.json: DA's icon sheet, then a reference to
+     * minecraft:default). On a DA screen it is drawn at the GUI scale's own sheet ({@link #pixelForScale}).
+     */
     public static final FontDescription PIXEL = new FontDescription.Resource(Identifier.fromNamespaceAndPath(MODID, "pixel"));
+    /** The pixel font with the icon sheet for each GUI scale (1 to 6): {@code font/pixel_N.json}, scale 2 = {@link #PIXEL}. */
+    private static final FontDescription[] PIXEL_BY_SCALE = new FontDescription[7];
+
+    static {
+        for (int k = 1; k <= 6; k++)
+            PIXEL_BY_SCALE[k] = k == 2 ? PIXEL : new FontDescription.Resource(Identifier.fromNamespaceAndPath(MODID, "pixel_" + k));
+    }
+
+    private static int guiScale() {
+        int s = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
+        return Math.max(1, Math.min(6, s));
+    }
+
+    /** The pixel font for the game's GUI scale now. */
+    private static FontDescription pixelForScale() {
+        return PIXEL_BY_SCALE[guiScale()];
+    }
 
     private static @Nullable Font smooth;
+    private static @Nullable Font pixelIcons;
     private static boolean failed;
 
     private UiFont() {
     }
 
-    /** The font a DA screen opened now uses: the smooth font with the option on, else the game's font. */
+    /**
+     * The font a DA screen opened now uses: the smooth font with the option on, else the pixel font with DA's icons
+     * (#568); the game's font only if neither could be made.
+     */
     public static Font current() {
-        Font f = LookConfig.smoothText() ? smoothFont() : null;
+        Font f = override();
         return f != null ? f : Minecraft.getInstance().font;
     }
 
-    /** The smooth font when the option is on, else null (= keep the game's font). */
+    /** The smooth font when the option is on, else the pixel font with DA's icons; null (= the game's font) if that failed. */
     public static @Nullable Font override() {
-        return LookConfig.smoothText() ? smoothFont() : null;
+        return LookConfig.smoothText() ? smoothFont() : pixelFont();
     }
 
     /** {@code text} drawn in the pixel font on every screen: icon-like labels ("-" on a minus button). */
@@ -117,16 +145,30 @@ public final class UiFont {
     }
 
     private static @Nullable Font smoothFont() {
-        if (smooth != null || failed) return smooth;
+        if (smooth == null && !failed) smooth = wrap(true);
+        return smooth;
+    }
+
+    private static @Nullable Font pixelFont() {
+        if (pixelIcons == null && !failed) pixelIcons = wrap(false);
+        return pixelIcons;
+    }
+
+    /**
+     * A font over the game's font provider that draws the default font as DA's smooth font ({@code smoothDefault}) or
+     * as the pixel font with DA's icons, and {@link #PIXEL} with the GUI scale's icon sheet. Null if reflection failed.
+     */
+    private static @Nullable Font wrap(boolean smoothDefault) {
         try {
             Field f = Font.class.getDeclaredField("provider");
             f.setAccessible(true);
             Font.Provider base = (Font.Provider) f.get(Minecraft.getInstance().font);
             // The provider lives as long as the game and follows resource reloads, so this Font never goes stale.
-            smooth = new Font(new Font.Provider() {
+            return new Font(new Font.Provider() {
                 @Override
                 public GlyphSource glyphs(FontDescription d) {
-                    return base.glyphs(FontDescription.DEFAULT.equals(d) ? smoothForScale() : d);
+                    if (FontDescription.DEFAULT.equals(d)) return base.glyphs(smoothDefault ? smoothForScale() : pixelForScale());
+                    return base.glyphs(PIXEL.equals(d) ? pixelForScale() : d);
                 }
 
                 @Override
@@ -136,7 +178,7 @@ public final class UiFont {
             });
         } catch (ReflectiveOperationException | RuntimeException e) {
             failed = true;
+            return null;
         }
-        return smooth;
     }
 }

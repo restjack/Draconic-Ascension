@@ -91,6 +91,18 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
      */
     private final com.brandon3055.brandonscore.lib.datamanager.ManagedInt litSync = register(new com.brandon3055.brandonscore.lib.datamanager.ManagedInt(
             "lit", 0, com.brandon3055.brandonscore.lib.datamanager.DataFlags.SYNC_TILE, com.brandon3055.brandonscore.lib.datamanager.DataFlags.DONT_DIRTY));
+    /**
+     * #565: the channel jewels ({@link WeaveJewels}): the use word (colours a side, thread or link uses, and whether
+     * the Control stops the I/O) and the colours that moved in the last second. Worked out every
+     * {@link WeaveJewels#STEP} ticks and sent only when they change. Not saved.
+     */
+    private final com.brandon3055.brandonscore.lib.datamanager.ManagedInt jewelUse = register(new com.brandon3055.brandonscore.lib.datamanager.ManagedInt(
+            "juse", 0, com.brandon3055.brandonscore.lib.datamanager.DataFlags.SYNC_TILE, com.brandon3055.brandonscore.lib.datamanager.DataFlags.DONT_DIRTY));
+    private final com.brandon3055.brandonscore.lib.datamanager.ManagedInt jewelTraffic = register(new com.brandon3055.brandonscore.lib.datamanager.ManagedInt(
+            "jtraffic", 0, com.brandon3055.brandonscore.lib.datamanager.DataFlags.SYNC_TILE, com.brandon3055.brandonscore.lib.datamanager.DataFlags.DONT_DIRTY));
+    private final WeaveJewels.Traffic traffic = new WeaveJewels.Traffic();
+    /** #565: the colours on this crystal's links ({@link WeaveStrands#update}). */
+    private int linkColours;
     private final int[] sideOut = new int[6];
     private boolean dirty = true;
     private long nextWake = -1;
@@ -440,6 +452,33 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             signal = level.hasNeighborSignal(worldPosition); // #487: the Control
             if (running()) moveAll();
         }
+        if (io && WeaveJewels.due(level.getGameTime(), worldPosition.asLong())) updateJewels(level.getGameTime()); // #565
+    }
+
+    /** #565: the jewels' two masks; the data manager sends a value only when it changed. */
+    private void updateJewels(long now) {
+        jewelUse.set(WeaveJewels.useWord(cardMask(), linkColours, !running()));
+        jewelTraffic.set(traffic.mask(now));
+    }
+
+    /** #565: something moved on colour {@code dye} through an end of this I/O (the jewel pulses for a second). */
+    void noteTraffic(int dye) {
+        if (io && level != null) traffic.note(dye, level.getGameTime());
+    }
+
+    /** #565: the colours this crystal's links carry ({@link WeaveStrands#update}). */
+    void linkColours(int mask) {
+        linkColours = mask;
+    }
+
+    /** #565: the jewels' use word ({@link WeaveJewels#useWord}), as last sent to the client. */
+    public int jewelUse() {
+        return jewelUse.get();
+    }
+
+    /** #565: the colours that moved in the last second, as last sent to the client. */
+    public int jewelTraffic() {
+        return jewelTraffic.get();
     }
 
     private void moveAll() {
@@ -447,6 +486,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             if (!sl.takes()) continue;
             sl.broken = gone(sl);
             sl.reading = sl.broken ? 0 : WeaveMover.move((ServerLevel) level, this, sl, weave.isEmpty() ? List.of(this) : weave);
+            if (sl.reading > 0) noteTraffic(sl.s.colour()); // #565
         }
     }
 
@@ -562,6 +602,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     /** The network's colours, worked out by {@link WeaveNet#recompute}. */
     void apply(int[] ch, long now, List<WeaveTile> net) {
         boolean visual = lit(channels) != lit(ch);
+        if (visual && io) traffic.noteAll(lit(channels) ^ lit(ch), now); // #565: a redstone colour switched
         channels = ch.clone();
         this.weave = net;
         netSize = net.size();

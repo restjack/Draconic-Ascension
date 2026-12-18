@@ -26,7 +26,7 @@ public final class TankJewels {
     /** One jewel's side and the gap between jewels, in pixels. */
     public static final float SIZE = 1.5F, GAP = 0.5F;
     /** A jewel's cells per side (0.5 px each). */
-    static final int GRID = 3;
+    public static final int GRID = 3;
     static final float CELL = SIZE / GRID;
     /** The row's left edge and the jewels' near edge (z), in pixels. */
     public static final float ROW_X = 8 - (3 * SIZE + 2 * GAP) / 2, ROW_Z = 8 - SIZE / 2;
@@ -52,16 +52,25 @@ public final class TankJewels {
         List<Cell> out = new ArrayList<>();
         for (int i = 0; i < 3 && i < key.length; i++) {
             if (!set(key[i])) continue;
-            int base = VaultLogic.inlayColour(dyeRgb.applyAsInt(key[i]), 1);
-            int light = mix(base, 0xFFFFFF, 0.5F), dark = scale(base, 0.55F);
+            int rgb = dyeRgb.applyAsInt(key[i]);
             float x = x0(i);
             for (int cz = 0; cz < GRID; cz++)
-                for (int cx = 0; cx < GRID; cx++) {
-                    int c = cx == 0 && cz == 0 ? light : (cx == GRID - 1 && cz > 0) || (cz == GRID - 1 && cx > 0) ? dark : base;
-                    out.add(new Cell(x + cx * CELL, ROW_Z + cz * CELL, x + (cx + 1) * CELL, ROW_Z + (cz + 1) * CELL, c));
-                }
+                for (int cx = 0; cx < GRID; cx++)
+                    out.add(new Cell(x + cx * CELL, ROW_Z + cz * CELL, x + (cx + 1) * CELL, ROW_Z + (cz + 1) * CELL, cellColour(rgb, cx, cz)));
         }
         return out;
+    }
+
+    /**
+     * Cell ({@code cx}, {@code cz}) of a {@value #GRID} x {@value #GRID} jewel in dye colour {@code dyeRgb} (0xRRGGBB),
+     * opaque ARGB: the lifted dye, a lighter top-left corner, a darker bottom and right edge. Also the Weave I/O's lit
+     * channel jewels (#565).
+     */
+    public static int cellColour(int dyeRgb, int cx, int cz) {
+        int base = VaultLogic.inlayColour(dyeRgb, 1);
+        if (cx == 0 && cz == 0) return mix(base, 0xFFFFFF, 0.5F);
+        if ((cx == GRID - 1 && cz > 0) || (cz == GRID - 1 && cx > 0)) return scale(base, 0.55F);
+        return base;
     }
 
     static int mix(int argb, int rgb, float t) {

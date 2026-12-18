@@ -717,7 +717,7 @@ final class CatalystScreen extends DaScreen {
                             r.drawString(word, px, y, dim, false);
                             px += font.width(word) + 10;
                         }
-                        r.rect(px, y + 1, 6, 6, GREY);
+                        FlatButton.swatchBox(r, px, y + 1, 6, GREY & 0xFFFFFF); // #569: a swatch, not a flat square
                         r.drawString(I18n.get(K + "key.note"), px + 9, y, dim, false);
                     }
                 }
@@ -1133,7 +1133,7 @@ final class CatalystScreen extends DaScreen {
                 CatalystLogic.Alert a = alerts.get(key);
                 // #102: a problem or warning shows its state's icon (cross, hourglass) in its colour; a note a grey square
                 StatusState st = CatalystLogic.alertState(a.severity());
-                if (st == null) render.rect(x + 3, y + 2, 6, 6, GREY);
+                if (st == null) FlatButton.swatchBox(render, x + 3, y + 2, 6, GREY & 0xFFFFFF);
                 else render.drawString(StatusBox.icon(st), x + 2, y + 1, StatusBox.argb(st), false);
                 // two lines; only a very long crystal name from another mod can still need the "..." (full text in the tooltip)
                 String t = alertWords(a).getString();

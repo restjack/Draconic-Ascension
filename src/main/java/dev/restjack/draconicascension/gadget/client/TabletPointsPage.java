@@ -67,9 +67,9 @@ final class TabletPointsPage {
                 page, 88, 0, 64, 13);
         v.box(page, 0, BOX_Y, LIST_W, HEAD + ROWS * ROW_H + 2);
         GadgetView.place(new Rows(page), page, 0, BOX_Y, LIST_W, HEAD + ROWS * ROW_H + 2);
-        GadgetView.place(v.textButton(page, () -> Component.literal("◀"), () -> turn(-1), null, v.tip("page.prev")), page, 0, 155, 16, 13);
+        GadgetView.place(FlatButton.create(page, null, FlatButton.ARROW_LEFT).setTooltip(v.tip("page.prev")).onPress(() -> turn(-1)), page, 0, 155, 16, 13);
         GadgetView.place(v.label(page, this::pageText, Align.CENTER).setTooltip(this::pageTip), page, 18, 158, 116, 9);
-        GadgetView.place(v.textButton(page, () -> Component.literal("▶"), () -> turn(1), null, v.tip("page.next")), page, 136, 155, 16, 13);
+        GadgetView.place(FlatButton.create(page, null, FlatButton.ARROW_RIGHT).setTooltip(v.tip("page.next")).onPress(() -> turn(1)), page, 136, 155, 16, 13);
 
         // details
         v.box(page, DX, 0, 72, 48);

@@ -166,7 +166,7 @@ final class ChargePageScreen extends DaScreen {
                     () -> tip("pause", bool(s, "paused"))), root, 135, 16, 16, 16);
             Supplier<List<Component>> belowTip = () -> List.of(TOOLKIT.translate("below"), Component.literal(integer("below") + "%").withStyle(ChatFormatting.GOLD),
                     TOOLKIT.translate("below.info").withStyle(ChatFormatting.GRAY));
-            place(new GuiTexture(root, icon(() -> "below")).setTooltip(belowTip), root, 155, 16, 16, 16);
+            place(new GuiTexture(root, icon(() -> "below")).setTooltip(belowTip), root, 157, 18, 12, 12); // #569: 24 px HD art drawn at 12, like the buttons
             var below = FlatButton.field(TOOLKIT, root, null);
             place(below.container(), root, 172, 18, 26, 12);
             below.container().setTooltip(belowTip);
