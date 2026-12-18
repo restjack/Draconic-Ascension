@@ -14,6 +14,7 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedTextComponent;
 import dev.restjack.draconicascension.MachineOwner;
 import dev.restjack.draconicascension.team.Owned;
 import dev.restjack.draconicascension.ui.Feedback;
+import dev.restjack.draconicascension.team.TeamAccess;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.SideControl;
@@ -166,6 +167,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_VOLUME = 40;
     /** #554: the Heads setting (int: the heads wanted, clamped to 1 .. {@link #maxHeads}). */
     public static final int PKT_HEADS = 42;
+    /** #584: the access level (byte, {@link QuarryAccess}). */
+    public static final int PKT_ACCESS = 60;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
     static final int SCAN_PER_TICK = 1024;
     /** Lane length a new controller starts with. */
@@ -244,6 +247,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * took the place of the Muffler module (an old save with a Muffler on loads at {@link QuarryVolume#MUFFLED}).
      */
     public final ManagedByte volume = register(new ManagedByte("volume", (byte) QuarryVolume.FULL, DataFlags.SYNC_TILE));
+    /** #584: who may use it ({@link QuarryAccess}: Owner only, Team, Anyone). Saved in {@link #data}. */
+    public final ManagedByte access = register(new ManagedByte("access", (byte) QuarryAccess.DEFAULT, DataFlags.SYNC_TILE));
+    /** #584: the owner's name, for the Info window ("" when nobody owns it). Kept from {@link #owner} each second. */
+    public final com.brandon3055.brandonscore.lib.datamanager.ManagedString ownerShown =
+            register(new com.brandon3055.brandonscore.lib.datamanager.ManagedString("owner_shown", "", DataFlags.SYNC_TILE));
     /**
      * #554: the Heads setting ({@link QuarryHeads}): {@link QuarryHeads#ALL} (the default) or how many heads to use, below
      * the most; saved in writeExtraNBT and on the dropped controller.
@@ -507,6 +515,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         serverPacket(PKT_MARK, (in, p) -> markWithDrill(p));
         serverPacket(PKT_VOLUME, (in, p) -> stepVolume(p, in.readInt()));
         serverPacket(PKT_HEADS, (in, p) -> setHeads(p, in.readInt())); // #554
+        serverPacket(PKT_ACCESS, (in, p) -> setAccess(p, in.readByte())); // #584
         mods.set(modsDefault());
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
@@ -1210,9 +1219,50 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return jobOn.get() && queueEdit.get() < 0;
     }
 
-    /** May this player change it? The owner, their team or an op; claims an unowned block. */
+    /**
+     * May this player change it? As the access level allows ({@link QuarryAccess}; Team, the default: the owner, their
+     * team or an op); claims an unowned block. Refused: a red line on their action bar only.
+     */
     public boolean mayEdit(ServerPlayer player) {
-        return owner.edit(player, this::setChanged);
+        if (QuarryAccess.load(access.get()) == QuarryAccess.TEAM) return owner.edit(player, this::setChanged); // as before #584
+        if (!mayUse(player)) {
+            Feedback.bar(player, accessRefusal());
+            return false;
+        }
+        if (owner.get() == null) {
+            owner.placed(player);
+            setChanged();
+        }
+        return true;
+    }
+
+    /** #584: may this player open the screen and see the details? As {@link #mayEdit}, without claiming or a message. */
+    public boolean mayUse(ServerPlayer player) {
+        return QuarryAccess.allows(TeamAccess.who(owner.get(), player), access.get());
+    }
+
+    /** #584: the refusal for a player the access level keeps out: Owner only names the owner, else the owner's team. */
+    public Component accessRefusal() {
+        return TeamAccess.blocked(QuarryAccess.scope(access.get()), owner.name());
+    }
+
+    /** Server: #584, the access level. Only the owner or an op (nobody owns it: the player claims it). */
+    public @Nullable String setAccess(@Nullable ServerPlayer p, int level) {
+        if (p != null) {
+            if (!QuarryAccess.mayChangeLevel(TeamAccess.who(owner.get(), p))) {
+                Feedback.bar(p, TeamAccess.blockedPersonal(owner.name()));
+                return reply("access.owner_only");
+            }
+            if (owner.get() == null) owner.placed(p);
+        }
+        int lv = QuarryAccess.load(level);
+        dev.restjack.draconicascension.ManagedBytes.set(access, lv);
+        setChanged();
+        return ok("access", Component.translatable("screen.draconicascension.quarry.access." + QuarryAccess.KEYS[lv]));
+    }
+
+    public void requestAccess(int level) {
+        sendPacketToServer(out -> out.writeByte(level), PKT_ACCESS);
     }
 
     /** Server: the lane settings. Only while no job is set. Null when set, else the refusal's key. */
@@ -1777,6 +1827,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long in = QuarryMath.input(u, tier);
         if (energy.maxReceive() != in) energy.setMaxReceive(in);
         checkFormed();
+        String shown = owner.get() == null ? "" : owner.name(); // #584: the Info window's owner
+        if (!shown.equals(ownerShown.get())) ownerShown.set(shown);
         if (sl.getGameTime() % 40 == Math.floorMod(worldPosition.asLong(), 40)) outputs = null; // a new chest next to it
         if (!signalRead) readSignal(); // #515: after loading; then only when a neighbour changes
         if (sidesDirty || sidesLegacy) checkSides(sl); // #517: after loading, and when a neighbour of a casing changes
@@ -4389,6 +4441,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             Feedback.bar(player, Feedback.line(no == null ? Feedback.Kind.DONE : Feedback.Kind.FAIL, status.get()));
             return InteractionResult.CONSUME;
         }
+        if (!mayUse((ServerPlayer) player)) { // #584: the access level keeps them out
+            Feedback.bar(player, accessRefusal());
+            return InteractionResult.CONSUME;
+        }
         if (!formed.get()) { // #511: say what is missing to build it (bar and the screen's status line)
             Component hint = buildHint();
             setStatus(hint, false);
@@ -4513,6 +4569,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (redstone.get() != 0) t.putInt("red", redstone.get()); // #515
         if (volume.get() != QuarryVolume.FULL) t.putInt("vol", volume.get()); // #530
         if (headsSet.get() != QuarryHeads.ALL) t.putInt("heads_use", headsSet.get()); // #554
+        if (access.get() != QuarryAccess.DEFAULT) t.putByte("access", (byte) access.get()); // #584
         if (set.drain()) t.putBoolean("drain_only", true); // #516 (#540: Setup's; the job keeps its own in jspec)
         t.putBoolean("restore_pass", true); // #511 follow-up: Restore is the restore pass (older saves: see load)
         if (fillJob.get()) { // #527 redesign: the Jobs tab's fill progress
@@ -4657,6 +4714,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         Arrays.fill(keepPiece, -1);
         oresNote = t.getBooleanOr("ores_only", false) || t.getBooleanOr("ores_note", false); // #533: Ores only digs now
         redstone.set((byte) RedstoneControl.STANDARD.load(t.getIntOr("red", 0))); // #515 (older saves: Always on)
+        access.set((byte) QuarryAccess.load(t.getByteOr("access", (byte) QuarryAccess.DEFAULT))); // #584 (older saves: Team, as before)
         drainOnly.set(t.getBooleanOr("drain_only", false));
         // #527 redesign: a save's "restore_only" (the Setup page's Fill, gone) is dropped; a fill job under way carries on
         onlyJob = t.getBooleanOr("job", false) && t.contains("only");
@@ -4882,7 +4940,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
                 || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("ores_note")
-                || t.contains("red") || t.contains("vol") || t.contains("heads_use") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
+                || t.contains("red") || t.contains("vol") || t.contains("access") || t.contains("heads_use") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }

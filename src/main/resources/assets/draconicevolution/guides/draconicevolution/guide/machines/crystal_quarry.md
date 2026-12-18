@@ -150,6 +150,7 @@ Overclock, Safe Edges and the Laser Muffler no longer go in a quarry: Speed does
 - **Beacon** (off by default): a beam over the chunk being mined, only on your screen. Violet while it works, amber while it waits (low power, waiting for blocks), red for a problem (blocked, storage full), green over the quarry when the job is done.
 - **Keep structures and geodes** (on by default): the pieces of structures, geodes (the amethyst and the shell around it) and dungeon walls are left where they are. Mineshafts and fossils are mined. Off, all those blocks are mined.
 - **Sound volume**: 100%, 50%, 20% or off, for the quarry's sounds and the blocks it breaks.
+- **Access**: who may open the screen, change the job, setup, modules and settings, start and stop it, and take modules out. Owner only, Team (the default: the owner and the owner's team) or Anyone. Operators always can. Only the owner changes it. The Info window and Jade (with details) show the owner and the access.
 
 ## Redstone
 

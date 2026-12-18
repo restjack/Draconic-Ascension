@@ -365,6 +365,22 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         }
         place(new SegmentStrip(b, heads, () -> tile.activeHeads() - 1, k -> tile.requestHeads(k + 1), k -> headsTip())
                 .usable(k -> k < tile.maxHeads()), b, lx, 4 * row + 2, sw, 13);
+        buildAccessRow(b, lx, sw, QuarrySettingsLayout.ACCESS_ROW * row); // #584
+    }
+
+    /** #584: Access (Owner only / Team / Anyone): who may open the screen, change it, start and stop it. */
+    private void buildAccessRow(GuiElement<?> b, int lx, int sw, int y) {
+        place(text(b, () -> tr("access.label")).setTooltip(this::accessTip), b, 0, y + 4, lx - 2, 9);
+        List<Supplier<Component>> levels = new ArrayList<>();
+        for (String k : dev.restjack.draconicascension.quarry.QuarryAccess.KEYS) levels.add(() -> tr("access." + k));
+        place(new SegmentStrip(b, levels, () -> dev.restjack.draconicascension.quarry.QuarryAccess.load(tile.access.get()), tile::requestAccess,
+                k -> accessTip()), b, lx, y + 2, sw, 13);
+    }
+
+    private List<Component> accessTip() {
+        String k = dev.restjack.draconicascension.quarry.QuarryAccess.KEYS[dev.restjack.draconicascension.quarry.QuarryAccess.load(tile.access.get())];
+        return List.of(tr("access.name"), tr("access." + k).withStyle(ChatFormatting.WHITE), tr("access." + k + ".info").withStyle(ChatFormatting.GOLD),
+                tr("access.info").withStyle(ChatFormatting.GRAY));
     }
 
     /** #554: the heads in use, the most now and why (the Extra Heads on, or the tier). */
@@ -1653,7 +1669,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 StatRows.row(tr("info.store"), Component.literal(QuarryOp.op(QuarryMath.buffer(u, t)))),
                 StatRows.row(tr("info.cap"), tr("info.chunks", u.maxChunks())),
                 StatRows.row(tr("info.loading"), tr(u.chunkLoading() ? (u.onlyOwnerOnline() ? "info.loading.online" : "on") : "off")),
-                StatRows.row(tr("info.forgotten_after"), u.forgottenDays() > 0 ? tr("info.forgotten.value", u.forgottenDays()) : tr("off")));
+                StatRows.row(tr("info.forgotten_after"), u.forgottenDays() > 0 ? tr("info.forgotten.value", u.forgottenDays()) : tr("off")),
+                StatRows.row(tr("info.owner"), tile.ownerShown.get().isEmpty() ? tr("info.owner.none") : Component.literal(tile.ownerShown.get())), // #584
+                StatRows.row(tr("access.label"), tr("access." + dev.restjack.draconicascension.quarry.QuarryAccess.KEYS[
+                        dev.restjack.draconicascension.quarry.QuarryAccess.load(tile.access.get())])));
     }
 
     private static StatusState paintOf(State s) {
