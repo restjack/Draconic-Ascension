@@ -301,6 +301,8 @@ The Quarry Controller (#511 parts 1 and 2, prefix `quarry`), default config numb
 | `quarry_restore_no_module` | #527 redesign: the same tab without the Restore module: both switches and Restore greyed, "Needs the Restore module" |
 | `quarry_filling` | #527 redesign: the Job page while Restore fills a 12-chunk area: chunk 4 / 12, Filled 3,200 / 8,100 blocks (39%), left 4,900, the map with 3 chunks filled |
 | `quarry_sides` | #517: the Sides tab: the multiblock in 3D with a Rift Vault under a casing (Both), a barrel (Out), a chest (In) and a Rift Tank (Off), the key and the counts; #564: the shared corner bar and the legend under the view (no world: the chest draws no model) |
+| `quarry_jobs_card_tip` | #582: the Chaotic lane on the Jobs tab with the mouse on the card: its tooltip with the live ore report (diamond, iron, ancient debris, emerald; blocks mined, voided, liquids) |
+| `quarry_jobs_next_tip` | #582: the same tab with the mouse on the first Up next row (the box, cut off on the row): its tooltip with the full words, the estimate and the click-to-edit line |
 
 The Chrono Crystal (#512, prefix `chrono`), default config numbers (base 8 OP a block a tick). The export has no world, so the counts are set by hand:
 

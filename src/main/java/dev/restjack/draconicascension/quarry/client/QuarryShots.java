@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.quarry.client;
 
 import codechicken.lib.data.MCDataOutput;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
 import dev.restjack.draconicascension.ManagedBytes;
 import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
@@ -63,6 +64,9 @@ public final class QuarryShots {
         list.add(new Shot("quarry_options", SidePanel.exportOpen("quarry_settings", QuarryShots::finds), s -> {}));
         // #582: the Job reports window (two finished jobs), and the Jobs card with a live report (its tooltip)
         list.add(new Shot("quarry_reports", SidePanel.exportOpen("quarry_reports", QuarryShots::reports), s -> {}));
+        // #582: the Jobs tab hovered: the card's tooltip with a live ore report, and an Up next row's tooltip (its full words)
+        list.add(new Shot("quarry_jobs_card_tip", QuarryShots::jobsCardTip, s -> {}));
+        list.add(new Shot("quarry_jobs_next_tip", QuarryShots::jobsNextTip, s -> {}));
         // #515: the Control panel open (With signal, no signal: paused by redstone), and the red Control tab it closes to
         list.add(new Shot("quarry_control", dev.restjack.draconicascension.ui.ControlPanel.exportOpen(QuarryShots::redstone), s -> {}));
         list.add(new Shot("quarry_redstone", QuarryShots::redstone, s -> {}));
@@ -131,6 +135,18 @@ public final class QuarryShots {
     /** #582: the Draconic job with a live ore report and two finished jobs in the history. */
     private static Screen reports() {
         QuarryTile t = runningTile(QuarryMath.DRACONIC, State.RUNNING, 0);
+        dev.restjack.draconicascension.quarry.QuarryReport r = liveReport(t);
+        net.minecraft.nbt.CompoundTag h = new net.minecraft.nbt.CompoundTag();
+        r.clear();
+        for (int i = 0; i < 12; i++) r.ore("minecraft:coal_ore");
+        h = dev.restjack.draconicascension.quarry.QuarryReport.push(h, r.save(40_960), QuarrySpecs.save(QuarryMath.Spec.DEFAULT), 36_000);
+        h = dev.restjack.draconicascension.quarry.QuarryReport.push(h, t.report.get(), QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 6, 0)), 144_000);
+        t.reports.set(h);
+        return open(t);
+    }
+
+    /** #582: a live ore report on {@code t}: four ore kinds, 183,204 blocks mined, 1,204 drops voided, 37 liquid sources. */
+    private static dev.restjack.draconicascension.quarry.QuarryReport liveReport(QuarryTile t) {
         dev.restjack.draconicascension.quarry.QuarryReport r = new dev.restjack.draconicascension.quarry.QuarryReport();
         for (int i = 0; i < 23; i++) r.ore("minecraft:deepslate_diamond_ore");
         for (int i = 0; i < 4; i++) r.ore("minecraft:ancient_debris");
@@ -139,13 +155,7 @@ public final class QuarryShots {
         r.voided(1_204);
         for (int i = 0; i < 37; i++) r.liquid();
         t.report.set(r.save(183_204));
-        net.minecraft.nbt.CompoundTag h = new net.minecraft.nbt.CompoundTag();
-        r.clear();
-        for (int i = 0; i < 12; i++) r.ore("minecraft:coal_ore");
-        h = dev.restjack.draconicascension.quarry.QuarryReport.push(h, r.save(40_960), QuarrySpecs.save(QuarryMath.Spec.DEFAULT), 36_000);
-        h = dev.restjack.draconicascension.quarry.QuarryReport.push(h, t.report.get(), QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 6, 0)), 144_000);
-        t.reports.set(h);
-        return open(t);
+        return r;
     }
 
     private static net.minecraft.nbt.CompoundTag find(String kind, String name, int x, int y, int z) {
@@ -239,6 +249,10 @@ public final class QuarryShots {
 
     /** #534, the Jobs tab: a Chaotic lane north, 4 x 3 chunks, chunk 5 of 12 at 38%, two jobs waiting. */
     private static Screen jobs() {
+        return open(jobsTile(), QuarryScreen.JOB);
+    }
+
+    private static QuarryTile jobsTile() {
         QuarryTile t = runningTile(QuarryMath.CHAOTIC, State.RUNNING, 0);
         QuarryMath.Spec lane = QuarryMath.Spec.DEFAULT.withLane(QuarryMath.NORTH, 4, QuarryMath.FLOOR_BEDROCK);
         t.jobSpec.set(QuarrySpecs.save(lane));
@@ -252,7 +266,19 @@ public final class QuarryShots {
         jobs.add(QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.EAST, 6, 0)));
         q.put("jobs", jobs);
         t.queue.set(q);
-        return open(t, QuarryScreen.JOB);
+        return t;
+    }
+
+    /** #582: the {@link #jobs} tab with a live ore report, the mouse on the card: its tooltip with the report. */
+    private static Screen jobsCardTip() {
+        QuarryTile t = jobsTile();
+        liveReport(t);
+        return open(t, QuarryScreen.JOB, l -> l.lines[2]);
+    }
+
+    /** #582: the {@link #jobs} tab, the mouse on the first Up next row (the box, cut off): its tooltip with the full words. */
+    private static Screen jobsNextTip() {
+        return open(jobsTile(), QuarryScreen.JOB, l -> l.row(0, true).text());
     }
 
     /** #534: the Jobs tab after that lane finished: the summary and the map all done, nothing waiting. */
@@ -441,5 +467,36 @@ public final class QuarryShots {
     private static Screen open(QuarryTile tile, int page) {
         Inventory inv = ScreenExport.noPlayerInventory();
         return new QuarryScreen.Screen(new QuarryMenu(0, inv, tile), inv, tile.getBlockState().getBlock().getName(), page);
+    }
+
+    /**
+     * #582: as {@link #open(QuarryTile, int)}, drawn as if the mouse were on the Jobs tab's part {@code where} (the export
+     * draws with the mouse off the screen): the element under that point draws its own tooltip there, as on a real hover.
+     */
+    private static Screen open(QuarryTile tile, int page, java.util.function.Function<QuarryJobLayout, QuarryJobLayout.Rect> where) {
+        Inventory inv = ScreenExport.noPlayerInventory();
+        return new QuarryScreen.Screen(new QuarryMenu(0, inv, tile), inv, tile.getBlockState().getBlock().getName(), page) {
+            @Override
+            public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTicks) {
+                super.extractRenderState(g, mouseX, mouseY, partialTicks);
+                GuiElement<?> root = getModularGui().getRoot();
+                QuarryJobLayout.Rect r = where.apply(QuarryScreen.jobLayout());
+                double x = root.xMin() + r.x() + Math.min(r.w() / 2, 40), y = root.yMin() + r.y() + r.h() / 2.0;
+                GuiElement<?> e = under(root, x, y);
+                if (e != null) e.renderTooltip(com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender.convert(g), x, y);
+            }
+        };
+    }
+
+    /** The last drawn (topmost) shown element with a tooltip under {@code x, y}, or null. */
+    private static GuiElement<?> under(GuiElement<?> e, double x, double y) {
+        GuiElement<?> found = null;
+        for (GuiElement<?> c : e.getChildren()) {
+            if (!c.isEnabled()) continue;
+            if (c.getTooltip() != null && x >= c.xMin() && x < c.xMax() && y >= c.yMin() && y < c.yMax()) found = c;
+            GuiElement<?> d = under(c, x, y);
+            if (d != null) found = d;
+        }
+        return found;
     }
 }
