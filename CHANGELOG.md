@@ -167,6 +167,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry: Rift Output also carries liquids (#576): sneak and use it on a Rift Tank, and water and lava
+  sources from Liquid Void and Drain only go to that channel first, then a tank touching a casing, else they are
+  voided. Its tooltip and the Modules tab show both links.
 - Crystal Quarry: the Mine row's "Liquids only" is called "Drain only" again, and its tooltip and the guide say
   where the liquid goes: a tank touching a casing (side Out or Both), else it is voided (#575).
 - Recipe balance (#567). Easier, no Nether Star before Wyvern: the Drake Compact Energy Core takes a Wyvern Energy

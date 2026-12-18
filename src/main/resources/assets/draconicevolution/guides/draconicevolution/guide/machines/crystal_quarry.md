@@ -68,7 +68,7 @@ Blocks a second is for one head; the quarry starts with one head, and each Extra
 
 **Depth to Y** sets how deep it digs; **Max** sets the deepest Y the quarry can reach. Bedrock is never mined.
 
-**Mine** (Lane and Box; a Tunnel always digs): **Everything**, or **Drain only**: removes water and lava without mining, to empty a lake or a lava pool. Needs Liquid Void. Sources go into a tank touching a casing (side Out or Both), else they are voided.
+**Mine** (Lane and Box; a Tunnel always digs): **Everything**, or **Drain only**: removes water and lava without mining, to empty a lake or a lava pool. Needs Liquid Void. Sources go to the Rift Output's Rift Tank, else into a tank touching a casing (side Out or Both), else they are voided.
 
 **Show area in world** draws the job's area as an outline, with fainter lines on every chunk border inside it. The **Estimate** above Start gives the chunks, blocks, energy and time. A job may touch at most 144 chunks (12 x 12); a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
 
@@ -137,7 +137,7 @@ The quarry's own:
 - **Clean Cut**: mines the block under sand or gravel too and puts stone back, so nothing falls in (without it that block stays).
 - **Mob Guard**: torches on the floor of each finished chunk, or none needed under your own Ward Crystal. It only matters with Put land back Off.
 - **Lava to Power** (Draconic and up): lava in the area becomes energy.
-- **Rift Output** (Draconic and up): drops go straight to a Rift Vault channel (sneak + use it on a vault to link it).
+- **Rift Output** (Draconic and up): carries items and liquids. Drops go straight to a Rift Vault channel (sneak + use it on a vault to link it). Water and lava sources from Liquid Void and Drain only go to a Rift Tank channel (sneak + use it on a tank to link it); when that tank is full or not linked they go to a tank touching a casing, else they are voided. The Modules tab shows both links.
 
 Overclock, Safe Edges and the Laser Muffler no longer go in a quarry: Speed does what Overclock did, the edges are kept safe without a module, and the Sound volume replaces the Muffler. One that was in a quarry comes out into its storage when the world loads.
 

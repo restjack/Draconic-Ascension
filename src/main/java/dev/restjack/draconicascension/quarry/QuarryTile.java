@@ -415,6 +415,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** GameTests only: module costs for this block (null: the config's); liquids cleared, of them sent to a tank; drops voided. */
     public @Nullable QuarryModules.Costs testCosts;
     public int testVoided, testTanked, testFiltered;
+    /** GameTests only (#576): liquid sources sent to the Rift Output's Rift Tank channel. */
+    public int testRiftTanked;
     /** GameTests only (part 4b): module effects for this block (null: the config's); pieces scanned, edge blocks kept, ore drops smelted, lava pumped, stone put back, torches set, Ward links, items sent by Rift Output. */
     public QuarryModules.@Nullable Effects testEffects;
     public int testScanned, testEdgeKept, testSmelted, testLava, testCleanCut, testTorches, testWardLinked, testRiftSent;
@@ -770,8 +772,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         // part 4b: a linked Rift Output on a quarry that has one (or Creative's built-in one) only passes on its channel
         if (f.kind() == QuarryModules.Kind.RIFT_OUTPUT && link != null
                 && (QuarryModules.builtIn(tier) || QuarryModules.count(fitted(), f.kind()) > 0)) {
-            writeMods(moduleItems(), modulesOff(), filterRules(), link);
-            return ok("module.rift_linked", link.getStringOr("name", ""));
+            writeMods(moduleItems(), modulesOff(), filterRules(), QuarryModuleItem.merge(riftLink(), link)); // #576: each link it has
+            return ok("module.rift_linked", QuarryModuleItem.linkName(link));
         }
         String no = QuarryModules.refusal(fitted(), f.kind(), tier);
         if ("retired".equals(no)) return reply("module.retired." + f.kind().key, stack.getHoverName()); // #530
@@ -3610,10 +3612,43 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
-    /** Part 4a Liquid Void: a source's bucket into the first fluid store touching a casing that takes all of it; nothing for flowing liquid. */
+    /**
+     * #576 Rift Output: the Rift Tank channel the module was linked to, when it is on, the channel is there, the owner
+     * may still send to it (the channel's scope, as for pipes) and a one-dimension channel is this quarry's dimension;
+     * null otherwise.
+     */
+    private dev.restjack.draconicascension.tank.TankChannels.@Nullable Channel riftTank(ServerLevel sl) {
+        if (!activeModules().has(QuarryModules.Kind.RIFT_OUTPUT)) return null;
+        CompoundTag r = riftLink();
+        String key = r == null ? "" : r.getStringOr("tank", "");
+        if (key.isEmpty()) return null;
+        int at = key.indexOf('@');
+        if (at >= 0 && !key.substring(at + 1).equals(sl.dimension().identifier().toString())) return null;
+        var ch = dev.restjack.draconicascension.tank.TankChannels.get(sl.getServer()).find(key);
+        if (ch == null) return null;
+        var k = dev.restjack.draconicascension.vault.VaultKey.parse(at < 0 ? key : key.substring(0, at));
+        return k != null && dev.restjack.draconicascension.vault.VaultNetwork.ownerMayUse(sl.getServer(), owner.get(), k) ? ch : null;
+    }
+
+    /**
+     * Part 4a Liquid Void: a source's bucket into (#576) the Rift Output's Rift Tank channel, else the first fluid store
+     * touching a casing that takes all of it, else nowhere (voided); nothing for flowing liquid.
+     */
     private void toTank(ServerLevel sl, net.minecraft.world.level.material.FluidState fs) {
         if (!fs.isSource()) return;
         var res = net.neoforged.neoforge.transfer.fluid.FluidResource.of(fs.getType());
+        var rift = riftTank(sl);
+        if (rift != null) {
+            var h = dev.restjack.draconicascension.tank.TankTile.channelHandler(rift, sl);
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                if (h.insert(res, dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET, tx) == dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET) {
+                    tx.commit();
+                    rift.changed();
+                    testRiftTanked++;
+                    return;
+                }
+            }
+        }
         for (var o : outputs()) {
             if (!sl.isLoaded(o.getKey()) || !sideMode(sl, o.getKey()).out()) continue; // #517: liquids go only to Output or Both
             ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> h = sl.getCapability(Capabilities.Fluid.BLOCK, o.getKey(), o.getValue());

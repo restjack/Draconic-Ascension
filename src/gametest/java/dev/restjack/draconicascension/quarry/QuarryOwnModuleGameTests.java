@@ -63,7 +63,8 @@ public final class QuarryOwnModuleGameTests {
                 new DAGameTests.Test("quarry_own_module_mob_guard", box, 200, QuarryOwnModuleGameTests::mobGuard),
                 new DAGameTests.Test("quarry_own_module_mob_guard_ward", box, 200, QuarryOwnModuleGameTests::mobGuardWard),
                 new DAGameTests.Test("quarry_own_module_lava_power", box, 200, QuarryOwnModuleGameTests::lavaPower),
-                new DAGameTests.Test("quarry_own_module_rift_output", box, 200, QuarryOwnModuleGameTests::riftOutput));
+                new DAGameTests.Test("quarry_own_module_rift_output", box, 200, QuarryOwnModuleGameTests::riftOutput),
+                new DAGameTests.Test("quarry_own_module_rift_output_tank", box, 200, QuarryOwnModuleGameTests::riftOutputTank));
     }
 
     static String id(QuarryModules.Kind k) {
@@ -624,5 +625,58 @@ public final class QuarryOwnModuleGameTests {
             h.assertValueEqual(dirt, 4L, "four dirt in the vault");
             h.assertValueEqual(t.held.get(), 0, "nothing held");
         });
+    }
+
+    /**
+     * #576: Drain only with Rift Output linked to a Rift Tank (sneak + use on it): the three water sources go to that
+     * tank's channel first, not to the tank touching a casing; the Vault link is not needed for liquids.
+     */
+    static void riftOutputTank(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        fillF(h, s, 1, 2, Blocks.DIRT);
+        for (int x = 3; x <= 5; x++) h.setBlock(s.inF(x, 2, 5), Blocks.WATER);
+        ServerPlayer p = VaultGameTests.player(h);
+        BlockPos riftAt = s.inF(12, 3, 12);
+        h.setBlock(riftAt, dev.restjack.draconicascension.tank.Tanks.block(0));
+        var rift = h.getBlockEntity(riftAt, dev.restjack.draconicascension.tank.TankTile.class);
+        rift.keyForTest(net.minecraft.world.item.DyeColor.LIME.getId(), net.minecraft.world.item.DyeColor.CYAN.getId(), net.minecraft.world.item.DyeColor.BROWN.getId());
+        QuarryTile t = build(h, s, QuarryMath.DRACONIC, true);
+        t.testTuning = fast(400);
+        t.testCosts = QuarryModules.Costs.DEFAULT;
+        t.testEffects = QuarryModules.Effects.DEFAULT;
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
+        t.owner.placed(p);
+        BlockPos nearAt = s.backCasing().above(); // a tank touching a casing (Out at first): second in line
+        h.setBlock(nearAt, dev.restjack.draconicascension.tank.Tanks.block(0));
+        var near = h.getBlockEntity(nearAt, dev.restjack.draconicascension.tank.TankTile.class);
+        near.keyForTest(net.minecraft.world.item.DyeColor.PINK.getId(), net.minecraft.world.item.DyeColor.PINK.getId(), net.minecraft.world.item.DyeColor.GRAY.getId());
+        boxInF(h, t, s, 2, 1, 3, 9, 2, 7);
+        QuarryModuleGameTests.put(h, t, "item_drake_laser_liquid_void");
+        var water = net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.WATER);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ItemStack mod = module(h, id(QuarryModules.Kind.RIFT_OUTPUT));
+                    p.setItemInHand(InteractionHand.MAIN_HAND, mod);
+                    p.setShiftKeyDown(true);
+                    BlockPos abs = h.absolutePos(riftAt);
+                    mod.useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(abs.getCenter(), Direction.UP, abs, false)));
+                    CompoundTag link = QuarryModuleItem.link(mod);
+                    h.assertTrue(link != null && rift.channelKey().equals(link.getStringOr("tank", "")), "linked to the tank's channel");
+                    h.assertTrue(link.getStringOr("id", "").isEmpty(), "no Vault link");
+                    ok(h, t.insertModule(null, mod), "Rift Output in");
+                    ok(h, t.setInfo(null, QuarryTile.INFO_DRAIN, true), "Drain only on");
+                    ok(h, t.start(null), "Start");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.testRiftTanked, 3, "three sources to the Rift Tank channel");
+                    h.assertValueEqual(t.testTanked, 0, "none to the touching tank");
+                    h.assertValueEqual(t.mined.get(), 0L, "nothing mined");
+                    h.assertTrue(rift.channel().store.drain(water, Long.MAX_VALUE, true) == 3000, "3,000 mB in the linked channel");
+                    h.assertTrue(near.channel().store.drain(water, Long.MAX_VALUE, true) == 0, "the touching tank stays empty");
+                })
+                .thenSucceed();
     }
 }

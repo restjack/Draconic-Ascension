@@ -63,7 +63,7 @@ block's cost for each chunk between the controller's chunk and the chunk being m
 From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore. The quarry's own: Speed and
 Efficiency (stack 1 / 2 / 3 / 4 by tier; Speed +50% blocks a second and +50% power a block each, Efficiency 20% less
 power a block and 25% slower each), Ore Scanner and Auto-Smelt (Wyvern and up), Extra Head (Draconic and up: all heads
-mine the same chunk, a strip each), Lava to Power and Rift Output (Draconic and up), Clean Cut and Mob Guard. Costs are
+mine the same chunk, a strip each), Lava to Power and Rift Output (Draconic and up; items to a Rift Vault channel, liquid sources to a Rift Tank channel), Clean Cut and Mob Guard. Costs are
 in `[crystalQuarry.moduleCost]`, effects in `[crystalQuarry.moduleEffect]`. Overclock, Safe Edges and the Laser Muffler
 no longer go in a quarry (#530); one fitted in an old world comes out into its storage, and a Muffler that was on
 becomes 20% Sound volume.

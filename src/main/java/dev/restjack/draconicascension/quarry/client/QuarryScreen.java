@@ -407,7 +407,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (f.kind().stacks()) l.add(tr("module.stacks", QuarryModules.count(tile.fitted(), f.kind()), f.kind().stackLimit(tile.tier())).withStyle(ChatFormatting.GRAY));
         if (f.kind() == QuarryModules.Kind.RIFT_OUTPUT) {
             var link = tile.riftLink();
-            l.add((link == null ? tr("module.rift_output.none") : tr("module.rift_output.linked", link.getStringOr("name", ""))).withStyle(ChatFormatting.AQUA));
+            String vault = link == null ? "" : link.getStringOr("id", ""), tank = link == null ? "" : link.getStringOr("tank", "");
+            l.add((vault.isEmpty() ? tr("module.rift_output.none") : tr("module.rift_output.linked", link.getStringOr("name", ""))).withStyle(ChatFormatting.AQUA));
+            l.add((tank.isEmpty() ? tr("module.rift_output.tank.none") // #576: and the liquids' Rift Tank
+                    : tr("module.rift_output.tank.linked", link.getStringOr("tank_name", ""))).withStyle(ChatFormatting.AQUA));
         }
         return l;
     }
