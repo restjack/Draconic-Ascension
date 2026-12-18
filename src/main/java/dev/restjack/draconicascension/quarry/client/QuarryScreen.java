@@ -351,7 +351,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     /**
      * The Quarry settings side window: Alerts (Off, Problems only, Problems + done), Beacon, Keep structures and geodes,
-     * the Sound volume (#530's steps, picked straight; it was a button on the Modules page), and #554's Heads.
+     * the Sound volume (#530's steps, picked straight; it was a button on the Modules page), #554's Heads, #584's
+     * Access and #583's Show on map.
      */
     private void buildQuarrySettings(GuiElement<?> b) {
         int lx = QuarrySettingsLayout.LABEL_W, sw = QuarrySettingsLayout.STRIP_W, row = SidePanel.ROW;
@@ -380,6 +381,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         place(new SegmentStrip(b, heads, () -> tile.activeHeads() - 1, k -> tile.requestHeads(k + 1), k -> headsTip())
                 .usable(k -> k < tile.maxHeads()), b, lx, 4 * row + 2, sw, 13);
         buildAccessRow(b, lx, sw, QuarrySettingsLayout.ACCESS_ROW * row); // #584
+        // #583: Show on map (JourneyMap): a waypoint and the job area's outline, coloured by state
+        SidePanel.flatToggleRow(b, 0, QuarrySettingsLayout.MAP_ROW * row, () -> tile.showOnMap.get(),
+                () -> tile.requestInfo(QuarryTile.INFO_MAP, !tile.showOnMap.get()), tr("worldmap"), () -> infoTip("worldmap", tile.showOnMap.get()));
     }
 
     /** #584: Access (Owner only / Team / Anyone): who may open the screen, change it, start and stop it. */

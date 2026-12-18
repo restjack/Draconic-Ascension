@@ -187,6 +187,7 @@ public final class Quarries {
             e.accept(REMOTE.get());
         });
         modBus.addListener(QuarryNet::register); // part 5: the info packets
+        modBus.addListener(QuarryMapNet::register); // #583: the map list (JourneyMap)
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> QuarryTile.clearBoard());
         QuarryTickets.registerEvents(NeoForge.EVENT_BUS);
     }

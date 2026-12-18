@@ -143,6 +143,7 @@ class QuarryJobLayoutTest {
             if (vol > QuarrySettingsLayout.STRIP_W) bad.add("Sound strip: " + vol + " px, room " + QuarrySettingsLayout.STRIP_W);
             fit(bad, font, lang("beacon"), QuarrySettingsLayout.BODY_W - sw, "Beacon row");
             fit(bad, font, lang("keep"), QuarrySettingsLayout.BODY_W - sw, "Keep structures and geodes row");
+            fit(bad, font, lang("worldmap"), QuarrySettingsLayout.BODY_W - sw, "Show on map row"); // #583
             fit(bad, font, lang("card.finds").replaceFirst("%s", "12").replaceFirst("%s", "Spawner at -1234 -20 1234"), layout().lines[4].w(),
                     "the card's finds line");
         }

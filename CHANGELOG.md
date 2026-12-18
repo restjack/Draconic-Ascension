@@ -20,6 +20,10 @@ CodeChicken Lib `port.3`.
   on top. Built in (no Restore module). Waits when out of blocks; holes deeper than 32 are left open and reported; the
   level can't be above the land; kept structure parts above it go on the Finds list. Box's Quick shape Flatten now
   switches to it.
+- Crystal Quarry on JourneyMap (#583): with JourneyMap installed, each of your and your team's quarries shows a waypoint
+  at the controller and its job area's outline on the map, coloured by state (violet mining, teal restoring, amber
+  waiting, green done, grey idle). Show on map switch on the Quarry settings window (on by default). Without JourneyMap
+  nothing changes; Xaero's maps are not supported (no public API).
 - Crystal Quarry ore report (#582): the Jobs card's tooltip lists the ores mined by type (most first) and the totals
   (blocks mined, Filter voids, liquids cleared); a Job reports window keeps the last 5 finished jobs, and the job's
   end in chat names its ores (Alerts on Problems + done).
