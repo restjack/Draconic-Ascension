@@ -62,14 +62,39 @@ public final class Dismantle {
         if (NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, state, player)).isCanceled()) return;
 
         BlockEntity be = level.getBlockEntity(pos);
-        ItemStack kept = retained(state, be);
-        List<ItemStack> drops = kept != null ? List.of(kept) : Block.getDrops(state, level, pos, be, player, ItemStack.EMPTY);
-        state.getBlock().playerWillDestroy(level, pos, state, player);
-        if (!level.removeBlock(pos, false)) return;
-        state.getBlock().destroy(level, pos, state);
+        List<ItemStack> drops = asWrench(() -> {
+            ItemStack kept = retained(state, be);
+            List<ItemStack> d = kept != null ? List.of(kept) : Block.getDrops(state, level, pos, be, player, ItemStack.EMPTY);
+            state.getBlock().playerWillDestroy(level, pos, state, player);
+            if (!level.removeBlock(pos, false)) return null;
+            state.getBlock().destroy(level, pos, state);
+            return d;
+        });
+        if (drops == null) return;
         for (ItemStack stack : drops) if (!player.getInventory().add(stack)) player.drop(stack, false);
         var sound = state.getSoundType(level, pos, player);
         level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2F, sound.getPitch() * 0.8F);
+    }
+
+    private static boolean wrenching;
+
+    /**
+     * #579: true while a wrench pick-up works out the drops and removes the block, so a block can tell it apart from
+     * breaking (the Quarry Controller keeps its modules on the item only then).
+     */
+    public static boolean wrenching() {
+        return wrenching;
+    }
+
+    /** #579: runs {@code body} as a wrench pick-up ({@link #wrenching}); also for GameTests. */
+    public static <T> T asWrench(java.util.function.Supplier<T> body) {
+        boolean was = wrenching;
+        wrenching = true;
+        try {
+            return body.get();
+        } finally {
+            wrenching = was;
+        }
     }
 
     /** The stack {@code BlockBCore.playerDestroy} makes instead of the loot table's drops, or null when it would not. */

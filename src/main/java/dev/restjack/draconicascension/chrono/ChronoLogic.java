@@ -37,23 +37,33 @@ public final class ChronoLogic {
     /**
      * The server numbers ({@code [chronoCrystal]} in the server config): OP per sped-up block per tick before the
      * multiplier, the multiplier cap, the radius limit and the buffer per tier, and the blocked list (ids, {@code #tags},
-     * {@code @mod}).
+     * {@code @mod}). #587: {@code daBlocks} false stops it speeding up any Draconic Ascension block (default true).
      */
-    public record Tuning(long baseCost, int maxMultiplier, int[] radius, int creativeRadius, long[] buffer, List<String> blocked) {
+    public record Tuning(long baseCost, int maxMultiplier, int[] radius, int creativeRadius, long[] buffer, List<String> blocked, boolean daBlocks) {
         public static final Tuning DEFAULT = new Tuning(8L, 16, new int[]{3, 4, 5, 6}, 6,
-                new long[]{1_000_000L, 4_000_000L, 16_000_000L, 64_000_000L}, List.of());
+                new long[]{1_000_000L, 4_000_000L, 16_000_000L, 64_000_000L}, List.of(), true);
 
         public Tuning withBase(long base) {
-            return new Tuning(base, maxMultiplier, radius, creativeRadius, buffer, blocked);
+            return new Tuning(base, maxMultiplier, radius, creativeRadius, buffer, blocked, daBlocks);
         }
 
         public Tuning withCap(int cap) {
-            return new Tuning(baseCost, cap, radius, creativeRadius, buffer, blocked);
+            return new Tuning(baseCost, cap, radius, creativeRadius, buffer, blocked, daBlocks);
         }
 
         public Tuning withBlocked(List<String> list) {
-            return new Tuning(baseCost, maxMultiplier, radius, creativeRadius, buffer, List.copyOf(list));
+            return new Tuning(baseCost, maxMultiplier, radius, creativeRadius, buffer, List.copyOf(list), daBlocks);
         }
+
+        /** #587: the server switch for Draconic Ascension blocks. */
+        public Tuning withDaBlocks(boolean on) {
+            return new Tuning(baseCost, maxMultiplier, radius, creativeRadius, buffer, blocked, on);
+        }
+    }
+
+    /** #587: the block id's mod is Draconic Ascension, and the server stopped crystals speeding those up. */
+    public static boolean daStopped(boolean daBlocks, String id) {
+        return !daBlocks && id.startsWith("draconicascension:");
     }
 
     /**
@@ -287,6 +297,39 @@ public final class ChronoLogic {
     public static boolean boxesMeet(int[] a, int ax, int ay, int az, int[] b, int bx, int by, int bz) {
         return ax + a[0] <= bx + b[3] && bx + b[0] <= ax + a[3] && ay + a[1] <= by + b[4] && by + b[1] <= ay + a[4]
                 && az + a[2] <= bz + b[5] && bz + b[2] <= az + a[5];
+    }
+
+    // ------------------------------------------------------------------ #590: why a block is not sped up
+
+    /**
+     * #590: why a block in the cube is not sped up, shown on its greyed list row: none, another Chrono Crystal, unsafe or
+     * an exploit (the {@code chrono_blocked} tag), storage or energy that gains nothing ({@code chrono_no_gain}), blocked
+     * by the server (its config list), or a random-ticking block that is not a growing plant ({@code chrono_growth}).
+     */
+    public static final int NOT_NONE = 0, NOT_CRYSTAL = 1, NOT_UNSAFE = 2, NOT_NO_GAIN = 3, NOT_SERVER = 4, NOT_GROWTH = 5;
+    /** #590: the lang key end of each reason, after the screen's prefix. */
+    public static final String[] NOT_KEYS = {"", "tip.not.crystal", "tip.not.unsafe", "tip.not.no_gain", "tip.not.server", "tip.not.growth"};
+
+    /** #590: the lang key end for a reason ({@link #NOT_KEYS}); an unknown one reads as blocked by the server. */
+    public static String notKey(int reason) {
+        return reason > NOT_NONE && reason < NOT_KEYS.length ? NOT_KEYS[reason] : NOT_KEYS[NOT_SERVER];
+    }
+
+    // ------------------------------------------------------------------ #587: the blocks' own draw
+
+    /**
+     * #587: a sped-up block's normal draw, OP a tick, from what it {@code measured} now at {@code speed}: its ticks all run
+     * {@code speed} times, so its unsped rate is the measured one shared out. -1 (not known) stays -1.
+     */
+    public static long normalDraw(long measured, int speed) {
+        if (measured < 0) return -1;
+        return speed <= 1 ? measured : Math.round(measured / (double) speed);
+    }
+
+    /** #587: what a block draws on top of its normal rate because it is sped up (0 when not known or not sped up). */
+    public static long extraDraw(long measured, int speed) {
+        if (measured <= 0 || speed <= 1) return 0;
+        return Math.max(0, measured - normalDraw(measured, speed));
     }
 
     /** Comparator: 15 while it speeds something up, else 0. */

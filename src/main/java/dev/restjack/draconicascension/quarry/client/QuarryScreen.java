@@ -164,6 +164,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                     if (!quarrySet.isOpen() && guide.isOpen()) guide.toggle();
                     quarrySet.toggle();
                 });
+        // #582: the Job reports window (the last finished jobs' ores and totals), its own side button
+        SidePanel reports = SidePanel.create("quarry_reports").flat(true);
+        side.toggle(() -> dev.restjack.draconicascension.ui.UiIcons.Client.material(dev.restjack.draconicascension.ui.UiIcons.TAB_STATS), reports::isOpen,
+                () -> List.of(tr("reports.button"), tr("reports.button.info").withStyle(ChatFormatting.GRAY)), reports::toggle);
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
@@ -197,6 +201,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // #530: the All modules window (under Settings and Info, which open over it)
         QuarryModuleGuideWindow.build(guide.attach(TK, root, W - 8, H - 8, this::show), tile, W - 16);
         buildQuarrySettings(quarrySet.attach(TK, root, QuarrySettingsLayout.W, QuarrySettingsLayout.H, this::show)); // #535
+        QuarryReportView.build(reports.attach(TK, root, QuarryReportView.W, QuarryReportView.H, this::show), tile, this::describe,
+                QuarryReportView.W - 8); // #582
         // last: the windows lie over everything
         int setW = 170;
         GuiElement<?> sb = settings.attach(TK, root, setW, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
@@ -372,6 +378,22 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         }
         place(new SegmentStrip(b, heads, () -> tile.activeHeads() - 1, k -> tile.requestHeads(k + 1), k -> headsTip())
                 .usable(k -> k < tile.maxHeads()), b, lx, 4 * row + 2, sw, 13);
+        buildAccessRow(b, lx, sw, QuarrySettingsLayout.ACCESS_ROW * row); // #584
+    }
+
+    /** #584: Access (Owner only / Team / Anyone): who may open the screen, change it, start and stop it. */
+    private void buildAccessRow(GuiElement<?> b, int lx, int sw, int y) {
+        place(text(b, () -> tr("access.label")).setTooltip(this::accessTip), b, 0, y + 4, lx - 2, 9);
+        List<Supplier<Component>> levels = new ArrayList<>();
+        for (String k : dev.restjack.draconicascension.quarry.QuarryAccess.KEYS) levels.add(() -> tr("access." + k));
+        place(new SegmentStrip(b, levels, () -> dev.restjack.draconicascension.quarry.QuarryAccess.load(tile.access.get()), tile::requestAccess,
+                k -> accessTip()), b, lx, y + 2, sw, 13);
+    }
+
+    private List<Component> accessTip() {
+        String k = dev.restjack.draconicascension.quarry.QuarryAccess.KEYS[dev.restjack.draconicascension.quarry.QuarryAccess.load(tile.access.get())];
+        return List.of(tr("access.name"), tr("access." + k).withStyle(ChatFormatting.WHITE), tr("access." + k + ".info").withStyle(ChatFormatting.GOLD),
+                tr("access.info").withStyle(ChatFormatting.GRAY));
     }
 
     /** #554: the heads in use, the most now and why (the Extra Heads on, or the tier). */
@@ -1272,6 +1294,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (!tile.running.get()) return tr("card.progress.stopped", pct);
         if (QuarryJobCard.waiting(tile.stateNow())) return tr("card.progress.waiting", pct); // #573: no time left while it waits
         long left = QuarryJobCard.secondsLeft(tile.workTicks.get(), p);
+        if (left > 0 && tile.chronoX.get() > 1) left = Math.max(1, left / tile.chronoX.get()); // #587: its ticks run faster than the clock
         return left < 0 ? tr("card.progress.soon", pct) : tr("card.progress", pct, NumberFormat.duration(left));
     }
 
@@ -1280,7 +1303,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return switch (cardKind()) {
             case RUNNING -> switch (k) {
                 case 2 -> chunkLine();
-                case 3 -> tr("card.power", powerValue());
+                case 3 -> tile.chronoX.get() > 1 ? tr("card.power", powerValue()).append(" · ") // #587
+                        .append(Component.translatable(dev.restjack.draconicascension.chrono.ChronoSpeed.SPED_KEY, tile.chronoX.get()).withStyle(ChatFormatting.AQUA))
+                        : tr("card.power", powerValue());
                 case 4 -> {
                     Component w = warning();
                     yield w.getString().isEmpty() ? findsLine() : w; // #535: the finds when nothing is wrong
@@ -1367,6 +1392,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         }
         if (cardKind() != QuarryJobCard.Kind.IDLE) findsTip(l);
         jobExtrasTip(l);
+        if (cardKind() != QuarryJobCard.Kind.IDLE) QuarryReportView.cardTip(l, tile); // #582
         return l;
     }
 
@@ -1724,7 +1750,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 StatRows.row(tr("info.store"), Component.literal(QuarryOp.op(QuarryMath.buffer(u, t)))),
                 StatRows.row(tr("info.cap"), tr("info.chunks", u.maxChunks())),
                 StatRows.row(tr("info.loading"), tr(u.chunkLoading() ? (u.onlyOwnerOnline() ? "info.loading.online" : "on") : "off")),
-                StatRows.row(tr("info.forgotten_after"), u.forgottenDays() > 0 ? tr("info.forgotten.value", u.forgottenDays()) : tr("off")));
+                StatRows.row(tr("info.forgotten_after"), u.forgottenDays() > 0 ? tr("info.forgotten.value", u.forgottenDays()) : tr("off")),
+                StatRows.row(tr("info.owner"), tile.ownerShown.get().isEmpty() ? tr("info.owner.none") : Component.literal(tile.ownerShown.get())), // #584
+                StatRows.row(tr("access.label"), tr("access." + dev.restjack.draconicascension.quarry.QuarryAccess.KEYS[
+                        dev.restjack.draconicascension.quarry.QuarryAccess.load(tile.access.get())])));
     }
 
     private static StatusState paintOf(State s) {
@@ -1774,6 +1803,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private List<Component> statusTip() {
         List<Component> l = new ArrayList<>(List.of(stateLine(), tr("state." + tile.stateNow().key() + ".info").withStyle(ChatFormatting.GRAY)));
         if (tile.skipped.get()) l.add(tr("second.skipped.info").withStyle(ChatFormatting.GOLD));
+        if (tile.chronoX.get() > 1) l.add(Component.translatable(dev.restjack.draconicascension.chrono.ChronoSpeed.SPED_KEY, tile.chronoX.get()).withStyle(ChatFormatting.AQUA)); // #587
         if (tile.stateNow() == QuarryMath.State.REDSTONE && control != null && control.idleLine() != null)
             l.add(control.idleLine().withStyle(ChatFormatting.GOLD)); // #515: why (needs a signal, needs none, Always off)
         l.add(tr("hint").withStyle(ChatFormatting.DARK_GRAY));

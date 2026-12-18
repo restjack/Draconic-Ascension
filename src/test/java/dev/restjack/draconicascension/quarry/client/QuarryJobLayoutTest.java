@@ -131,6 +131,10 @@ class QuarryJobLayoutTest {
             fit(bad, font, lang("alerts"), QuarrySettingsLayout.LABEL_W - 2, "Alerts label");
             fit(bad, font, lang("volume.label"), QuarrySettingsLayout.LABEL_W - 2, "Sound label");
             fit(bad, font, lang("heads.label"), QuarrySettingsLayout.LABEL_W - 2, "Heads label"); // #554
+            fit(bad, font, lang("access.label"), QuarrySettingsLayout.LABEL_W - 2, "Access label"); // #584
+            int access = 0;
+            for (String k : dev.restjack.draconicascension.quarry.QuarryAccess.KEYS) access += font.applyAsInt(lang("access." + k)) + strip;
+            if (access > QuarrySettingsLayout.STRIP_W) bad.add("Access strip: " + access + " px, room " + QuarrySettingsLayout.STRIP_W);
             int alerts = 0;
             for (int k = 0; k < 3; k++) alerts += font.applyAsInt(lang("alerts." + k)) + strip;
             if (alerts > QuarrySettingsLayout.STRIP_W) bad.add("Alerts strip: " + alerts + " px, room " + QuarrySettingsLayout.STRIP_W);

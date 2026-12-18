@@ -58,7 +58,73 @@ public final class PerfInventoryGameTests {
 
     public static List<DAGameTests.Test> tests() {
         return List.of(new DAGameTests.Test("perf_kinds_place", DAGameTests.AIR_40x12x30, 20, PerfInventoryGameTests::kindsPlace),
-                new DAGameTests.Test("perf_inventory_current", DAGameTests.AIR_5x4x5, 20, PerfInventoryGameTests::inventoryCurrent));
+                new DAGameTests.Test("perf_inventory_current", DAGameTests.AIR_5x4x5, 20, PerfInventoryGameTests::inventoryCurrent),
+                new DAGameTests.Test("perf_bench_quarries_working", DAGameTests.AIR_5x4x5, 400, PerfInventoryGameTests::quarriesWorking)); // #591
+    }
+
+    /** #591: where perf_bench_quarries_working builds (chunks, far from the test grid; its chunks are force-loaded for the test). */
+    static final int QUARRY_CX = 29_000, QUARRY_CZ = 29_000;
+
+    /**
+     * #591: the bench's {@code quarries_working} kind built and started as the benches do ({@link PerfWorld#place},
+     * {@link PerfWorld#work}) on the flat test world, far from the other tests: every quarry is at work; the miners mine
+     * with all three heads at once, the restoring one fills its pit (the heads said to put land back). Then the kind is
+     * cleared: nothing is left in its box. The quarries use the run folder's config as they find it; nothing is changed.
+     */
+    static void quarriesWorking(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        PerfPlan.Kind k = PerfPlan.kinds().stream().filter(x -> x.name().equals("quarries_working")).findFirst().orElseThrow();
+        int[] b = PerfPlan.box(k);
+        int x0 = QUARRY_CX << 4, z0 = QUARRY_CZ << 4;
+        List<long[]> forced = new ArrayList<>();
+        BlockPos[] origin = new BlockPos[1];
+        int[] working = {0};
+        h.startSequence()
+                .thenExecute(() -> {
+                    for (int cx = (x0 + b[0]) >> 4; cx <= (x0 + b[3]) >> 4; cx++)
+                        for (int cz = (z0 + b[2]) >> 4; cz <= (z0 + b[5]) >> 4; cz++) {
+                            level.setChunkForced(cx, cz, true);
+                            level.getChunk(cx, cz);
+                            forced.add(new long[]{cx, cz});
+                        }
+                    origin[0] = new BlockPos(x0, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x0, z0), z0);
+                    h.assertValueEqual(PerfWorld.place(level, k, origin[0]), 0, "setblock lines that failed");
+                    working[0] = PerfWorld.work(level, k, origin[0]);
+                    h.assertValueEqual(working[0], PerfPlan.QUARRY_JOBS.size(), "quarries at work right after the build");
+                })
+                .thenWaitUntil(() -> {
+                    for (PerfPlan.QuarryJob j : PerfPlan.QUARRY_JOBS) {
+                        var t = (dev.restjack.draconicascension.quarry.QuarryTile) level.getBlockEntity(origin[0].offset(j.x(), 0, j.z()));
+                        h.assertTrue(t != null, "a controller at " + j);
+                        h.assertValueEqual(t.activeHeads(), 3, "heads in use at " + j);
+                        var st = t.stateNow();
+                        long[] at = t.headBlocksNow();
+                        boolean[] rest = t.headsRestoringNow();
+                        if (j.restore()) {
+                            h.assertValueEqual(st, dev.restjack.draconicascension.quarry.QuarryMath.State.RESTORING, "the restoring quarry's state");
+                            boolean any = false;
+                            for (int i = 0; i < rest.length; i++) any |= rest[i] && at[i] != dev.restjack.draconicascension.quarry.QuarryFrame.NO_HEAD;
+                            h.assertTrue(any, "a head of the restoring quarry is said to put land back");
+                        } else {
+                            h.assertValueEqual(st, dev.restjack.draconicascension.quarry.QuarryMath.State.RUNNING, "a miner's state at " + j);
+                            h.assertValueEqual(t.heads(), 3, "heads at work at " + j);
+                            int busy = 0;
+                            for (int i = 0; i < at.length; i++) if (at[i] != dev.restjack.draconicascension.quarry.QuarryFrame.NO_HEAD && !rest[i]) busy++;
+                            h.assertValueEqual(busy, 3, "heads mining at once at " + j);
+                        }
+                    }
+                })
+                .thenExecute(() -> {
+                    PerfWorld.clear(level, k, origin[0]);
+                    for (int x = b[0]; x <= b[3]; x++)
+                        for (int z = b[2]; z <= b[5]; z++)
+                            for (int y = b[1]; y <= b[4]; y++) {
+                                BlockPos p = origin[0].offset(x, y, z);
+                                h.assertTrue(level.getBlockState(p).isAir(), "left after the clear at " + p.subtract(origin[0]) + ": " + level.getBlockState(p));
+                            }
+                    for (long[] c : forced) level.setChunkForced((int) c[0], (int) c[1], false);
+                })
+                .thenSucceed();
     }
 
     private static Path root(GameTestHelper helper) {

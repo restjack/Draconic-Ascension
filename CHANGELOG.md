@@ -15,10 +15,25 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Crystal Quarry ore report (#582): the Jobs card's tooltip lists the ores mined by type (most first) and the totals
+  (blocks mined, Filter voids, liquids cleared); a Job reports window keeps the last 5 finished jobs, and the job's
+  end in chat names its ores (Alerts on Problems + done).
+- Crystal Quarry Access on the Quarry settings window (#584): Owner only, Team (the default, as before) or Anyone, for
+  who may open the screen, change it, start and stop it and take modules out. A stranger can no longer open a Team quarry's
+  screen to look. The Info window and Jade show the owner and the access.
+- Crystal Quarry: sneak + wrench picks up the controller with its modules, settings, queue, job, held items and
+  stored power, all back when placed; its tooltip lists them (#579). Broken any other way, the modules drop as items.
 - Crystal Quarry picks up loose items lying in the chunk it works on (#588), about once a second, into Output like
   mined drops (the Filter's Void rules apply). Built in. Items just thrown by a player, or only just dropped, are left.
 - Crystal Quarry Restore puts water back (#577): where the land had water when its chunk was mined, water sources go
   back over the filled ground (free), and the edge ice against the water outside becomes water again. Lava stays out.
+- Chrono Crystal (#587): sped-up DA machines show their real power (measured over the last second) and Jade says
+  "Sped up 16x by Chrono Crystal"; the Quarry's Jobs card and Readout multiply speed and time left; the crystal's list
+  shows each machine's normal and current draw next to the crystal's cost, with both totals; a server switch
+  (`speedDaBlocks`) stops crystals speeding up DA blocks.
+- Chrono Crystal (#590): Growth speeds up only growing plants (crops, saplings, cane, berries, budding amethyst and
+  more), not grass, leaves or ice; storage, energy crystals, Rift and Weave blocks, wards and other unsafe blocks are
+  never sped up, and the list shows them greyed with the reason.
 - Crystal Quarry Filter module has a Trash switch (#580): junk blocks (cobblestone, dirt, gravel, andesite, tuff,
   netherrack and the like) are destroyed instead of stored, no Laser Drill needed. Restore keeps its dirt and stone, and
   the Jobs card counts what was trashed. Off at first.

@@ -14,6 +14,7 @@ import dev.restjack.draconicascension.bench.PerfWorld;
 import dev.restjack.draconicascension.deco.DecoCrystal;
 import dev.restjack.draconicascension.deco.DecoCrystalBlock;
 import dev.restjack.draconicascension.lance.client.LanceBeams;
+import dev.restjack.draconicascension.quarry.QuarryFrame;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
@@ -276,6 +277,7 @@ public final class ClientBench {
         LookConfig.benchGpuSteel = null;
         LookConfig.benchGpuGlass = null;
         LookConfig.benchSolarGlass = null;
+        LookConfig.benchQuarryFrame = null; // #591
         close = false;
         if (step >= steps.size()) {
             finish(mc);
@@ -318,6 +320,8 @@ public final class ClientBench {
         beams = k.work() == PerfPlan.Work.LANCE_BEAMS ? lanceBeams(k) : List.of();
         DraconicAscension.LOG.info("FPS bench: step {} of {}, kind {} ({} units, {} blocks): {}", step + 1, steps.size(), k.name(), k.count(),
                 PerfPlan.layout(k).size(), k.what());
+        // #591: the working quarries' swarm look for this kind only (the config file is never changed)
+        LookConfig.benchQuarryFrame = k.work().quarries() ? QuarryFrame.Look.valueOf(k.work().quarryLook()) : null;
         IntegratedServer server = mc.getSingleplayerServer();
         UUID id = mc.player.getUUID();
         server.execute(() -> {
@@ -327,6 +331,7 @@ public final class ClientBench {
             var p = server.getPlayerList().getPlayer(id);
             if (p != null) PerfWorld.bind(level, k, origin, p);
             if (failed > 0) DraconicAscension.LOG.warn("FPS bench: {} of {}'s setblock lines failed", failed, k.name());
+            if (k.work().quarries()) DraconicAscension.LOG.info("FPS bench: {} of {} quarries at work", PerfWorld.work(level, k, origin), k.count());
         });
         phase = Phase.PLACE;
         phaseStart = System.nanoTime();
@@ -521,6 +526,8 @@ public final class ClientBench {
         set.addProperty("warmupSeconds", BenchPlan.WARMUP_SECONDS);
         set.addProperty("recordSeconds", BenchPlan.RECORD_SECONDS);
         set.addProperty("blocksSeen", placeConfirmed);
+        set.addProperty("quarryAnimation", LookConfig.quarryFrame().name()); // #591
+        set.addProperty("quarryAnimationFrom", LookConfig.benchQuarryFrame == null ? "config" : "bench (this run only)");
         o.add("settings", set);
         RESULTS.add(o);
         DraconicAscension.LOG.info("FPS bench: {} avg {} FPS, 1% low {} FPS, median {} ms, p99 {} ms ({} frames)", s.name(),

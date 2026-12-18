@@ -9,7 +9,9 @@ public final class QuarrySettingsLayout {
     private QuarrySettingsLayout() {}
 
     /** The window's width and height (title band and the 4 px margins in), and its body's width. */
-    public static final int W = 220, ROWS = 5, H = 18 + ROWS * 18 + 6, BODY_W = W - 8;
+    public static final int W = 220, ROWS = 6, H = 18 + ROWS * 18 + 6, BODY_W = W - 8;
+    /** #584: the Access row, after Heads. */
+    public static final int ACCESS_ROW = 5;
     /** The label column, and the strips after it. */
     public static final int LABEL_W = 46, STRIP_W = BODY_W - LABEL_W;
 }

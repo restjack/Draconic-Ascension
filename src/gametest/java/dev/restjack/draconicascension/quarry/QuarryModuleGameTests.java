@@ -384,7 +384,7 @@ public final class QuarryModuleGameTests {
                     ok(h, t.start(null), "Start");
                     ok(h, t.stop(null), "Stop");
                     BlockState st = level.getBlockState(abs);
-                    ItemStack drop = Block.getDrops(st, level, abs, level.getBlockEntity(abs)).getFirst();
+                    ItemStack drop = dev.restjack.draconicascension.Dismantle.asWrench(() -> Block.getDrops(st, level, abs, level.getBlockEntity(abs))).getFirst(); // #579: the wrench keeps the modules
                     h.assertTrue(Quarries.CONTROLLER_ITEMS.get(QuarryMath.WYVERN).get()
                             instanceof com.brandon3055.draconicevolution.api.crafting.IFusionDataTransfer, "the controller item takes data from a fusion catalyst");
                     ItemStack wyvern = new ItemStack(Quarries.CONTROLLER_ITEMS.get(QuarryMath.WYVERN).get());

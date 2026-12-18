@@ -382,6 +382,8 @@ def self_test():
         except ValueError:
             pass
     assert pick(kinds, ["lance_beams"], False) == "lance_beams"
+    assert ("quarries_working", True, True) in kinds and ("quarries_working_light", True, False) in kinds, kinds  # #591
+    assert pick(kinds, ["quarries_working"], True) == "quarries_working"
     text = server_properties("#Minecraft server properties\nmotd=A Minecraft Server\nlevel-name=world\nserver-port=25565\n")
     assert "motd=A Minecraft Server" in text and "level-name=" + WORLD in text and "server-port=" + PORT in text, text
     assert "level-type=minecraft\\:flat" in text and "pause-when-empty-seconds=0" in text and text.count("level-name=") == 1

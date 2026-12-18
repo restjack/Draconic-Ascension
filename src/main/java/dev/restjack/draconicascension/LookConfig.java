@@ -173,8 +173,12 @@ public final class LookConfig {
         }
     }
 
+    /** FPS bench only (#591, {@code bench.client.ClientBench}): "Quarry animation" for this run, null to follow the setting. Never saved. */
+    public static QuarryFrame.Look benchQuarryFrame;
+
     /** "Quarry animation" (#511 part 3); FULL while the file is not loaded. */
     public static QuarryFrame.Look quarryFrame() {
+        if (benchQuarryFrame != null) return benchQuarryFrame;
         try {
             return ConfigFiles.CLIENT.isLoaded() ? QUARRY_FRAME.get() : QuarryFrame.Look.DEFAULT;
         } catch (RuntimeException e) {

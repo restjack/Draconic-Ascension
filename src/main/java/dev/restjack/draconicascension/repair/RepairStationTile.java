@@ -111,7 +111,7 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         items.setContentsChangeListener(slot -> setChanged());
         pipes = new SidedItems(items, sides::get, this::canInsert, this::canExtract);
         automation = pipes.side(null);
-        installIOTracker(energy);
+        dev.restjack.draconicascension.GameTickIO.install(energy); // #587: measured by game tick, so a Chrono speed-up shows
     }
 
     public int tier() {

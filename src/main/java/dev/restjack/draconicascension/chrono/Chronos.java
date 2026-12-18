@@ -123,7 +123,10 @@ public final class Chronos {
             if (e.getTabKey() == CreativeModeTabs.COMBAT) e.accept(MODULE.get()); // #513: next to the Shield Gauntlets
         });
         ChronoBurst.registerEvents(); // #513
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> ChronoIndex.clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            ChronoIndex.clear();
+            ChronoSpeed.clear(); // #587
+        });
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
