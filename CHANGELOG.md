@@ -291,6 +291,9 @@ CodeChicken Lib `port.3`.
   for a problem and green when done. The quarry no longer stops at finds (Stop at finds and Continue are gone):
   spawners and storage are always left, and Keep structures and geodes (on by default) leaves structure pieces, geodes
   and dungeon walls whole. Each find goes on the job's Finds list on the Jobs tab. A save paused at a find carries on.
+- Crystal Quarry: Extra Heads now work in the same chunk as the built-in head, each mining its own strip of it, and go
+  on to the next chunk together. Only the controller's chunk and the one being mined are loaded. A job saved with heads
+  on different chunks carries on: the extra heads hand their chunks back and join the built-in head (#520).
 
 ### Fixed
 

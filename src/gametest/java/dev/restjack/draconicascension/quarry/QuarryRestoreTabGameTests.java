@@ -464,7 +464,7 @@ public final class QuarryRestoreTabGameTests {
                 .thenSucceed();
     }
 
-    /** Draconic with an Extra Head, As it digs: each head fills back its own piece. */
+    /** Draconic with an Extra Head, As it digs: each piece is filled back once both heads mined it (#520). */
     static void twoHeads(GameTestHelper h) {
         floor(h);
         Site s = site(h);
@@ -484,8 +484,9 @@ public final class QuarryRestoreTabGameTests {
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
                 .thenExecute(() -> {
                     h.assertValueEqual(t.restored(), 6L, "both back");
-                    h.assertValueEqual(t.testPiecesRestored[0], 1, "the built-in head filled one");
-                    h.assertValueEqual(t.testPiecesRestored[1], 1, "the Extra Head filled the other");
+                    // #520: the heads mine each piece together; the built-in head fills it back at both heads' speed
+                    h.assertValueEqual(t.testPiecesRestored[0], 2, "the built-in head filled both");
+                    h.assertValueEqual(t.testPiecesRestored[1], 0, "the Extra Head waited");
                     assertColumns(h, s);
                 })
                 .thenSucceed();

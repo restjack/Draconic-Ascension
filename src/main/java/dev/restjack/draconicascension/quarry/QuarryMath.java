@@ -425,6 +425,21 @@ public final class QuarryMath {
         }
     }
 
+    /**
+     * #520: head {@code h}'s section of piece {@code p} when {@code n} heads share it: the piece cut into {@code n} strips
+     * across its longer side (north to south when it is as long as it is wide), as even as they go. Null when the piece is
+     * too narrow to give this head a strip (a piece 2 blocks wide has 2 strips; a third head waits for the next piece).
+     */
+    public static @org.jetbrains.annotations.Nullable Part strip(Part p, int h, int n) {
+        if (n <= 1) return h == 0 ? p : null;
+        boolean alongZ = p.z1() - p.z0() >= p.x1() - p.x0();
+        int len = alongZ ? p.z1() - p.z0() + 1 : p.width(), k = Math.min(n, len);
+        if (h < 0 || h >= k) return null;
+        int a = h * len / k, b = (h + 1) * len / k - 1;
+        return alongZ ? new Part(p.cx(), p.cz(), p.x0(), p.z0() + a, p.x1(), p.z0() + b, p.top(), p.bottom())
+                : new Part(p.cx(), p.cz(), p.x0() + a, p.z0(), p.x0() + b, p.z1(), p.top(), p.bottom());
+    }
+
     /** The piece of one chunk a job mines: the chunk, the blocks across it (world x0..x1, z0..z1), top and bottom Y. */
     public record Part(int cx, int cz, int x0, int z0, int x1, int z1, int top, int bottom) {
         public int width() {
