@@ -186,7 +186,8 @@ public final class QuarryFixGameTests {
 
     /**
      * Dirt, or grass: a layer filled before the one above it may green over in a random tick while still open (grass under
-     * a block turns back to dirt only later).
+     * a block turns back to dirt only later), and grass next to the test can spread onto placed dirt before the check.
+     * Every quarry GameTest that expects dirt after a restore or fill checks with this (#539).
      */
     static void soil(GameTestHelper h, BlockPos p) {
         var b = h.getBlockState(p);
@@ -389,7 +390,7 @@ public final class QuarryFixGameTests {
                 .thenExecute(() -> {
                     h.assertValueEqual(t.restored(), 4L, "all four back");
                     h.assertValueEqual(t.energy.getOPStored(), 5L, "only the Restore cost paid");
-                    for (int i = 0; i < 4; i++) h.assertBlockPresent(Blocks.DIRT, s.inF(i, 1, 0));
+                    for (int i = 0; i < 4; i++) soil(h, s.inF(i, 1, 0));
                 })
                 .thenSucceed();
     }

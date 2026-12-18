@@ -363,8 +363,8 @@ public final class QuarryRestoreTabGameTests {
     static void assertColumns(GameTestHelper h, Site s) {
         int ox = QuarryOwnModuleGameTests.ownX(s), fx = ox < 0 ? 0 : 15;
         for (int y = 1; y <= 3; y++) {
-            h.assertBlockPresent(Blocks.DIRT, s.inF(ox, y, 0));
-            h.assertBlockPresent(Blocks.DIRT, s.inF(fx, y, 0));
+            QuarryFixGameTests.soil(h, s.inF(ox, y, 0));
+            QuarryFixGameTests.soil(h, s.inF(fx, y, 0));
         }
     }
 
