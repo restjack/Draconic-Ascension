@@ -10,7 +10,6 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedInt;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedLong;
-import com.brandon3055.brandonscore.lib.datamanager.ManagedNBT;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedTextComponent;
 import dev.restjack.draconicascension.MachineOwner;
 import dev.restjack.draconicascension.team.Owned;
@@ -212,12 +211,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedInt tz = register(new ManagedInt("tmark_z", 0, DataFlags.SYNC_TILE));
     public final ManagedByte jobMode = register(new ManagedByte("job_mode", (byte) QuarryMath.LANE, DataFlags.SYNC_TILE));
     /** The queue: {@code jobs}, a list of {@link Spec} tags, first to start first. */
-    public final ManagedNBT queue = register(new ManagedNBT("queue", new CompoundTag(), DataFlags.SYNC_TILE));
+    public final QuarrySyncTag queue = register(new QuarrySyncTag("queue", new CompoundTag(), DataFlags.SYNC_TILE));
     /** The tunnel's floor or a light was left out for want of blocks or torches next to it (this job). */
     public final ManagedBool skipped = register(new ManagedBool("skipped", false, DataFlags.SYNC_TILE));
     // part 3: the frame animation ({@link QuarryFrame}); not saved, worked out again as it runs
     /** The piece being mined: x0, z0, x1, z1, top, bottom and its number {@code i}; empty without a job. Changes once a piece. */
-    public final ManagedNBT frame = register(new ManagedNBT("frame", new CompoundTag(), DataFlags.SYNC_TILE));
+    public final QuarrySyncTag frame = register(new QuarrySyncTag("frame", new CompoundTag(), DataFlags.SYNC_TILE));
     /** The piece's progress, 0 to {@link QuarryFrame#FILL_STEPS}. */
     public final ManagedByte fill = register(new ManagedByte("fill", (byte) 0, DataFlags.SYNC_TILE));
     /** Under a few seconds of mining in store: the scan slows. */
@@ -226,13 +225,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * Part 4b: the job's map for the Job page ({@link #mapTag}): {cx, cz: each piece's chunk; st: its state; ore: its ore
      * count, -1 not scanned}, set once a piece starts, ends or is scanned.
      */
-    public final ManagedNBT map = register(new ManagedNBT("map", new CompoundTag(), DataFlags.SYNC_TILE));
+    public final QuarrySyncTag map = register(new QuarrySyncTag("map", new CompoundTag(), DataFlags.SYNC_TILE));
     /** Map states of a piece. */
     public static final byte MAP_WAITING = QuarryJobCard.MAP_WAITING, MAP_WORKING = QuarryJobCard.MAP_WORKING, MAP_DONE = QuarryJobCard.MAP_DONE,
             MAP_SKIPPED = QuarryJobCard.MAP_SKIPPED; // #534: one set, shared with the Jobs tab's card
     // part 4a: the modules ({@link QuarryModules}); saved in writeExtraNBT and on the dropped controller
     /** {items: [module item ids], off: [kind keys switched off], filter: the Filter's rules}. */
-    public final ManagedNBT mods = register(new ManagedNBT("mods", new CompoundTag(), DataFlags.SYNC_TILE));
+    public final QuarrySyncTag mods = register(new QuarrySyncTag("mods", new CompoundTag(), DataFlags.SYNC_TILE));
     /**
      * #530: the Sound volume in percent ({@link QuarryVolume#STEPS}): the frame's sounds and the quarry's own sounds. It
      * took the place of the Muffler module (an old save with a Muffler on loads at {@link QuarryVolume#MUFFLED}).
@@ -249,7 +248,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * #535: the job's Finds list: {l: [{kind, key, name (a lang key, or "#" and a structure id), x, y, z}], more: finds
      * past {@link #FINDS_MAX}}; kept after the job ends, until the next job or Cancel job.
      */
-    public final ManagedNBT finds = register(new ManagedNBT("finds", new CompoundTag(), DataFlags.SYNC_TILE));
+    public final QuarrySyncTag finds = register(new QuarrySyncTag("finds", new CompoundTag(), DataFlags.SYNC_TILE));
     /**
      * #533: Ores only was removed (it took the ores and left the land whole for almost nothing). A save that had it on
      * loads as a plain dig, and the owner gets one chat line saying so ({@link #oresNote}) the next time they are online.
@@ -276,7 +275,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedBool hasLast = register(new ManagedBool("has_last", false, DataFlags.SYNC_TILE));
     // #534: the Jobs tab's card and queue editing
     /** The set job's setup ({@link QuarrySpecs} tag), for the Jobs tab's job name; empty without a job. */
-    public final ManagedNBT jobSpec = register(new ManagedNBT("job_spec", new CompoundTag(), DataFlags.SYNC_TILE));
+    public final QuarrySyncTag jobSpec = register(new QuarrySyncTag("job_spec", new CompoundTag(), DataFlags.SYNC_TILE));
     /** Ticks this job has worked (state painted as working), and the OP it has used; for time left and the summary. */
     public final ManagedLong workTicks = register(new ManagedLong("work_ticks", 0L, DataFlags.SYNC_CONTAINER));
     public final ManagedLong opUsed = register(new ManagedLong("op_used", 0L, DataFlags.SYNC_CONTAINER));
@@ -284,17 +283,17 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * The finished job's summary ({@link #doneTag}): its setup, chunks, blocks mined (or filled), time and
      * OP; kept until the next job starts or it is cleared. Empty when none.
      */
-    public final ManagedNBT done = register(new ManagedNBT("done", new CompoundTag(), DataFlags.SYNC_TILE));
+    public final QuarrySyncTag done = register(new QuarrySyncTag("done", new CompoundTag(), DataFlags.SYNC_TILE));
     /** The queued job loaded into Setup for editing (Add to queue then saves it in its place); -1 when none. Not saved. */
     public final ManagedInt queueEdit = register(new ManagedInt("queue_edit", -1, DataFlags.SYNC_TILE));
     /** #517: the Restore tab's settings ({@link #restoreTag}); saved in writeExtraNBT and on the dropped controller. */
-    public final ManagedNBT restoreSet = register(new ManagedNBT("restore_set", restoreTag(QuarryRestoreSettings.DEFAULT), DataFlags.SYNC_TILE));
+    public final QuarrySyncTag restoreSet = register(new QuarrySyncTag("restore_set", restoreTag(QuarryRestoreSettings.DEFAULT), DataFlags.SYNC_TILE));
     /**
      * #517, only to an open screen: the storage touching the multiblock ({@code n}: a list of {p: {@link QuarrySides#key},
      * b: block id, k: 1 items 2 liquids, m: mode}), and the Restore tab's numbers ({@code need}, {@code have} by
      * {@link QuarryRestoreSettings#NEED_KEYS} group, the last {@code need} entry: chunks not loaded).
      */
-    public final ManagedNBT screenData = register(new ManagedNBT("screen_517", new CompoundTag(), DataFlags.SYNC_CONTAINER));
+    public final QuarrySyncTag screenData = register(new QuarrySyncTag("screen_517", new CompoundTag(), DataFlags.SYNC_CONTAINER));
 
     // ------------------------------------------------------------------ the job (saved, server side)
     private @Nullable QuarryMath.Lane lane;
@@ -330,7 +329,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     static final int MINED_SYNC = 40;
     private byte @Nullable [] mapSt;
     private boolean mapDirty;
-    private long[] ticketsNow = new long[0];
+    private static final long[] NO_TICKETS = new long[0];
+    private long[] ticketsNow = NO_TICKETS;
     private @Nullable List<Map.Entry<BlockPos, Direction>> outputs;
     /** Part 3: the piece {@link #frame} shows, and when the frame state and the last ore flash were last sent (game time). */
     private @Nullable Part framePart;
@@ -1000,9 +1000,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         for (var o : outputs()) {
             if (pending.isEmpty()) break;
-            if (!sl.isLoaded(o.getKey()) || !sideMode(sl, o.getKey()).out()) continue; // #517: drops go only to Output or Both
-            ResourceHandler<ItemResource> h = sl.getCapability(Capabilities.Item.BLOCK, o.getKey(), o.getValue());
-            if (h == null) continue;
+            ResourceHandler<ItemResource> h = outputHandler(sl, o.getKey(), o.getValue()); // null when not loaded
+            if (h == null || !sideMode(sl, o.getKey()).out()) continue; // #517: drops go only to Output or Both
             for (int i = 0; i < pending.size(); i++) {
                 ItemStack s = pending.get(i);
                 int moved = ResourceHandlerUtil.insertStacking(h, ItemResource.of(s), s.getCount(), null);
@@ -1010,10 +1009,29 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
             pending.removeIf(ItemStack::isEmpty);
         }
-        held.set(pending.stream().mapToInt(ItemStack::getCount).sum());
+        int n = 0;
+        for (ItemStack s : pending) n += s.getCount();
+        held.set(n);
         setChanged();
         return pending.isEmpty();
     }
+
+    /**
+     * The item store at {@code p} (a place touching a casing) seen from {@code face}, through a capability cache per
+     * place: NeoForge clears a cache when its block entity is placed or removed or its chunk loads or unloads, so storage
+     * put down or broken next to the quarry is seen at once, and a place with nothing is not looked up again every block.
+     */
+    private @Nullable ResourceHandler<ItemResource> outputHandler(ServerLevel sl, BlockPos p, Direction face) {
+        var c = outCaps.get(p);
+        if (c == null || c.level() != sl || c.context() != face) {
+            c = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(Capabilities.Item.BLOCK, sl, p, face);
+            outCaps.put(p, c);
+        }
+        return c.getCapability();
+    }
+
+    private final Map<BlockPos, net.neoforged.neoforge.capabilities.BlockCapabilityCache<ResourceHandler<ItemResource>, @Nullable Direction>> outCaps =
+            new java.util.HashMap<>();
 
     // ------------------------------------------------------------------ requests (client to server)
 
@@ -1633,8 +1651,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (pl == null || cursor.index >= pl.total() && extraHeads.isEmpty()) return; // the last piece just done: kept until it finishes
         long now = sl.getGameTime();
         // part 4b: the Extra Heads' pieces (each its own frame on the client), with their fill steps; #520: their strips
-        List<Part> others = new ArrayList<>(extraHeads.size());
-        List<QuarryMath.Cursor> working = new ArrayList<>(extraHeads.size());
+        boolean one = extraHeads.isEmpty(); // the usual case: no lists made each tick
+        List<Part> others = one ? List.of() : new ArrayList<>(extraHeads.size());
+        List<QuarryMath.Cursor> working = one ? List.of() : new ArrayList<>(extraHeads.size());
         for (int h = 1; h < heads(); h++) {
             QuarryMath.Cursor c = head(h);
             Part o = c.index < pl.total() ? headPart(pl.part(c.index), h) : null;
@@ -1658,8 +1677,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 fills[k] = c.started() ? QuarryFrame.fillStep(c.top, o.bottom(), c.y, c.cell, o.cells()) : 0;
             }
         }
-        if (!part.equals(framePart) || !others.equals(frameOthers) || due && (!Arrays.equals(fills, frameFills) || !Arrays.equals(layers, frameLayers))) {
-            boolean newMain = !part.equals(framePart);
+        boolean newMain = !samePart(part, framePart);
+        if (newMain || !others.equals(frameOthers) || due && (!Arrays.equals(fills, frameFills) || !Arrays.equals(layers, frameLayers))) {
             framePart = part;
             frameOthers = others;
             frameFills = fills;
@@ -1698,6 +1717,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         dev.restjack.draconicascension.ManagedBytes.set(fill, f);
         if (low != lowPower.get()) lowPower.set(low);
         frameSent = now;
+    }
+
+    /** {@code a.equals(b)} for a piece, field by field (a record's own equals is slow to call every tick). */
+    private static boolean samePart(Part a, @Nullable Part b) {
+        return a == b || b != null && a.x0() == b.x0() && a.z0() == b.z0() && a.x1() == b.x1() && a.z1() == b.z1()
+                && a.top() == b.top() && a.bottom() == b.bottom() && a.cx() == b.cx() && a.cz() == b.cz();
     }
 
     /** Part 4b: the Extra Heads' pieces and fill steps the frame shows now. */
@@ -1856,7 +1881,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             return State.STOPPED;
         }
         syncHeads(pl, m);
-        FakePlayer as = QuarryWorld.as(sl, owner.get(), owner.name());
+        FakePlayer as = asOwner(sl);
         double speed = QuarryMath.speed(u, tier) * QuarryModules.speedFactor(effects(), m);
         if (allDone(pl)) {
             if (onlyJob && restoreWanted(m)) { // #519: Restore only: each piece's shape first
@@ -2401,7 +2426,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         if (chunkRestore(m) && records.has(i)) {
             // #519: the piece's plugs go before it is filled back (what the store can't pay for stays in the ground)
-            clearPlugs(sl, m, QuarryWorld.as(sl, owner.get(), owner.name()), QuarryMath.cost(tuning(), tier, distance(part)), part);
+            clearPlugs(sl, m, asOwner(sl), QuarryMath.cost(tuning(), tier, distance(part)), part);
             made.removeIf(k -> part.cx() == BlockPos.getX(k) >> 4 && part.cz() == BlockPos.getZ(k) >> 4);
             c.index = i; // the cursor stepped on (Cursor.nextChunk): it stays on the piece, so its chunk stays held
             c.top = QuarryMath.Cursor.UNSET;
@@ -3400,7 +3425,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     void afterPart(ServerLevel sl, Part part) {
         Spec s = job;
         if (s == null || s.mode() != QuarryMath.TUNNEL || !s.lights()) return;
-        FakePlayer as = QuarryWorld.as(sl, owner.get(), owner.name());
+        FakePlayer as = asOwner(sl);
         int d = s.dir(), dx = QuarryMath.dx(d), dz = QuarryMath.dz(d), rx = -dz, rz = dx, wall = -(s.tsize() - 1) / 2;
         int[] o = QuarryMath.tunnelOrigin(s); // #537: along and across count from where the tunnel starts
         int px = worldPosition.getX() + o[0], pz = worldPosition.getZ() + o[1];
@@ -3460,6 +3485,26 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return o != null && sl.getServer().getPlayerList().getPlayer(o) != null;
     }
 
+    /**
+     * The owner's stand-in ({@link QuarryWorld#as}), kept while the level, the owner and the name stay the same, so the
+     * tick does not build a profile and look it up again each time.
+     */
+    private FakePlayer asOwner(ServerLevel sl) {
+        UUID o = owner.get();
+        String n = owner.name();
+        FakePlayer p = asPlayer;
+        if (p == null || p.level() != sl || !java.util.Objects.equals(o, asId) || !java.util.Objects.equals(n, asName)) {
+            p = asPlayer = QuarryWorld.as(sl, o, n);
+            asId = o;
+            asName = n;
+        }
+        return p;
+    }
+
+    private @Nullable FakePlayer asPlayer;
+    private @Nullable UUID asId;
+    private @Nullable String asName;
+
     /** The job ran to its end: it stops, lets its chunks go and tells the owner; the next queued job starts. */
     private State finish(ServerLevel sl) {
         if (keepsGround()) { // #519: what Restore now fills back (pieces the Restore module already filled are not kept)
@@ -3506,8 +3551,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         int n = u.chunkLoading() ? QuarryMath.loadedChunks(st) : 0;
         long[] want;
         Plan pl = plan;
-        if (n == 0) want = new long[0];
-        else if (n == 1 || pl == null) want = new long[]{ChunkPos.pack(worldPosition)};
+        if (n == 0) want = NO_TICKETS;
+        else if (n == 1 || pl == null) {
+            long own = ChunkPos.pack(worldPosition);
+            if (ticketsNow.length == 1 && ticketsNow[0] == own) return; // no array made each tick
+            want = new long[]{own};
+        }
         else { // part 4b: its own chunk and one for each head at work
             long own = ChunkPos.pack(worldPosition);
             long[] w = new long[1 + heads()];
