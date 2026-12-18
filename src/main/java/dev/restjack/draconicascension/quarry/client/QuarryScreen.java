@@ -653,6 +653,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 tr("restore.need.info").withStyle(ChatFormatting.GRAY)));
         long unknown = arr("need", QuarryRestoreSettings.NEEDS + 1)[QuarryRestoreSettings.NEEDS];
         if (unknown > 0) l.add(tr("restore.need.unknown", unknown).withStyle(ChatFormatting.GOLD));
+        groundLines(l, tile.fillAskShown() != null ? tile.fillAskFrom() : tile.screenFrom()); // #594: the estimate's ground source
         return restoreHead(l);
     }
 
@@ -1617,14 +1618,23 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             l.add(tr("fill.power", QuarryMath.creative(tile.tier()) ? tr("power.creative") : Component.literal(QuarryOp.fullOp(a[1]))));
             if (a[2] > 0) l.add(tr("fill.missing", NumberFormat.full(a[2])).withStyle(ChatFormatting.RED));
             if (a[3] > 0) l.add(tr("fill.unloaded", a[3]).withStyle(ChatFormatting.GRAY));
-            int[] from = tile.fillAskFrom(); // #589: where the ground comes from, so a short restore is explained
-            if (from != null) {
-                l.add(tr("fill.ground", from[0], from[1], from[2]).withStyle(from[2] > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
-                if (from[3] > 0) l.add(tr("fill.ground.checking", from[3]).withStyle(ChatFormatting.GRAY));
-                if (from[2] > 0) l.add(tr("fill.ground.level").withStyle(ChatFormatting.GRAY));
-            }
-        } else if (!tile.running.get()) l.add(tr("fill.first").withStyle(ChatFormatting.DARK_GRAY));
+            int[] little = tile.fillAskLittle(); // #594: almost nothing to put back
+            if (little != null) l.add(tr("fill.little", NumberFormat.full(little[0]), NumberFormat.full(little[1])).withStyle(ChatFormatting.RED));
+            groundLines(l, tile.fillAskFrom()); // #589: where the ground comes from, so a short restore is explained
+        } else {
+            groundLines(l, tile.screenFrom()); // #594: also before the first press
+            if (!tile.running.get()) l.add(tr("fill.first").withStyle(ChatFormatting.DARK_GRAY));
+        }
         return restoreHead(l);
+    }
+
+    /** #589, #594: the Restore's ground source line (columns saved, from the world seed, level), when known. */
+    private void groundLines(List<Component> l, int @org.jetbrains.annotations.Nullable [] from) {
+        if (from == null) return;
+        l.add(tr("fill.ground", NumberFormat.full(from[0]), NumberFormat.full(from[1]), NumberFormat.full(from[2]))
+                .withStyle(from[2] > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+        if (from[3] > 0) l.add(tr("fill.ground.checking", from[3]).withStyle(ChatFormatting.GRAY));
+        if (from[2] > 0) l.add(tr("fill.ground.level").withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> infoTip(String k, boolean on) {

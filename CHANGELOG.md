@@ -433,6 +433,12 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry Restore after a job dug over a pit that was already there put back nothing (#594): that job had saved
+  the pit's floor as its ground. Saved ground now counts column by column, only where it is above the ground now and
+  only when saved here by this controller; other columns use the world seed, else level ground. The Restore tab's needs
+  after a job match what the fill puts back, the Restore tooltip shows the ground source (columns saved, world seed,
+  level) before the first press too, the first press warns when almost nothing would be put back, and the server log
+  gets one line per Restore with the counts.
 - Crystal Quarry Restore of a mined area with no saved ground now uses the world seed (#589): the seed is checked
   against the undug ground round the area, not the pit, so it no longer falls back to level ground. The ground scan
   (quarry and Laser Drill) also counts ores, `c:` stones and gravels and other mods' natural stone, and the Restore

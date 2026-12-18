@@ -394,6 +394,17 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** #519: the ground the last finished Box or Lane job kept before mining, by its piece, and its area (Restore now). */
     private final QuarryRestore.Records lastGround = new QuarryRestore.Records();
     private @Nullable Spec lastSpec;
+    /**
+     * #594: where {@link #lastGround} was saved: the dimension and the controller's block (a copy of the block's data
+     * somewhere else, by a mod that moves blocks, does not bring the ground of another place). Null: an older save.
+     */
+    private @Nullable String lastDim;
+    private long lastAt;
+    /** #594: this Restore only job's columns from the saved ground, the seed, level ground, none (the log line). */
+    private final int[] onlyFrom = new int[4];
+    /** #594: the Restore button's estimate for the screen (no job set), and when it was worked out. */
+    private QuarryFill.@Nullable Estimate screenFill;
+    private long screenFillAt = Long.MIN_VALUE;
     /** #527: the job that just finished (any kind), while the Jobs tab still shows it: the Jobs tab's Restore fills its area. */
     private @Nullable Spec doneSpec;
     /** #519: this job is Restore only; the next piece {@link #prepOnly} gives a shape; level ground (y, top block). */
@@ -1415,6 +1426,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         fillJob.set(true);
         fillTotal.set(Math.max(0, total));
         onlyPrep = 0;
+        Arrays.fill(onlyFrom, 0); // #594
         levelTop = null;
         ringSeed = null; // #589
         if (pl != null) {
@@ -1466,7 +1478,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             testFillAsks++;
             screenData.set(screenTag(sl));
             Object op = QuarryMath.creative(tier) ? Component.translatable("screen.draconicascension.quarry.power.creative") : QuarryOp.fullOp(e.op());
-            if (e.missing() > 0)
+            if (e.little()) // #594: almost nothing to put back: say so, and where the ground comes from
+                setStatus(Component.translatable("msg.draconicascension.quarry.fill.ask.little", NumberFormat.full(e.filled()), NumberFormat.full(e.open()),
+                        NumberFormat.full(e.from()[0]), NumberFormat.full(e.from()[1]), NumberFormat.full(e.from()[2])), false);
+            else if (e.missing() > 0)
                 setStatus(Component.translatable("msg.draconicascension.quarry.fill.ask.short", NumberFormat.full(e.blocks()), op, NumberFormat.full(e.missing())), false);
             else setStatus(Component.translatable("msg.draconicascension.quarry.fill.ask", NumberFormat.full(e.blocks()), op), true);
             return "fill.ask";
@@ -1477,6 +1492,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (a == QuarryFill.Area.JOB && keepsGround() && !records.isEmpty()) { // the stopped dig's saved ground: the fill uses it
             lastGround.load(records.save());
             lastSpec = job;
+            stampLast();
             hasLast.set(true);
         }
         String r = begin(s.withDrain(false)); // a fill digs nothing (#540: Setup's Drain only is left as it was)
@@ -1500,16 +1516,19 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     QuarryFill.Estimate fillEstimate(ServerLevel sl, Plan pl, boolean ownGround) {
         var src = testSource != null ? testSource : dev.restjack.draconicascension.laserdrill.SeedTerrain.of(sl);
-        var saved = ownGround ? savedByChunk(job, records) : savedByChunk(lastSpec, lastGround);
+        var saved = ownGround ? savedByChunk(job, records) : savedLast(sl);
         QuarryRestore.Records pal = ownGround ? records : lastGround, tmp = new QuarryRestore.Records();
         QuarryRestoreSettings set = restoreSettings();
         QuarryMath.Tuning u = tuning();
         long[] need = new long[QuarryRestoreSettings.NEEDS];
         long blocks = 0, op = 0;
         int unloaded = 0, minY = sl.getMinY();
-        int[] fromN = new int[4]; // #589: saved, seed, level, seed copy still being made
+        int[] fromN = new int[4]; // #589: saved, seed, level (#594: columns), seed copy still being made (pieces)
+        int[] colN = new int[4]; // #594: columns from the saved ground, the seed, level ground, none
+        int filledCols = 0, openCols = 0; // #594: columns that get a block, columns open now (under the land round it)
         levelTop = null; // level ground worked out for this area (no fill job runs now)
         ringSeed = null; // #589
+        level(sl, pl);
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         for (int i = 0; i < pl.total(); i++) {
             Part part = pl.part(i);
@@ -1518,16 +1537,21 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 continue;
             }
             int[] cols = new int[256];
-            int from = onlyCols(sl, src, saved, pal, pl, part, cols, tmp);
-            if (from < 0) onlyCols(sl, QuarryRestore.NO_SEED, saved, pal, pl, part, cols, tmp);
-            fromN[from < 0 ? 3 : from]++; // #589: where each piece's ground comes from
+            int from = onlyCols(sl, src, saved, pal, pl, part, cols, tmp, colN);
+            if (from < 0) {
+                onlyCols(sl, QuarryRestore.NO_SEED, saved, pal, pl, part, cols, tmp, colN);
+                fromN[3]++; // #589: the seed copy is still being made: level ground for now
+            }
             long each = fillCost(u, part);
             for (int x = part.x0(); x <= part.x1(); x++)
                 for (int z = part.z0(); z <= part.z1(); z++) {
                     int c = cols[QuarryRestore.index(x, z)], g = QuarryRestore.y(c, minY), fx = x, fz = z;
+                    int now = QuarryRestore.groundNow(sl, x, z); // #594: an open column: under the land round the area
+                    if (now == Integer.MIN_VALUE || dev.restjack.draconicascension.laserdrill.LaserRestore.compare(now, levelY) < 0) openCols++;
                     if (g == Integer.MIN_VALUE) continue;
                     String top = set.solid() ? "minecraft:grass_block" : tmp.id(QuarryRestore.palette(c));
                     long n = QuarryFill.column(need, top, g, part.bottom(), part.top(), y -> sl.getBlockState(q.set(fx, y, fz)).isAir());
+                    if (n > 0) filledCols++;
                     blocks += n;
                     op += n * each;
                 }
@@ -1535,7 +1559,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         levelTop = null;
         ringSeed = null; // #589
         long missing = QuarryMath.creative(tier) ? 0 : QuarryFill.missing(need, restoreHave(sl));
-        return new QuarryFill.Estimate(blocks, op, missing, unloaded, fromN);
+        System.arraycopy(colN, 0, fromN, 0, 3);
+        return new QuarryFill.Estimate(blocks, op, missing, unloaded, fromN, filledCols, openCols, need);
     }
 
     /** The power one block put back costs in {@code part} (#511 follow-up): {@code moduleCost.restore} percent of a mined block. */
@@ -1564,6 +1589,20 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (f == null || level == null || level.getGameTime() > f.getLongOr("until", 0L)) return null;
         int[] a = f.getIntArray("from").orElse(new int[0]);
         return a.length == 4 ? a : null;
+    }
+
+    /** #594 client: where the Restore button's ground comes from with no job set (columns saved, seed, level), or null. */
+    public int @Nullable [] screenFrom() {
+        int[] a = screenData.get().getIntArray("rfrom").orElse(new int[0]);
+        return a.length == 4 ? a : null;
+    }
+
+    /** #594 client: the last press found almost nothing to put back: {filled columns, open columns}; else null. */
+    public int @Nullable [] fillAskLittle() {
+        CompoundTag f = screenData.get().getCompound("fill").orElse(null);
+        if (f == null || level == null || level.getGameTime() > f.getLongOr("until", 0L)) return null;
+        int[] a = f.getIntArray("little").orElse(new int[0]);
+        return a.length == 2 ? a : null;
     }
 
     /** A {@link QuarryMath#refusal} said in words. */
@@ -3121,10 +3160,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private @Nullable State prepOnly(ServerLevel sl, Plan pl) {
         if (onlyPrep >= pl.total()) return null;
         var src = testSource != null ? testSource : dev.restjack.draconicascension.laserdrill.SeedTerrain.of(sl);
-        it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> saved = savedByChunk(lastSpec, lastGround);
+        it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> saved = savedLast(sl);
         for (; onlyPrep < pl.total(); onlyPrep++) {
             int[] cols = new int[256];
-            int from = onlyCols(sl, src, saved, lastGround, pl, pl.part(onlyPrep), cols, records);
+            int from = onlyCols(sl, src, saved, lastGround, pl, pl.part(onlyPrep), cols, records, onlyFrom);
             if (from < 0) return State.LOADING;
             if (from == ONLY_SAVED) testOnlySaved++;
             else if (from == ONLY_SEED) testOnlySeed++;
@@ -3132,34 +3171,78 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             records.put(onlyPrep, cols);
             setChanged();
         }
+        // #594: one line a Restore only job, so a short restore can be checked from the server log
+        dev.restjack.draconicascension.DraconicAscension.LOG.info("Crystal Quarry at {} {}: Restore only of {} pieces, ground columns: {} saved, {} from the world seed, {} level, {} none; seed check of the ring round the area: {}",
+                sl.dimension().identifier(), worldPosition.toShortString(), pl.total(), onlyFrom[0], onlyFrom[1], onlyFrom[2], onlyFrom[3],
+                ringSeed == null ? "not needed" : ringSeed);
+        testOnlyFrom = onlyFrom.clone();
         return null;
+    }
+
+    /** #594: the last Restore only job's columns by ground source when its shapes were made: saved, seed, level, none (GameTests). */
+    public int @Nullable [] testOnlyFrom;
+
+    /** #594: {@link #lastGround} saved here and now ({@link #lastDim}, {@link #lastAt}). */
+    private void stampLast() {
+        lastDim = level == null ? null : level.dimension().identifier().toString();
+        lastAt = worldPosition.asLong();
+    }
+
+    /**
+     * #594: the last job's saved ground by chunk ({@link #savedByChunk}), only when it was saved in this dimension by this
+     * controller where it stands now; else none (the seed copy, then level ground, take over).
+     */
+    private it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> savedLast(ServerLevel sl) {
+        if (lastDim != null && (!lastDim.equals(sl.dimension().identifier().toString()) || lastAt != worldPosition.asLong()))
+            return new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        return savedByChunk(lastSpec, lastGround);
+    }
+
+    /** #594 GameTests: sets the saved ground as a finished job would, saved in {@code dim} at {@code at}. */
+    public void testSetLast(Spec spec, QuarryRestore.Records ground, @Nullable String dim, long at) {
+        lastSpec = spec;
+        lastGround.load(ground.save());
+        lastDim = dim;
+        lastAt = at;
+        hasLast.set(true);
     }
 
     /** #519: where {@link #onlyCols} took a piece's ground from (-1: the seed copy is still being made). */
     private static final int ONLY_SAVED = 0, ONLY_SEED = 1, ONLY_LEVEL = 2;
 
     /**
-     * #519 Restore only, one piece's ground into {@code cols} (packed with {@code into}'s palette): from {@code saved}
-     * (the saved ground by chunk, its top blocks in {@code savedPal}'s palette), else the seed's copy when its #437 check
-     * agrees, else level ground. #527: also the Jobs tab's cost estimate. Returns {@link #ONLY_SAVED} ..., or -1 while
-     * the seed copy is made.
+     * #519 Restore only, one piece's ground into {@code cols} (packed with {@code into}'s palette). #594: column by
+     * column: from {@code saved} (the saved ground by chunk, its top blocks in {@code savedPal}'s palette) where it has the
+     * column and lies above the ground there now (saved ground at or under it puts nothing back: a job that dug a pit
+     * that was already there saved the pit's floor), else the seed's copy when its #437 check (#589: or the ring's)
+     * agrees, else level ground. #527: also the Jobs tab's cost estimate, so the estimate and the fill agree. Adds the
+     * columns to {@code n} (saved, seed, level, none) once the piece is done. Returns the piece's main source
+     * ({@link #ONLY_SAVED} when any column is saved, then {@link #ONLY_SEED}, else {@link #ONLY_LEVEL}), or -1 while the
+     * seed copy is made.
      */
     private int onlyCols(ServerLevel sl, dev.restjack.draconicascension.laserdrill.SeedTerrain.Source src,
                          it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> saved, QuarryRestore.Records savedPal, Plan pl, Part part, int[] cols,
-                         QuarryRestore.Records into) {
+                         QuarryRestore.Records into, int @Nullable [] n) {
         int minY = sl.getMinY();
         int[] have = saved.get(chunkKey(part.cx(), part.cz()));
-        boolean any = false;
-        if (have != null)
-            for (int x = part.x0(); x <= part.x1(); x++)
-                for (int z = part.z0(); z <= part.z1(); z++) {
-                    int c = have[QuarryRestore.index(x, z)];
-                    if (c == QuarryRestore.NONE) continue;
-                    cols[QuarryRestore.index(x, z)] = QuarryRestore.pack(QuarryRestore.y(c, minY), minY, into.paletteOf(savedPal.id(QuarryRestore.palette(c))));
-                    any = true;
+        boolean[] open = new boolean[256];
+        int fromSaved = 0, fromSeed = 0, fromLevel = 0, none = 0, left = 0;
+        for (int x = part.x0(); x <= part.x1(); x++)
+            for (int z = part.z0(); z <= part.z1(); z++) {
+                int i = QuarryRestore.index(x, z), c = have == null ? QuarryRestore.NONE : have[i];
+                if (c != QuarryRestore.NONE) {
+                    int g = QuarryRestore.y(c, minY), now = QuarryRestore.groundNow(sl, x, z);
+                    if (now == Integer.MIN_VALUE || g > now) {
+                        cols[i] = QuarryRestore.pack(g, minY, into.paletteOf(savedPal.id(QuarryRestore.palette(c))));
+                        fromSaved++;
+                        continue;
+                    }
                 }
-        if (any) return ONLY_SAVED;
-        if (src.supported() && !src.failed(part.cx(), part.cz())) {
+                cols[i] = QuarryRestore.NONE;
+                open[i] = true;
+                left++;
+            }
+        if (left > 0 && src.supported() && !src.failed(part.cx(), part.cz())) {
             var v = src.verdict(sl, part.cx(), part.cz());
             var seed = v == null ? null : src.copy(part.cx(), part.cz());
             if (seed == null && !src.failed(part.cx(), part.cz())) return -1;
@@ -3169,23 +3252,37 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 if (r == null) return -1;
                 v = r;
             }
-            if (seed != null && v == dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.OK) {
+            if (seed != null && v == dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.OK)
                 for (int x = part.x0(); x <= part.x1(); x++)
                     for (int z = part.z0(); z <= part.z1(); z++) {
-                        int top = seed.top(x, z);
-                        if (top == Integer.MIN_VALUE) continue;
+                        int i = QuarryRestore.index(x, z), top;
+                        if (!open[i] || (top = seed.top(x, z)) == Integer.MIN_VALUE) continue;
                         String id = BuiltInRegistries.BLOCK.getKey(seed.at(x, top, z).getBlock()).toString();
-                        cols[QuarryRestore.index(x, z)] = QuarryRestore.pack(top, minY, into.paletteOf(id));
-                        any = true;
+                        cols[i] = QuarryRestore.pack(top, minY, into.paletteOf(id));
+                        open[i] = false;
+                        left--;
+                        fromSeed++;
                     }
-                if (any) return ONLY_SEED;
-            }
         }
-        level(sl, pl);
-        int pal = into.paletteOf(levelTop);
-        for (int x = part.x0(); x <= part.x1(); x++)
-            for (int z = part.z0(); z <= part.z1(); z++) cols[QuarryRestore.index(x, z)] = QuarryRestore.pack(levelY, minY, pal);
-        return ONLY_LEVEL;
+        if (left > 0) {
+            level(sl, pl);
+            int pal = into.paletteOf(levelTop);
+            for (int x = part.x0(); x <= part.x1(); x++)
+                for (int z = part.z0(); z <= part.z1(); z++) {
+                    int i = QuarryRestore.index(x, z);
+                    if (!open[i]) continue;
+                    cols[i] = QuarryRestore.pack(levelY, minY, pal);
+                    if (cols[i] == QuarryRestore.NONE) none++;
+                    else fromLevel++;
+                }
+        }
+        if (n != null) {
+            n[0] += fromSaved;
+            n[1] += fromSeed;
+            n[2] += fromLevel;
+            n[3] += none;
+        }
+        return fromSaved > 0 ? ONLY_SAVED : fromSeed > 0 ? ONLY_SEED : ONLY_LEVEL;
     }
 
     /**
@@ -3227,7 +3324,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (cols == null) continue;
             Part p = last.part(k);
             int[] all = out.computeIfAbsent(chunkKey(p.cx(), p.cz()), c -> new int[256]);
-            for (int i = 0; i < 256; i++) if (cols[i] != QuarryRestore.NONE) all[i] = cols[i];
+            for (int x = p.x0(); x <= p.x1(); x++) // #594: only the columns that job's piece really covers
+                for (int z = p.z0(); z <= p.z1(); z++) {
+                    int i = QuarryRestore.index(x, z);
+                    if (cols[i] != QuarryRestore.NONE) all[i] = cols[i];
+                }
         }
         return out;
     }
@@ -3659,6 +3760,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 n.add(e);
             }
         t.put("n", n);
+        QuarryFill.Estimate rf = screenFill(sl); // #594: where the Restore button's ground comes from, before any press
+        if (rf != null) t.putIntArray("rfrom", rf.from());
         long[] need = restoreNeed(sl), have = restoreHave(sl);
         t.putLongArray("need", need);
         t.putLongArray("have", have);
@@ -3675,6 +3778,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             f.putLong("miss", fillAsk.missing());
             f.putInt("unl", fillAsk.unloaded());
             f.putIntArray("from", fillAsk.from()); // #589
+            if (fillAsk.little()) f.putIntArray("little", new int[]{fillAsk.filled(), fillAsk.open()}); // #594
             f.putLong("until", fillAsked + QuarryFill.ASK_TICKS);
             t.put("fill", f);
         }
@@ -3689,6 +3793,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     long[] restoreNeed(ServerLevel sl) {
         long[] out = new long[QuarryRestoreSettings.NEEDS + 1];
+        QuarryFill.Estimate rf = finished.get() && doneSpec != null && !jobOn.get() ? screenFill(sl) : null;
+        if (rf != null) { // #594: after a job, the needs are what the Restore button fills (the same ground as the fill)
+            System.arraycopy(rf.need(), 0, out, 0, Math.min(rf.need().length, QuarryRestoreSettings.NEEDS));
+            out[QuarryRestoreSettings.NEEDS] = rf.unloaded();
+            return out;
+        }
         Plan pl = jobOn.get() ? plan() : setupPlanHere();
         if (pl == null) return out;
         int minY = sl.getMinY();
@@ -3719,6 +3829,28 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 }
         }
         return out;
+    }
+
+    /** #594: ticks between two of the screen's Restore estimates ({@link #screenFill}). */
+    static final int SCREEN_FILL_TICKS = 100;
+
+    /**
+     * #594: the Restore button's estimate for an open screen while no job is set (the finished job's area, else the
+     * Setup area), from the same ground as the fill ({@link #fillEstimate}), worked out at most every
+     * {@link #SCREEN_FILL_TICKS}; null while a job is set or the area can't be filled.
+     */
+    private QuarryFill.@Nullable Estimate screenFill(ServerLevel sl) {
+        if (jobOn.get() || running.get()) {
+            screenFill = null;
+            return null;
+        }
+        long now = sl.getGameTime();
+        if (screenFill != null && now >= screenFillAt && now - screenFillAt < SCREEN_FILL_TICKS) return screenFill;
+        Spec s = finished.get() && doneSpec != null ? doneSpec : setupPlanHere() == null ? null : setup();
+        Plan pl = s == null ? null : planOf(s);
+        screenFill = pl == null || onlyRefusal(s) != null ? null : fillEstimate(sl, pl, false);
+        screenFillAt = now;
+        return screenFill;
     }
 
     /** The plan of the setup on the Setup page (for the estimate before a job is set). */
@@ -4350,6 +4482,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (keepsGround()) { // #519: what Restore now fills back (pieces the Restore module already filled are not kept)
             lastGround.load(records.save());
             lastSpec = job;
+            stampLast();
             hasLast.set(true);
         }
         doneSpec = job; // #527
@@ -5047,6 +5180,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (!item && flatDeep > 0) t.putLong("fdeep", flatDeep); // #586
             if (!item && swept > 0) t.putLong("swept", swept); // #570
             if (onlyJob) t.putInt("only", onlyPrep); // #519: a Restore only job, the next piece to shape
+            if (onlyJob && !item && onlyPrep > 0) t.putIntArray("only_from", onlyFrom); // #594: for the log line
             if (!item && restoreIndex >= 0) t.putIntArray("restoring", new int[]{restoreIndex, restoreY, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
             else if (!item && (restorePlaced > 0 || restoreMissing > 0)) t.putIntArray("restoring", new int[]{-1, 0, restoreMissing, (int) Math.min(Integer.MAX_VALUE, restorePlaced)});
             int[] hr = new int[heads() * 2]; // #517: each head's piece it fills back, and its layer
@@ -5067,6 +5201,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!item && lastSpec != null) { // #519: Restore now (kept in the world only: the ground is where the quarry stands)
             t.put("last_spec", QuarrySpecs.save(lastSpec));
             if (!lastGround.isEmpty()) t.put("last_ground", lastGround.save());
+            if (lastDim != null) { // #594
+                t.putString("last_dim", lastDim);
+                t.putLong("last_at", lastAt);
+            }
         }
         // #517: the Restore tab, the storage sides
         t.put("rset", restoreSet.get().copy());
@@ -5159,11 +5297,16 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         fillJob.set(onlyJob || t.getBooleanOr("fill_job", false)); // #527 redesign
         fillTotal.set(Math.max(0, t.getLongOr("fill_total", 0L)));
         onlyPrep = item ? 0 : t.getIntOr("only", 0);
+        Arrays.fill(onlyFrom, 0); // #594
+        int[] of = item ? new int[0] : t.getIntArray("only_from").orElse(new int[0]);
+        System.arraycopy(of, 0, onlyFrom, 0, Math.min(of.length, onlyFrom.length));
         levelTop = null;
         ringSeed = null; // #589
         lastSpec = item ? null : t.getCompound("last_spec").map(this::loadSpec).orElse(null);
         lastGround.clear();
         if (!item) t.getCompound("last_ground").ifPresent(lastGround::load);
+        lastDim = item ? null : t.getString("last_dim").orElse(null); // #594
+        lastAt = item ? 0L : t.getLongOr("last_at", 0L);
         hasLast.set(lastSpec != null);
         doneSpec = item ? null : t.getCompound("done_spec").map(this::loadSpec).orElse(null); // #527
         endRestore();
