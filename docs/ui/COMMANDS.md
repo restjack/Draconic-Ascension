@@ -62,7 +62,7 @@ and a GameTest fails when the real command tree has a command that is not in the
 
 | Command | Op | What it does | Old forms that still work |
 |---|---|---|---|
-| `/da help` | yes | the commands | `/da` |
+| `/da help` | | the commands you may use (a player who is not an op sees only `/da report`) | `/da` |
 | `/da feature` | yes | every feature switch, on or off | |
 | `/da feature <key>` | yes | one feature switch | |
 | `/da feature <key> on\|off` | yes | switch it now and save it (then `/reload`) | |
@@ -80,11 +80,16 @@ For ops on a dedicated server, where the Mods list's Config screen can't reach t
 | `/da config get <file> <path>` | yes | one option: value, default, what it allows, restart note, comment | |
 | `/da config set <file> <path> <value>` | yes | check the value, save it to the file and reload (says the old and new value, and when a restart is needed) | |
 
-## Bug report (#453)
+## Bug report (#453, #550)
+
+Any player may run it, since most bug reports come from players on a server. A player who is not an op gets the
+short version: the game, NeoForge, DA, Draconic Evolution, Brandon's Core and CodeChicken Lib versions and the feature
+switches. No config values, log lines, paths or server details, since those may hold the server's details. Ops get
+the full report.
 
 | Command | Op | What it does | Old forms that still work |
 |---|---|---|---|
-| `/da report` | yes | a short bug report to paste into a GitHub issue: versions, feature switches, changed config, last DA warnings; copied to the player's clipboard, also logged | |
+| `/da report` | | a bug report to paste into a GitHub issue, copied to the player's clipboard. Players: versions and feature switches. Ops: also the side, other mods, changed config and the last DA warnings, and it is logged | |
 
 ## Before removing DA (#451)
 

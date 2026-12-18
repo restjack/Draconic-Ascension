@@ -48,6 +48,25 @@ public final class BugReport {
         return b.toString();
     }
 
+    /** The line under a short report's title (#550). */
+    public static final String SHORT_NOTE = "_Short version (run by a player). An op's /da report also lists changed config and the last DA warnings._";
+
+    /**
+     * #550: the short report any player may make: versions and feature switches only. No config values, log lines,
+     * paths, side or server details, since a player may not see those.
+     */
+    public static String formatShort(Map<String, String> versions, List<String> featuresOn, List<String> featuresOff) {
+        StringBuilder b = new StringBuilder();
+        b.append("### Draconic Ascension report\n\n");
+        b.append(SHORT_NOTE).append("\n\n");
+        b.append("**Versions**\n");
+        for (Map.Entry<String, String> e : versions.entrySet()) b.append("- ").append(e.getKey()).append(": ").append(e.getValue()).append('\n');
+        b.append("\n**Feature switches**\n");
+        b.append("- On: ").append(featuresOn.isEmpty() ? "none" : String.join(", ", featuresOn)).append('\n');
+        b.append("- Off: ").append(featuresOff.isEmpty() ? "none" : String.join(", ", featuresOff)).append('\n');
+        return b.toString();
+    }
+
     private static final List<Map.Entry<Pattern, String>> RULES = List.of(
             // Windows paths (C:\Games\..., D:/games/...) and network shares (\\host\share)
             Map.entry(Pattern.compile("(?i)(?<![\\w])[a-z]:[\\\\/][^\\s'\"\\]\\)]*"), "<path>"),

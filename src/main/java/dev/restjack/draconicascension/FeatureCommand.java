@@ -2,7 +2,10 @@ package dev.restjack.draconicascension;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.CommandNode;
 import dev.restjack.draconicascension.ui.CommandFeedback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -12,8 +15,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
+import java.util.Set;
+
 /**
- * /da feature [key] [on|off] (ops): shows or sets a feature switch in the running server and saves it to
+ * /da feature [key] [on|off] (ops; #550: /da itself is open, only help and report are for every player): shows or sets a feature switch in the running server and saves it to
  * draconicascension-common.toml. Packs that turn off NeoForge's config watcher (FTB Evolution 2) only read that file at
  * startup, so editing it needs a restart; this sets the live value instead. Recipes change after /reload.
  */
@@ -26,14 +31,14 @@ public final class FeatureCommand {
 
     /** #132: {@code /da} and {@code /da help} list the commands; the rest is unchanged. #75 adds {@code /da config}. */
     static void register(CommandDispatcher<CommandSourceStack> d) {
-        var root = Commands.literal("da").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        var root = Commands.literal("da"); // #550: open to all; every branch but help and report is made op-only below
         // #366: /da devshowcase bind, dev runs only (FML's production flag off, or -Ddraconicascension.devshowcase=true)
         if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevShowcase.node());
         // #409: /da devlook <look>|reset, the screen look for the DE screen capture; dev runs only, as devshowcase
         if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevLook.node());
         // #409: /da devshot <name>, a cropped picture of the open screen for the DE screen capture; dev runs only
         if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevShot.node());
-        d.register(root
+        d.register(opOnlyExcept(root
                 .executes(new CommandFeedback.Help("/da"))
                 .then(Commands.literal("help").executes(new CommandFeedback.Help("/da")))
                 .then(ConfigCommand.node()) // #75: /da config list|get|set
@@ -47,7 +52,28 @@ public final class FeatureCommand {
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Features.ALL.stream().map(Features.Feature::key), b))
                                 .executes(c -> show(c))
                                 .then(Commands.literal("on").executes(c -> set(c, true)))
-                                .then(Commands.literal("off").executes(c -> set(c, false))))));
+                                .then(Commands.literal("off").executes(c -> set(c, false)))))));
+    }
+
+    /** #550: the {@code /da} branches any player may use; every other branch is for ops. */
+    static final Set<String> OPEN = Set.of("help", "report");
+
+    /**
+     * #550: the same {@code /da} tree with every branch except {@link #OPEN} op-only (permission level 2). Done here
+     * once, so a new branch is op-only unless it is added to {@link #OPEN}.
+     */
+    static LiteralArgumentBuilder<CommandSourceStack> opOnlyExcept(LiteralArgumentBuilder<CommandSourceStack> root) {
+        LiteralArgumentBuilder<CommandSourceStack> out = Commands.literal(root.getLiteral()).executes(root.getCommand());
+        for (CommandNode<CommandSourceStack> child : root.getArguments()) {
+            if (OPEN.contains(child.getName())) {
+                out.then(child);
+                continue;
+            }
+            ArgumentBuilder<CommandSourceStack, ?> b = child.createBuilder().requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+            for (CommandNode<CommandSourceStack> grandchild : child.getChildren()) b.then(grandchild);
+            out.then(b);
+        }
+        return out;
     }
 
     private static int list(CommandContext<CommandSourceStack> c) {

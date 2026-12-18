@@ -45,6 +45,8 @@ CodeChicken Lib `port.3`.
   all of them (#548).
 - `/da retrogen` (ops): whether retrogen is working, how many chunks are done and waiting, and the last chunk's
   dimension; `/da retrogen show` adds its place (#549).
+- Every player may now run `/da report`: players get a short version with the versions and feature switches only,
+  ops still get the full report (#550).
 - The Draconic Ascension advancement tab grows from 10 to 39 advancements that walk you up the tiers: Rift, Vault,
   portal, Weave, every machine family, Drake and Chaotic gear; a feature that is switched off shows none (#444).
 - ComputerCraft: computers can read Repair Stations, Enchanters, Compact Generators, Mob Grinders, Solar Crystals,

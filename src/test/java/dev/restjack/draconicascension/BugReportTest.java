@@ -100,4 +100,20 @@ class BugReportTest {
         assertTrue(LogTail.ours("dev.restjack.draconicascension.rift.RiftNet"));
         assertFalse(LogTail.ours("net.minecraft.server.MinecraftServer"));
     }
+
+    /** #550: the short version for a player who is not an op holds versions and switches, and nothing about the server. */
+    @Test
+    void shortVersionHasNoServerDetails() {
+        BugReport.Data d = data(List.of("common: x = 5 (default 10)"), List.of("[WARN] Bad tuning packet"));
+        String r = BugReport.formatShort(d.versions(), d.featuresOn(), d.featuresOff());
+        List<String> lines = List.of(r.split("\n"));
+        assertEquals("### Draconic Ascension report", lines.get(0));
+        assertTrue(lines.contains(BugReport.SHORT_NOTE));
+        for (String s : List.of("- Minecraft: 26.1.2", "- NeoForge: 26.1.2.126", "- Draconic Ascension: 1.10.0",
+                "- Draconic Evolution: 3.1.4-unofficial-1.45", "- Brandon's Core: 3.2.1+26.1.2-port.7",
+                "- CodeChicken Lib: 4.7.0+26.1.2-port.3", "- On: riftVault, sensor", "- Off: wardCrystal"))
+            assertTrue(lines.contains(s), "line " + s + " in\n" + r);
+        for (String s : List.of("Config changed", "warnings and errors**", "Side:", "Other mods:", "default 10", "[WARN]", "Bad tuning"))
+            assertFalse(r.contains(s), s + " is not in the short version:\n" + r);
+    }
 }

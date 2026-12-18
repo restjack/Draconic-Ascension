@@ -34,7 +34,8 @@ class CommandHelpTest {
         assertTrue(player.stream().noneMatch(CommandHelp.Entry::op), "a player sees no op commands");
         assertTrue(player.stream().anyMatch(e -> e.syntax().startsWith("/rift party ")), "a player sees the party commands");
         assertTrue(CommandHelp.under("/rift", true).size() > player.size(), "an op sees more");
-        assertTrue(CommandHelp.under("/da", false).isEmpty(), "/da is for ops only");
+        // #550: a player may use /da help and /da report (the short version); the rest of /da is for ops
+        assertEquals(List.of("/da help", "/da report"), CommandHelp.under("/da", false).stream().map(CommandHelp.Entry::syntax).toList());
         assertTrue(CommandHelp.under("/rift", true).stream().noneMatch(CommandHelp.Entry::hidden), "removed commands stay out of help");
     }
 
