@@ -15,6 +15,9 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Crystal Quarry ore report (#582): the Jobs card's tooltip lists the ores mined by type (most first) and the totals
+  (blocks mined, Filter voids, liquids cleared); a Job reports window keeps the last 5 finished jobs, and the job's
+  end in chat names its ores (Alerts on Problems + done).
 - Crystal Quarry Access on the Quarry settings window (#584): Owner only, Team (the default, as before) or Anyone, for
   who may open the screen, change it, start and stop it and take modules out. A stranger can no longer open a Team quarry's
   screen to look. The Info window and Jade show the owner and the access.

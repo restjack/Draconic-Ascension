@@ -76,7 +76,7 @@ Blocks a second is for one head; the quarry starts with one head, and each Extra
 
 ## Jobs tab
 
-The card at the top shows the job now: its name ("Lane north, 4 x 3 chunks"), a progress bar with the percent and the time left, the chunk it is on, its heads and its power. A warning shows only when one applies: storage full, low power, waiting for blocks, items held. When a job ends, the card shows a summary (chunks, blocks mined, the time it took and the OP it used) until the next job starts or you press Cancel job. With no job it says what waits. While it puts land back, it shows the blocks filled.
+The card at the top shows the job now: its name ("Lane north, 4 x 3 chunks"), a progress bar with the percent and the time left, the chunk it is on, its heads and its power. A warning shows only when one applies: storage full, low power, waiting for blocks, items held. When a job ends, the card shows a summary (chunks, blocks mined, the time it took and the OP it used) until the next job starts or you press Cancel job. The card's tooltip also lists the ores mined so far by type, most first, then the blocks mined, the drops the Filter voided and the liquid sources cleared. The **Job reports** side button keeps the last 5 finished jobs' reports. With Alerts on Problems + done, the job's end in chat also names its ores. With no job it says what waits. While it puts land back, it shows the blocks filled.
 
 The card also lists **Finds**: each spawner, storage block, geode and structure the job met. The newest shows on the card; point at it for the whole list. The quarry never stops at a find. Spawners, chests and other storage are always left in place.
 

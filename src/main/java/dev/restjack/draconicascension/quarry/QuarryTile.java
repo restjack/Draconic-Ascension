@@ -304,6 +304,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * OP; kept until the next job starts or it is cleared. Empty when none.
      */
     public final QuarrySyncTag done = register(new QuarrySyncTag("done", new CompoundTag(), DataFlags.SYNC_TILE));
+    /** #582: the ore report of the job now (or the one just done), {@link QuarryReport#save}; synced about once a second. */
+    public final QuarrySyncTag report = register(new QuarrySyncTag("report", new CompoundTag(), DataFlags.SYNC_TILE));
+    /** #582: the last finished jobs' reports, newest first ({@link QuarryReport#push}), for the Job reports window. */
+    public final QuarrySyncTag reports = register(new QuarrySyncTag("reports", new CompoundTag(), DataFlags.SYNC_TILE));
+    /** #582: the report being counted ({@link #report} is its synced copy). */
+    private final QuarryReport tally = new QuarryReport();
+    private boolean tallyDirty;
     /** The queued job loaded into Setup for editing (Add to queue then saves it in its place); -1 when none. Not saved. */
     public final ManagedInt queueEdit = register(new ManagedInt("queue_edit", -1, DataFlags.SYNC_TILE));
     /** #517: the Restore tab's settings ({@link #restoreTag}); saved in writeExtraNBT and on the dropped controller. */
@@ -1526,6 +1533,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         restorePlaced = 0;
         restoreMissing = 0;
         mined.set(0);
+        clearReport(); // #582
         plugsMined = 0; // #519
         swept = 0; // #570
         onlyJob = false;
@@ -1749,6 +1757,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!jobSpec.get().isEmpty()) jobSpec.set(new CompoundTag()); // #534
         if (!done.get().isEmpty()) done.set(new CompoundTag());
         clearFinds();
+        clearReport(); // #582
         index.set(0);
         total.set(0);
         frameOff();
@@ -1827,6 +1836,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long in = QuarryMath.input(u, tier);
         if (energy.maxReceive() != in) energy.setMaxReceive(in);
         checkFormed();
+        if (jobOn.get() && sl.getGameTime() % 20 == Math.floorMod(worldPosition.asLong(), 20) && (tallyDirty || running.get())) { // #582
+            report.set(tally.save(mined.get()));
+            tallyDirty = false;
+        }
         String shown = owner.get() == null ? "" : owner.name(); // #584: the Info window's owner
         if (!shown.equals(ownerShown.get())) ownerShown.set(shown);
         if (sl.getGameTime() % 40 == Math.floorMod(worldPosition.asLong(), 40)) outputs = null; // a new chest next to it
@@ -2319,6 +2332,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             budgets[h] -= 20;
             if (testLog != null) testLog.add(p);
             if (ore) oreFx(sl, p);
+            if (ore) tallyOre(bs); // #582
             if (ore && m.has(QuarryModules.Kind.AUTO_SMELT)) testSmelted += smelt(sl, drops); // part 4b Auto-Smelt
             var rules = m.filter() ? filterRules() : null;
             for (ItemStack d : drops) {
@@ -2326,6 +2340,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 if (rules != null && dev.restjack.draconicascension.laserdrill.LaserFilters.decide(rules, Math.min(tier, QuarryMath.CHAOTIC), d)
                         == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID) {
                     testFiltered += d.getCount();
+                    tally.voided(d.getCount()); // #582
+                    tallyDirty = true;
                     continue;
                 }
                 dropped(m, d); // to Output (#527: the fill takes its dirt and stone back from there)
@@ -2622,10 +2638,15 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                     }
                     swept++;
                     if (testLog != null) testLog.add(p);
+                    if (bs.is(Tags.Blocks.ORES)) tallyOre(bs); // #582
                     for (ItemStack d : drops) {
                         if (d.isEmpty()) continue;
                         if (rules != null && dev.restjack.draconicascension.laserdrill.LaserFilters.decide(rules, Math.min(tier, QuarryMath.CHAOTIC), d)
-                                == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID) continue;
+                                == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID) {
+                            tally.voided(d.getCount()); // #582
+                            tallyDirty = true;
+                            continue;
+                        }
                         dropped(m, d);
                     }
                 }
@@ -3827,6 +3848,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** Part 4a Liquid Void: a source goes into the first fluid store touching a casing that takes a whole bucket (a Rift Tank); then the block is cleared. */
     private void clearLiquid(ServerLevel sl, BlockPos p, BlockState bs) {
         testVoided++;
+        tally.liquid(); // #582
+        tallyDirty = true;
         toTank(sl, bs.getFluidState());
         sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
@@ -4000,6 +4023,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             hasLast.set(true);
         }
         doneSpec = job; // #527
+        if (job != null && !fillJob.get()) { // #582: the report goes in the history (a fill mines nothing)
+            CompoundTag r = tally.save(mined.get());
+            report.set(r);
+            tallyDirty = false;
+            reports.set(QuarryReport.push(reports.get(), r, QuarrySpecs.save(job), workTicks.get()));
+        }
         if (job != null) done.set(doneTag(QuarrySpecs.save(job), total.get(), fillJob.get() ? filled.get() : mined.get(), fillJob.get(),
                 workTicks.get(), opUsed.get())); // #534: the Jobs tab's summary
         if (!jobSpec.get().isEmpty()) jobSpec.set(new CompoundTag());
@@ -4022,6 +4051,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (testAlerts != null) testAlerts.add(QuarryInfo.Cause.FINISHED);
             if (p != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.quarry.finished",
                     total.get(), NumberFormat.full(mined.get()), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
+            Component ores = fillJob.get() ? null : reportChat(report.get()); // #582: the ores mined, after the done line
+            if (p != null && ores != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.line(Feedback.Kind.DONE, ores));
         }
         sl.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, volume(0.6F), 1.4F);
         finishFx(sl);
@@ -4113,6 +4144,43 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         dev.restjack.draconicascension.ui.AlertSender.send(sl.getServer(), o, dev.restjack.draconicascension.ui.Alerts.Channel.CHAT.bit,
                 getBlockState().getBlock().getName(), watched, Component.translatable(QuarryInfoText.L + "alert.find", findLine(t)),
                 net.minecraft.ChatFormatting.GOLD);
+    }
+
+    /** #582: an ore block mined, by its block id. */
+    private void tallyOre(BlockState bs) {
+        tally.ore(BuiltInRegistries.BLOCK.getKey(bs.getBlock()).toString());
+        tallyDirty = true;
+    }
+
+    /** #582: a new job (or Cancel job) starts an empty report; the history stays. */
+    private void clearReport() {
+        tally.clear();
+        tallyDirty = false;
+        if (!report.get().isEmpty()) report.set(new CompoundTag());
+    }
+
+    /** #582: the chat line at a job's end: the ores mined, most first ({@link QuarryReport#CHAT_ORES} named); null with none. */
+    static @Nullable Component reportChat(CompoundTag r) {
+        List<QuarryReport.Line> ores = QuarryReport.ores(r);
+        if (ores.isEmpty()) return null;
+        net.minecraft.network.chat.MutableComponent list = Component.empty();
+        int n = 0;
+        for (QuarryReport.Line l : ores) {
+            if (n == QuarryReport.CHAT_ORES) break;
+            if (n++ > 0) list.append(", ");
+            list.append(Component.translatable("msg.draconicascension.quarry.report.ore", oreName(l.id()), NumberFormat.full(l.count())));
+        }
+        long rest = QuarryReport.oreTotal(r);
+        for (int k = 0; k < n; k++) rest -= ores.get(k).count();
+        if (rest > 0) list.append(Component.translatable("msg.draconicascension.quarry.report.more", NumberFormat.full(rest)));
+        return Component.translatable("msg.draconicascension.quarry.report", list);
+    }
+
+    /** #582: a block id's name ("Diamond Ore"); an id that is gone as it is. */
+    public static Component oreName(String id) {
+        var rid = net.minecraft.resources.Identifier.tryParse(id);
+        var b = rid == null ? null : BuiltInRegistries.BLOCK.getOptional(rid).orElse(null);
+        return b == null ? Component.literal(id) : b.getName();
     }
 
     /** #535: a new job (or Cancel job) starts an empty Finds list. */
@@ -4570,6 +4638,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (volume.get() != QuarryVolume.FULL) t.putInt("vol", volume.get()); // #530
         if (headsSet.get() != QuarryHeads.ALL) t.putInt("heads_use", headsSet.get()); // #554
         if (access.get() != QuarryAccess.DEFAULT) t.putByte("access", (byte) access.get()); // #584
+        if (!tally.isEmpty()) t.put("tally", tally.save(0)); // #582 (small: at most QuarryReport.KINDS_MAX ores)
+        if (!reports.get().isEmpty()) t.put("reports", reports.get().copy());
         if (set.drain()) t.putBoolean("drain_only", true); // #516 (#540: Setup's; the job keeps its own in jspec)
         t.putBoolean("restore_pass", true); // #511 follow-up: Restore is the restore pass (older saves: see load)
         if (fillJob.get()) { // #527 redesign: the Jobs tab's fill progress
@@ -4715,6 +4785,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         oresNote = t.getBooleanOr("ores_only", false) || t.getBooleanOr("ores_note", false); // #533: Ores only digs now
         redstone.set((byte) RedstoneControl.STANDARD.load(t.getIntOr("red", 0))); // #515 (older saves: Always on)
         access.set((byte) QuarryAccess.load(t.getByteOr("access", (byte) QuarryAccess.DEFAULT))); // #584 (older saves: Team, as before)
+        tally.load(t.getCompoundOrEmpty("tally")); // #582
+        report.set(tally.isEmpty() ? new CompoundTag() : tally.save(Math.max(0, t.getLongOr("mined", 0L))));
+        tallyDirty = false;
+        reports.set(t.getCompound("reports").map(CompoundTag::copy).orElseGet(CompoundTag::new));
         drainOnly.set(t.getBooleanOr("drain_only", false));
         // #527 redesign: a save's "restore_only" (the Setup page's Fill, gone) is dropped; a fill job under way carries on
         onlyJob = t.getBooleanOr("job", false) && t.contains("only");
@@ -4940,7 +5014,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
                 || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("ores_note")
-                || t.contains("red") || t.contains("vol") || t.contains("access") || t.contains("heads_use") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
+                || t.contains("red") || t.contains("vol") || t.contains("access") || t.contains("tally") || t.contains("reports") || t.contains("heads_use") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }

@@ -164,6 +164,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                     if (!quarrySet.isOpen() && guide.isOpen()) guide.toggle();
                     quarrySet.toggle();
                 });
+        // #582: the Job reports window (the last finished jobs' ores and totals), its own side button
+        SidePanel reports = SidePanel.create("quarry_reports").flat(true);
+        side.toggle(() -> dev.restjack.draconicascension.ui.UiIcons.Client.material(dev.restjack.draconicascension.ui.UiIcons.TAB_STATS), reports::isOpen,
+                () -> List.of(tr("reports.button"), tr("reports.button.info").withStyle(ChatFormatting.GRAY)), reports::toggle);
         side.settings(settings::isOpen, settings::toggle);
         side.info(info::isOpen, info::toggle);
 
@@ -197,6 +201,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         // #530: the All modules window (under Settings and Info, which open over it)
         QuarryModuleGuideWindow.build(guide.attach(TK, root, W - 8, H - 8, this::show), tile, W - 16);
         buildQuarrySettings(quarrySet.attach(TK, root, QuarrySettingsLayout.W, QuarrySettingsLayout.H, this::show)); // #535
+        QuarryReportView.build(reports.attach(TK, root, QuarryReportView.W, QuarryReportView.H, this::show), tile, this::describe,
+                QuarryReportView.W - 8); // #582
         // last: the windows lie over everything
         int setW = 170;
         GuiElement<?> sb = settings.attach(TK, root, setW, SidePanel.TITLE + 13 + SidePanel.ROW + 4, this::show);
@@ -1323,6 +1329,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             case IDLE -> l.add(tr("card.idle.info").withStyle(ChatFormatting.GRAY));
         }
         if (cardKind() != QuarryJobCard.Kind.IDLE) findsTip(l);
+        if (cardKind() != QuarryJobCard.Kind.IDLE) QuarryReportView.cardTip(l, tile); // #582
         return l;
     }
 
