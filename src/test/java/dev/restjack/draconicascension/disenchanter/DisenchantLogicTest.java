@@ -226,4 +226,19 @@ class DisenchantLogicTest {
         assertEquals(30_000, D.xpTank());
         assertEquals(12, D.withXpTank(12).xpTank());
     }
+
+    /** #541: the target a player or computer sends is capped at 128 and must look like an id. */
+    @Test
+    void targetIsCappedAndChecked() {
+        assertEquals(ALL, cleanTarget(null));
+        assertEquals(ALL, cleanTarget("   "));
+        assertEquals("minecraft:sharpness", cleanTarget(" Minecraft:Sharpness "));
+        assertEquals("dagametest:deep_pull", cleanTarget("dagametest:deep_pull"));
+        assertNull(cleanTarget("sharpness"), "no namespace");
+        assertNull(cleanTarget("minecraft:sharp ness"), "a space");
+        String ns = "a:";
+        assertEquals(ns + "b".repeat(TARGET_MAX - 2), cleanTarget(ns + "b".repeat(TARGET_MAX - 2)), "exactly 128 is fine");
+        assertNull(cleanTarget(ns + "b".repeat(TARGET_MAX - 1)), "129 is too long");
+        assertNull(cleanTarget("x".repeat(32_000)), "a huge string");
+    }
 }
