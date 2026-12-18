@@ -157,4 +157,19 @@ class QuarrySwarmTest {
     private static double[] sub(double[] a, double[] b) {
         return new double[]{a[0] - b[0], a[1] - b[1], a[2] - b[2]};
     }
+
+    /** #592: the reused-array forms give the same points as the plain ones. */
+    @Test
+    void intoFormsMatch() {
+        double[] home = {0.5, 67, 0.5}, head = {20.5, 70, -8.5};
+        double[] out = new double[3];
+        for (double f : new double[]{0, 0.3, 1}) assertArrayEquals(QuarrySwarm.curve(home, head, f), QuarrySwarm.curveInto(home, head, f, out), 1e-12);
+        double[][] pts = new double[QuarrySwarm.ARC_FULL + 1][3];
+        for (int n : new int[]{QuarrySwarm.ARC_LIGHT, QuarrySwarm.ARC_FULL}) {
+            assertEquals(n + 1, QuarrySwarm.arcInto(home, head, n, pts));
+            double[][] p = QuarrySwarm.arc(home, head, n);
+            for (int i = 0; i <= n; i++) assertArrayEquals(p[i], pts[i], 1e-12);
+        }
+        assertEquals(0, QuarrySwarm.arcInto(home, head, 0, pts));
+    }
 }

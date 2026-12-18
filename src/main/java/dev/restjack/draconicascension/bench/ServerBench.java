@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.quarry.QuarryTile;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -51,6 +52,11 @@ public final class ServerBench {
     private static boolean ticking;
     private static long tickStart;
     private static long[] times;
+    /** #592: per recorded tick, the working quarries that began a new piece and the end-of-piece sweeps run ({@link TickMarks}). */
+    private static int[] pieces, sweeps;
+    /** #592: the working quarries' controllers, and their piece and sweep count at the last tick. */
+    private static QuarryTile[] quarries = new QuarryTile[0];
+    private static int[] lastPiece, lastSweeps, nowPiece, nowSweeps;
     private static BlockPos origin;
     private static FakePlayer player;
     private static final JsonArray RESULTS = new JsonArray();
@@ -129,16 +135,45 @@ public final class ServerBench {
                     phase = Phase.RECORD;
                     ticks = 0;
                     times = new long[PerfPlan.SERVER_RECORD_TICKS];
+                    pieces = new int[times.length];
+                    sweeps = new int[times.length];
+                    quarries = quarries(level, kinds.get(index));
+                    lastPiece = new int[quarries.length];
+                    lastSweeps = new int[quarries.length];
+                    nowPiece = new int[quarries.length];
+                    nowSweeps = new int[quarries.length];
+                    marks(lastPiece, lastSweeps);
                 }
             }
             case RECORD -> {
-                times[ticks++] = System.nanoTime() - tickStart;
+                times[ticks] = System.nanoTime() - tickStart;
+                if (quarries.length > 0) { // #592: what the quarries did in this tick
+                    marks(nowPiece, nowSweeps);
+                    pieces[ticks] = TickMarks.changed(lastPiece, nowPiece);
+                    sweeps[ticks] = TickMarks.grown(lastSweeps, nowSweeps);
+                }
+                ticks++;
                 if (ticks >= times.length) {
                     record(kinds.get(index));
                     phase = Phase.PLACE;
                 }
             }
             default -> {}
+        }
+    }
+
+    /** #592: the working quarries' controllers of kind {@code k} (none for the other kinds). */
+    private static QuarryTile[] quarries(ServerLevel level, PerfPlan.Kind k) {
+        if (!k.work().quarries()) return new QuarryTile[0];
+        return PerfPlan.QUARRY_JOBS.stream().map(j -> level.getBlockEntity(origin.offset(j.x(), 0, j.z())))
+                .filter(QuarryTile.class::isInstance).map(QuarryTile.class::cast).toArray(QuarryTile[]::new);
+    }
+
+    /** #592: each quarry's piece now (its synced frame tag, a new one each piece) and its sweeps so far. */
+    private static void marks(int[] piece, int[] sweep) {
+        for (int i = 0; i < quarries.length; i++) {
+            piece[i] = System.identityHashCode(quarries[i].frame.get());
+            sweep[i] = quarries[i].testSweeps;
         }
     }
 
@@ -180,6 +215,26 @@ public final class ServerBench {
         o.addProperty("p95Mspt", round(s[2]));
         o.addProperty("maxMspt", round(s[3]));
         o.addProperty("ticks", times.length);
+        if (quarries.length > 0) { // #592: the slow ticks against the quarries' piece changes and sweeps
+            TickMarks.Summary m = TickMarks.summarize(times, pieces, sweeps, TickMarks.SLOWEST);
+            JsonObject q = new JsonObject();
+            q.addProperty("markedTicks", m.markedTicks());
+            q.addProperty("markedMaxMspt", round(m.markedMaxMs()));
+            q.addProperty("otherMaxMspt", round(m.otherMaxMs()));
+            JsonArray slow = new JsonArray();
+            for (TickMarks.Tick t : m.slowest()) {
+                JsonObject e = new JsonObject();
+                e.addProperty("tick", t.tick());
+                e.addProperty("mspt", round(t.ms()));
+                e.addProperty("pieceChanges", t.pieces());
+                e.addProperty("sweeps", t.sweeps());
+                slow.add(e);
+            }
+            q.add("slowestTicks", slow);
+            o.add("quarryTicks", q);
+            DraconicAscension.LOG.info("Server bench: {} quarry ticks: {}", k.name(), TickMarks.text(m));
+        }
+        quarries = new QuarryTile[0];
         RESULTS.add(o);
         DraconicAscension.LOG.info("Server bench: {} avg {} ms, median {} ms, p95 {} ms, max {} ms", k.name(), round(s[0]), round(s[1]), round(s[2]), round(s[3]));
     }

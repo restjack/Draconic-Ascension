@@ -13,7 +13,8 @@ package dev.restjack.draconicascension.quarry;
  * the sparks flicker), green when done: the shards fly home, then a beam goes up from the crystal for 10 s.
  * #558: a curved energy arc links each head's shards back to the crystal ({@link #arcSegments}, {@link #arcPower}): in
  * Full a bright pulse runs out along it, in Light it is a plain, shorter-stepped line (it replaced Light's dotted
- * tether). Light: the same without sparks. Off: each head's beam only, no arc.
+ * tether). Light: no sparks, and (#592, {@link QuarryLookCost}) one shard and one laser a head, the frame's edges only and
+ * a 2-beam arc. Off: each head's beam only, no arc.
  */
 public final class QuarrySwarm {
     private QuarrySwarm() {}
@@ -30,8 +31,8 @@ public final class QuarrySwarm {
     public static final double PULSE = 0.08;
     /** #558: the crystal's glowing core: its width (a share of the crystal's half height) and how far up and down it reaches (a share too). */
     public static final double CORE_WIDTH = 0.18, CORE_SPAN = 0.6;
-    /** #558: how many straight beams make each head's link arc in Full and in Light; the arc's width. */
-    public static final int ARC_FULL = 8, ARC_LIGHT = 5;
+    /** #558: how many straight beams make each head's link arc in Full and in Light (#592: 2, was 5); the arc's width. */
+    public static final int ARC_FULL = 8, ARC_LIGHT = 2;
     public static final float ARC_WIDTH = 0.035F;
     /** #558 Full: ticks the arc's bright pulse takes to run from the crystal out to the head. */
     public static final int ARC_PULSE_TICKS = 30;
@@ -76,12 +77,21 @@ public final class QuarrySwarm {
      * the distance plus a block, so a tether or a flight arcs over the ground.
      */
     public static double[] curve(double[] a, double[] b, double f) {
+        return curveInto(a, b, f, new double[3]);
+    }
+
+    /** #592: {@link #curve} into {@code out} (3 long, not {@code a} or {@code b}), so the client reuses it each tick; returns {@code out}. */
+    public static double[] curveInto(double[] a, double[] b, double f, double[] out) {
         f = Math.max(0, Math.min(1, f));
         double dist = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]));
         double cx = (a[0] + b[0]) / 2, cy = Math.max(a[1], b[1]) + dist / 4 + 1, cz = (a[2] + b[2]) / 2;
         double u = 1 - f;
-        return new double[]{u * u * a[0] + 2 * u * f * cx + f * f * b[0], u * u * a[1] + 2 * u * f * cy + f * f * b[1],
-                u * u * a[2] + 2 * u * f * cz + f * f * b[2]};
+        double x = u * u * a[0] + 2 * u * f * cx + f * f * b[0], y = u * u * a[1] + 2 * u * f * cy + f * f * b[1],
+                z = u * u * a[2] + 2 * u * f * cz + f * f * b[2];
+        out[0] = x;
+        out[1] = y;
+        out[2] = z;
+        return out;
     }
 
     /** #558: how many beams make a link arc at {@code look}: none at Off. */
@@ -98,9 +108,16 @@ public final class QuarrySwarm {
      * {@link #curve}, so the arc is the same curve the shards fly and the sparks drift along.
      */
     public static double[][] arc(double[] home, double[] head, int n) {
-        double[][] p = new double[n <= 0 ? 0 : n + 1][];
-        for (int i = 0; i < p.length; i++) p[i] = curve(home, head, i / (double) n);
+        double[][] p = new double[n <= 0 ? 0 : n + 1][3];
+        arcInto(home, head, n, p);
         return p;
+    }
+
+    /** #592: {@link #arc} into {@code out} (at least {@code n + 1} points of 3), reused each tick; returns the points written. */
+    public static int arcInto(double[] home, double[] head, int n, double[][] out) {
+        if (n <= 0) return 0;
+        for (int i = 0; i <= n; i++) curveInto(home, head, i / (double) n, out[i]);
+        return n + 1;
     }
 
     /**

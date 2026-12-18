@@ -148,7 +148,8 @@ public final class LookConfig {
                 .push("crystalQuarry");
         QUARRY_FRAME = B.comment("FULL (default): a big crystal over the controller sends out shard clusters as the mining heads, each",
                         "linked back to it by an energy arc; their beams meet on the block being mined, sparks drift home, ore",
-                        "flashes and a beam on finish. LIGHT: the same without sparks, with a plain arc. OFF: each head's beam only.")
+                        "flashes and a beam on finish. LIGHT: cheaper: one shard and one laser a head, a short plain arc, the frame's",
+                        "edges only, a few break particles, no sparks. OFF: each head's beam only, no break particles.")
                 .defineEnum("frameAnimation", QuarryFrame.Look.DEFAULT);
         B.pop();
     }
@@ -175,6 +176,8 @@ public final class LookConfig {
 
     /** FPS bench only (#591, {@code bench.client.ClientBench}): "Quarry animation" for this run, null to follow the setting. Never saved. */
     public static QuarryFrame.Look benchQuarryFrame;
+    /** FPS bench only (#592): true for a step that shows no quarry break particles, to measure their share. Never saved. */
+    public static boolean benchNoBreakParticles;
 
     /** "Quarry animation" (#511 part 3); FULL while the file is not loaded. */
     public static QuarryFrame.Look quarryFrame() {

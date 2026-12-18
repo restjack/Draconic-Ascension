@@ -60,6 +60,8 @@ public final class PerfPlan {
          * {@code PerfWorld.work}. The client draws them in the swarm look Full, Light or Off for this run only.
          */
         QUARRIES_FULL, QUARRIES_LIGHT, QUARRIES_OFF,
+        /** #592: as {@link #QUARRIES_FULL}, with no break particles, so their share of the frame shows. */
+        QUARRIES_NO_BREAK,
         /**
          * #518: a Draconic Evolution scene ({@link DePlan}): its own layout, set up by {@code BenchDraconic} (links,
          * forming, fuel, the reactor's start). Measure only; nothing in Draconic changes.
@@ -68,11 +70,17 @@ public final class PerfPlan {
 
         /** True for the working-quarry kinds (#591). */
         public boolean quarries() {
-            return this == QUARRIES_FULL || this == QUARRIES_LIGHT || this == QUARRIES_OFF;
+            return this == QUARRIES_FULL || this == QUARRIES_LIGHT || this == QUARRIES_OFF || this == QUARRIES_NO_BREAK;
+        }
+
+        /** #592: false for the working-quarry step that shows no break particles. */
+        public boolean breakParticles() {
+            return this != QUARRIES_NO_BREAK;
         }
 
         /** #591: the swarm look ("FULL", "LIGHT", "OFF", as {@code QuarryFrame.Look}) a working-quarry kind is drawn in; null for the rest. */
         public String quarryLook() {
+            if (this == QUARRIES_NO_BREAK) return "FULL";
             return quarries() ? name().substring("QUARRIES_".length()) : null;
         }
     }
@@ -90,6 +98,11 @@ public final class PerfPlan {
     /**
      * #591: six Chaotic quarries in two rows of three ahead of the camera, the middle one of the near row restoring. Each
      * controller sits 3 blocks south of its area (its casings 1 block off it), so the camera looks past it at the work.
+     * #592: each miner's area is one whole chunk (its corner on a multiple of {@value #QUARRY_SIDE} from the origin,
+     * which both benches put on a chunk corner), so its job is one piece and no piece change falls in a recording. The
+     * restoring pit stays where #591 put it, over four part chunks: on whole chunks of a flat world the world seed's
+     * ground matches and Restore only has nothing to fill (it takes level ground, the pit's wall, only where the seed
+     * check fails).
      */
     public static final List<QuarryJob> QUARRY_JOBS = quarryJobs();
 
@@ -97,8 +110,10 @@ public final class PerfPlan {
         List<QuarryJob> out = new ArrayList<>();
         for (int row = 0; row < 2; row++)
             for (int col = -1; col <= 1; col++) {
-                int ax = -8 + 21 * col, az = 12 + 24 * row;
-                out.add(new QuarryJob(ax + QUARRY_SIDE / 2, az - 3, ax, az, row == 0 && col == 0));
+                boolean restore = row == 0 && col == 0;
+                // #592: the miners on whole chunks; the pit where #591 put it, over part chunks (see above)
+                int ax = restore ? -8 : 2 * QUARRY_SIDE * col, az = restore ? 12 : QUARRY_SIDE + 2 * QUARRY_SIDE * row;
+                out.add(new QuarryJob(ax + QUARRY_SIDE / 2, az - 3, ax, az, restore));
             }
         return List.copyOf(out);
     }
@@ -258,6 +273,8 @@ public final class PerfPlan {
                 chaoticQuarry, null, Work.QUARRIES_LIGHT, true, false));
         k.add(new Kind("quarries_working_off", working + "; the swarm look Off: each head's beam only (client only, #591)", 0,
                 List.of("chaotic"), chaoticQuarry, null, Work.QUARRIES_OFF, true, false));
+        k.add(new Kind("quarries_working_nobreak", working + "; the swarm look on Full with no break particles, to measure their share (client only, #592)",
+                0, List.of("chaotic"), chaoticQuarry, null, Work.QUARRIES_NO_BREAK, true, false));
         k.add(kind("chrono_crystals", "Chrono Crystals with nothing in reach (#512; perf_chrono_working measures them speeding up furnaces and crops)",
                 2, T5, one(DA + "{tier}_chrono_crystal"), Work.NONE));
         // #518: Draconic Evolution's own blocks (bench/DePlan): crystal networks, an energy core, a reactor, fusion, generators

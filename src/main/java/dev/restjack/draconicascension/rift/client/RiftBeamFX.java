@@ -65,8 +65,10 @@ public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends C
         this.width = width;
         this.capFrom = capFrom;
         this.capTo = capTo;
-        setPos(from.x, from.y, from.z);
-        setBoundingBox(new AABB(from.x, from.y, from.z, to.x, to.y, to.z));
+        if (!batched) { // #592: a batch's beams are drawn by the batch, never placed or culled on their own: no new boxes a tick
+            setPos(from.x, from.y, from.z);
+            setBoundingBox(new AABB(from.x, from.y, from.z, to.x, to.y, to.z));
+        }
         updateFX(power);
     }
 
@@ -86,15 +88,25 @@ public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends C
      * the rest of its batch, so many beams cost DE one draw a frame instead of one each.
      */
     static <A extends BlockEntity & IENetEffectTile> RiftBeamFX<A> detached(ClientLevel level, A anchor) {
-        return new RiftBeamFX<>(level, anchor);
+        RiftBeamFX<A> fx = new RiftBeamFX<>(level, anchor);
+        fx.batched = true;
+        return fx;
     }
+
+    /** #592: made by {@link RiftBeamBatch#beam}: only the batch ticks and draws it, so its position and box go unused. */
+    private boolean batched;
 
     /**
      * #374: where a {@link #free} beam runs and how it looks this tick, both ends capped. Unlike a crystal's beam its
      * brightness and width follow {@code power} at once (a shot is a flash, not a flow that eases in).
      */
     public void aim(Vector3 from, Vector3 to, int rgb, float width, float power) {
-        set(from, to, rgb, width, power, true, true);
+        aim(from, to, rgb, width, power, true, true);
+    }
+
+    /** #592: {@link #aim} with a glowing cap only at the ends asked for (a joint inside a chain of beams needs none). */
+    public void aim(Vector3 from, Vector3 to, int rgb, float width, float power, boolean capFrom, boolean capTo) {
+        set(from, to, rgb, width, power, capFrom, capTo);
         powerLevel = power;
     }
 
