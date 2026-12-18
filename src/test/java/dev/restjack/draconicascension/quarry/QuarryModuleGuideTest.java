@@ -21,7 +21,7 @@ class QuarryModuleGuideTest {
     @Test
     void listsOnlyTheKindsInUse() {
         List<Kind> k = QuarryModuleGuide.kinds();
-        assertEquals(15, k.size());
+        assertEquals(16, k.size()); // #581: the XP Collector
         for (Kind r : List.of(Kind.OVERCLOCK, Kind.SAFE_EDGES, Kind.MUFFLER)) assertFalse(k.contains(r));
         assertTrue(k.containsAll(List.of(Kind.LIQUID_VOID, Kind.CLEAN_CUT, Kind.MOB_GUARD, Kind.RESTORE)));
     }

@@ -13,6 +13,13 @@ public final class QuarryInfoText {
 
     static final String L = "info.draconicascension.quarry.";
 
+    /** #581: "XP: 1,234 points (level 25)", or null with an empty tank. */
+    public static @org.jetbrains.annotations.Nullable Component xpLine(int xp) {
+        if (xp <= 0) return null;
+        return Component.translatable(L + "xp", NumberFormat.full(xp), NumberFormat.full(dev.restjack.draconicascension.ui.XpMath.wholeLevels(xp)))
+                .withStyle(ChatFormatting.GREEN);
+    }
+
     /** The state line in the screen's words and colour. */
     public static Component stateLine(QuarryInfo.Readout r) {
         QuarryMath.State st = r.stateEnum();

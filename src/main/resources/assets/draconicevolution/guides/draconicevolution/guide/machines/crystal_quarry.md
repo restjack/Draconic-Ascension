@@ -21,6 +21,7 @@ item_ids:
   - draconicascension:quarry_module_mob_guard
   - draconicascension:quarry_module_lava_power
   - draconicascension:quarry_module_rift_output
+  - draconicascension:quarry_module_xp_collector
   - draconicascension:quarry_remote
 ---
 
@@ -41,6 +42,8 @@ Seen from above (C = Quarry Casing, Q = Quarry Controller, with the Quarry Cryst
 | C | C | C |
 
 Once it is built the controller is boxed in: use any casing or the crystal to open its screen or put a module in. Used while not formed, it says what is missing.
+
+**Build helper:** use a placed controller that is not formed yet, or hold a Quarry Casing, the Quarry Crystal or a Quarry Controller near one, and an outline shows each spot: green where the right part is, red where it is missing or another block is in the way. It shows for 30 seconds after a use, and goes once the quarry forms.
 
 **Power** can go into the controller, any casing or the Quarry Crystal of a formed quarry. **Storage** goes on any casing. It never drops items: when the storage is full it holds them and waits.
 
@@ -126,7 +129,7 @@ Use a module on the quarry to put it in. The **Modules** tab shows them, each wi
 From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill; Fortune and Silk Touch never together. The others differ:
 
 - **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Drain only needs it.
-- **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules tab.
+- **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules tab. **Trash** (a switch beside it, off at first) destroys the usual junk with no drill needed: cobblestone, cobbled deepslate, dirt, gravel, diorite, andesite, granite, tuff and netherrack. A box that names an item still decides for it. While Restore is on, Trash keeps dirt and stone for it, and the filter line warns when a Void box destroys them. The Jobs card's tooltip counts the items trashed.
 - **Restore**: puts the land back (the Restore tab).
 
 The quarry's own:
@@ -139,6 +142,7 @@ The quarry's own:
 - **Mob Guard**: torches on the floor of each finished chunk, or none needed under your own Ward Crystal. It only matters with Put land back Off.
 - **Lava to Power** (Draconic and up): lava in the area becomes energy.
 - **Rift Output** (Draconic and up): carries items and liquids. Drops go straight to a Rift Vault channel (sneak + use it on a vault to link it). Water and lava sources from Liquid Void and Drain only go to a Rift Tank channel (sneak + use it on a tank to link it); when that tank is full or not linked they go to a tank touching a casing, else they are voided. The Modules tab shows both links.
+- **XP Collector** (when the server has it on, `[crystalQuarry.xpCollector] enabled`): keeps the XP of the ores it mines (without Silk Touch), else that XP is lost. It goes to the Rift Output's Rift Tank channel when one is linked, else the controller's XP tank: 1,000 points on Drake, 4,000 Wyvern, 16,000 Draconic, 64,000 Chaotic. The Modules tab shows the tank with a Take button (levels into you); with a liquid XP mod, the XP flows as liquid into a tank on an Output or Both side. Kept on the dropped controller.
 
 Overclock, Safe Edges and the Laser Muffler no longer go in a quarry: Speed does what Overclock did, the edges are kept safe without a module, and the Sound volume replaces the Muffler. One that was in a quarry comes out into its storage when the world loads.
 
@@ -177,7 +181,7 @@ Only the owner, their team and ops see the details; others see only the state.
 
 ## Animation
 
-The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`) picks the Swarm look. **Full** (default): a big crystal over the controller sends out a cluster of shards for each head, linked back to it by a curved energy arc, their beams meet on the block being mined, sparks drift home (gold after an ore) and small markers show the chunk's corners. **Light**: the same without sparks. **Off**: each head's beam only. Each mined block breaks with its own sound and particles (no particles with Off). It mines the same whatever you pick.
+The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`) picks the Swarm look. **Full** (default): a big crystal over the controller sends out a cluster of shards for each head, linked back to it by a curved energy arc, their beams meet on the block being mined, sparks drift home (gold after an ore) and small markers show the chunk's corners. **Light**: the same without sparks. **Off**: each head's beam only. Each mined block breaks with its own sound and particles (no particles with Off). A ring round the crystal, on top of the casings, fills with the job's progress: purple mining, teal restoring, amber waiting or stopped, green done (Full with a faint track, Light without, none with Off), and the floating crystal pulses faster the faster the quarry mines. While it works the quarry hums softly (a little lower while restoring), with a sound when it starts and stops; the Sound volume sets how loud. It mines the same whatever you pick.
 
 ## Older worlds
 

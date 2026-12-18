@@ -105,6 +105,7 @@ public final class QuarryConfig {
         LAVA_OP = B.comment("Lava to Power: OP for each lava source the quarry pumps away (what its store has room for).")
                 .defineInRange("lavaOP", fx.lavaOP(), 0L, 100_000_000L);
         B.pop();
+        QuarryXpConfig.define(B); // #581
         VERSION = B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
                 "1 (#572): blocksPerSecond still at the old defaults (2 / 4 / 16 / 64 / 128) moved to the new ones (1 / 2 / 6 / 16 / 48) once.")
                 .defineInRange(QuarrySpeedMigration.VERSION_KEY, 0, 0, 1000);
@@ -156,6 +157,7 @@ public final class QuarryConfig {
             moduleEffects = new QuarryModules.Effects(SPEED_PERCENT.get(), EFFICIENCY_SLOW.get(), LAVA_OP.get(),
                     SOLIDIFY.get());
             extraHeadPercent = EXTRA_HEAD_PERCENT.get(); // #572
+            QuarryXpConfig.read(); // #581
         }
     }
 
@@ -166,6 +168,7 @@ public final class QuarryConfig {
             moduleCosts = QuarryModules.Costs.DEFAULT;
             moduleEffects = QuarryModules.Effects.DEFAULT;
             extraHeadPercent = QuarryMath.EXTRA_HEAD_PERCENT;
+            QuarryXp.reset(); // #581
         }
     }
 
