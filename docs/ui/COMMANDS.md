@@ -120,3 +120,16 @@ note. `show`, `stop` and `start` load the quarry's chunk for the moment they nee
 | `/da quarry show <dimension> <pos>` | yes | one quarry: state, area, heads, modules, the chunk being mined, storage fill, progress, power and its last problem | |
 | `/da quarry stop <dimension> <pos>` | yes | press its Stop for the owner: it pauses and keeps the job | |
 | `/da quarry start <dimension> <pos>` | yes | press its Start: it carries on with the job | |
+
+## Machine owners (#546)
+
+For when a player has left the server and their machines stay locked to them. `<pos>` is in the dimension the command
+runs in. Changing works on the machines that keep an owner for their settings: Crystal Quarry, Compact Generator, Mob
+Grinder, Soul Spawner, Rift Tank, Enchanter, Disenchanter, Repair Station and Trophy Pedestal. A Rift Crystal belongs
+to its channel's owner: use `/rift set <channel> owner <player>`. Other owned DA blocks keep the owner who placed them.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da owner <pos>` | yes | who owns the DA block there, or "no owner" | |
+| `/da owner <pos> <player>` | yes | hand the machine to another player | |
+| `/da owner <pos> clear` | yes | remove the owner; the next player who changes a setting claims it | |

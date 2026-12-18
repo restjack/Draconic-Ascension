@@ -92,7 +92,11 @@ public final class CommandHelp {
             op("/da quarry list [<player>]", "da.quarry.list"),
             op("/da quarry show <dimension> <pos>", "da.quarry.show"),
             op("/da quarry stop <dimension> <pos>", "da.quarry.stop"),
-            op("/da quarry start <dimension> <pos>", "da.quarry.start"));
+            op("/da quarry start <dimension> <pos>", "da.quarry.start"),
+            // machine owners (admins, #546)
+            op("/da owner <pos>", "da.owner.show"),
+            op("/da owner <pos> <player>", "da.owner.set"),
+            op("/da owner <pos> clear", "da.owner.clear"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {

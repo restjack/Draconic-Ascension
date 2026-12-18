@@ -35,6 +35,18 @@ public final class MachineOwner {
         name = player.getGameProfile().name();
     }
 
+    /** #546 ({@code /da owner}): hands the machine to another player (the caller saves the block). */
+    public void set(UUID id, String playerName) {
+        owner = id;
+        name = playerName == null ? "" : playerName;
+    }
+
+    /** #546: no owner any more; the next player who changes a setting claims it. */
+    public void clear() {
+        owner = null;
+        name = "";
+    }
+
     /**
      * May {@code player} change a setting? Claims an unowned machine for them. Refused: a red action-bar line, and
      * false. {@code changed} runs when the machine was claimed (to save it).

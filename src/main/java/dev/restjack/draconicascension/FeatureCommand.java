@@ -41,6 +41,7 @@ public final class FeatureCommand {
                 .then(ExportCommand.node()) // #451: /da export [all [<pos>]|confirm], Vault items into vanilla containers
                 .then(ChunksCommand.node()) // #544: /da chunks [<kind>], /da chunks release <dimension> <pos>
                 .then(QuarryCommand.node()) // #545: /da quarry list|show|stop|start
+                .then(OwnerCommand.node()) // #546: /da owner <pos> [<player>|clear]
                 .then(Commands.literal("feature").executes(FeatureCommand::list)
                         .then(Commands.argument("key", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Features.ALL.stream().map(Features.Feature::key), b))

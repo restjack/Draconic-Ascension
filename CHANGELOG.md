@@ -40,6 +40,8 @@ CodeChicken Lib `port.3`.
   one block's chunk tickets (#544).
 - `/da quarry` (ops) lists the Crystal Quarries with their state, progress and power, shows one quarry's job,
   and stops or starts one from anywhere (#545).
+- `/da owner` (ops) shows who owns a DA block and hands a machine to another player or clears its owner, for
+  machines left locked by a player who has gone (#546).
 - `/da report` (ops) makes a short bug report to paste into a GitHub issue: versions, feature switches, changed
   config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
 - `/da export` (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is
