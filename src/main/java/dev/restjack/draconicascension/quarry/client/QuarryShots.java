@@ -69,7 +69,7 @@ public final class QuarryShots {
         return list;
     }
 
-    /** Formed, no job: the lane settings (East, 8 chunks, down to Y 0, Turn on), a third of its OP. */
+    /** Formed, no job: the lane settings (East, 8 chunks, down to Y 0), a third of its OP. */
     private static Screen idle(int tier) {
         QuarryTile t = tile(tier);
         t.dir.set((byte) QuarryMath.EAST);

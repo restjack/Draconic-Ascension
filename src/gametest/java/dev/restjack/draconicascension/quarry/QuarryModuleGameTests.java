@@ -34,7 +34,7 @@ import static dev.restjack.draconicascension.quarry.QuarryGameTests.site;
 /**
  * #511 part 4a: the Crystal Quarry's modules (the Laser Drill's module items). Slots per tier and what is refused (one of
  * each, Fortune with Silk Touch, slots full, Creative built in), each module's effect on what is mined (Fortune, Silk
- * Touch, Shears, Liquid Void into a Rift Tank, Filter; Ores only, Restore's old job), the Muffler's flag, the cost a block and the estimate,
+ * Touch, Shears, Liquid Void into a Rift Tank, Filter; old Ores only saves), the retired Muffler, the cost a block and the estimate,
  * the Creative switches, and the upgrade keeping the job and modules (extra modules held, never lost). Numbers for a test
  * go on its own block ({@link QuarryTile#testTuning}, {@link QuarryTile#testCosts}), never in the shared config.
  */
