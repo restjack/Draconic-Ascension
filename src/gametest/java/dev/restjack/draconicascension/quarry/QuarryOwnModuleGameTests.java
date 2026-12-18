@@ -323,8 +323,8 @@ public final class QuarryOwnModuleGameTests {
 
     /**
      * Draconic with an Extra Head and chunk loading on, a box over F's last row and the chunk south of it: #520 both heads
-     * work in one chunk, so it holds two chunks (its own and the one being mined) and the frame names the extra head's
-     * strip; then both go on to the south chunk; done: none.
+     * work in one chunk, so it holds two chunks (its own and the one being mined) and the extra head works its own
+     * strip (the east half); then both go on to the south chunk; done: none.
      */
     static void headTickets(GameTestHelper h) {
         floor(h);
@@ -344,15 +344,15 @@ public final class QuarryOwnModuleGameTests {
                 .thenIdle(2)
                 .thenExecute(() -> ok(h, t.start(null), "Start"))
                 .thenWaitUntil(() -> h.assertTrue(t.mined.get() >= 2, "both heads at work"))
-                .thenWaitUntil(() -> h.assertValueEqual(QuarryTile.frameHeads(t.frame.get()).size(), 1, "the frame names the extra head"))
+                .thenWaitUntil(() -> h.assertTrue(t.headStrip(1) != null, "the extra head has a strip"))
                 .thenExecute(() -> {
                     h.assertValueEqual(t.heads(), 2, "two heads");
                     h.assertValueEqual(t.heldChunks(), 2, "its own chunk and the one mined");
                     int[] pieces = t.headPieces();
                     h.assertValueEqual(pieces[1], pieces[0], "one piece for both");
-                    int[] strip = QuarryTile.frameHeads(t.frame.get()).getFirst();
+                    QuarryMath.Part strip = t.headStrip(1);
                     int[] piece = QuarryTile.framePiece(t.frame.get());
-                    h.assertTrue(piece != null && strip[0] > piece[0] && strip[2] == piece[2], "the extra head's strip is the east half");
+                    h.assertTrue(strip != null && piece != null && strip.x0() > piece[0] && strip.x1() == piece[2], "the extra head's strip is the east half");
                     first[0] = ChunkPos.pack(piece[0] >> 4, piece[1] >> 4);
                     h.assertTrue(first[0] == f || first[0] == south, "a chunk of the box");
                     h.assertTrue(QuarryTickets.holds(level, owner, first[0]), "the chunk mined is held");
