@@ -151,7 +151,7 @@ And its own **Laser Drill modules**. Fortune, Silk Touch, Shears, Liquid Void, F
 
 ### In a Crystal Quarry
 
-Use one of the six on a [Crystal Quarry](../machines/crystal_quarry.md) to put it in. Fortune, Silk Touch and Shears work as in the drill. In a quarry, **Liquid Void** clears the water and lava in the area before mining (a source into a tank touching the quarry) and is needed for Mine: Liquids only; **Filter** destroys drops set to Void and sends the rest to storage (copy the boxes from a drill on the quarry's Modules tab); **Restore** lets the quarry put the land back (its Restore tab and Restore button), with dirt and stone from the quarry's storage. The Laser Muffler fits a drill only: the quarry has its own Sound volume.
+Use one of the six on a [Crystal Quarry](../machines/crystal_quarry.md) to put it in. Fortune, Silk Touch and Shears work as in the drill. In a quarry, **Liquid Void** clears the water and lava in the area before mining (a source into a tank touching the quarry) and is needed for Mine: Drain only; **Filter** destroys drops set to Void and sends the rest to storage (copy the boxes from a drill on the quarry's Modules tab); **Restore** lets the quarry put the land back (its Restore tab and Restore button), with dirt and stone from the quarry's storage. The Laser Muffler fits a drill only: the quarry has its own Sound volume.
 
 The drill also marks a quarry's area: press **Mark** on the quarry's Setup tab with the drill in either hand (or sneak + use the drill on the quarry), then sneak + use it on two opposite corners of a Box, or on a Tunnel's start block and on a block further along its way.
 

@@ -15,6 +15,10 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Crystal Quarry picks up loose items lying in the chunk it works on (#588), about once a second, into Output like
+  mined drops (the Filter's Void rules apply). Built in. Items just thrown by a player, or only just dropped, are left.
+- Crystal Quarry Restore puts water back (#577): where the land had water when its chunk was mined, water sources go
+  back over the filled ground (free), and the edge ice against the water outside becomes water again. Lava stays out.
 - Chrono Crystal (#587): sped-up DA machines show their real power (measured over the last second) and Jade says
   "Sped up 16x by Chrono Crystal"; the Quarry's Jobs card and Readout multiply speed and time left; the crystal's list
   shows each machine's normal and current draw next to the crystal's cost, with both totals; a server switch
@@ -183,6 +187,16 @@ CodeChicken Lib `port.3`.
 - Weave I/O (#565): the 16 channel jewels on top now show the channels: dark when nothing uses the colour, lit in
   its colour with a soft glow when a side, thread or link uses it, pulsing while something moved on it in the last
   second, and all grey while the I/O's Control stops it.
+- Crystal Quarry Restore looks like the quarry at work (#574): each head's shards hover over the block it puts back,
+  their beams meet on it and its arc runs to the crystal, all in teal; the place beam (Full and Light) and the block's
+  place sound come per head at the Sound volume.
+- Crystal Quarry Sides tab: the four key rows beside the view are gone, the shared legend under it shows the modes; the
+  view stays at the shared 104 px (#564).
+- Crystal Quarry: Rift Output also carries liquids (#576): sneak and use it on a Rift Tank, and water and lava
+  sources from Liquid Void and Drain only go to that channel first, then a tank touching a casing, else they are
+  voided. Its tooltip and the Modules tab show both links.
+- Crystal Quarry: the Mine row's "Liquids only" is called "Drain only" again, and its tooltip and the guide say
+  where the liquid goes: a tank touching a casing (side Out or Both), else it is voided (#575).
 - Recipe balance (#567). Easier, no Nether Star before Wyvern: the Drake Compact Energy Core takes a Wyvern Energy
   Controller in place of Draconic's Energy Core block; the Drake Portal Tablet and Pedestal take a plain Dislocator;
   the Wyvern Weave Relay, I/O and Tap take a Wyvern Energy Relay Crystal and a Draconium Core (4M OP; the Wyvern Kit
@@ -390,6 +404,12 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry Restore of a mined area with no saved ground now uses the world seed (#589): the seed is checked
+  against the undug ground round the area, not the pit, so it no longer falls back to level ground. The ground scan
+  (quarry and Laser Drill) also counts ores, `c:` stones and gravels and other mods' natural stone, and the Restore
+  cost tooltip says where each chunk's ground comes from (saved, world seed or level).
+- Crystal Quarry: each head's beams now land on the block whose break particles and sound play: the break effect comes
+  with the head's block update, and the beam point reaches the new block before the next one (#557).
 - Crystal Quarry Restore: when it waits for dirt and stone it says why: a storage that holds some but whose side
   only takes items in (a new Team or Personal Rift Vault) is named with that side; it also takes from the Rift
   Output's vault; the status line says Restoring chunk, and the Jobs card says waiting instead of a time (#573).

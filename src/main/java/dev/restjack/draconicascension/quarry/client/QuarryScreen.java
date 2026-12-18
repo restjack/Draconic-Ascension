@@ -74,7 +74,7 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  *       depth to Y. Box: the side it sits on, its size (width x length x height, typed), top Y, depth (its bottom
  *       Y) and the presets (Flatten, Basement, Clear sky). Tunnel: direction, size (3 to 9), length in
  *       blocks, its floor Y, floor and lights. Then the Show area in world toggle (the see-through outline,
- *       {@link QuarryPreview}), Mine (Everything or Liquids only, #516) and the estimate:
+ *       {@link QuarryPreview}), Mine (Everything or Drain only, #516, #575) and the estimate:
  *       chunks against the cap, blocks, energy and time.</li>
  *   <li><b>Jobs</b> (#534, Job and Queue in one): a card by state (running: name, progress and time left, chunk,
  *       power, warnings; done: the summary; idle: what waits), the Up next list (estimates, up / down / remove, a click
@@ -407,7 +407,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (f.kind().stacks()) l.add(tr("module.stacks", QuarryModules.count(tile.fitted(), f.kind()), f.kind().stackLimit(tile.tier())).withStyle(ChatFormatting.GRAY));
         if (f.kind() == QuarryModules.Kind.RIFT_OUTPUT) {
             var link = tile.riftLink();
-            l.add((link == null ? tr("module.rift_output.none") : tr("module.rift_output.linked", link.getStringOr("name", ""))).withStyle(ChatFormatting.AQUA));
+            String vault = link == null ? "" : link.getStringOr("id", ""), tank = link == null ? "" : link.getStringOr("tank", "");
+            l.add((vault.isEmpty() ? tr("module.rift_output.none") : tr("module.rift_output.linked", link.getStringOr("name", ""))).withStyle(ChatFormatting.AQUA));
+            l.add((tank.isEmpty() ? tr("module.rift_output.tank.none") // #576: and the liquids' Rift Tank
+                    : tr("module.rift_output.tank.linked", link.getStringOr("tank_name", ""))).withStyle(ChatFormatting.AQUA));
         }
         return l;
     }
@@ -570,7 +573,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     /**
      * The Sides tab: the multiblock and every inventory and tank touching it in 3D ({@link MultiblockSides}); a click sets
      * a neighbour to the next mode. #564: the same view as every sides view ({@link SidesLayout#INLINE} square, the shared
-     * corner bar, the legend under it). Beside it, the key (what each mode does here) and the counts.
+     * corner bar, the legend under it). Beside it, the title, the counts and the hint; the shared legend (its tooltip
+     * says what each mode does here) took the place of the four key rows.
      */
     private void buildSides(GuiElement<?> g) {
         int s = SidesLayout.INLINE;
@@ -578,15 +582,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 .theme(TAB_LINE).onSay(this::show).tips(this::sidesTip, this::sidesLegendTip), g, X, PAGE_Y, s, SidesLayout.drawingHeight(s, true));
         int kx = X + s + SidesLayout.LIST_GAP, kw = CW - s - SidesLayout.LIST_GAP;
         place(text(g, () -> tr("sides.title")).setTooltip(this::sidesTip), g, kx, PAGE_Y + 1, kw, 9);
-        SideControl.Mode[] order = {SideControl.Mode.OUT, SideControl.Mode.IN, SideControl.Mode.BOTH, SideControl.Mode.OFF};
-        for (int k = 0; k < order.length; k++) {
-            SideControl.Mode m = order[k];
-            place(text(g, () -> Component.literal("■ ").withColor(m.colour & 0xFFFFFF).append(Component.translatable(m.key()).withStyle(ChatFormatting.RESET)))
-                    .setTooltip(() -> List.of(Component.translatable(m.key()), tr("sides.mode." + m.id).withStyle(ChatFormatting.GRAY))), g, kx, PAGE_Y + 14 + k * 11, kw, 9);
-        }
-        place(text(g, this::sidesCount).setTooltip(this::sidesTip), g, kx, PAGE_Y + 62, kw, 9);
-        place(text(g, () -> tr("sides.hint").withStyle(ChatFormatting.DARK_GRAY)), g, kx, PAGE_Y + 76, kw, 9);
+        place(text(g, this::sidesCount).setTooltip(this::sidesTip), g, kx, PAGE_Y + SIDES_COUNT_Y, kw, 9);
+        place(text(g, () -> tr("sides.hint").withStyle(ChatFormatting.DARK_GRAY)), g, kx, PAGE_Y + SIDES_HINT_Y, kw, 9);
     }
+
+    /** #564: the rows beside the Sides view, below the title: the counts and the hint (the legend has the modes). */
+    static final int SIDES_COUNT_Y = 14, SIDES_HINT_Y = 26;
 
     /** #564: the legend's tooltip: what each mode does on the quarry. */
     private List<Component> sidesLegendTip() {
@@ -1470,6 +1471,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             l.add(tr("fill.power", QuarryMath.creative(tile.tier()) ? tr("power.creative") : Component.literal(QuarryOp.fullOp(a[1]))));
             if (a[2] > 0) l.add(tr("fill.missing", NumberFormat.full(a[2])).withStyle(ChatFormatting.RED));
             if (a[3] > 0) l.add(tr("fill.unloaded", a[3]).withStyle(ChatFormatting.GRAY));
+            int[] from = tile.fillAskFrom(); // #589: where the ground comes from, so a short restore is explained
+            if (from != null) {
+                l.add(tr("fill.ground", from[0], from[1], from[2]).withStyle(from[2] > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+                if (from[3] > 0) l.add(tr("fill.ground.checking", from[3]).withStyle(ChatFormatting.GRAY));
+                if (from[2] > 0) l.add(tr("fill.ground.level").withStyle(ChatFormatting.GRAY));
+            }
         } else if (!tile.running.get()) l.add(tr("fill.first").withStyle(ChatFormatting.DARK_GRAY));
         return restoreHead(l);
     }
@@ -1492,7 +1499,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     // ------------------------------------------------------------------ words
 
-    /** #533: what the job mines: 0 Everything, 1 Liquids only (#516's Drain only). */
+    /** #533: what the job mines: 0 Everything, 1 Drain only (#516, #575). */
     private int doing() {
         return tile.drainOnly.get() ? 1 : 0;
     }

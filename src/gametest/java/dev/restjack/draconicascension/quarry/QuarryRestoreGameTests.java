@@ -92,7 +92,8 @@ public final class QuarryRestoreGameTests {
     /**
      * No seed (another generator, say): the mined chunk is filled back as the plain shape of the ground kept before
      * mining: grass on top, three dirt, stone (from the cobblestone it dug: cobble places stone). A block placed in the
-     * hole while the pass runs stays (only air is filled). The blocks put back show the head's beam and their sound.
+     * hole while the pass runs stays (only air is filled). The blocks put back show the head's beam and their sound, and
+     * (#574) the head's block goes out as one it puts back.
      */
     static void refills(GameTestHelper h) {
         floor(h);
@@ -119,6 +120,11 @@ public final class QuarryRestoreGameTests {
                     h.assertTrue(bad.length() == 0, "kept ground want " + want + ": " + bad);
                     h.assertBlockPresent(Blocks.AIR, glass);
                     h.setBlock(glass, Blocks.GLASS); // a player builds in the hole
+                })
+                .thenWaitUntil(() -> { // #574: the head works the put-back blocks as it worked the mined ones, in teal
+                    boolean[] r = t.headsRestoringNow();
+                    long[] at = t.headBlocksNow();
+                    h.assertTrue(r.length == 1 && r[0] && at[0] != QuarryFrame.NO_HEAD, "the head is said to put land back");
                 })
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
                 .thenExecute(() -> {

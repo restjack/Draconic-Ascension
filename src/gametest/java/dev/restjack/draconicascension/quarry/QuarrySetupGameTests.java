@@ -173,7 +173,7 @@ public final class QuarrySetupGameTests {
 
     /**
      * #538: a Box on a side sits Start after blocks out, centred, and a corner sent from afar is put back on its side
-     * (the server works it out); a Tunnel always digs (Liquids only goes off when it starts, and needs no Liquid Void);
+     * (the server works it out); a Tunnel always digs (Drain only goes off when it starts, and needs no Liquid Void);
      * the Setup page's stock line counts plain blocks and torches; Mark with nothing in hand is refused.
      */
     static void oneLayout(GameTestHelper h) {
@@ -188,8 +188,8 @@ public final class QuarrySetupGameTests {
         h.assertValueEqual(b.bx(), -(10 - 1) / 2, "centred across");
         ok(h, t.setup(null, b.withStart(99999, false, 0, 0)), "Start after too far");
         h.assertValueEqual(t.after.get(), QuarryMath.boxSide(t.tuning(), t.tier()), "kept to the tier's range");
-        // a Tunnel always digs: Liquids only (no Liquid Void here) does not stop it, and the job has it off
-        h.assertValueEqual(t.setInfo(null, QuarryTile.INFO_DRAIN, true), "drain_needs_void", "Liquids only needs Liquid Void");
+        // a Tunnel always digs: Drain only (no Liquid Void here) does not stop it, and the job has it off
+        h.assertValueEqual(t.setInfo(null, QuarryTile.INFO_DRAIN, true), "drain_needs_void", "Drain only needs Liquid Void");
         t.drainOnly.set(true);
         ok(h, t.setup(null, t.setup().withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, QuarryMath.FLOOR_BEDROCK).withTunnel(3, 4, 0, false)
                 .withStart(0, false, 0, 0)), "tunnel");

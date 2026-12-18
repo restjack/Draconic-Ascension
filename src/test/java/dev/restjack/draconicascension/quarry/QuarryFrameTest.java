@@ -36,6 +36,51 @@ class QuarryFrameTest {
         assertEquals(dev.restjack.draconicascension.ui.UiSounds.MACHINE_GAP_TICKS, QuarryFrame.BREAK_GAP, "the style guide's repeat gap");
     }
 
+    /** #557: a head's break effect rides in its heads update (on the block the beams aim at), once a BREAK_GAP. */
+    @Test
+    void breaksRideWithTheHeads() {
+        long n = QuarryFrame.NO_HEAD, never = Long.MIN_VALUE;
+        long[] at = {11L, 22L, n};
+        int[] state = {5, 7, 9};
+        assertArrayEquals(new int[]{5, 7, 0}, QuarryFrame.breaksWith(at, state, new long[]{never, never, never}, 100), "no block: no effect");
+        assertArrayEquals(new int[]{0, 7, 0}, QuarryFrame.breaksWith(at, state, new long[]{100 - QuarryFrame.BREAK_GAP + 1, 100 - QuarryFrame.BREAK_GAP, never}, 100),
+                "the first had one too lately");
+        assertArrayEquals(new int[]{5, 0, 0}, QuarryFrame.breaksWith(at, new int[]{5, 0, 9}, new long[]{never, never, never}, 100), "nothing mined yet: none");
+        assertEquals(0, QuarryFrame.breaksWith(new long[0], state, new long[0], 100).length);
+    }
+
+    /** #557: the beam point glides to its block and is on it (within a tenth of a block) before the next heads update. */
+    @Test
+    void aimReachesItsBlockBeforeTheNextUpdate() {
+        double x = 0;
+        for (int i = 0; i < QuarryFrame.HEAD_GAP; i++) {
+            double next = QuarryFrame.aimStep(x, 8);
+            assertTrue(next > x && next <= 8, "goes toward it");
+            x = next;
+        }
+        assertTrue(8 - x < 0.1, "on the block by the next update: " + x);
+        assertTrue(QuarryFrame.aimStep(0, 8) < 8, "a glide, not a jump");
+        assertEquals(8.0, QuarryFrame.aimStep(7.97, 8), "snaps on when close");
+        assertEquals(-3.0, QuarryFrame.aimStep(-3, -3));
+    }
+
+    /** #574: a head putting land back is teal; low power and done keep amber and green; Restore counts as at work. */
+    @Test
+    void restoreColour() {
+        assertEquals(QuarryFrame.TEAL, QuarryFrame.headRgb(QuarryFrame.PURPLE, true, false, false));
+        assertEquals(QuarryFrame.PURPLE, QuarryFrame.headRgb(QuarryFrame.PURPLE, false, false, false), "mining stays purple");
+        assertEquals(QuarryFrame.ORANGE, QuarryFrame.headRgb(QuarryFrame.ORANGE, true, true, false), "low power wins");
+        assertEquals(QuarryFrame.GREEN, QuarryFrame.headRgb(QuarryFrame.GREEN, true, false, true), "done wins");
+        assertEquals(QuarryFrame.TEAL, QuarryFrame.laserRgb(true));
+        assertEquals(QuarryFrame.LASER, QuarryFrame.laserRgb(false));
+        for (int c : new int[]{QuarryFrame.PURPLE, QuarryFrame.ORANGE, QuarryFrame.GREEN, QuarryFrame.LASER, QuarryFrame.RED})
+            assertNotEquals(c, QuarryFrame.TEAL, "teal reads apart");
+        assertTrue(QuarryFrame.working(QuarryMath.State.RUNNING));
+        assertTrue(QuarryFrame.working(QuarryMath.State.RESTORING));
+        assertFalse(QuarryFrame.working(QuarryMath.State.NO_BLOCKS), "waiting for blocks: no beams");
+        assertFalse(QuarryFrame.working(QuarryMath.State.FINISHED));
+    }
+
     @Test
     void settingDefaultsToFull() throws IOException {
         assertEquals(QuarryFrame.Look.FULL, QuarryFrame.Look.DEFAULT);
