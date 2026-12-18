@@ -16,13 +16,13 @@ protection, claimed chunks and chunks under someone else's Ward Crystal.
 
 | Tier | Blocks a second (a head) | Energy a block | Distance fee | Lane width | Box side | Heads at most | Module slots | Stores | Input | Draw, one head |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Drake | 2 | 5,000 OP | 2% a chunk | 1 chunk | 32 | 1 | 2 | 2M OP | 20k OP/t | 500 OP/t |
-| Wyvern | 4 | 4,000 OP | 2% a chunk | 1 chunk | 64 | 1 | 4 | 8M OP | 80k OP/t | 800 OP/t |
-| Draconic | 16 | 3,200 OP | 2% a chunk | 2 chunks | 128 | 2 | 6 | 32M OP | 320k OP/t | 2,560 OP/t |
-| Chaotic | 64 | 2,500 OP | 1% a chunk | 3 chunks | 192 | 3 | 8 | 128M OP | 1.28M OP/t | 8,000 OP/t |
-| Creative | 128 | free | none | 3 chunks | 192 | 3 | all built in | - | - | free |
+| Drake | 1 | 5,000 OP | 2% a chunk | 1 chunk | 32 | 1 | 2 | 2M OP | 20k OP/t | 250 OP/t |
+| Wyvern | 2 | 4,000 OP | 2% a chunk | 1 chunk | 64 | 1 | 4 | 8M OP | 80k OP/t | 400 OP/t |
+| Draconic | 6 | 3,200 OP | 2% a chunk | 2 chunks | 128 | 2 | 6 | 32M OP | 320k OP/t | 960 OP/t |
+| Chaotic | 16 | 2,500 OP | 1% a chunk | 3 chunks | 192 | 3 | 8 | 128M OP | 1.28M OP/t | 2,000 OP/t |
+| Creative | 48 | free | none | 3 chunks | 192 | 3 | all built in | - | - | free |
 
-The draw is near the controller with no modules; each Extra Head adds as much again. The distance fee is added to a
+The draw is near the controller with no modules; each Extra Head adds half as much again (half a head's speed, `extraHeadPercent`). The distance fee is added to a
 block's cost for each chunk between the controller's chunk and the chunk being mined; modules add their share.
 
 ## The screen

@@ -164,6 +164,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry is slower: 1 / 2 / 6 / 16 / 48 blocks a second by tier (was 2 / 4 / 16 / 64 / 128), and each
+  Extra Head adds half a head's speed instead of a whole one (new `extraHeadPercent`, 50). An old server file still
+  at the old speeds gets the new ones once; speeds you had changed stay (#572).
 - The jar (#552): a new Mods list description of the mod as it is now, DA's licence in `META-INF/LICENSE.md`, the
   mod name and version in the jar manifest (shown in crash reports), and a smaller jar: the old inverted lights and
   lamps, which become the plain block when their chunk loads, have one look each instead of every state.

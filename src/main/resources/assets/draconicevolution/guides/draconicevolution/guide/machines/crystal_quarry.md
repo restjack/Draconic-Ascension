@@ -48,13 +48,13 @@ Once it is built the controller is boxed in: use any casing or the crystal to op
 
 | Tier | Blocks a second | Energy a block | Distance fee | Lane width | Box side | Heads at most | Module slots | Stores | Takes in |
 |---|---|---|---|---|---|---|---|---|---|
-| Drake | 2 | 5,000 OP | 2% a chunk | 1 chunk | 32 | 1 | 2 | 2M OP | 20k OP/t |
-| Wyvern | 4 | 4,000 OP | 2% a chunk | 1 chunk | 64 | 1 | 4 | 8M OP | 80k OP/t |
-| Draconic | 16 | 3,200 OP | 2% a chunk | 2 chunks | 128 | 2 | 6 | 32M OP | 320k OP/t |
-| Chaotic | 64 | 2,500 OP | 1% a chunk | 3 chunks | 192 | 3 | 8 | 128M OP | 1.28M OP/t |
-| Creative | 128 | free | none | 3 chunks | 192 | 3 | all built in | - | - |
+| Drake | 1 | 5,000 OP | 2% a chunk | 1 chunk | 32 | 1 | 2 | 2M OP | 20k OP/t |
+| Wyvern | 2 | 4,000 OP | 2% a chunk | 1 chunk | 64 | 1 | 4 | 8M OP | 80k OP/t |
+| Draconic | 6 | 3,200 OP | 2% a chunk | 2 chunks | 128 | 2 | 6 | 32M OP | 320k OP/t |
+| Chaotic | 16 | 2,500 OP | 1% a chunk | 3 chunks | 192 | 3 | 8 | 128M OP | 1.28M OP/t |
+| Creative | 48 | free | none | 3 chunks | 192 | 3 | all built in | - | - |
 
-Blocks a second is for each head; the quarry starts with one head, and Extra Head modules add the rest. These are the defaults; server owners can change them in the `[crystalQuarry]` section of `config/draconicascension-server.toml`.
+Blocks a second is for one head; the quarry starts with one head, and each Extra Head adds half of it again (the heads share the speed: two heads mine 1.5x, three 2x). These are the defaults; server owners can change them in the `[crystalQuarry]` section of `config/draconicascension-server.toml`.
 
 ## Setup tab
 
@@ -132,7 +132,7 @@ The quarry's own:
 
 - **Speed** and **Efficiency** stack (up to 1 / 2 / 3 / 4 by tier). Speed: 50% more blocks a second each, 50% more power a block each. Efficiency: 20% less power a block each, 25% slower each.
 - **Ore Scanner** (Wyvern and up): skips a chunk with no ores and shows the ores on the Jobs tab's map.
-- **Extra Head** (Draconic and up; 1 on Draconic, 2 on Chaotic): one more head. All heads work in the same chunk, each on its own strip of it, then go on to the next chunk together.
+- **Extra Head** (Draconic and up; 1 on Draconic, 2 on Chaotic): one more head, which adds half a head's speed. All heads work in the same chunk, each on its own strip of it, then go on to the next chunk together.
 - **Auto-Smelt** (Wyvern and up): ores come out smelted.
 - **Clean Cut**: mines the block under sand or gravel too and puts stone back, so nothing falls in (without it that block stays).
 - **Mob Guard**: torches on the floor of each finished chunk, or none needed under your own Ward Crystal. It only matters with Put land back Off.
@@ -156,7 +156,7 @@ The **Control** side tab sets how redstone runs it: Always on, With signal, With
 
 ## Power
 
-Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined, plus what the modules add. With no modules, near the controller, one head draws about 500 OP/t on Drake, 800 on Wyvern, 2,560 on Draconic and 8,000 on Chaotic; each Extra Head adds as much again. Short of power it slows down or waits. The quarry always shows its energy in OP.
+Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined, plus what the modules add. With no modules, near the controller, one head draws about 250 OP/t on Drake, 400 on Wyvern, 960 on Draconic and 2,000 on Chaotic; each Extra Head adds half as much again. Short of power it slows down or waits. The quarry always shows its energy in OP.
 
 The energy bar and the Jobs tab show the draw now, in OP a tick. A Creative quarry needs no power: its bar is full and says Creative: free.
 

@@ -129,6 +129,7 @@ public final class ConfigFiles {
         if (e.getConfig().getSpec() == COMMON) migrateCommon(e.getConfig());
         if (e.getConfig().getSpec() != SERVER) return;
         serverConfig = e.getConfig();
+        migrateServer(e.getConfig());
         var server = ServerLifecycleHooks.getCurrentServer();
         var loaded = e.getConfig().getLoadedConfig();
         if (server == null || loaded == null) return;
@@ -168,6 +169,39 @@ public final class ConfigFiles {
         } catch (RuntimeException ex) {
             DraconicAscension.LOG.error("Config: could not update {} to config version {}; it stays as it is", mc.getFileName(), FeatureMigration.CURRENT, ex);
         }
+    }
+
+    /**
+     * #572: the server file's one-time update ({@link dev.restjack.draconicascension.quarry.QuarrySpeedMigration}): Crystal
+     * Quarry speeds still at the old defaults move to the new ones, and the section's version is saved, so this runs once.
+     * This listener runs before the quarry's own, so the quarry reads the new values straight away.
+     */
+    private static void migrateServer(ModConfig mc) {
+        var loaded = mc.getLoadedConfig();
+        if (loaded == null) return;
+        try {
+            var r = migrateServerFile(loaded.config());
+            if (r == null) return;
+            SERVER.afterReload();
+            loaded.save();
+            if (!r.changed().isEmpty()) DraconicAscension.LOG.info(dev.restjack.draconicascension.quarry.QuarrySpeedMigration.logLine(r));
+        } catch (RuntimeException ex) {
+            DraconicAscension.LOG.error("Config: could not update the Crystal Quarry speeds in {}; they stay as they are", mc.getFileName(), ex);
+        }
+    }
+
+    /** #572: runs the speed update on a loaded server file. Null when it was already current (nothing written). */
+    public static dev.restjack.draconicascension.quarry.QuarrySpeedMigration.Result migrateServerFile(CommentedConfig file) {
+        String q = "crystalQuarry";
+        int version = dev.restjack.draconicascension.quarry.QuarrySpeedMigration.version(
+                file.get(List.of(q, dev.restjack.draconicascension.quarry.QuarrySpeedMigration.VERSION_KEY)));
+        if (version >= dev.restjack.draconicascension.quarry.QuarrySpeedMigration.CURRENT) return null;
+        Map<String, Object> speeds = new java.util.LinkedHashMap<>();
+        for (String tier : dev.restjack.draconicascension.quarry.QuarryMath.TIER_NAMES) speeds.put(tier, file.get(List.of(q, tier, "blocksPerSecond")));
+        var r = dev.restjack.draconicascension.quarry.QuarrySpeedMigration.migrate(version, speeds);
+        for (String tier : r.changed()) file.set(List.of(q, tier, "blocksPerSecond"), speeds.get(tier));
+        file.set(List.of(q, dev.restjack.draconicascension.quarry.QuarrySpeedMigration.VERSION_KEY), r.version());
+        return r;
     }
 
     /**

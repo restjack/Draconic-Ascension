@@ -328,7 +328,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     /** Blocks a second a head mines with the active modules. */
     private double speedNow() {
-        return QuarryMath.speed(tuning(), tile.tier()) * QuarryModules.speedFactor(tile.effects(), tile.activeModules());
+        return QuarryMath.perHead(QuarryMath.speed(tuning(), tile.tier()) * QuarryModules.speedFactor(tile.effects(), tile.activeModules()),
+                tile.activeHeads(), tile.extraHeadPercent()); // #572: the heads share the speed
     }
 
     // ------------------------------------------------------------------ #535: the quarry's settings window
@@ -1061,9 +1062,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         if (p == null) return Component.empty();
         QuarryMath.Estimate e = QuarryMath.estimate(p, tuning(), tile.tier(), tile.getBlockPos().getX(), py(), tile.getBlockPos().getZ());
         Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(QuarryOp.op(QuarryModules.withPercent(e.op(), tile.modulePercent())));
-        // part 4b: Speed and Efficiency change the speed; each head mines its own piece at that speed
+        // part 4b: Speed and Efficiency change the speed; #572: each head past the first adds extraHeadPercent
         QuarryModules.Active a = tile.activeModules();
-        double faster = QuarryModules.speedFactor(tile.effects(), a) * Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]);
+        double faster = QuarryModules.speedFactor(tile.effects(), a) * QuarryMath.headsFactor(Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]), tile.extraHeadPercent());
         long secs = faster <= 0 ? e.seconds() : (long) Math.ceil(e.seconds() / faster);
         return tr(mode() == QuarryMath.LANE ? "est.work.about" : "est.work", NumberFormat.full(e.blocks()), op, NumberFormat.duration(secs));
     }
@@ -1402,10 +1403,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return new QuarryMath.Estimate(e.blocks(), QuarryModules.withPercent(e.op(), tile.modulePercent()), fasterSeconds(e.seconds()));
     }
 
-    /** Part 4b: Speed and Efficiency change the speed; each head mines its own piece at that speed. */
+    /** Part 4b: Speed and Efficiency change the speed; #572: each head past the first adds extraHeadPercent. */
     private long fasterSeconds(long secs) {
         QuarryModules.Active a = tile.activeModules();
-        double faster = QuarryModules.speedFactor(tile.effects(), a) * Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]);
+        double faster = QuarryModules.speedFactor(tile.effects(), a) * QuarryMath.headsFactor(Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]), tile.extraHeadPercent());
         return faster <= 0 ? secs : (long) Math.ceil(secs / faster);
     }
 

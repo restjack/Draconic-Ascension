@@ -41,7 +41,7 @@ public final class QuarryMath {
     public record Tuning(boolean chunkLoading, boolean onlyOwnerOnline, int maxChunks, double[] speed, long[] opPerBlock,
                          double[] feePercent, int[] laneWidth, long[] buffer, long[] input, int[] boxSide, int forgottenDays) {
         public static final Tuning DEFAULT = new Tuning(true, false, 144,
-                new double[]{2, 4, 16, 64, 128},
+                new double[]{1, 2, 6, 16, 48}, // #572: was 2 / 4 / 16 / 64 / 128 (QuarrySpeedMigration)
                 new long[]{5_000, 4_000, 3_200, 2_500, 0},
                 new double[]{2, 2, 2, 1, 0},
                 new int[]{1, 1, 2, 3, 3},
@@ -98,6 +98,22 @@ public final class QuarryMath {
 
     public static double speed(Tuning u, int tier) {
         return Math.max(0, u.speed()[t(tier)]);
+    }
+
+    /** #572: the default for how much each head past the first adds, in percent of one head's speed. */
+    public static final int EXTRA_HEAD_PERCENT = 50;
+
+    /**
+     * #572: the quarry's speed with {@code heads} heads, as a multiple of one head's: each head past the first adds
+     * {@code extraPercent} of it (50: two heads 1.5x, three 2x). The heads share it.
+     */
+    public static double headsFactor(int heads, int extraPercent) {
+        return 1 + Math.max(0, extraPercent) / 100.0 * (Math.max(1, heads) - 1);
+    }
+
+    /** #572: what each of {@code heads} heads mines a second when the quarry's one-head speed is {@code speed}. */
+    public static double perHead(double speed, int heads, int extraPercent) {
+        return speed * headsFactor(heads, extraPercent) / Math.max(1, heads);
     }
 
     public static long buffer(Tuning u, int tier) {

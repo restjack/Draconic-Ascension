@@ -8884,6 +8884,7 @@
   "draconicascension.configuration.riftOutput": "Rift Output",
   "draconicascension.configuration.moduleEffect": "What the quarry modules do",
   "draconicascension.configuration.speedPercent": "Speed module: % faster each",
+  "draconicascension.configuration.extraHeadPercent": "Extra Head: % of a head's speed each adds",
   "draconicascension.configuration.efficiencySlowPercent": "Efficiency module: % slower each",
   "draconicascension.configuration.lavaOP": "Lava to Power: {E} a lava source",
   "item.draconicascension.quarry_remote": "Quarry Remote",

@@ -32,7 +32,8 @@ public final class QuarryHeadsGameTests {
                 new DAGameTests.Test("quarry_heads_setting_clamp", box, 40, QuarryHeadsGameTests::clamp),
                 new DAGameTests.Test("quarry_heads_setting_save", box, 40, QuarryHeadsGameTests::save),
                 new DAGameTests.Test("quarry_heads_setting_mining", box, 400, QuarryHeadsGameTests::mining),
-                new DAGameTests.Test("quarry_heads_go_down_together", box, 600, QuarryHeadsGameTests::downTogether)); // #557
+                new DAGameTests.Test("quarry_heads_go_down_together", box, 600, QuarryHeadsGameTests::downTogether), // #557
+                new DAGameTests.Test("quarry_speed_config_update", box, 20, QuarryHeadsGameTests::speedConfigUpdate)); // #572
     }
 
     private static QuarryTile chaotic(GameTestHelper h, Site s) {
@@ -186,5 +187,25 @@ public final class QuarryHeadsGameTests {
                     h.assertTrue(north && south, "both strips mined on the bottom layer");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * #572: an old server file (no crystalQuarry.configVersion) with Drake and Chaotic at the old default speeds and
+     * Wyvern changed by its admin: the update moves Drake and Chaotic to the new defaults, keeps Wyvern, saves the
+     * version, and does nothing the second time. Run on an in-memory file, never the real config.
+     */
+    static void speedConfigUpdate(GameTestHelper h) {
+        var c = com.electronwill.nightconfig.core.CommentedConfig.inMemory();
+        c.set(List.of("crystalQuarry", "drake", "blocksPerSecond"), 2.0);
+        c.set(List.of("crystalQuarry", "wyvern", "blocksPerSecond"), 5.0);
+        c.set(List.of("crystalQuarry", "chaotic", "blocksPerSecond"), 64.0);
+        var r = dev.restjack.draconicascension.ConfigFiles.migrateServerFile(c);
+        h.assertTrue(r != null && r.changed().equals(List.of("drake", "chaotic")), "drake and chaotic moved: " + (r == null ? null : r.changed()));
+        h.assertValueEqual(((Number) c.get(List.of("crystalQuarry", "drake", "blocksPerSecond"))).doubleValue(), 1.0, "drake");
+        h.assertValueEqual(((Number) c.get(List.of("crystalQuarry", "wyvern", "blocksPerSecond"))).doubleValue(), 5.0, "the admin's wyvern kept");
+        h.assertValueEqual(((Number) c.get(List.of("crystalQuarry", "chaotic", "blocksPerSecond"))).doubleValue(), 16.0, "chaotic");
+        h.assertValueEqual(((Number) c.get(List.of("crystalQuarry", QuarrySpeedMigration.VERSION_KEY))).intValue(), 1, "version saved");
+        h.assertTrue(dev.restjack.draconicascension.ConfigFiles.migrateServerFile(c) == null, "it runs once");
+        h.succeed();
     }
 }

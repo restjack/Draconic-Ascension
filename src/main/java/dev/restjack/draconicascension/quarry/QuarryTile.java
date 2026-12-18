@@ -599,6 +599,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return testEffects != null ? testEffects : QuarryConfig.moduleEffects();
     }
 
+    /** GameTests only (#572): this quarry's extra-head percent instead of the config's; -1: the config's. */
+    public int testExtraHeadPercent = -1;
+
+    /** #572: how much each head past the first adds, in percent of one head's speed (config {@code extraHeadPercent}). */
+    public int extraHeadPercent() {
+        return testExtraHeadPercent >= 0 ? testExtraHeadPercent : QuarryConfig.extraHeadPercent();
+    }
+
     /** What a new controller of this tier has: nothing; Creative: every built-in module switched off. */
     private CompoundTag modsDefault() {
         CompoundTag t = new CompoundTag();
@@ -1969,7 +1977,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         syncHeads(pl, m);
         FakePlayer as = asOwner(sl);
-        double speed = QuarryMath.speed(u, tier) * QuarryModules.speedFactor(effects(), m);
+        // #572: the heads share the quarry's speed, each one past the first adding extraHeadPercent of it
+        double speed = QuarryMath.perHead(QuarryMath.speed(u, tier) * QuarryModules.speedFactor(effects(), m), heads(), extraHeadPercent());
         if (allDone(pl)) {
             if (onlyJob && restoreWanted(m)) { // #519: Restore only: each piece's shape first
                 State w = prepOnly(sl, pl);
@@ -4096,7 +4105,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
             pct = QuarryInfo.percent(done, partial, n);
             QuarryModules.Active m = activeModules();
-            double speed = QuarryMath.speed(tuning(), tier) * QuarryModules.speedFactor(effects(), m);
+            double speed = QuarryMath.perHead(QuarryMath.speed(tuning(), tier) * QuarryModules.speedFactor(effects(), m), heads(), extraHeadPercent()); // #572
             left = QuarryInfo.secondsLeft(blocks, speed * heads());
             opt = QuarryInfo.opPerTick(costPerBlock(), speed, heads());
         } else if (finished.get()) {
