@@ -9,6 +9,7 @@ item_ids:
   - draconicascension:wyvern_solar_crystal
   - draconicascension:draconic_solar_crystal
   - draconicascension:chaotic_solar_crystal
+  - draconicascension:creative_solar_crystal
 ---
 
 # Solar Crystal
@@ -26,3 +27,7 @@ The buffer holds 60 seconds of peak. A Wyvern, Draconic or Chaotic **Capacitor**
 **Status glow**: the crystal keeps its tier colour; a glow in its core is steady while it makes power and gone when it makes none. It uses no power, so it never pulses amber.
 
 The screen's sky dial shows the sun, the time left until sunset or sunrise, and the energy still to come today. Upgraded by Fusion; see JEI.
+
+## Creative Solar Crystal
+
+Creative tab only; no recipe makes it. Full Chaotic output day and night, in any weather and dimension, even under a roof.

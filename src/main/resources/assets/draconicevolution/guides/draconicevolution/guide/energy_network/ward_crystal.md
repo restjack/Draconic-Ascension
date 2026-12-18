@@ -9,6 +9,7 @@ item_ids:
   - draconicascension:wyvern_ward_crystal
   - draconicascension:draconic_ward_crystal
   - draconicascension:chaotic_ward_crystal
+  - draconicascension:creative_ward_crystal
 ---
 
 # Ward Crystal
@@ -30,3 +31,7 @@ The map zooms with the mouse wheel and pans with middle-drag. A chunk another cr
 **Status glow**: the crystal stays Rose; a glow in its core shows its state: steady while it wards, an amber pulse when its power is low, none when it is down or off.
 
 Breaking a crystal keeps its settings on the item; placed again, its chunk pattern follows it. Upgraded by Fusion; see JEI.
+
+## Creative Ward Crystal
+
+Creative tab only; no recipe makes it. It uses no power: the Chaotic range and chunk budget for free.

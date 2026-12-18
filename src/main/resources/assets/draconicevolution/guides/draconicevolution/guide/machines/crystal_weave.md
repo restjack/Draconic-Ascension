@@ -24,6 +24,8 @@ item_ids:
   - draconicascension:weave_redstone_card
   - draconicascension:weave_item_card
   - draconicascension:weave_fluid_card
+  - draconicascension:creative_weave_relay
+  - draconicascension:creative_weave_io
 ---
 
 # Crystal Weave
@@ -131,6 +133,10 @@ A thread can only be made to a block you may use: not inside another team's clai
 ## Upgrading in place
 
 A **Weave Upgrade Kit** (Wyvern, Draconic or Chaotic) raises a placed Weave Relay, I/O or Tap one tier without breaking it: right-click the crystal with the kit of the next tier. Its links, sides, threads, colours, filters, names and owner all stay, and nothing drops. A higher tier only allows more (links, range, colours, threads, reach), so nothing is lost. A kit only takes the tier just below it.
+
+## Creative Weave Relay and I/O
+
+Creative tab only; no recipe makes it. Both work like Chaotic crystals with the most the server allows: at least 32 links reaching 256 blocks, and on the I/O all 16 colours and 32 threads reaching 64 blocks. A Weave Upgrade Kit doesn't take them.
 
 ## Recipes
 

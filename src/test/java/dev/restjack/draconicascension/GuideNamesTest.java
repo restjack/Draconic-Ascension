@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -43,6 +44,7 @@ class GuideNamesTest {
     private static final Path GUIDE = Path.of("src/main/resources/assets/draconicevolution/guides/draconicevolution/guide");
     private static final Path LANG = Path.of("src/main/resources/assets/draconicascension/lang/en_us.json");
     private static final Path ITEMS = Path.of("src/main/resources/assets/draconicascension/items");
+    private static final Path BLOCKSTATES = Path.of("src/main/resources/assets/draconicascension/blockstates");
     private static final Path QUEST_LANG = Path.of("src/main/resources/draconicascension/install/config/ftbquests/quests/lang/en_us/chapters/draconic_ascension.json5");
     private static final Pattern DA_ID = Pattern.compile("draconicascension:([a-z0-9_/]+)");
     private static final Pattern LISTED = Pattern.compile("(?m)^  - draconicascension:([a-z0-9_]+)\\s*$");
@@ -188,6 +190,43 @@ class GuideNamesTest {
         for (var e : familyPages.entrySet()) if (e.getValue().isEmpty()) none.add(e.getKey());
         assertTrue(none.isEmpty(), "item families with no guide page: " + none);
         assertTrue(familyPages.size() >= 30, "only " + familyPages.size() + " families found");
+    }
+
+    /**
+     * #551: technical blocks no player holds or looks up; no guide page lists them. Keep this list small: everything else
+     * needs a page.
+     */
+    static final Set<String> NOT_IN_GUIDE = Set.of("dislocator_pedestal_portal"); // the portal a Portal Pedestal opens
+
+    /**
+     * #551: every DA block and item id is in the item_ids of some guide page, so the guide key on it opens a page. Old ids
+     * kept only for old saves ({@link Migrations#hidden}) and {@link #NOT_IN_GUIDE} are left out.
+     */
+    @Test
+    void everyIdOnAPage() throws IOException {
+        Set<String> listed = new HashSet<>();
+        for (Page p : pages()) listed.addAll(p.listed());
+        Set<String> ids = new TreeSet<>();
+        for (Path dir : List.of(BLOCKSTATES, ITEMS))
+            try (Stream<Path> s = Files.list(dir)) {
+                s.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".json")).forEach(n -> ids.add(n.substring(0, n.length() - 5)));
+            }
+        List<String> none = new ArrayList<>();
+        int hidden = 0;
+        for (String id : ids) {
+            if (Migrations.hidden(id)) {
+                hidden++;
+                continue;
+            }
+            if (!NOT_IN_GUIDE.contains(id) && !listed.contains(id)) none.add(id);
+        }
+        assertTrue(none.isEmpty(), "DA ids on no guide page (add them to a page's item_ids): " + none);
+        for (String id : NOT_IN_GUIDE) {
+            assertTrue(ids.contains(id), "skip list names an id that is gone: " + id);
+            assertFalse(listed.contains(id), "skip list names an id a page lists: " + id);
+        }
+        // the check has teeth: it saw the blocks and items, and the old ids it lets through
+        assertTrue(ids.size() >= 380 && hidden >= 10, ids.size() + " ids, " + hidden + " hidden");
     }
 
     @Test

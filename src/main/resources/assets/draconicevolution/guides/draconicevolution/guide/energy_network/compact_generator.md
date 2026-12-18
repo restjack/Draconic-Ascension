@@ -9,6 +9,7 @@ item_ids:
   - draconicascension:wyvern_compact_generator
   - draconicascension:draconic_compact_generator
   - draconicascension:chaotic_compact_generator
+  - draconicascension:creative_compact_generator
 ---
 
 # Compact Generator
@@ -54,6 +55,10 @@ The player who places it owns it. Only the owner, their team or an op may change
 ## Upgrades
 
 Each tier is made by fusion from the tier below, which keeps its mode, redstone setting, Out sides, stored OP and tank. Every tier keeps the 4 fuel slots; Draconic adds the tank. Fuel left in the slots drops when you break the generator.
+
+## Creative Compact Generator
+
+Creative tab only; no recipe makes it. Endless output with no fuel: its buffer stays full and its Out sides get the Chaotic push limit.
 
 <Recipe id="draconicascension:generator/drake_compact_generator" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:generator/wyvern_compact_generator" fallbackText="This recipe is switched off on this server." />

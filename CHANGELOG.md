@@ -15,6 +15,8 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Guide: the Creative blocks are on their block's page, a Cards page lists every card, and a test checks that
+  every DA block and item is on a guide page (#551).
 - Chrono Crystal in four tiers and a Creative one (#512): speeds up machines and growing crops in a
   cube around it, 2x to 16x, for energy for each block it speeds up.
 - Laser Drill (#375) with modules: Shears (#416), Liquid Void (#417), Muffler (#419), Undo of the last digs (#418),

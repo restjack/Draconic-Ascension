@@ -8,6 +8,7 @@ item_ids:
   - draconicascension:wyvern_celestial_manipulator
   - draconicascension:draconic_celestial_manipulator
   - draconicascension:chaotic_celestial_manipulator
+  - draconicascension:creative_celestial_manipulator
 ---
 
 # Celestial Manipulator Tiers
@@ -64,6 +65,10 @@ or a `/rift party`) and operators. A server can make a tier operators only. In s
 The **Chat** toggle (off by default) tells everyone who changed the time, weather, weather lock or time speed. Every
 change is written to the server log either way (a server can turn that off: `[auditLog] celestial`). A comparator reads how full it is (0 to 15); a running skip
 shows on the screen and in Jade instead. Breaking it keeps its OP and settings, and so does each upgrade.
+
+## Creative Celestial Manipulator
+
+Creative tab only; no recipe makes it. It uses no power and has no cooldown: every Chaotic action, any time. Who may use it still applies (see above).
 
 <Recipe id="draconicascension:celestial/wyvern_celestial_manipulator" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:celestial/draconic_celestial_manipulator" fallbackText="This recipe is switched off on this server." />

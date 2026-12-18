@@ -9,6 +9,7 @@ item_ids:
   - draconicascension:wyvern_dislocator_pedestal
   - draconicascension:draconic_dislocator_pedestal
   - draconicascension:chaotic_dislocator_pedestal
+  - draconicascension:creative_dislocator_pedestal
 ---
 
 # Portal Pedestal
@@ -101,6 +102,10 @@ The 10,000,000 OP buffer fills from cables, a **Crystal Binder** link from any D
 ## Redstone and computers
 
 It gives a redstone signal of 15 while a portal is loading or open. A comparator reads 8 while loading and 15 while open. With CC: Tweaked it is a `dislocator_pedestal` peripheral: `getPoints()`, `getSpots()`, `open(name)`, `openSpot(n)`, `close()`, `getEnergy()`, `getMaxEnergy()`, `status()`. A computer acts as the owner.
+
+## Creative Portal Pedestal
+
+Creative tab only; no recipe makes it. Portals cost no power to open or hold. It has the Chaotic spots and opens portals into other dimensions.
 
 <Recipe id="draconicascension:pedestal/drake_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:pedestal/wyvern_dislocator_pedestal" fallbackText="This recipe is switched off on this server." />
