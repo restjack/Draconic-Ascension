@@ -15,6 +15,8 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Crystal Quarry: sneak + wrench picks up the controller with its modules, settings, queue, job, held items and
+  stored power, all back when placed; its tooltip lists them (#579). Broken any other way, the modules drop as items.
 - Crystal Quarry picks up loose items lying in the chunk it works on (#588), about once a second, into Output like
   mined drops (the Filter's Void rules apply). Built in. Items just thrown by a player, or only just dropped, are left.
 - Crystal Quarry Restore puts water back (#577): where the land had water when its chunk was mined, water sources go

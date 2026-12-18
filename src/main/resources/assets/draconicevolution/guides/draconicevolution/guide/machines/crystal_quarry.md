@@ -30,7 +30,7 @@ The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry
 
 ## How to build
 
-Place a **Quarry Controller**, eight **Quarry Casings** round it (a flat 3 x 3 square, all on the same level) and the **Quarry Crystal** on top of the controller. It forms with a flash: the casings' purple stripes join into one glowing ring, and the crystal gives light and pulses (dim purple when idle, brighter while mining, amber while waiting, green when the job is done). Breaking any part stops it and the ring goes dark; the job is kept, also on a broken controller.
+Place a **Quarry Controller**, eight **Quarry Casings** round it (a flat 3 x 3 square, all on the same level) and the **Quarry Crystal** on top of the controller. It forms with a flash: the casings' purple stripes join into one glowing ring, and the crystal gives light and pulses (dim purple when idle, brighter while mining, amber while waiting, green when the job is done). Breaking any part stops it and the ring goes dark; the job is kept, also on a broken controller. Sneak + use a wrench on the controller to pick it up with everything: its modules, settings, queue, job, held items and stored power go back in when you place it. Broken any other way, the modules drop as items and the rest stays on the controller.
 
 Seen from above (C = Quarry Casing, Q = Quarry Controller, with the Quarry Crystal on top of Q):
 

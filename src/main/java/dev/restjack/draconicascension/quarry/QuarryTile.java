@@ -4425,8 +4425,43 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             BOARD.remove(boardKey(sl.dimension().identifier().toString(), pos)); // part 5: a remote no longer finds it
             ticketsNow = new long[0];
             look.removed(sl, pos); // #514: its parts go dark
+            if (!dev.restjack.draconicascension.Dismantle.wrenching()) dropModules(sl, pos); // #579
         }
         super.preRemoveSideEffects(pos, state);
+    }
+
+    /**
+     * #579: broken without a wrench, the modules drop as items (the Rift Output with its channel); the job, settings,
+     * queue, held items and OP stay on the dropped controller. The wrench pick-up keeps the modules on it too.
+     */
+    private void dropModules(ServerLevel sl, BlockPos pos) {
+        List<ItemStack> items = moduleItems();
+        if (items.isEmpty()) return;
+        CompoundTag rift = riftLink();
+        boolean linked = false;
+        for (ItemStack st : items) {
+            if (rift != null && !linked && isRiftOutput(st)) {
+                QuarryModuleItem.setLink(st, rift);
+                linked = true;
+            }
+            net.minecraft.world.Containers.dropItemStack(sl, pos.getX(), pos.getY(), pos.getZ(), st);
+        }
+        writeMods(List.of(), modulesOff(), filterRules(), linked ? null : rift);
+    }
+
+    /**
+     * #579: the dropped controller's data when it was not picked up with a wrench: no module items (they drop on their
+     * own, {@link #dropModules}), and no Rift Output channel when that went with its module.
+     */
+    private void stripModuleItems(CompoundTag t) {
+        CompoundTag m = t.getCompound("mods").orElse(null);
+        if (m == null || !m.contains("items")) return;
+        boolean rift = moduleItems().stream().anyMatch(QuarryTile::isRiftOutput);
+        m = m.copy();
+        m.remove("items");
+        if (rift) m.remove("rift");
+        if (m.equals(modsDefault())) t.remove("mods");
+        else t.put("mods", m);
     }
 
     // ------------------------------------------------------------------ save + item
@@ -4842,6 +4877,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         CompoundTag t = data(true);
+        if (!dev.restjack.draconicascension.Dismantle.wrenching()) stripModuleItems(t); // #579
         if (t.getBooleanOr("job", false) || t.contains("pending") || t.contains("e") || t.getLongOr("mined", 0L) > 0
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
