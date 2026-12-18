@@ -20,7 +20,7 @@
     "I": "#c:ingots/draconium",
     "R": "minecraft:redstone_block",
     "C": "draconicevolution:draconium_core",
-    "E": "draconicevolution:energy_core"
+    "E": "draconicevolution:wyvern_energy_core"
   },
   "result": {
     "count": 1,

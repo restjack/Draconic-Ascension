@@ -54,7 +54,7 @@ By default only players fly. Server owners can set `flingMobsAndItems = true` in
 
 ## Recipes
 
-The Drake Launch Pad is crafted from Draconium, a Draconium Core, a piston, slime and a weighted pressure plate. Each tier above is fused from the one below: a Wyvern Core with wind charges, an Awakened Core with breeze rods, a Chaotic Core with chaos fragments and a heavy core.
+The Drake Launch Pad is crafted from Draconium, a Draconium Core, a piston, slime and a weighted pressure plate. Each tier above is fused from the one below: a Wyvern Core with wind charges, an Awakened Core with breeze rods, a Chaotic Core with Large Chaos Fragments and a heavy core.
 
 <Recipe id="draconicascension:launch_pad/drake_launch_pad" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:launch_pad/wyvern_launch_pad" fallbackText="This recipe is switched off on this server." />

@@ -14,7 +14,11 @@
   "ingredients": [
     {
       "consume": true,
-      "ingredient": "draconicevolution:wyvern_core"
+      "ingredient": "draconicevolution:wyvern_relay_crystal"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_core"
     },
     {
       "consume": true,

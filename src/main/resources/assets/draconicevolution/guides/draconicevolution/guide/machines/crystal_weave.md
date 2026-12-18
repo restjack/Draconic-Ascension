@@ -144,7 +144,7 @@ Creative tab only; no recipe makes it. Both work like Chaotic crystals with the 
 <Recipe id="draconicascension:crystal_weave/drake_weave_io" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/drake_weave_tap" fallbackText="This recipe is switched off on this server." />
 
-Each tier above Drake is fused from the one below: a Wyvern Core and two Ender Pearls, an Awakened Core and two Eyes of Ender, a Chaotic Core and two Small Chaos Fragments.
+Each tier above Drake is fused from the one below: a Wyvern Energy Relay Crystal, a Draconium Core and two Ender Pearls; a Draconic Core and two Eyes of Ender; a Chaotic Core and two Large Chaos Fragments.
 
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_relay" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_io" fallbackText="This recipe is switched off on this server." />
@@ -152,6 +152,6 @@ Each tier above Drake is fused from the one below: a Wyvern Core and two Ender P
 
 <Recipe id="draconicascension:crystal_weave/wyvern_weave_kit" fallbackText="This recipe is switched off on this server." />
 
-A Weave Upgrade Kit is fused from the tier's core, the two items of that tier's Weave step and a Block of Redstone.
+A Weave Upgrade Kit is fused from the tier's core (a Wyvern Core for the Wyvern kit), two items of that tier's Weave step (Ender Pearls, Eyes of Ender, Large Chaos Fragments) and a Block of Redstone.
 
 <Recipe id="draconicascension:crystal_weave/weave_design_card" fallbackText="This recipe is switched off on this server." />

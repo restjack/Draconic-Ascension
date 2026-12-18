@@ -30,7 +30,7 @@ Creative tab only; no recipe makes it. Endless storage: it never runs dry and ne
 
 ## Recipes
 
-The Drake core is made on a crafting table: Draconic's **Energy Core** block in the middle, two Draconium Cores beside it, Draconium Ingots and Redstone Blocks around them. Each higher tier is a Fusion upgrade with the tier below as the catalyst.
+The Drake core is made on a crafting table: Draconic's **Wyvern Energy Controller** in the middle, two Draconium Cores beside it, Draconium Ingots and Redstone Blocks around them. Each higher tier is a Fusion upgrade with the tier below as the catalyst.
 
 <Recipe id="draconicascension:gadgets/drake_compact_energy_core" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:gadgets/wyvern_compact_energy_core" fallbackText="This recipe is switched off on this server." />

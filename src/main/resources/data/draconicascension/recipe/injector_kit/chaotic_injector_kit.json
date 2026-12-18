@@ -38,7 +38,7 @@
     },
     {
       "consume": true,
-      "ingredient": "minecraft:dragon_egg"
+      "ingredient": "draconicevolution:dragon_heart"
     },
     {
       "consume": true,

@@ -89,7 +89,7 @@
   ],
   "quest.559C3B39594C6827.title": "&3Wyvern Field Crystal",
   "quest.559C3B39594C6827.quest_desc": [
-    "Fusion upgrade of the Drake one with four Wyvern Energy Controllers and two Draconium Cores. Wyvern injectors, &332,000 OP&r.",
+    "Fusion upgrade of the Drake one with four Wyvern Energy Controllers and two Draconium Cores. Wyvern injectors, &38M OP&r.",
     "",
     "Up to &332,000 OP/t&r per machine, &332&r machines, radius &36&r, &32&r links."
   ],
@@ -133,7 +133,7 @@
     "",
     "Each side is &3In&r, &3Out&r or &3Off&r. Switch on &3Channel storage&r and it becomes a Rift channel's store (reach like a Drake crystal: &a500&r blocks, same dimension).",
     "",
-    "Crafted from Draconic's &6Energy Core&r block, two Draconium Cores, Draconium Ingots and Redstone Blocks.",
+    "Crafted from a Wyvern Energy Controller, two Draconium Cores, Draconium Ingots and Redstone Blocks. No Nether Star needed.",
     "",
     "Guide page: &3Compact Energy Core&r."
   ],
@@ -155,7 +155,7 @@
     "",
     "Each save costs &34M OP&r from the piece. A piece with less drops as usual. One per piece, one grid cell.",
     "",
-    "Crafted from a Module Core, two Draconium Cores, Draconium Ingots, an Echo Shard and a Totem of Undying."
+    "Crafted from a Module Core, a Draconium Core, a Wyvern Core, Draconium Ingots, an Echo Shard and a Totem of Undying."
   ],
   "quest.55B1014A1213E1AE.title": "&3Crystal Network Monitor",
   "quest.55B1014A1213E1AE.quest_desc": [
@@ -163,7 +163,7 @@
     "",
     "Link it to any crystal with the Binder. Its Show flows in the world button (or sneak + right-click) draws the flows in the world. It moves no power itself.",
     "",
-    "Crafted from two Wyvern Cores, a Wyvern Energy Relay Crystal, Tinted Glass, Draconium Ingots and a Comparator."
+    "Crafted from a Drake Energy Relay Crystal, a Draconium Core, Draconium Ingots, Tinted Glass, Redstone and a Comparator."
   ],
   "quest.76AFA3436AA2DDBD.title": "&dDraconic Rift Crystal",
   "quest.76AFA3436AA2DDBD.quest_subtitle": "The whole dimension",
@@ -174,7 +174,7 @@
   ],
   "quest.4BEFFCA45CFE3EB0.title": "&dDraconic Field Crystal",
   "quest.4BEFFCA45CFE3EB0.quest_desc": [
-    "Fusion upgrade with four Wyvern Energy Controllers, a Wyvern Core and four diamonds. Draconic injectors, &d128,000 OP&r.",
+    "Fusion upgrade with four Wyvern Energy Controllers, a Wyvern Core, two Awakened Draconium Ingots and two diamonds. Draconic injectors, &d32M OP&r.",
     "",
     "Up to &d128,000 OP/t&r per machine, &d64&r machines, radius &d8&r, &d2&r links."
   ],
@@ -239,7 +239,7 @@
   ],
   "quest.7566445DE5406D6E.title": "&5Chaotic Field Crystal",
   "quest.7566445DE5406D6E.quest_desc": [
-    "Fusion upgrade with a Chaotic Core, two Chaos Shards, four Draconic Energy Controllers and a Dragon Heart. Chaotic injectors, &532M OP&r.",
+    "Fusion upgrade with a Chaotic Core, two Chaos Shards, four Draconic Energy Controllers and a Dragon Heart. Chaotic injectors, &5512M OP&r.",
     "",
     "Up to &5512,000 OP/t&r per machine, &5128&r machines, radius &512&r, &53&r links."
   ],
@@ -277,9 +277,9 @@
   "quest.7F13C7B43C9FE121.quest_desc": [
     "Turns a placed Draconic injector into a Chaotic one.",
     "",
-    "Fusion: a Draconic Core as the catalyst, four Large Chaos Fragments, a &5Dragon Egg&r and four diamonds. Draconic injectors, &58M OP&r.",
+    "Fusion: a Draconic Core as the catalyst, four Large Chaos Fragments, a &5Dragon Heart&r and four diamonds. Draconic injectors, &58M OP&r.",
     "",
-    "It costs a Dragon Egg, just like the normal Chaotic injector recipe."
+    "It takes a Dragon Heart where the normal Chaotic injector recipe takes the Dragon Egg, so every player can make one."
   ],
   "quest.1863503B775D6992.title": "&5Across Dimensions",
   "quest.1863503B775D6992.quest_desc": [
@@ -311,7 +311,7 @@
   "quest.4552A0234608FCFB.quest_desc": [
     "Opens a walk-through portal to one of your saved points, 3 blocks in front of it. Opening costs &a50,000 OP&r plus 25 OP per block.",
     "",
-    "Crafted from Draconic's Dislocator Pedestal, an Advanced Dislocator, two Draconium Cores, Infused Obsidian and a Draconium Block. Power it (a cable is enough), right-click it with your Advanced Dislocator to add its points, then right-click it again to open one.",
+    "Crafted from Draconic's Dislocator Pedestal, a Dislocator, two Draconium Cores, Infused Obsidian and a Draconium Block. Power it (a cable is enough), right-click it with your Advanced Dislocator to add its points, then right-click it again to open one.",
     "",
     "Guide page: &3Portal Pedestal&r."
   ],
@@ -319,7 +319,7 @@
   "quest.155BD60143D78E54.quest_desc": [
     "A handheld pedestal: it opens a portal in front of you to a saved point. Drake: &a1&r active point, &a2M OP&r charge.",
     "",
-    "Crafted from an Advanced Dislocator, two Draconium Cores, Draconium Ingots, Tinted Glass and an Eye of Ender. Open the &3Capture&r page on its screen and press &3Capture this spot&r to save where you stand.",
+    "Crafted from a Dislocator, two Draconium Cores, Draconium Ingots, Tinted Glass and an Eye of Ender. Open the &3Capture&r page on its screen and press &3Capture this spot&r to save where you stand.",
     "",
     "Guide page: &3Portal Tablet&r."
   ],
@@ -674,7 +674,7 @@
   ],
   "quest.5B8E6FAEFAA5BF2B.title": "&5Chaotic Rift Tank",
   "quest.5B8E6FAEFAA5BF2B.quest_desc": [
-    "Fusion upgrade of the Draconic Rift Tank with a Chaotic Core and two Small Chaos Fragments: &516&r fluids, &54,096 B&r each, 4 card slots. Across dimensions for &51 OP&r per mB.",
+    "Fusion upgrade of the Draconic Rift Tank with a Chaotic Core and two Large Chaos Fragments: &516&r fluids, &54,096 B&r each, 4 card slots. Across dimensions for &51 OP&r per mB.",
     "",
     "Or put a Chaotic Vault Upgrade Kit in a placed Draconic tank's upgrade slot: the channel's fluids and XP move up a tier and the tank is swapped in place. To tick this quest, break the tank and pick it up; the fluids stay on the channel.",
     "",
@@ -825,7 +825,7 @@
   ],
   "quest.710BB6F2E5DB6B81.title": "&5Chaotic Launch Pad",
   "quest.710BB6F2E5DB6B81.quest_desc": [
-    "Fusion upgrade with a Chaotic Core, chaos fragments and a heavy core: &510&r strength steps, about &549&r blocks straight up or &527&r out.",
+    "Fusion upgrade with a Chaotic Core, two Large Chaos Fragments and a heavy core: &510&r strength steps, about &549&r blocks straight up or &527&r out.",
     "",
     "Guide page: &3Launch Pad&r."
   ],
@@ -851,7 +851,7 @@
   ],
   "quest.2C393F07E6C9B420.title": "&5Chaotic Elevator Crystal",
   "quest.2C393F07E6C9B420.quest_desc": [
-    "Fusion upgrade with a Chaotic Core, chaos fragments and an echo shard: looks &5256&r blocks up and down.",
+    "Fusion upgrade with a Chaotic Core, two Large Chaos Fragments and an echo shard: looks &5256&r blocks up and down.",
     "",
     "Guide page: &3Elevator Crystal&r."
   ],
