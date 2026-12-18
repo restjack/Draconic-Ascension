@@ -305,7 +305,8 @@ The `de_*` kinds measure DE's own blocks with the same bench (`bench/DePlan` lay
 sets them to work; per-tile settings only, no config change): Wyvern crystal networks of 50, 100 and 200 crystals,
 a tier 4 Energy Core with pylons, a Draconic Reactor, 4 Fusion Crafting Cores and 200 Generators, each idle and
 working (`_working`, or `de_reactor_running`). `de_vs_da_crystals` (client only) puts 100 DE crystals next to 100 DA
-Rift Crystals for an FPS check. They are not in docs/PERF-INVENTORY.md, which lists DA's blocks only. Each runs alone
+Rift Crystals for an FPS check; `de_crystals_only_200` and `da_crystals_only_200` (client only) are each side alone,
+200 crystals with the same layout and spacing. They are not in docs/PERF-INVENTORY.md, which lists DA's blocks only. Each runs alone
 with `--only`, for example:
 
 ```

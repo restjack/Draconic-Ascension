@@ -305,6 +305,10 @@ public final class PerfPlan {
         k.add(new Kind("de_vs_da_crystals", DePlan.SIDE_BY_SIDE + " Draconic crystals (the de_crystals_100_working network) left of "
                 + "the view and " + DePlan.SIDE_BY_SIDE + " DA Rift Crystals on one channel (a Creative feeding, the rest Out) right of "
                 + "it, for the FPS overlay (client only, #518)", 0, NO_TIER, List.of(), null, Work.DE, true, false));
+        k.add(new Kind("de_crystals_only_200", DePlan.ONE_SIDE + " Draconic crystals only, a working network laid out as "
+                + "de_vs_da_crystals' left side (client only, #518)", 0, NO_TIER, List.of(), null, Work.DE, true, false));
+        k.add(new Kind("da_crystals_only_200", DePlan.ONE_SIDE + " DA Rift Crystals only, on one channel (a Creative feeding, the "
+                + "rest Out), laid out as de_vs_da_crystals' right side (client only, #518)", 0, NO_TIER, List.of(), null, Work.DE, true, false));
         return List.copyOf(k);
     }
 
