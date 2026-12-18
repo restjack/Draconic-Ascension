@@ -22,6 +22,7 @@ public final class QuarryClient {
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterMenuScreensEvent e) -> e.register(Quarries.MENU.get(), (QuarryMenu m, net.minecraft.world.entity.player.Inventory i, net.minecraft.network.chat.Component t) -> new QuarryScreen.Screen(m, i, t)));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> QuarryPreview.render(e));
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> QuarryCrystalBody.render(e)); // #555
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             QuarryPreview.clear();
             QuarryFrameFx.clear();
