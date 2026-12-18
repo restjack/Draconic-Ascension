@@ -51,11 +51,11 @@ import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GeoPa
 public final class SidesPicker {
     private static final String P = "ui.draconicascension.sides.";
     /** List row step and height (full layout). */
-    public static final int ROW = 13, ROW_H = 12;
+    public static final int ROW = SidesLayout.ROW, ROW_H = 12;
     /** Narrowest list beside the drawing (full layout). */
-    public static final int LIST_MIN = 96;
+    public static final int LIST_MIN = SidesLayout.LIST_MIN;
     /** The legend line's height. */
-    public static final int LEGEND_H = 10;
+    public static final int LEGEND_H = SidesLayout.LEGEND_H;
 
     /** Drawing only (legend under it), or the drawing with the side list beside it (legend under the list). */
     public enum Layout { DRAWING, FULL }
@@ -108,16 +108,25 @@ public final class SidesPicker {
         void paint(GuiRender r, double ox, double oy, SidesIso iso, double hw);
     }
 
-    /** Colours and the box. {@link #theme} follows Brandon's Core's light / dark theme. */
-    public record Look(IntSupplier text, IntSupplier dim, IntSupplier row, IntSupplier rowAlt, IntSupplier hover, IntSupplier accent, BoxPainter box) {
-        /** Theme colours and a shaded box in {@code colour} (the block's main colour). */
+    /**
+     * Colours and the box. {@link #theme} follows Brandon's Core's light / dark theme. {@code frame} (#564): the block's
+     * theme colour, the thin edge round the view's square; the only part of the view that changes per block.
+     */
+    public record Look(IntSupplier text, IntSupplier dim, IntSupplier row, IntSupplier rowAlt, IntSupplier hover, IntSupplier accent, BoxPainter box,
+                       IntSupplier frame) {
+        /** A look whose frame is its accent. */
+        public Look(IntSupplier text, IntSupplier dim, IntSupplier row, IntSupplier rowAlt, IntSupplier hover, IntSupplier accent, BoxPainter box) {
+            this(text, dim, row, rowAlt, hover, accent, box, accent);
+        }
+
+        /** Theme colours and a shaded box in {@code colour} (the block's main colour), framed in it. */
         public static Look theme(int colour) {
             return new Look(Palette.BG::text, () -> 0xFF8A8A8A, Palette.SubItem::fill, Palette.SubItem::accentLight,
-                    () -> Palette.Ctrl.fill(true), () -> 0xFFC48CFF, shaded(colour));
+                    () -> Palette.Ctrl.fill(true), () -> 0xFFC48CFF, shaded(colour), () -> colour);
         }
 
         public Look withBox(BoxPainter box) {
-            return new Look(text, dim, row, rowAlt, hover, accent, box);
+            return new Look(text, dim, row, rowAlt, hover, accent, box, frame);
         }
     }
 
@@ -129,7 +138,9 @@ public final class SidesPicker {
     /** #208: each relative side's name width on the last flat drawing (the arrows and clicks follow it). */
     private final double[] nameW = {SidesIso.LETTER_W, SidesIso.LETTER_W, SidesIso.LETTER_W, SidesIso.LETTER_W, SidesIso.LETTER_W, SidesIso.LETTER_W};
     private DoubleSupplier halfWidth = () -> SidesIso.SINGLE;
-    private Look look = Look.theme(0xFF7A7A8A);
+    private Look look = Look.theme(DEFAULT_THEME);
+    /** #564: the theme colour of a block that gives none. */
+    public static final int DEFAULT_THEME = 0xFF7A7A8A;
 
     // where the last draw put things (for tooltips and clicks): the layout, and the flat drawing inside its square
     private double ox, oy, ow, dx, dy;
@@ -220,15 +231,23 @@ public final class SidesPicker {
         return host.paint(savedOfWorld(world));
     }
 
-    /** A bigger square for the drawing, used by the 3D view (the flat drawing sits in its middle). Set before building. */
+    /**
+     * The square for the 3D view (the flat drawing sits in its middle): {@link SidesLayout#INLINE} unless set; the Sides
+     * window sets {@link SidesLayout#WINDOW}. Set before building.
+     */
     public SidesPicker sceneSize(int size) {
         this.square = size;
         return this;
     }
 
-    /** The drawing's square: the 3D view's size when there is one, else the flat drawing's. */
+    /** The drawing's square (#564: {@link SidesLayout}): the 3D view's when there is one, never smaller than the flat drawing. */
     public int square() {
-        return scene != null && square > iso.size ? square : iso.size;
+        return scene == null ? iso.size : Math.max(square > 0 ? square : SidesLayout.INLINE, iso.size);
+    }
+
+    /** #564: the block's theme colour (the view's edge). */
+    int frameColour() {
+        return look.frame().getAsInt();
     }
 
     public boolean hasScene() {
@@ -279,12 +298,11 @@ public final class SidesPicker {
     // ------------------------------------------------------------------ sizes
 
     public int width(Layout layout) {
-        return layout == Layout.FULL ? square() + 4 + LIST_MIN : square();
+        return layout == Layout.FULL ? SidesLayout.fullWidth(square()) : square();
     }
 
     public int height(Layout layout) {
-        if (layout == Layout.FULL) return Math.max(square(), 4 + 6 * ROW + 2 + LEGEND_H);
-        return legend ? square() + 1 + LEGEND_H : square();
+        return layout == Layout.FULL ? SidesLayout.fullHeight(square()) : SidesLayout.drawingHeight(square(), legend);
     }
 
     // ------------------------------------------------------------------ words
@@ -401,6 +419,8 @@ public final class SidesPicker {
             scene.draw(r, x, y, sq, mx, my);
         } else {
             double hw = halfWidth.getAsDouble();
+            // #564: the flat fallback sits in the same framed square as the 3D view
+            SidesStage.backdrop(r, x, y, sq, com.brandon3055.brandonscore.BCConfig.darkMode);
             // #208: each name's width first: the arrows end short of the names
             for (int rel = 0; rel < SideFrame.COUNT; rel++) nameW[rel] = r.font().width(labelText(rel));
             look.box().paint(r, dx, dy, iso, hw);
@@ -409,6 +429,7 @@ public final class SidesPicker {
                     if (SideFrame.hidden(rel) == (pass == 0)) arrow(r, rel, mode(sideAt(rel)), hw);
             // #208 (#211): the names last, so no arrow line strikes through them
             for (int rel = 0; rel < SideFrame.COUNT; rel++) label(r, rel, hw);
+            SidesStage.edge(r, x, y, sq, frameColour());
         }
         double gx, gy;
         if (layout == Layout.FULL) {
@@ -456,12 +477,7 @@ public final class SidesPicker {
             gy = y + sq + 1;
             if (!legend) return;
         }
-        for (SideControl.Mode m : control.modes()) {
-            String word = host.word(m).getString();
-            r.rect(gx, gy + 3, 4, 4, m.colour);
-            r.drawString(word, gx + 6, gy + 1, look.dim().getAsInt(), false);
-            gx += 10 + r.font().width(word);
-        }
+        SidesStage.legend(r, gx, gy, control.modes(), m -> host.word(m).getString(), look.dim().getAsInt()); // #564: one legend
     }
 
     /** One side's arrow: In points into the block, Out away, Both both ways, Off a cross. Hidden sides are dashed. */

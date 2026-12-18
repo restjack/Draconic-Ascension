@@ -95,6 +95,21 @@ public final class SceneView {
         return m;
     }
 
+    /**
+     * #564: as {@link #fitZoom(int)} for blocks at any places ({@code centres}: each block's centre, x y z in block
+     * lengths from the view's centre): a multiblock and the storage round it (the Quarry's Sides view).
+     */
+    public double fitZoom(double[][] centres) {
+        double m = extent(0, 0, 0);
+        for (double[] c : centres) m = Math.max(m, extent(c[0], c[1], c[2]));
+        return clamp(0.45 * SPAN / m, MIN_ZOOM, MAX_ZOOM);
+    }
+
+    /** #564: zooms so the blocks at {@code centres} fit ({@link #fitZoom(double[][])}); the start view uses it too. */
+    public void fit(double[][] centres) {
+        zoom = startZoom = fitZoom(centres);
+    }
+
     /** Zooms so the block and the neighbours in {@code mask} fit; the start view uses this zoom too. */
     public void fit(int mask) {
         zoom = startZoom = fitZoom(mask);

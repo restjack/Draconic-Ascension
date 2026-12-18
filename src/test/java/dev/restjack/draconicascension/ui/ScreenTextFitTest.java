@@ -95,8 +95,8 @@ class ScreenTextFitTest {
             new Spot("screen.draconicascension.weave.more.pr.hint", 84, "Weave priority hint"),
             new Spot("screen.draconicascension.weave.filter.hint", 118, "Weave filter hint"),
             new Spot("screen.draconicascension.weave.speed.note1", 212, "Weave Speed note"),
-            new Spot("ui.draconicascension.sides.scene.hint", 104, "3D view hint (Weave)"),
-            new Spot("ui.draconicascension.sides.scene.hint2", 104, "3D view hint, second line (Weave)"),
+            new Spot("ui.draconicascension.sides.scene.hint", dev.restjack.draconicascension.ui.SidesLayout.INLINE - 8, "3D view hint (Weave, #564: the shared square)"),
+            new Spot("ui.draconicascension.sides.scene.hint2", dev.restjack.draconicascension.ui.SidesLayout.INLINE - 8, "3D view hint, second line (Weave)"),
             // #212: Compact Generator mode pill (203 px, five parts, 3 px a side), fuel label (36 px)
             new Spot("screen.draconicascension.compact_generator.mode.eco_plus.short", 34, "Generator mode pill"),
             new Spot("screen.draconicascension.compact_generator.mode.eco.short", 34, "Generator mode pill"),

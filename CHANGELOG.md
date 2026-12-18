@@ -176,6 +176,10 @@ CodeChicken Lib `port.3`.
   Crystals fuse for 8M / 32M / 512M OP and the Draconic one takes 2 Awakened Draconium Ingots; the Wyvern Soulbound
   Module takes a Wyvern Core. The Chaotic Injector Kit takes a Dragon Heart in place of the Dragon Egg, and the
   Chaotic Weave crystals and Kit, Rift Tank, Elevator, Launch Pad and Sensor take 2 Large Chaos Fragments.
+- Sides: every In / Out view looks the same (#564): one size on a screen and one in the Sides window, the same
+  backdrop, floor, corner buttons and legend, with only an edge in the block's colour. The Crystal Quarry's Sides tab
+  is now the same 3D view (turned toward you, fitted, with the corner buttons and legend), and the flat drawing kept
+  for remote screens sits in the same framed square.
 - Crystal Quarry: each head's shard cluster is linked back to the big crystal by a curved energy arc (a pulse runs out
   along it in Full, a plain arc in Light, none at Off), and the crystal is smaller and floats lower over the
   controller (#558).

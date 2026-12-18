@@ -258,6 +258,15 @@ Light mode (dark mode in brackets). Use the code's constants rather than typing 
 - Corner buttons sit in one small bar with HD icons and tooltips: Reset view, Show neighbours, Fit, Follow the list.
 - Compass letters (N / E / S / W) stay clear of the corner buttons. The "Drag to turn · click a face" hint fades after
   the first drag or click.
+- One view everywhere (#564, `SidesStage`): the same backdrop, floor, corner bar, name tag and legend on every In / Out
+  screen, the Quarry's multiblock (`MultiblockSides`) included; only a 1 px edge in the block's theme colour changes. A
+  corner button that does nothing on a view (Beams and Follow on the Quarry) is greyed and says so.
+- Sizes (`SidesLayout`): `INLINE` (104 px) on a screen (Solar Crystal, Compact Core, Weave I/O and Tap, Quarry Sides
+  tab), `WINDOW` (150 px) in the Sides window; a bigger flat drawing (the Vault's 112 px art) sets the square.
+- Per-screen behaviour stays an option, not a look: `fromFront` (the Vault), `select` (Weave I/O, Tap face pick),
+  `noLegend` (Weave: faces show channel colours), `pointedBy` (a screen's own list).
+- The flat drawing (`SidesIso`) stays as the fallback for remote screens, an unloaded or far block and the `sides3d`
+  setting off; it sits in the same framed square with the same colours and legend.
 
 ### Moving a screen (#196 checklist)
 
@@ -479,7 +488,8 @@ face: next state; right-click: back. Where there is room the list of the six sid
 - Names: world sides **Up, Down, North, South, West, East** (letters U D N S W E); blocks that save from their front
   (the Vault) use **Front, Back, Left, Right, Top, Bottom** with the compass letter beside it. A block with no front is
   drawn as the player sees it: the side facing the player is the Front of the drawing.
-- Sizes: `SidesIso.VAULT` (112 px, full names), `MEDIUM` (92 px), `SMALL` (66 px, letters only).
+- Flat drawing sizes: `SidesIso.VAULT` (112 px, full names), `MEDIUM` (92 px), `SMALL` (66 px, letters only); it is
+  drawn in the middle of the view's square (`SidesLayout`, #564).
 - Each side's name sits clear of its arrow (#208): 5 px past the arrow's end (its cross or head) and inside the
   drawing; where a wide name is pushed back toward the box, the arrow ends short of it. `SidesIsoTest` checks the gap.
 - No room on a screen: a **Sides** button (`ui/sides`) opens the picker in a window over the screen (`SidesPopup`;

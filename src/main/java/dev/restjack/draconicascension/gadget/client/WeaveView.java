@@ -103,7 +103,7 @@ final class WeaveView extends GadgetView {
     private static final int TOP = 16;
     /** #324: the Links button's width; the tabs fill the row from 6 px in to 2 px before it, 2 px apart. */
     private static final int LINKS_W = WeaveIoLayout.LINKS_W, TABS_X = WeaveIoLayout.TABS_X, TAB_GAP = WeaveIoLayout.TAB_GAP, TABS_W = WeaveIoLayout.TABS_W;
-    private static final int VY = TOP + 19, VS = 126, SQ = 108, LX = WeaveIoLayout.LIST_X, LW = WeaveIoLayout.LIST_W, ROW = SideRowLayout.ROW, DY = VY + VS + 4, R1 = DY + 12, R2 = R1 + 17;
+    static final int VY = TOP + 19, VS = 126, SQ = dev.restjack.draconicascension.ui.SidesLayout.INLINE, LX = WeaveIoLayout.LIST_X, LW = WeaveIoLayout.LIST_W, ROW = SideRowLayout.ROW, DY = VY + VS + 4, R1 = DY + 12, R2 = R1 + 17;
     /** In a list row: the name column, the mode strip and the chips (names get 58 px: "Grass Block" fits). */
     private static final int STRIP_X = WeaveIoLayout.LIST_STRIP_X, STRIP_W = 80, CHIP_X = 146, CHIP_W = 12;
     /** The open tab's line: items, fluids, redstone (by type id). */
