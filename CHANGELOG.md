@@ -46,6 +46,14 @@ CodeChicken Lib `port.3`.
   config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
 - `/da export` (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is
   lost if DA is removed from a world; `/da export all` does every player's, and both ask you to confirm first (#451).
+- `/da ward` (ops): list every Ward Crystal (also ones whose chunk is not loaded), show one Ward's area and settings,
+  and switch a Ward off or back on without breaking it (#547).
+- `/da celestial` (ops): see which Celestial Manipulators lock the weather or change time speed, and clear one or
+  all of them (#548).
+- `/da retrogen` (ops): whether retrogen is working, how many chunks are done and waiting, and the last chunk's
+  dimension; `/da retrogen show` adds its place (#549).
+- Every player may now run `/da report`: players get a short version with the versions and feature switches only,
+  ops still get the full report (#550).
 - The Draconic Ascension advancement tab grows from 10 to 39 advancements that walk you up the tiers: Rift, Vault,
   portal, Weave, every machine family, Drake and Chaotic gear; a feature that is switched off shows none (#444).
 - ComputerCraft: computers can read Repair Stations, Enchanters, Compact Generators, Mob Grinders, Solar Crystals,

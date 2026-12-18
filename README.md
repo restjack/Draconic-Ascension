@@ -209,10 +209,11 @@ One line each; the link has the details.
 
 ## Commands
 
-Ops only. The full list, with the Rift commands: [docs/ui/COMMANDS.md](docs/ui/COMMANDS.md).
+Ops only, except `/da report`, which every player may run. The full list, with the Rift commands: [docs/ui/COMMANDS.md](docs/ui/COMMANDS.md).
 
 - `/da report`: a short bug report (versions, feature switches, changed config, the last DA warnings, no personal
-  data), copied to your clipboard to paste into an issue.
+  data), copied to your clipboard to paste into an issue. A player who is not an op gets the versions and feature
+  switches only.
 - `/da feature [<key> [on|off]]`: list or switch the feature switches (then `/reload`).
 - `/da config list|get|set <file> <path> [<value>]`: read and change any config option in game, also on a dedicated
   server ([docs/wiki/server-config.md](docs/wiki/server-config.md)).
@@ -233,7 +234,7 @@ versions, the steps and the log. Please:
 
 - Give the **full DA version** from the Mods list or the jar name, including any `-dev+...` part, and the Draconic
   Evolution, Brandon's Core and CodeChicken Lib versions. Try the latest release first: the bug may be fixed already.
-- Paste the output of **`/da report`** (an op runs it; it is copied to the clipboard and written to the log).
+- Paste the output of **`/da report`** (any player may run it; it is copied to the clipboard, and an op's full report is also written to the log).
 
 Ideas go in the feature request form.
 

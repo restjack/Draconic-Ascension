@@ -63,6 +63,9 @@ final class Retrogen {
     private static final Set<String> QUEUED = ConcurrentHashMap.newKeySet();
     private static long retro, fresh, veins, busyTicks, lastLogged;
     private static boolean logged;
+    /** #549: the last chunk retrogen worked on this run (a job ran or marked it), for {@code /da retrogen}; null dim = none yet. */
+    private static String lastDim;
+    private static int lastCx, lastCz;
 
     private Retrogen() {}
 
@@ -70,7 +73,7 @@ final class Retrogen {
         bus.addListener(Retrogen::onChunkLoad);
         bus.addListener(Retrogen::onTick);
         bus.addListener((ServerStartedEvent e) -> Data.get(e.getServer())); // imports KubeJS markers on first run
-        bus.addListener((ServerStoppedEvent e) -> { QUEUE.clear(); QUEUED.clear(); Data.importFailedThisRun = false; }); // levels die with the server
+        bus.addListener((ServerStoppedEvent e) -> { QUEUE.clear(); QUEUED.clear(); Data.importFailedThisRun = false; lastDim = null; }); // levels die with the server
     }
 
     private static void onChunkLoad(ChunkEvent.Load event) {
@@ -101,6 +104,30 @@ final class Retrogen {
         }
     }
 
+    /**
+     * #549 {@code /da retrogen}: {@code on} = Draconic Evolution's ore features are there for at least one job's
+     * dimension (retrogen has no switch; without them it marks nothing). {@code done}: chunks marked done for the
+     * current jobs, every run since the world began. {@code waiting}: chunks queued, also the ones waiting for their
+     * neighbours to load (they go back in the queue). {@code retro} / {@code fresh} / {@code veins}: this run.
+     */
+    record Status(boolean on, long done, int waiting, long retro, long fresh, long veins, String lastDim, int lastCx, int lastCz) {}
+
+    static Status status(MinecraftServer server) {
+        boolean on = false;
+        for (ServerLevel level : server.getAllLevels()) {
+            String dim = level.dimension().identifier().toString();
+            for (Job j : JOBS) if (j.dims().containsKey(dim) && featuresPresent(level, j.dims().get(dim))) on = true;
+        }
+        Set<String> ids = new java.util.HashSet<>();
+        for (Job j : JOBS) ids.add(j.id());
+        return new Status(on, Data.get(server).doneCount(ids), QUEUE.size(), retro, fresh, veins, lastDim, lastCx, lastCz);
+    }
+
+    /** #549 GameTest: marks one chunk done for the first job, as a run would. */
+    static void markDoneForTest(MinecraftServer server, String dim, int cx, int cz) {
+        Data.get(server).markDone(JOBS.get(0).id(), dim, cx, cz);
+    }
+
     /** Returns veins placed, or -1 to retry the chunk later. */
     private static int process(Data data, Pending c) {
         QUEUED.remove(c.key());
@@ -113,6 +140,9 @@ final class Retrogen {
         // A vein can reach into the neighbours, and placing into an unloaded chunk would force-load it.
         if (!c.isNew() && !neighboursLoaded(c.level(), c.cx(), c.cz())) return -1;
         int placed = 0;
+        lastDim = c.dim(); // #549
+        lastCx = c.cx();
+        lastCz = c.cz();
         RandomSource rand = c.level().getRandom();
         for (Job job : jobs) {
             if (c.isNew()) fresh++;
@@ -198,6 +228,17 @@ final class Retrogen {
 
         boolean isDone(String job, String dim, int cx, int cz) {
             return Markers.isSet(tag.getStringOr(key(job, dim, cx, cz), ""), cx, cz);
+        }
+
+        /** #549: chunks marked done for these jobs. */
+        long doneCount(Set<String> jobs) {
+            long n = 0;
+            for (String k : tag.keySet()) {
+                if (!k.startsWith("rg|")) continue;
+                int bar = k.indexOf('|', 3);
+                if (bar > 3 && jobs.contains(k.substring(3, bar))) n += Markers.count(tag.getStringOr(k, ""));
+            }
+            return n;
         }
 
         void markDone(String job, String dim, int cx, int cz) {

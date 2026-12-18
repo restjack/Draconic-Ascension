@@ -33,4 +33,14 @@ class MarkersTest {
         String upper = "FF" + "0".repeat(254);
         assertTrue(Markers.isSet(upper, 7, 0), "upper case hex is fine");
     }
+
+    @Test
+    void countsDoneChunks() {
+        assertEquals(0, Markers.count(""));
+        assertEquals(0, Markers.count("zz"));
+        String m = Markers.set(Markers.set(Markers.set("", 0, 0), 31, 31), 5, -25);
+        assertEquals(3, Markers.count(m));
+        assertEquals(3, Markers.count(Markers.set(m, 0, 0)), "setting a chunk twice counts once");
+        assertEquals(1024, Markers.count("f".repeat(256)));
+    }
 }

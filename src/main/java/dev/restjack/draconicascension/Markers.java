@@ -34,6 +34,14 @@ final class Markers {
         return new String(h);
     }
 
+    /** #549: how many chunks the map marks done (0 to 1024). */
+    static int count(String hex) {
+        hex = norm(hex);
+        int n = 0;
+        for (int i = 0; i < 256; i += 2) n += Integer.bitCount(Integer.parseInt(hex.substring(i, i + 2), 16));
+        return n;
+    }
+
     static String or(String a, String b) {
         a = norm(a);
         b = norm(b);

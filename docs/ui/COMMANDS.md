@@ -62,7 +62,7 @@ and a GameTest fails when the real command tree has a command that is not in the
 
 | Command | Op | What it does | Old forms that still work |
 |---|---|---|---|
-| `/da help` | yes | the commands | `/da` |
+| `/da help` | | the commands you may use (a player who is not an op sees only `/da report`) | `/da` |
 | `/da feature` | yes | every feature switch, on or off | |
 | `/da feature <key>` | yes | one feature switch | |
 | `/da feature <key> on\|off` | yes | switch it now and save it (then `/reload`) | |
@@ -80,11 +80,16 @@ For ops on a dedicated server, where the Mods list's Config screen can't reach t
 | `/da config get <file> <path>` | yes | one option: value, default, what it allows, restart note, comment | |
 | `/da config set <file> <path> <value>` | yes | check the value, save it to the file and reload (says the old and new value, and when a restart is needed) | |
 
-## Bug report (#453)
+## Bug report (#453, #550)
+
+Any player may run it, since most bug reports come from players on a server. A player who is not an op gets the
+short version: the game, NeoForge, DA, Draconic Evolution, Brandon's Core and CodeChicken Lib versions and the feature
+switches. No config values, log lines, paths or server details, since those may hold the server's details. Ops get
+the full report.
 
 | Command | Op | What it does | Old forms that still work |
 |---|---|---|---|
-| `/da report` | yes | a short bug report to paste into a GitHub issue: versions, feature switches, changed config, last DA warnings; copied to the player's clipboard, also logged | |
+| `/da report` | | a bug report to paste into a GitHub issue, copied to the player's clipboard. Players: versions and feature switches. Ops: also the side, other mods, changed config and the last DA warnings, and it is logged | |
 
 ## Before removing DA (#451)
 
@@ -133,3 +138,39 @@ to its channel's owner: use `/rift set <channel> owner <player>`. Other owned DA
 | `/da owner <pos>` | yes | who owns the DA block there, or "no owner" | |
 | `/da owner <pos> <player>` | yes | hand the machine to another player | |
 | `/da owner <pos> clear` | yes | remove the owner; the next player who changes a setting claims it | |
+
+## Ward Crystals (#547)
+
+For a Ward left by a player who has gone. The list holds loaded Ward Crystals and every crystal the server has seen
+since #547 (a saved list); `show`, `off` and `on` load the crystal's chunk for a moment if needed. Off and on set the
+crystal's redstone control to Always off / Always on, so the owner sees why on its screen. Wards have no list of
+trusted players: `show` says who may change it (the owner, or the owner's team).
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da ward list [<player>]` | yes | every known Ward Crystal: owner, dimension, position, area size, on or off, power; click a row to show it | |
+| `/da ward show <dimension> <pos>` | yes | one Ward: area corners, who may change it, state, power and settings | |
+| `/da ward off <dimension> <pos>` | yes | switch the Ward off (it stays placed) | |
+| `/da ward on <dimension> <pos>` | yes | switch it back on | |
+
+## Celestial Manipulators (#548)
+
+A Celestial Manipulator can lock the weather and change how fast the day runs for the whole server, and only one
+block holds each at a time. The list shows loaded blocks (a block holds neither while its chunk is not loaded) and
+any claim left from a crash. A clear is shown to the other ops and written on the celestial audit log line.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da celestial` | yes | every Celestial Manipulator set to lock the weather or change time speed: owner, dimension, position, weather lock, time speed; click a row to clear it | |
+| `/da celestial clear` | yes | clear the weather lock and set time speed back to normal on all of them | |
+| `/da celestial clear <dimension> <pos>` | yes | the same for one block | |
+
+## Retrogen (#549)
+
+Retrogen puts Draconium ore into chunks made before Draconic Evolution was added. It has no switch: it works when
+Draconic Evolution's ore features are there.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da retrogen` | yes | is retrogen working, chunks done, chunks waiting, this run's counts, and the dimension of the last chunk it worked on (no coordinates) | |
+| `/da retrogen show` | yes | the same, with the last chunk's place | |

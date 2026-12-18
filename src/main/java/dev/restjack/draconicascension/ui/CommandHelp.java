@@ -70,8 +70,8 @@ public final class CommandHelp {
             op("/rift vault tablet restore <player> <tablet>", "rift.vault.tablet.restore"),
             // removed with the Rift Crystal's alerts (#95): says where they went
             new Entry("/rift alerts [on|off]", K + "rift.alerts", false, List.of(), true),
-            // feature switches (admins)
-            op("/da help", "da.help"),
+            // feature switches (admins); /da help for everyone since #550 (players see only /da report)
+            anyone("/da help", "da.help"),
             op("/da feature", "da.feature.list"),
             op("/da feature <key>", "da.feature.show"),
             op("/da feature <key> on|off", "da.feature.set"),
@@ -79,8 +79,8 @@ public final class CommandHelp {
             op("/da config list <file> [<path>]", "da.config.list"),
             op("/da config get <file> <path>", "da.config.get"),
             op("/da config set <file> <path> <value>", "da.config.set"),
-            // bug report for an issue (admins, #453)
-            op("/da report", "da.report"),
+            // bug report for an issue (#453); #550: every player, the short version for non-ops
+            anyone("/da report", "da.report"),
             // before removing DA: Vault items into vanilla containers (admins, #451)
             op("/da export", "da.export"),
             op("/da export all [<pos>]", "da.export.all"),
@@ -96,7 +96,19 @@ public final class CommandHelp {
             // machine owners (admins, #546)
             op("/da owner <pos>", "da.owner.show"),
             op("/da owner <pos> <player>", "da.owner.set"),
-            op("/da owner <pos> clear", "da.owner.clear"));
+            op("/da owner <pos> clear", "da.owner.clear"),
+            // Ward Crystals (admins, #547)
+            op("/da ward list [<player>]", "da.ward.list"),
+            op("/da ward show <dimension> <pos>", "da.ward.show"),
+            op("/da ward off <dimension> <pos>", "da.ward.off"),
+            op("/da ward on <dimension> <pos>", "da.ward.on"),
+            // Celestial Manipulators (admins, #548)
+            op("/da celestial", "da.celestial"),
+            op("/da celestial clear", "da.celestial.clear.all"),
+            op("/da celestial clear <dimension> <pos>", "da.celestial.clear"),
+            // retrogen status (admins, #549)
+            op("/da retrogen", "da.retrogen"),
+            op("/da retrogen show", "da.retrogen.show"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {

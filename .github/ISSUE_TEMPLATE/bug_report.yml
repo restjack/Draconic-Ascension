@@ -96,10 +96,10 @@ body:
     attributes:
       label: Output of /da report
       description: |
-        Run `/da report` in game (it needs operator rights: on a server ask an op, in single player turn cheats on,
-        for example with "Open to LAN" and "Allow Cheats"). Click the title line in chat to copy it (it is also put
-        on your clipboard), then paste it here. It lists versions, feature switches, changed config and the last DA
-        warnings; it has no personal data. Can't run it? Write "can't run it" and fill in the versions above.
+        Run `/da report` in game (any player may). Click the title line in chat to copy it (it is also put on your
+        clipboard), then paste it here. It lists versions and feature switches; an op's report also lists changed
+        config and the last DA warnings. It has no personal data. Can't run it? Write "can't run it" and fill in
+        the versions above.
       placeholder: "### Draconic Ascension report ..."
     validations:
       required: true

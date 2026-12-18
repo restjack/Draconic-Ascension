@@ -30,10 +30,11 @@ import java.util.Map;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * {@code /da report} (#453, ops like the rest of {@code /da}): a short bug report for a GitHub issue, made by
+ * {@code /da report} (#453): a short bug report for a GitHub issue, made by
  * {@link BugReport}. It goes to chat (a click-to-copy title, then the lines) and to the log; a player who ran it also
  * gets it on the clipboard through {@link Copy} (single player and dedicated server alike). No personal data:
  * versions, switches and DA's own config only, and log lines go through {@link BugReport#scrub}.
+ * #550: any player may run it; a non-op gets {@link BugReport#formatShort} (versions and switches only).
  */
 public final class ReportCommand {
     private ReportCommand() {}
@@ -70,8 +71,10 @@ public final class ReportCommand {
     }
 
     static int run(CommandSourceStack src) {
-        String text = build(src.getServer());
-        DraconicAscension.LOG.info("/da report:\n{}", text);
+        boolean full = CommandFeedback.isOp(src); // #550: players get the short version
+        String text = full ? build(src.getServer()) : buildShort();
+        if (full) DraconicAscension.LOG.info("/da report:\n{}", text);
+        else DraconicAscension.LOG.info("/da report (short) by {}", src.getTextName());
         src.sendSuccess(() -> Component.translatable(K + "title").withStyle(s -> s.withColor(Feedback.Kind.INFO.colour)
                 .withClickEvent(new ClickEvent.CopyToClipboard(text))
                 .withHoverEvent(new HoverEvent.ShowText(Component.translatable(K + "click")))), false);
@@ -79,6 +82,22 @@ public final class ReportCommand {
         if (src.getEntity() instanceof ServerPlayer p && p.connection.hasChannel(Copy.TYPE))
             PacketDistributor.sendToPlayer(p, new Copy(text));
         return 1;
+    }
+
+    /** The mods named in the report and their versions ("not loaded" when missing). */
+    private static Map<String, String> versions() {
+        Map<String, String> versions = new LinkedHashMap<>();
+        ModList ml = ModList.get();
+        for (Map.Entry<String, String> e : NAMED.entrySet())
+            versions.put(e.getValue(), ml.getModContainerById(e.getKey()).map(m -> m.getModInfo().getVersion().toString()).orElse("not loaded"));
+        return versions;
+    }
+
+    /** #550: the short report for a player who is not an op: versions and feature switches only. */
+    static String buildShort() {
+        List<String> on = new ArrayList<>(), off = new ArrayList<>();
+        for (Features.Feature f : Features.ALL) (Config.featureValue(f.key()).getAsBoolean() ? on : off).add(f.key());
+        return BugReport.formatShort(versions(), on, off);
     }
 
     /** Default world and server names: common words, so they stay in log lines. */

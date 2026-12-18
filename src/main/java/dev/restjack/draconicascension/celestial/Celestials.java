@@ -129,7 +129,7 @@ public final class Celestials {
      * Server start (after a crash) and stop: if DA left the Overworld clock running at another speed and nobody changed
      * it since, put it back to normal. A Chaotic block that is still loaded and set takes it again on its next tick.
      */
-    static void resetLeftoverRate(MinecraftServer server) {
+    public static void resetLeftoverRate(MinecraftServer server) {
         try {
             var level = server.overworld();
             if (level == null) return;

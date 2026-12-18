@@ -171,6 +171,9 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.compat.ComputerGameTests.tests()); // issue #460
             list.addAll(SteadyInHandGameTests.tests()); // issue #508
             list.addAll(AdminCommandGameTests.tests()); // issues #544-#546: /da chunks, /da quarry, /da owner
+            list.addAll(WardCommandGameTests.tests()); // issue #547: /da ward
+            list.addAll(CelestialCommandGameTests.tests()); // issue #548: /da celestial
+            list.addAll(RetrogenCommandGameTests.tests()); // issue #549: /da retrogen
             all = List.copyOf(list);
         }
         return all;
