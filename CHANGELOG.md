@@ -145,6 +145,8 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- The Crystal Quarry's guide page, tooltips, JEI pages and screen info say power can go into the controller, any
+  casing or the Quarry Crystal of a formed quarry (#524).
 - Laser Drill modules the Crystal Quarry also takes (Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter, Restore)
   say "Fits a Laser Drill or a Crystal Quarry" while Crystal Quarries are on, with a line on what Liquid Void, Muffler,
   Filter and Restore do in a quarry; the JEI pages and both guide pages match (#529).
