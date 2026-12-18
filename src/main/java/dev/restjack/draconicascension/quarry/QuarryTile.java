@@ -166,6 +166,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_VOLUME = 40;
     /** #554: the Heads setting (int: the heads wanted, clamped to 1 .. {@link #maxHeads}). */
     public static final int PKT_HEADS = 42;
+    /** #580: the Filter's Trash switch (bool). */
+    public static final int PKT_TRASH = 61;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
     static final int SCAN_PER_TICK = 1024;
     /** Lane length a new controller starts with. */
@@ -298,6 +300,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final QuarrySyncTag done = register(new QuarrySyncTag("done", new CompoundTag(), DataFlags.SYNC_TILE));
     /** The queued job loaded into Setup for editing (Add to queue then saves it in its place); -1 when none. Not saved. */
     public final ManagedInt queueEdit = register(new ManagedInt("queue_edit", -1, DataFlags.SYNC_TILE));
+    /** #580: items the Filter destroyed this job (its Void boxes and Trash), for the Jobs card; saved in {@link #data}. */
+    public final ManagedLong trashed = register(new ManagedLong("trashed", 0L, DataFlags.SYNC_CONTAINER));
     /** #517: the Restore tab's settings ({@link #restoreTag}); saved in writeExtraNBT and on the dropped controller. */
     public final QuarrySyncTag restoreSet = register(new QuarrySyncTag("restore_set", restoreTag(QuarryRestoreSettings.DEFAULT), DataFlags.SYNC_TILE));
     /**
@@ -496,6 +500,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (k != null) switchModule(p, k, on);
         });
         serverPacket(PKT_FILTER_COPY, (in, p) -> copyFilter(p));
+        serverPacket(PKT_TRASH, (in, p) -> setTrash(p, in.readBoolean())); // #580
         serverPacket(PKT_ALERTS, (in, p) -> setAlerts(p, in.readByte()));
         serverPacket(PKT_INFO, (in, p) -> setInfo(p, in.readByte(), in.readBoolean()));
         serverPacket(PKT_REDSTONE, (in, p) -> stepRedstone(p, in.readInt()));
@@ -700,6 +705,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!off.isEmpty()) t.put("off", strings(QuarryModules.keys(off)));
         if (!filter.equals(dev.restjack.draconicascension.laserdrill.LaserFilter.Filter.DEFAULT))
             dev.restjack.draconicascension.laserdrill.LaserFilters.CODEC.encodeStart(NbtOps.INSTANCE, filter).result().ifPresent(f -> t.put("filter", f));
+        if (mods.get().getBooleanOr("trash", false)) t.putBoolean("trash", true); // #580: the Trash switch stays
         mods.set(t);
         keepHeads();
         setChanged();
@@ -837,6 +843,44 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         boolean both = present.stream().anyMatch(f -> f.kind() == QuarryModules.Kind.FORTUNE) && present.stream().anyMatch(f -> f.kind() == QuarryModules.Kind.SILK);
         writeMods(moduleItems(), QuarryModules.switched(modulesOff(), k, on, both), filterRules());
         return ok(on ? "module.on" : "module.off", Component.translatable("screen.draconicascension.quarry.module." + k.key));
+    }
+
+    /** #580: the Filter's Trash switch is on (it works only while the Filter module is on). */
+    public boolean trashOn() {
+        return mods.get().getBooleanOr("trash", false);
+    }
+
+    /** #580, server (GameTests too): switches the Filter's Trash on or off. */
+    public @Nullable String setTrash(@Nullable ServerPlayer p, boolean on) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        CompoundTag t = mods.get().copy();
+        if (on) t.putBoolean("trash", true);
+        else t.remove("trash");
+        mods.set(t);
+        setChanged();
+        return ok(on ? "module.trash_on" : "module.trash_off");
+    }
+
+    public void requestTrash(boolean on) {
+        sendPacketToServer(out -> out.writeBoolean(on), PKT_TRASH);
+    }
+
+    /**
+     * #580: the Filter destroys {@code d}: a Void box names it, or no box names it and Trash takes it ({@link QuarryTrash};
+     * never dirt or stone while Restore is on). {@code rules}: null without the Filter on. Counts it as trashed.
+     */
+    private boolean filterVoids(dev.restjack.draconicascension.laserdrill.LaserFilter.@Nullable Filter rules, QuarryModules.Active m, ItemStack d) {
+        if (rules == null || d.isEmpty()) return false;
+        int t = Math.min(tier, QuarryMath.CHAOTIC);
+        boolean out = dev.restjack.draconicascension.laserdrill.LaserFilters.decide(rules, t, d) == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID;
+        if (!out && trashOn()) {
+            int slots = dev.restjack.draconicascension.laserdrill.LaserFilter.slots(t);
+            boolean named = false;
+            for (var r : rules.rules()) named |= r.slot() < slots && dev.restjack.draconicascension.laserdrill.LaserFilters.matches(r, d);
+            out = !named && QuarryTrash.trashes(BuiltInRegistries.ITEM.getKey(d.getItem()).toString(), m.restore());
+        }
+        if (out) trashed.set(trashed.get() + d.getCount());
+        return out;
     }
 
     /** Server: copies the filter of the Laser Drill in the player's main hand (its Keep / Void / Chest boxes). */
@@ -1476,6 +1520,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         restorePlaced = 0;
         restoreMissing = 0;
         mined.set(0);
+        trashed.set(0); // #580
         plugsMined = 0; // #519
         swept = 0; // #570
         onlyJob = false;
@@ -2271,8 +2316,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             var rules = m.filter() ? filterRules() : null;
             for (ItemStack d : drops) {
                 if (d.isEmpty()) continue;
-                if (rules != null && dev.restjack.draconicascension.laserdrill.LaserFilters.decide(rules, Math.min(tier, QuarryMath.CHAOTIC), d)
-                        == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID) {
+                if (filterVoids(rules, m, d)) { // #580: Void boxes and Trash
                     testFiltered += d.getCount();
                     continue;
                 }
@@ -2572,8 +2616,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                     if (testLog != null) testLog.add(p);
                     for (ItemStack d : drops) {
                         if (d.isEmpty()) continue;
-                        if (rules != null && dev.restjack.draconicascension.laserdrill.LaserFilters.decide(rules, Math.min(tier, QuarryMath.CHAOTIC), d)
-                                == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID) continue;
+                        if (filterVoids(rules, m, d)) continue; // #580
                         dropped(m, d);
                     }
                 }
@@ -2640,8 +2683,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 e.discard();
                 if (d.isEmpty()) continue;
                 testPickedUp += d.getCount();
-                if (rules != null && dev.restjack.draconicascension.laserdrill.LaserFilters.decide(rules, Math.min(tier, QuarryMath.CHAOTIC), d)
-                        == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID) continue;
+                if (filterVoids(rules, m, d)) continue; // #580
                 dropped(m, d);
             }
         }
@@ -3950,6 +3992,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         doneSpec = job; // #527
         if (job != null) done.set(doneTag(QuarrySpecs.save(job), total.get(), fillJob.get() ? filled.get() : mined.get(), fillJob.get(),
                 workTicks.get(), opUsed.get())); // #534: the Jobs tab's summary
+        if (job != null && trashed.get() > 0) { // #580: what the Filter destroyed
+            CompoundTag d = done.get().copy();
+            d.putLong("trashed", trashed.get());
+            done.set(d);
+        }
         if (!jobSpec.get().isEmpty()) jobSpec.set(new CompoundTag());
         onlyJob = false; // fillJob stays: the finished page still shows what the fill put down
         endRestore();
@@ -4466,6 +4513,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         t.putInt("floor", set.floor());
         t.putBoolean("finished", finished.get());
         t.putLong("mined", mined.get());
+        if (trashed.get() > 0) t.putLong("trashed", trashed.get()); // #580
         if (!set.equals(Spec.DEFAULT)) t.put("setup", QuarrySpecs.save(set));
         if (!queue.get().isEmpty()) t.put("queue", queue.get().copy());
         if (ownerSeen > 0) t.putLong("seen", ownerSeen);
@@ -4608,6 +4656,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         plan = null;
         finished.set(t.getBooleanOr("finished", false));
         mined.set(Math.max(0, t.getLongOr("mined", 0L)));
+        trashed.set(Math.max(0, t.getLongOr("trashed", 0L))); // #580
         // #535: Alerts (a part 5 save keeps what it had: muted is Off, else Problems + done; a new quarry is Off).
         // A part 5 save's "no_finds" (Stop at finds off) and its "found" and "passed" (paused at a find) are dropped:
         // the job just carries on

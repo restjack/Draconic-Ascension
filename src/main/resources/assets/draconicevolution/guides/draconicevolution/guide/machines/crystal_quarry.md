@@ -126,7 +126,7 @@ Use a module on the quarry to put it in. The **Modules** tab shows them, each wi
 From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill; Fortune and Silk Touch never together. The others differ:
 
 - **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Drain only needs it.
-- **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules tab.
+- **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules tab. **Trash** (a switch beside it, off at first) destroys the usual junk with no drill needed: cobblestone, cobbled deepslate, dirt, gravel, diorite, andesite, granite, tuff and netherrack. A box that names an item still decides for it. While Restore is on, Trash keeps dirt and stone for it, and the filter line warns when a Void box destroys them. The Jobs card's tooltip counts the items trashed.
 - **Restore**: puts the land back (the Restore tab).
 
 The quarry's own:

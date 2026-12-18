@@ -268,7 +268,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                     .onPress(() -> tile.requestTakeModule(ri)), take, X + CW - 15, y, 13, 11);
         }
         int fy = PAGE_Y + 13 + MOD_ROWS * MOD_ROW + 2;
-        place(text(g, this::filterLine).setTooltip(this::filterTip), g, X, fy + 3, CW - 74, 9);
+        place(text(g, this::filterLine).setTooltip(this::filterTip), g, X, fy + 3, CW - 126, 9);
+        place(FlatButton.create(g, () -> tr("module.trash.button", onOff(tile.trashOn()))).setTooltip(this::trashTip) // #580
+                .onPress(() -> tile.requestTrash(!tile.trashOn())), g, X + CW - 124, fy, 50, 13);
         place(FlatButton.create(g, () -> tr("module.filter.copy")).setTooltip(this::filterTip).onPress(tile::requestCopyFilter), g, X + CW - 72, fy, 72, 13);
         place(text(g, this::modulesTotal).setTooltip(this::modulesTip), g, X, fy + 16, CW, 9);
     }
@@ -448,11 +450,41 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     private Component filterLine() {
         int n = tile.filterRules().rules().size();
+        if (n > 0 && restoreClash() != null) return tr("module.filter.boxes.warn", n).withStyle(ChatFormatting.RED); // #580
         return n == 0 ? tr("module.filter.none") : tr("module.filter.boxes", n);
     }
 
     private List<Component> filterTip() {
-        return List.of(tr("module.filter.copy"), filterLine(), tr("module.filter.copy.info").withStyle(ChatFormatting.GRAY));
+        List<Component> l = new ArrayList<>(List.of(tr("module.filter.copy"), filterLine(), tr("module.filter.copy.info").withStyle(ChatFormatting.GRAY)));
+        Component w = restoreClash();
+        if (w != null) l.add(w);
+        return l;
+    }
+
+    /** #580: the Trash switch's tooltip: what it does, the list, and what Restore keeps. */
+    private List<Component> trashTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("module.trash"), onOff(tile.trashOn()), tr("module.trash.info").withStyle(ChatFormatting.GRAY)));
+        MutableComponent list = Component.empty();
+        for (String id : dev.restjack.draconicascension.quarry.QuarryTrash.LIST) {
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.tryParse(id));
+            if (item.isEmpty()) continue;
+            if (!list.getString().isEmpty()) list.append(", ");
+            list.append(new net.minecraft.world.item.ItemStack(item.get()).getHoverName());
+        }
+        l.add(list.withStyle(ChatFormatting.WHITE));
+        l.add(tr("module.trash.restore").withStyle(tile.activeModules().restore() ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+        if (!tile.activeModules().filter()) l.add(tr("module.trash.no_filter").withStyle(ChatFormatting.GOLD));
+        return l;
+    }
+
+    /** #580: a warning when Restore is on and a Filter Void box destroys dirt or stone it needs; null when none does. */
+    private @org.jetbrains.annotations.Nullable Component restoreClash() {
+        var m = tile.activeModules();
+        if (!m.restore() || !m.filter()) return null;
+        for (var r : tile.filterRules().rules())
+            if (r.action() == dev.restjack.draconicascension.laserdrill.LaserFilter.VOID && !r.isTag() && dev.restjack.draconicascension.quarry.QuarryTrash.kept(r.item()))
+                return tr("module.filter.restore_warn").withStyle(ChatFormatting.RED);
+        return null;
     }
 
     private Component pageName(int p, boolean brief) {
@@ -1307,7 +1339,18 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             case IDLE -> l.add(tr("card.idle.info").withStyle(ChatFormatting.GRAY));
         }
         if (cardKind() != QuarryJobCard.Kind.IDLE) findsTip(l);
+        jobExtrasTip(l);
         return l;
+    }
+
+    /** #580: the items the Filter destroyed this job (or the finished one). */
+    private void jobExtrasTip(List<Component> l) {
+        long trashed = switch (cardKind()) {
+            case RUNNING -> tile.trashed.get();
+            case DONE -> tile.done.get().getLongOr("trashed", 0L);
+            case IDLE -> 0L;
+        };
+        if (trashed > 0) l.add(tr("card.trashed", NumberFormat.full(trashed)).withStyle(ChatFormatting.GRAY));
     }
 
     // ------------------------------------------------------------------ the map
