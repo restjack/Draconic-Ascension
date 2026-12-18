@@ -173,6 +173,9 @@ One line each; the link has the details.
   [Wiki source](docs/wiki/repair-station.md)
 - **Disenchanter** (Wyvern to Chaotic): takes enchantments off an item onto books, one, all or a level at a
   time; splits enchanted books; can feed an Enchanter. [Wiki source](docs/wiki/disenchanter.md)
+- **Crystal Quarry** (Drake to Chaotic, Creative): a 3x3 multiblock that mines a lane of chunks, a box or a tunnel
+  into storage next to it, with a job queue, modules, and the land put back as it digs.
+  [Wiki source](docs/wiki/crystal-quarry.md)
 - **Soul Spawner** tiers: kits that turn Draconic's Stabilized Spawner into a tiered Soul Spawner.
   [Wiki source](docs/wiki/soul-spawner.md)
 - **Mob Grinder** and **Celestial Manipulator** tiers (Wyvern to Chaotic): bigger, faster versions of Draconic's own.

@@ -63,11 +63,6 @@ public final class QuarryFrame {
         return last == Long.MIN_VALUE || now - last >= gap || now < last;
     }
 
-    // ------------------------------------------------------------------ #525: the frame tag's layer
-
-    /** The frame tag's layer when the piece has not started (no layer mined yet). */
-    public static final int NO_LAYER = Integer.MIN_VALUE;
-
     /**
      * How far a piece is, 0 to {@link #FILL_STEPS}: the layers done from {@code top} down to {@code bottom}, the layer at
      * {@code y} counted by its cells done ({@code cell} of {@code cells}). Not started ({@code top} below {@code bottom}): 0.

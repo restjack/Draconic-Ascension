@@ -1650,39 +1650,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         if (pl == null || cursor.index >= pl.total() && extraHeads.isEmpty()) return; // the last piece just done: kept until it finishes
         long now = sl.getGameTime();
-        // part 4b: the Extra Heads' pieces (each its own frame on the client), with their fill steps; #520: their strips
-        boolean one = extraHeads.isEmpty(); // the usual case: no lists made each tick
-        List<Part> others = one ? List.of() : new ArrayList<>(extraHeads.size());
-        List<QuarryMath.Cursor> working = one ? List.of() : new ArrayList<>(extraHeads.size());
-        for (int h = 1; h < heads(); h++) {
-            QuarryMath.Cursor c = head(h);
-            Part o = c.index < pl.total() ? headPart(pl.part(c.index), h) : null;
-            if (o == null) continue;
-            others.add(o);
-            working.add(c);
-        }
         Part part = cursor.index < pl.total() ? pl.part(cursor.index) : framePart;
-        if (part == null) part = others.isEmpty() ? null : others.getFirst();
+        if (part == null) part = firstExtraStrip(pl); // the built-in head done before it named a piece: an Extra Head's strip
         if (part == null) return;
         boolean due = QuarryFrame.due(now, frameSent, QuarryFrame.SYNC_GAP);
-        // #525: the layer each head mines now, so the client's pylons follow the pit down (sent when due, like the fill)
-        int[] layers = new int[others.size() + 1];
-        layers[0] = cursor.index < pl.total() ? (cursor.started() ? cursor.y : QuarryFrame.NO_LAYER) : frameLayers.length > 0 ? frameLayers[0] : QuarryFrame.NO_LAYER;
-        for (int k = 0; k < working.size(); k++) layers[k + 1] = working.get(k).started() ? working.get(k).y : QuarryFrame.NO_LAYER;
-        int[] fills = new int[others.size()];
-        if (due || !others.equals(frameOthers)) {
-            for (int k = 0; k < working.size(); k++) {
-                QuarryMath.Cursor c = working.get(k);
-                Part o = others.get(k);
-                fills[k] = c.started() ? QuarryFrame.fillStep(c.top, o.bottom(), c.y, c.cell, o.cells()) : 0;
-            }
-        }
         boolean newMain = !samePart(part, framePart);
-        if (newMain || !others.equals(frameOthers) || due && (!Arrays.equals(fills, frameFills) || !Arrays.equals(layers, frameLayers))) {
+        if (newMain || cursor.index != frameIndex) {
             framePart = part;
-            frameOthers = others;
-            frameFills = fills;
-            frameLayers = layers;
+            frameIndex = cursor.index;
             CompoundTag t = new CompoundTag();
             t.putInt("x0", part.x0());
             t.putInt("z0", part.z0());
@@ -1691,22 +1666,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             t.putInt("top", part.top());
             t.putInt("bottom", part.bottom());
             t.putInt("i", cursor.index);
-            if (layers[0] != QuarryFrame.NO_LAYER) t.putInt("ly", layers[0]); // #525
-            if (!others.isEmpty()) {
-                ListTag hs = new ListTag();
-                for (int k = 0; k < others.size(); k++) {
-                    Part o = others.get(k);
-                    hs.add(new net.minecraft.nbt.IntArrayTag(new int[]{o.x0(), o.z0(), o.x1(), o.z1(), o.top(), o.bottom(), fills[k], layers[k + 1]}));
-                }
-                t.put("heads", hs);
-            }
             frame.set(t);
             if (newMain) {
                 dev.restjack.draconicascension.ManagedBytes.set(fill, 0);
                 frameSent = now;
                 return;
             }
-            if (due) frameSent = now;
         }
         if (!due) return;
         Part mine = cursor.index < pl.total() ? headPart(pl.part(cursor.index), 0) : null; // #520: the built-in head's strip
@@ -1725,36 +1690,32 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 && a.top() == b.top() && a.bottom() == b.bottom() && a.cx() == b.cx() && a.cz() == b.cz();
     }
 
-    /** Part 4b: the Extra Heads' pieces and fill steps the frame shows now. */
-    private List<Part> frameOthers = List.of();
-    private int[] frameFills = new int[0];
-    /** #525: the layers the frame shows now: the main head's, then each Extra Head's ({@link QuarryFrame#NO_LAYER}: not started). */
-    private int[] frameLayers = new int[0];
+    /** The built-in head's piece index the frame tag names now. */
+    private int frameIndex = -1;
+
+    /** The first Extra Head's strip of the piece it works on (the frame's piece once the built-in head is done); null: none. */
+    private @Nullable Part firstExtraStrip(Plan pl) {
+        for (int h = 1; h < heads(); h++) {
+            QuarryMath.Cursor c = head(h);
+            Part o = c.index < pl.total() ? headPart(pl.part(c.index), h) : null;
+            if (o != null) return o;
+        }
+        return null;
+    }
+
+    /** GameTests: head {@code h}'s strip of the piece it works on now (the whole piece with one head); null: none. */
+    @Nullable Part headStrip(int h) {
+        Plan pl = plan;
+        QuarryMath.Cursor c = head(h);
+        return pl == null || c.index >= pl.total() ? null : headPart(pl.part(c.index), h);
+    }
 
     private void frameOff() {
         framePart = null;
-        frameOthers = List.of();
-        frameFills = new int[0];
-        frameLayers = new int[0];
+        frameIndex = -1;
         if (!frame.get().isEmpty()) frame.set(new CompoundTag());
         dev.restjack.draconicascension.ManagedBytes.set(fill, 0);
         if (lowPower.get()) lowPower.set(false);
-    }
-
-    /**
-     * Part 4b: the Extra Heads' pieces the client's frames show: each {x0, z0, x1, z1, top, bottom, fill}, then (#525)
-     * the layer it mines ({@link QuarryFrame#NO_LAYER}: not started; missing in a tag from before).
-     */
-    public static List<int[]> frameHeads(CompoundTag t) {
-        List<int[]> out = new ArrayList<>();
-        for (Tag e : t.getList("heads").orElseGet(ListTag::new))
-            if (e instanceof net.minecraft.nbt.IntArrayTag a && a.getAsIntArray().length >= 7) out.add(a.getAsIntArray());
-        return out;
-    }
-
-    /** #525: the layer the main head mines now, from the frame tag; {@link QuarryFrame#NO_LAYER} when not started (or no tag). */
-    public static int frameLayer(CompoundTag t) {
-        return t.getIntOr("ly", QuarryFrame.NO_LAYER);
     }
 
     /** The piece the client's frame shows: {x0, z0, x1, z1, top, bottom, i}, or null without one. */
