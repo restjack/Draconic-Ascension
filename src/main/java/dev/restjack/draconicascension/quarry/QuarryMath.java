@@ -331,7 +331,7 @@ public final class QuarryMath {
      * the Lane's and the Tunnel's; the box keeps its own side. #537: {@code after}, the blocks a Tunnel goes along its
      * direction past the casings before it starts (0: just past them); {@code tmark}: the Tunnel's start was marked with
      * the Laser Drill at ({@code tx}, {@code tz}) relative to the controller (then {@code after} is not used). #540:
-     * {@code drain}, Drain only (Mine: Liquids only) belongs to the job, so a queued job keeps its own; the box's corner
+     * {@code drain}, Drain only (the Mine row) belongs to the job, so a queued job keeps its own; the box's corner
      * and size are held to {@link #BOX_LIMIT} so no sum with them overflows (a far box is refused, {@link #refusal}).
      */
     public record Spec(int mode, int dir, int length, int floor,
@@ -399,7 +399,7 @@ public final class QuarryMath {
             return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, a, marked, x, z, drain);
         }
 
-        /** #540: Drain only (shown as Mine: Liquids only) for this job; a Tunnel always digs, so it never has it. */
+        /** #540: Drain only (shown as Mine: Drain only) for this job; a Tunnel always digs, so it never has it. */
         public Spec withDrain(boolean d) {
             return new Spec(mode, dir, length, floor, side, bx, by, bz, bw, bh, bl, tsize, tlength, ty, lights, after, tmark, tx, tz, d);
         }

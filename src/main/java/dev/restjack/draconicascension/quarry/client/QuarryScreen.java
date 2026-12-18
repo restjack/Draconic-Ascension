@@ -74,7 +74,7 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  *       depth to Y. Box: the side it sits on, its size (width x length x height, typed), top Y, depth (its bottom
  *       Y) and the presets (Flatten, Basement, Clear sky). Tunnel: direction, size (3 to 9), length in
  *       blocks, its floor Y, floor and lights. Then the Show area in world toggle (the see-through outline,
- *       {@link QuarryPreview}), Mine (Everything or Liquids only, #516) and the estimate:
+ *       {@link QuarryPreview}), Mine (Everything or Drain only, #516, #575) and the estimate:
  *       chunks against the cap, blocks, energy and time.</li>
  *   <li><b>Jobs</b> (#534, Job and Queue in one): a card by state (running: name, progress and time left, chunk,
  *       power, warnings; done: the summary; idle: what waits), the Up next list (estimates, up / down / remove, a click
@@ -1489,7 +1489,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     // ------------------------------------------------------------------ words
 
-    /** #533: what the job mines: 0 Everything, 1 Liquids only (#516's Drain only). */
+    /** #533: what the job mines: 0 Everything, 1 Drain only (#516, #575). */
     private int doing() {
         return tile.drainOnly.get() ? 1 : 0;
     }

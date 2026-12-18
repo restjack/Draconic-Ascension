@@ -146,7 +146,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_MARK = 41;
     /**
      * Part 5: the info switches: the beacon over the working chunk. #516: the Setup page's Drain only
-     * ({@link #drainOnly}, shown as Mine: Liquids only). #535: Keep structures and geodes ({@link #keepFinds}). (0 was
+     * ({@link #drainOnly}, shown as Mine: Drain only). #535: Keep structures and geodes ({@link #keepFinds}). (0 was
      * alerts muted and 2 stop at finds, both gone with #535; 3 was Ores only, removed in #533; 5 was #519's Restore only,
      * the Setup page's Fill, which the #527 redesign replaced with the Restore button.)
      */

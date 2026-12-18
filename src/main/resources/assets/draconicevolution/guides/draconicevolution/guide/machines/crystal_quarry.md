@@ -68,7 +68,7 @@ Blocks a second is for one head; the quarry starts with one head, and each Extra
 
 **Depth to Y** sets how deep it digs; **Max** sets the deepest Y the quarry can reach. Bedrock is never mined.
 
-**Mine** (Lane and Box; a Tunnel always digs): **Everything**, or **Liquids only** (fit Liquid Void first): only the water and lava in the area are taken, into a tank or away, and nothing else is mined, to empty a lake or a lava pool.
+**Mine** (Lane and Box; a Tunnel always digs): **Everything**, or **Drain only**: removes water and lava without mining, to empty a lake or a lava pool. Needs Liquid Void. Sources go into a tank touching a casing (side Out or Both), else they are voided.
 
 **Show area in world** draws the job's area as an outline, with fainter lines on every chunk border inside it. The **Estimate** above Start gives the chunks, blocks, energy and time. A job may touch at most 144 chunks (12 x 12); a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
 
@@ -124,7 +124,7 @@ Use a module on the quarry to put it in. The **Modules** tab shows them, each wi
 
 From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill; Fortune and Silk Touch never together. The others differ:
 
-- **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Liquids only needs it.
+- **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Drain only needs it.
 - **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules tab.
 - **Restore**: puts the land back (the Restore tab).
 

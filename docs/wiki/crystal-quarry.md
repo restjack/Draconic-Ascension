@@ -32,7 +32,7 @@ block's cost for each chunk between the controller's chunk and the chunk being m
   Flatten, Basement, Clear sky) or **Tunnel** (3 x 3 to 9 x 9, Floor at Y, up to 1024 long, floor and torches from
   storage, Start after or a marked start). **Mark** links the Laser Drill in either hand; then sneak + use it on two
   corners (Box) or on the start and a block further along (Tunnel). **Depth to Y** with **Max** (the deepest Y it can
-  reach). **Mine** (Lane and Box): Everything, or Liquids only (needs Liquid Void). **Show area in world** outlines the
+  reach). **Mine** (Lane and Box): Everything, or Drain only (needs Liquid Void; sources go to a tank touching a casing, side Out or Both, else are voided). **Show area in world** outlines the
   area, with fainter lines on the chunk borders inside it. The estimate gives chunks, blocks, energy and time. One job
   touches at most 144 chunks (`maxChunks`). **Start**, or **Add to queue** (up to 6 jobs).
 - **Jobs:** the card (name, progress and time left, chunk, heads, power; a warning only when one applies; a done

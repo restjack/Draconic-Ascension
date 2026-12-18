@@ -167,6 +167,8 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry: the Mine row's "Liquids only" is called "Drain only" again, and its tooltip and the guide say
+  where the liquid goes: a tank touching a casing (side Out or Both), else it is voided (#575).
 - Recipe balance (#567). Easier, no Nether Star before Wyvern: the Drake Compact Energy Core takes a Wyvern Energy
   Controller in place of Draconic's Energy Core block; the Drake Portal Tablet and Pedestal take a plain Dislocator;
   the Wyvern Weave Relay, I/O and Tap take a Wyvern Energy Relay Crystal and a Draconium Core (4M OP; the Wyvern Kit
