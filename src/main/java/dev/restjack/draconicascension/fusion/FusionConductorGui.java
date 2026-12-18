@@ -120,9 +120,10 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         GuiSlots output = flatSlots.add(new GuiSlots(root, screenAccess, menu.output, 3))
                 .constrain(LEFT, relative(input.get(RIGHT), 18))
                 .constrain(TOP, match(input.get(TOP)));
-        new GuiText(root, Component.literal("→")).setTextColour(Palette.BG::text).setShadow(false)
-                .constrain(LEFT, relative(input.get(RIGHT), 2)).constrain(RIGHT, relative(output.get(LEFT), -2))
-                .constrain(TOP, relative(input.get(TOP), 22)).constrain(HEIGHT, literal(10));
+        // #569: a 16 px flat arrow sprite in the text colour (was a thin "→" character)
+        new GuiTexture(root, () -> FlatButton.hdSprite(FlatButton.FLOW_ARROW)).setColour(Palette.BG::text)
+                .constrain(LEFT, relative(input.get(RIGHT), 1)).constrain(WIDTH, literal(16))
+                .constrain(TOP, relative(input.get(TOP), 19)).constrain(HEIGHT, literal(16));
 
 
         // Row: recipe lock ghost slot + its label ("Recipe: any" / "Locked: <item>", #114), batch - N + under the output.

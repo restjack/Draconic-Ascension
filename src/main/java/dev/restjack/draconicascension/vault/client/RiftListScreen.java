@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.vault.client;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ScreenKit;
 import dev.restjack.draconicascension.compat.JadeLines;
+import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.KeyHints;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import dev.restjack.draconicascension.ui.Plural;
@@ -413,7 +414,8 @@ public final class RiftListScreen implements GuiProvider {
             RiftListLayout.Rect sr = search(), so = RiftListLayout.sort(), di = dir();
             double ty = y + TOOLS_Y;
             box(r, x + sr.x(), ty, sr.w(), TOOLS_H, searchField != null && searchField.isFocused());
-            r.drawString("⌕", x + sr.x() + 3, ty + 3, acc2(), false);
+            // #569: the controls' glyphs are HD sprites (were the text characters ⌕ ▾ ↑ ↓ ✎ ✕)
+            FlatButton.SEARCH.draw(r, x + sr.x() + 3, ty + 3, acc2());
             hit(x + sr.x(), ty, sr.w(), TOOLS_H, () -> List.of(tr("search.info")), b -> {
                 if (searchField != null) searchField.setFocus(true);
                 say(tr("msg.search"));
@@ -421,14 +423,14 @@ public final class RiftListScreen implements GuiProvider {
             double sx = x + so.x();
             box(r, sx, ty, SORT_W, TOOLS_H, sortOpen || hover(sx, ty, SORT_W, TOOLS_H));
             text(r, VaultPanel.fit(font, tr("sort", tr("sort." + sort)).getString(), SORT_W - 14), sx + 4, ty + 3, txt());
-            text(r, "▾", sx + SORT_W - 8, ty + 3, acc2());
+            FlatButton.CARET.draw(r, sx + SORT_W - 10, ty + 3, acc2());
             hit(sx, ty, SORT_W, TOOLS_H, () -> List.of(tr("sort.info")), b -> {
                 sortOpen = !sortOpen;
                 say(tr(sortOpen ? "msg.sort_open" : "msg.sort_closed"));
             });
             double dx = x + di.x();
             box(r, dx, ty, DIR_W, TOOLS_H, hover(dx, ty, DIR_W, TOOLS_H));
-            r.drawString(reverse ? "↑" : "↓", dx + 4, ty + 3, txt(), false);
+            (reverse ? FlatButton.ARROW_UP : FlatButton.ARROW_DOWN).draw(r, dx + (DIR_W - 8) / 2.0, ty + 3, txt());
             hit(dx, ty, DIR_W, TOOLS_H, () -> List.of(tr(reverse ? "dir.up" : "dir.down")), b -> {
                 reverse = !reverse;
                 scroll = 0;
@@ -498,7 +500,7 @@ public final class RiftListScreen implements GuiProvider {
                     else if (hover(sx, iy, SORT_W, 11)) r.rect(sx + 1, iy, SORT_W - 2, 11, dev.restjack.draconicascension.ui.ListColours.hover());
                     int ic = k.equals(sort) ? dev.restjack.draconicascension.ui.ListColours.pickedText() : txt();
                     text(r, tr("sort." + k).getString(), sx + 4, iy + 2, ic);
-                    if (k.equals(sort)) text(r, reverse ? "↑" : "↓", sx + SORT_W - 8, iy + 2, ic);
+                    if (k.equals(sort)) (reverse ? FlatButton.ARROW_UP : FlatButton.ARROW_DOWN).draw(r, sx + SORT_W - 10, iy + 2, ic);
                     hit(sx, iy, SORT_W, 11, () -> List.of(tr("sort.by", tr("sort." + k))), b -> {
                         reverse = RiftListLogic.reverseAfterPick(sort, reverse, k);
                         sort = k;
@@ -547,7 +549,7 @@ public final class RiftListScreen implements GuiProvider {
                 t2.addAll(ScreenKit.hints(KeyHints.of().click(R + "tank.unit.next")));
                 return t2;
             }, b -> cycleUnit());
-            text(r, "✕", cx2, y + 5, hover(cx2 - 2, y + 3, 11, 11) ? bad() : dim());
+            FlatButton.cross(r, cx2, y + 5, 7, hover(cx2 - 2, y + 3, 11, 11) ? bad() : dim());
             hit(cx2 - 2, y + 3, 11, 11, () -> List.of(tr("tank.close")), b -> {
                 tankId = null;
                 say(tr("msg.menu_closed"));
@@ -728,8 +730,8 @@ public final class RiftListScreen implements GuiProvider {
             double ax = rx + c.actsX();
             boolean acts = hv || isArmed;
             if (acts) {
-                if (!tank) r.drawString("✎", ax, ry + 6, hover(ax, ry, 8, ROW) ? acc2() : dim(), false);
-                if (canUnpair) r.drawString("✕", ax + 8, ry + 6, isArmed || hover(ax + 8, ry, 8, ROW) ? bad() : dim(), false);
+                if (!tank) FlatButton.PENCIL.draw(r, ax, ry + 6, hover(ax, ry, 8, ROW) ? acc2() : dim());
+                if (canUnpair) FlatButton.cross(r, ax + 8, ry + 6, 7, isArmed || hover(ax + 8, ry, 8, ROW) ? bad() : dim());
             }
             // dim a row that won't open (out of reach, no access, ...)
             if (!ok) r.rect(rx, ry, rw, ROW, dev.restjack.draconicascension.ui.FlatButton.panelFill() & 0xFFFFFF | 0x70000000);

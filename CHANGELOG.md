@@ -167,6 +167,10 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Screens (#569): buttons that showed a text character draw sharp HD icons: the vault list's search, sort, direction,
+  rename and remove, the Portal Tablet and Pedestal page arrows, the "no side" cross on the sides cube and the Fusion
+  Conductor's arrow; the Network Monitor's note key is a swatch; the Solar Crystal has the light flat slots; the
+  Rift Charger's and Charging page's own icons are redrawn in the flat HD style (the old art stays in the jar).
 - Screens: status icons and other icon characters (tick, hourglass, cross, stars, house, arrows) are drawn from DA's
   own sharp glyphs at every GUI scale, in the smooth and the pixel font, instead of the game's thin fallback (#568).
 - Recipe balance (#567). Easier, no Nether Star before Wyvern: the Drake Compact Energy Core takes a Wyvern Energy

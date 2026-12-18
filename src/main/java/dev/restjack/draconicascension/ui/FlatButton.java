@@ -184,6 +184,23 @@ public final class FlatButton {
     public static final Glyph FUNNEL = hd("funnel"), GAUGE = hd("gauge"), DOTS = hd("dots"), CARET = hd("caret"),
             ARROW_DOWN = hd("arrow_down"), ARROW_UP = hd("arrow_up");
 
+    /** #569: glyphs for controls that were text characters (page arrows, the search box, rename), from {@code tools/make_hd_sprites.py}. */
+    public static final Glyph ARROW_LEFT = hd("arrow_left"), ARROW_RIGHT = hd("arrow_right"), SEARCH = hd("search"),
+            PENCIL = hd("pencil");
+
+    /** #569: the Fusion Conductor's input-to-output arrow (32 px, drawn at 16). */
+    public static final String FLOW_ARROW = "flow_arrow";
+
+    /**
+     * #569: a colour key drawn by hand (a legend's mark, was a "■" character): the {@link #swatch} look, {@code s} px,
+     * in {@code rgb} (RGB).
+     */
+    public static void swatchBox(GuiRender r, double x, double y, double s, int rgb) {
+        int c = 0xFF000000 | rgb;
+        rounded(r, x, y, s, s, c, darker(c));
+        r.rect(x + 2, y + 1, s - 4, 1, 0x40FFFFFF);
+    }
+
     // ------------------------------------------------------------------ more flat parts (#197, #199, #200)
 
     /** A colour swatch button: a rounded box in {@code rgb} (RGB), a white edge on hover. */
