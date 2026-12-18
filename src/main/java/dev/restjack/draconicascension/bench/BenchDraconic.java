@@ -49,7 +49,9 @@ public final class BenchDraconic {
             case REACTOR -> reactor(level, origin, s.working(), refused);
             case FUSION -> fusion(level, origin, s.working(), refused);
             case GENERATORS -> generators(level, origin, s.working(), refused);
-            case DE_VS_DA -> crystals(level, DePlan.leftNetwork(), origin, refused) + riftCrystals(level, origin, refused);
+            case DE_VS_DA -> crystals(level, DePlan.leftNetwork(), origin, refused) + riftCrystals(level, DePlan.rightSpots(), origin, refused);
+            case DE_SIDE -> crystals(level, DePlan.leftNetwork(s.units()), origin, refused);
+            case DA_SIDE -> riftCrystals(level, DePlan.rightSpots(s.units()), origin, refused);
         };
         if (ready != s.units() || !refused.isEmpty())
             DraconicAscension.LOG.warn("Perf bench (#518): {}: {} of {} units {}{}", s.name(), ready, s.units(), s.working() ? "at work" : "ready",
@@ -106,9 +108,9 @@ public final class BenchDraconic {
     }
 
     /** The client scene's DA side: Rift Crystals in place (PerfWorld.bind puts them on the bench channel). */
-    static int riftCrystals(ServerLevel level, BlockPos origin, List<String> refused) {
+    static int riftCrystals(ServerLevel level, List<int[]> spots, BlockPos origin, List<String> refused) {
         int ok = 0;
-        for (int[] s : DePlan.rightSpots()) if (tile(level, origin.offset(s[0], 1, s[1]), RiftCrystalTile.class, refused) != null) ok++;
+        for (int[] s : spots) if (tile(level, origin.offset(s[0], 1, s[1]), RiftCrystalTile.class, refused) != null) ok++;
         return ok;
     }
 

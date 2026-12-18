@@ -22,6 +22,7 @@ are per tile (NBT on the placed block or calls on the block entity). No config f
 | `de_generators` | 200 DE Generators, no fuel. |
 | `de_generators_working` | 200 Generators burning coal, each with a Creative Compact Energy Core next to it as a sink. |
 | `de_vs_da_crystals` | Client only: 100 DE crystals (a working network, as above) on the left and 100 DA Rift Crystals (one Creative crystal feeding a channel, the rest Out) on the right, for an FPS check of one against the other. |
+| `de_crystals_only_200`, `da_crystals_only_200` | Client only: each side of `de_vs_da_crystals` alone, at 200 crystals with the same layout and spacing. The DE one is a working network (energy flowing); the DA one is 200 Rift Crystals on one channel, the first a Creative crystal feeding it, the rest Out. |
 
 The Creative OP Capacitors and Creative Compact Energy Cores are scaffolding. They appear in their own rows below and
 should not be counted against DE's blocks.
@@ -164,6 +165,134 @@ Smaller notes:
 - The energy core's 82 shell blocks (`TileStructureBlock`) and the fusion injectors have no ticker. They cost
   nothing per tick and sent no block updates here.
 - Idle DE blocks cost nothing on the network and well under 1 µs a tick each. The cost is all in the working states.
+
+## Client cost (PC results)
+
+Measured on the desktop client at commit 53396a0 (RTX 5070, 1600x900), with `run_client_bench.py --perf`. The server
+side of the same run agrees with the numbers above: every DE kind stayed under 0.65 ms a tick on average. So DE's
+real cost is on the client, in frame time.
+
+| Kind | Units | Median frame ms | Avg FPS | Above baseline | Per unit |
+| --- | --- | --- | --- | --- | --- |
+| baseline | 0 | 0.45 | 2152 | - | - |
+| de_vs_da_crystals | 100 DE + 100 DA crystals | 5.59 | 174 | 5.14 ms | 26 µs a crystal (mixed) |
+| de_crystals_200_working | 200 crystals | 8.17 (p99 17.4) | 117 | 7.72 ms | 39 µs a crystal |
+| de_energy_core_working | 1 core (4 stabilizers, 2 pylons) | 1.03 | 882 | 0.58 ms | 0.58 ms a core |
+| de_reactor_running | 1 reactor | 1.77 | 524 | 1.32 ms | 1.3 ms a reactor |
+| de_fusion_working | 4 cores | 0.55 | 1298 | 0.10 ms | 25 µs a core |
+| de_generators_working | 200 generators | 12.71 (p99 16.2) | 76 | 12.26 ms | 61 µs a generator |
+
+For scale: 6 working DA quarries add about 0.3 ms (about 50 µs a quarry), and a quarry is a much bigger machine than
+a crystal or a generator.
+
+A rough split of the mixed run: if 100 DE crystals cost about 100 x 39 µs = 3.9 ms, the 100 DA Rift Crystals cost
+the other 1.3 ms, about 13 µs each, so about a third of a DE crystal. This is only an estimate (the DE network in the
+mixed scene is half the size, and both sides share the frame). The new kinds `de_crystals_only_200` and
+`da_crystals_only_200` measure each side alone with the same layout and spacing:
+
+```
+python tools/run_client_bench.py --perf --only de_crystals_only_200,da_crystals_only_200,de_vs_da_crystals,de_generators
+```
+
+`de_generators` (idle, no fuel) is in that list on purpose: an idle generator still draws its fan but makes no
+particles and no sound, so it splits the generator cost (see below).
+
+### Likely causes, read from the DE jar (client code)
+
+These come from reading DE 1.45's and Brandon's Core's classes (`javap`). Nothing was changed.
+
+**Crystals (Relay, I/O and Wireless).** Two parts, both every frame:
+
+1. The crystal block renderer, `RenderTileEnergyCrystal`, is a block entity renderer (not a baked model). It is culled
+   normally (no `getRenderBoundingBox` or `shouldRenderOffScreen` override, vanilla view distance). But for every
+   crystal in view, every frame, `extractRenderState` makes a new `ExtractedModel.Capture` and `PoseStack` and runs the
+   crystal OBJ through CodeChicken Lib's vertex pipeline again (`extractGeometry`, `DEModelEmission.render`), with new
+   `Matrix4` and `Vector3` objects. Within about 64 blocks it uses DE's crystal shader (`crystalType`, shader
+   `DEShaders.ENERGY_CRYSTAL`; the colour and flow are set on the shared shader before each crystal). Brandon's Core
+   keeps those per-crystal values by making a new render type for each crystal each frame: `ShaderDraw.capture` (from
+   `ExtractedModel.Capture.getBuffer`) copies the shader's values into a new `RenderType`, `ExtractedModel.submit`
+   makes a second one with the pose (`ShaderDraw.withPose`), and `ShaderDraw.draw` creates and closes a GPU uniform
+   buffer for it. So each crystal is its own draw call with its own buffer, and 200 crystals are about 200 draws a
+   frame, none of them shared. This is the same problem DA fixed for its own crystals in #260 (and job 21 R1 for the
+   per-frame geometry).
+2. The crystal effects (`CrystalFXRenderer`, fed by `ENetFXHandlerClient.update` from each crystal's client tick):
+   one static effect per crystal (`CrystalFXRing` for Relays and Wireless, `CrystalFXIO` for I/O) and one
+   `CrystalFXBeam` per link end. The 200 crystal network has 297 links, so about 594 beams plus 200 rings. Each frame
+   `CrystalFXRenderer.extract` asks every live effect for its vertices. There is no frustum or distance check there, so
+   effects behind the camera are built too. A ring draws 20 to 100 small particles (more when close), 8 vertices each,
+   with several `Math.cos`/`sin` and `Random` calls per particle; a beam is 16 to 24 vertices. That is in the order of
+   100,000 vertices built on the CPU each frame at 200 crystals. In 1.45 these are grouped by texture, so they are only
+   a few draw calls.
+
+   `ENetFXHandlerClient.update` also looks up each beam's flow with `LinkedList.indexOf` each client tick. That is
+   small (at most 16 links a crystal) and not per frame.
+
+Estimate for 200 working crystals: the per-crystal draws and their allocations are the larger part (about half to
+two thirds), the effect vertices most of the rest. The p99 of 17.4 ms against a median of 8.2 ms points at garbage
+collection from the per-frame objects. The crystal effect packets (2 a second) cost nothing that shows in frame time.
+
+**DA Rift Crystals (for comparison).** DA's renderer (`RiftModel` through `CrystalCache`) captures the crystal's
+geometry once and only places it each frame. With "Batched draws" on (the default, #260), `AuroraBatch` puts up to 128
+crystals into one draw with one parameter buffer, so 200 Rift Crystals are about 2 draws. The Rift Crystals on a
+channel have no per-crystal ring effect and no beams in this scene.
+
+**Generators.** Three parts:
+
+1. The fan: `RenderTileGenerator` is a block entity renderer, culled normally. For each generator in view, every frame,
+   `submit` makes a new `IconTransformation` and `SpriteId` and runs the fan model (`generator_fan.obj`, doubled by
+   `backfacedCopy`) through CodeChicken Lib's pipeline with `LightModel.standardLightModel` (lighting worked out per
+   vertex on the CPU), with new `Matrix4`, `Rotation`, `Scale` and `Vector3` objects. It uses a plain vanilla render
+   type (`entitySolid` on the block atlas), so the generators share one draw; the cost is CPU work per vertex. The fan
+   is drawn the same way when the generator is idle.
+2. Particles: `TileGenerator.updateSoundAndFX` (client tick) spawns smoke and DE flame particles for each active
+   generator within 16 blocks of the player. In the default Normal mode that is about 0.6 particles a tick a generator.
+   About 70 of the 200 bench generators are that close to the camera, so about 40 new particles a tick and several
+   hundred alive at once (vanilla smoke has collision physics).
+3. Sound: `GeneratorSoundHandler` keeps one looping sound per active generator, so 200 sounds play and tick at once.
+   That is close to the sound engine's channel limit; if it runs out, the client log fills with "Failed to create new
+   sound handle" and the handlers retry each tick.
+
+No block-state flips happened in this scene (all 200 stayed active), so no chunk sections were rebuilt. In a base
+where generators stop and start, each `ACTIVE` flip through `setBlockAndUpdate` re-meshes the section on the client
+as well.
+
+Estimate: the fan geometry and the particles are probably the two big parts, with the fan the larger. This is the
+least certain of the estimates: `de_generators` (idle) on the client gives the fan alone, and a run with particles set
+to Minimal gives the particle part.
+
+**Reactor.** `RenderTileReactorCore` returns true from `shouldRenderOffScreen`, has a view distance of 256 and a
+29-block render box, so it is drawn whenever it is within 256 blocks, even behind the player. Each frame it runs the
+core model (`reactor_core.obj`, 484 quads) through CodeChicken Lib's pipeline twice (core and shield), each with its
+own shader render type (`REACTOR_CORE_TYPE`, `REACTOR_SHIELD_TYPE`, new copies each frame as above), and builds the
+stabilizer and injector beams (`renderShaderBeam`, triangle strips of 100 or 600 sides, `REACTOR_BEAM_TYPE`). The
+stabilizers and the injector have their own renderer (`RenderTileReactorComponent`, moving rotors). The large core and
+shield shaders also cost GPU fill when the core covers much of the screen. One reactor is about 1.3 ms; a base has
+one or two, so this matters less than crystals or generators.
+
+**Energy core.** `RenderTileEnergyCore` also returns true from `shouldRenderOffScreen` and has a view distance of 256
+(capped by DE's `blockEffectRenderDistance` client setting). Each frame it draws the core (`energy_core_model.obj`, 320
+quads, with a shader render type) and each stabilizer's large model and beam; the pylons (`RenderTileEnergyPylon`) and
+stabilizers have their own renderers, and working stabilizers spawn energy particles. About 0.6 ms for one core.
+
+**Fusion.** About 25 µs a crafting core. Nothing to do.
+
+### Options for the owner
+
+DA-side options do not touch DE. Changes in the DE fork are the owner's call.
+
+| Option | Where | Expected gain | Risk |
+| --- | --- | --- | --- |
+| 1. Measure the splits first: run the command above (`de_crystals_only_200`, `da_crystals_only_200`, `de_generators`), and `de_generators_working` once with particles on Minimal and once with sound off | DA bench, no change | Tells which generator part to fix and confirms the DE/DA crystal ratio | None |
+| 2. Say it in the docs: DE crystal networks and DE generators cost client frame time (about 40 µs a crystal and 60 µs a generator in view); DA's Rift Crystals do the same job at about a third of the cost | DA docs (at the end of the queue, as docs go last) | Players can choose; no code | None |
+| 3. A DA client renderer for DE's crystal blocks, using DA's `CrystalCache` and `AuroraBatch` (registered from DA for DE's block entity type) | DA, no DE code changed | About half the crystal cost (the per-crystal draws), so about 3 to 4 ms at 200 crystals | Medium: it changes how DE's crystals look, replaces DE's renderer from outside, and can break when DE changes; the owner's art rules apply |
+| 4. Crystal block renderer in the fork: capture the crystal geometry once and batch the shader draws, as DA did in job 21 R1 and #260 (Brandon's Core port.7 already has `ShaderDraw.capture(type, extra)` for this) | DE fork | About half the crystal cost, 3 to 4 ms at 200 | Medium: shader layout change in DE; needs the same care as #260 |
+| 5. Crystal effects in the fork: skip effects outside the view in `CrystalFXRenderer.extract`, draw fewer ring particles further away, and keep a ring's vertices for the tick instead of building them each frame | DE fork | 1 to 3 ms at 200 crystals, more when much of the network is behind the camera | Low: same look in view |
+| 6. Generator fan in the fork: capture the fan once and place it with the pose, as DA's crystals do | DE fork | Most of the fan part (to be confirmed by option 1) | Low |
+| 7. Generator particles and sound in the fork: fewer particles (or only in view), and one shared sound for a group of nearby generators | DE fork | The particle and sound part (to be confirmed by option 1) | Low; sound changes are audible |
+| 8. Reactor and energy core in the fork: cache the core and shield geometry, drop `shouldRenderOffScreen` (keep a large render box instead) | DE fork | About 0.5 to 1 ms a reactor; less for a core | Low to medium: beams that cross the screen edge must still show |
+
+A sensible order: 1 first (no risk, picks between 6 and 7), then 4 and 5 for crystals, which are the most common DE
+block in a base.
 
 ## Limits
 

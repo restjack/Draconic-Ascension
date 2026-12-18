@@ -181,13 +181,14 @@ class PerfPlanTest {
             want.add("de_crystals_" + n + "_working");
         }
         want.addAll(List.of("de_energy_core", "de_energy_core_working", "de_reactor", "de_reactor_running", "de_fusion", "de_fusion_working",
-                "de_generators", "de_generators_working", "de_vs_da_crystals"));
+                "de_generators", "de_generators_working", "de_vs_da_crystals", "de_crystals_only_200", "da_crystals_only_200"));
+        Set<String> clientOnly = Set.of("de_vs_da_crystals", "de_crystals_only_200", "da_crystals_only_200");
         assertEquals(want, new ArrayList<>(DePlan.SCENES.keySet()), "the scenes, in run order");
         for (String n : want) {
             PerfPlan.Kind k = kind(n);
             assertEquals(PerfPlan.Work.DE, k.work(), n);
             assertTrue(k.client(), n + " runs on the client");
-            assertEquals(!n.equals("de_vs_da_crystals"), k.server(), n + ": every Draconic kind but the side-by-side one runs on the server");
+            assertEquals(!clientOnly.contains(n), k.server(), n + ": every Draconic kind but the side-by-side and one-sided ones runs on the server");
             assertTrue(k.variants().isEmpty(), n + ": its layout is DePlan's, so the DA-only checks (perf_kinds_place, perf_net_traffic) leave it out");
             assertFalse(PerfPlan.layout(k).isEmpty(), n);
         }
@@ -196,6 +197,9 @@ class PerfPlanTest {
                 PerfPlan.select("de_crystals_200_working,de_reactor_running", true).stream().map(PerfPlan.Kind::name).toList());
         assertEquals(List.of("baseline", "de_vs_da_crystals"), PerfPlan.select("de_vs_da_crystals", false).stream().map(PerfPlan.Kind::name).toList());
         assertThrows(IllegalArgumentException.class, () -> PerfPlan.select("de_vs_da_crystals", true), "the side-by-side scene is client only");
+        assertEquals(List.of("baseline", "de_crystals_only_200", "da_crystals_only_200"),
+                PerfPlan.select("de_crystals_only_200,da_crystals_only_200", false).stream().map(PerfPlan.Kind::name).toList());
+        assertThrows(IllegalArgumentException.class, () -> PerfPlan.select("da_crystals_only_200", true), "the one-sided scenes are client only");
         assertThrows(IllegalArgumentException.class, () -> DePlan.scene(kind("weave")));
         // their DA scaffolding (sources, sinks, the side-by-side Rift Crystals) covers no inventory row
         for (List<String> kinds : PerfPlan.covered().values()) for (String k : kinds) assertFalse(k.startsWith("de_"), k);
@@ -294,6 +298,40 @@ class PerfPlanTest {
         }
         assertEquals(1, l.stream().filter(p -> p.block().startsWith("draconicascension:creative_rift_crystal")).count(), "one Creative feeder");
         assertTrue(DePlan.SCENES.get("de_vs_da_crystals").bind(), "PerfWorld.bind puts the Rift Crystals on one channel");
+    }
+
+    @Test
+    void theOneSidedScenesAreEachSideOfTheSideBySideOneAtTwoHundred() {
+        List<PerfPlan.Placed> mixed = PerfPlan.layout(kind("de_vs_da_crystals"));
+        List<PerfPlan.Placed> de = PerfPlan.layout(kind("de_crystals_only_200")), da = PerfPlan.layout(kind("da_crystals_only_200"));
+        java.util.function.Predicate<PerfPlan.Placed> isDe = p -> p.block().startsWith("draconicevolution:") && p.block().contains("_crystal");
+        java.util.function.Predicate<PerfPlan.Placed> isDa = p -> p.block().matches("draconicascension:[a-z]+_rift_crystal.*");
+        assertEquals(DePlan.ONE_SIDE, de.stream().filter(isDe).count(), "Draconic crystals");
+        assertEquals(0, de.stream().filter(isDa).count(), "no Rift Crystal on the Draconic side");
+        assertEquals(DePlan.ONE_SIDE, da.stream().filter(isDa).count(), "Rift Crystals");
+        assertEquals(0, da.stream().filter(p -> p.block().startsWith("draconicevolution:")).count(), "nothing of Draconic's on the DA side");
+        for (PerfPlan.Placed p : de) assertTrue(p.x() < 0 && p.z() >= 1, "Draconic's on the left: " + p);
+        for (PerfPlan.Placed p : da) assertTrue(p.x() > 0 && p.z() >= 1, "DA's on the right: " + p);
+        // the same grid as the side-by-side scene: same start, same step, same pieces
+        List<PerfPlan.Placed> mixedDa = mixed.stream().filter(isDa).toList(), onlyDa = da.stream().filter(isDa).toList();
+        assertEquals(mixedDa.get(0).x(), onlyDa.get(0).x(), "the DA side starts at the same spot");
+        assertEquals(mixedDa.get(0).z(), onlyDa.get(0).z());
+        assertEquals(DePlan.CRYSTAL_STEP, onlyDa.get(1).x() - onlyDa.get(0).x(), "the same spacing");
+        assertEquals(mixedDa.get(0).block(), onlyDa.get(0).block(), "one Creative feeder first");
+        assertEquals(1, da.stream().filter(p -> p.block().startsWith("draconicascension:creative_rift_crystal")).count(), "one Creative feeder");
+        assertEquals(mixedDa.get(1).block(), onlyDa.get(1).block(), "the rest Out, as in the side-by-side scene");
+        int maxDeX = de.stream().filter(isDe).mapToInt(PerfPlan.Placed::x).max().orElseThrow();
+        assertEquals(mixed.stream().filter(isDe).mapToInt(PerfPlan.Placed::x).max().orElseThrow(), maxDeX, "the DE side ends at the same column");
+        List<DePlan.Crystal> net = DePlan.leftNetwork(DePlan.ONE_SIDE);
+        assertEquals(DePlan.ONE_SIDE, net.size());
+        for (DePlan.Crystal c : net) for (int j : c.links()) {
+            DePlan.Crystal o = net.get(j);
+            assertTrue(Math.hypot(c.x() - o.x(), c.z() - o.z()) <= DePlan.MAX_LINK_LENGTH, "links in Draconic's reach");
+        }
+        assertEquals(DePlan.ONE_SIDE / 10, de.stream().filter(p -> p.block().equals(DePlan.SOURCE)).count(), "a working network: sources");
+        assertFalse(DePlan.SCENES.get("de_crystals_only_200").bind(), "no Rift Crystal to bind");
+        assertTrue(DePlan.SCENES.get("da_crystals_only_200").bind(), "PerfWorld.bind puts the Rift Crystals on one channel");
+        assertTrue(DePlan.SCENES.get("de_crystals_only_200").working() && DePlan.SCENES.get("da_crystals_only_200").working());
     }
 
     @Test
