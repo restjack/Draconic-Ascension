@@ -197,6 +197,25 @@ python tools/run_client_bench.py --perf --only de_crystals_only_200,da_crystals_
 `de_generators` (idle, no fuel) is in that list on purpose: an idle generator still draws its fan but makes no
 particles and no sound, so it splits the generator cost (see below).
 
+### Measured split (commit 60236d3)
+
+The split run on the same desktop client (baseline 0.46 ms):
+
+| Kind | Units | Median frame ms | Avg FPS | Per unit |
+| --- | --- | --- | --- | --- |
+| de_crystals_only_200 | 200 DE crystals, working | 9.38 | 104 | about 45 µs a crystal |
+| da_crystals_only_200 | 200 DA Rift Crystals, working | 1.30 | 730 | about 4.2 µs a crystal |
+| de_vs_da_crystals | 100 + 100 | 6.56 | 150 | - |
+| de_generators | 200 generators, idle | 1.29 | 735 | about 4 µs a generator |
+
+- A DA Rift Crystal costs about 11 times less than a DE crystal, not 3 times as the estimate above guessed. The
+  per-crystal draw (option 4 below, batching as in #260) is the main lever for DE crystals.
+- An idle generator costs about 4 µs, against about 61 µs working. So about 57 µs a generator comes from the working
+  state (the fan turning and its lighting, particles and sound), not from drawing the block. Option 7 (particles and
+  sound) and the working-state part of option 6 matter more than the idle fan.
+- The client log had no "Failed to create new sound handle" lines, so 200 generator sounds did not run out of sound
+  channels. The particles-on-Minimal and sound-off variants were not run yet.
+
 ### Likely causes, read from the DE jar (client code)
 
 These come from reading DE 1.45's and Brandon's Core's classes (`javap`). Nothing was changed.
