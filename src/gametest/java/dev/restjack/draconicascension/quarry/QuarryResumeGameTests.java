@@ -28,7 +28,7 @@ public final class QuarryResumeGameTests {
         String box = DAGameTests.AIR_32x4x32;
         return List.of(
                 new DAGameTests.Test("quarry_reload_names_chunk", box, 400, QuarryResumeGameTests::reloadNamesChunk),
-                new DAGameTests.Test("quarry_frame_layer_goes_down", box, 900, QuarryResumeGameTests::frameLayerGoesDown));
+                new DAGameTests.Test("quarry_head_layer_goes_down", box, 900, QuarryResumeGameTests::headLayerGoesDown));
     }
 
     /**
@@ -73,11 +73,10 @@ public final class QuarryResumeGameTests {
     }
 
     /**
-     * #525: the frame tag names the layer the head mines, and it goes down as the job does (sent at most every
-     * {@link QuarryFrame#SYNC_GAP} ticks), never under the piece's bottom; the client's pylon feet follow it
-     * ({@link QuarryFrame#foot}).
+     * #525: the head's layer (its cursor) goes down as the job does, never under the piece's bottom. Checked on the
+     * server's own state; the frame tag no longer carries the layer (#521).
      */
-    static void frameLayerGoesDown(GameTestHelper h) {
+    static void headLayerGoesDown(GameTestHelper h) {
         floor(h);
         Site s = site(h);
         fillF(h, s, 1, 3, Blocks.COBBLESTONE);
@@ -85,20 +84,20 @@ public final class QuarryResumeGameTests {
         t.testTuning = fast(60);
         h.setBlock(s.backCasing().above(), Blocks.CHEST);
         laneToF(h, t, s, 1);
-        int[] first = {QuarryFrame.NO_LAYER};
+        int[] first = {0};
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> ok(h, t.start(null), "Start"))
                 .thenWaitUntil(() -> {
-                    first[0] = QuarryTile.frameLayer(t.frame.get());
-                    h.assertTrue(first[0] != QuarryFrame.NO_LAYER, "the frame names the layer once the piece starts");
+                    h.assertTrue(t.head(0).started(), "the head has a layer once the piece starts");
+                    first[0] = t.head(0).y;
                 })
                 .thenWaitUntil(() -> {
-                    int ly = QuarryTile.frameLayer(t.frame.get());
-                    int[] p = QuarryTile.framePiece(t.frame.get());
+                    QuarryMath.Cursor c = t.head(0);
+                    QuarryMath.Part p = t.headStrip(0);
                     h.assertTrue(p != null, "the piece is named");
-                    h.assertTrue(ly == QuarryFrame.NO_LAYER || ly >= p[5], "never under the piece's bottom");
-                    h.assertTrue(ly != QuarryFrame.NO_LAYER && ly < first[0], "the layer went down (" + first[0] + " -> " + ly + ")");
+                    h.assertTrue(!c.started() || c.y >= p.bottom(), "never under the piece's bottom");
+                    h.assertTrue(c.started() && c.y < first[0], "the layer went down (" + first[0] + " -> " + c.y + ")");
                 })
                 .thenExecute(() -> {
                     ok(h, t.stop(null), "Stop");
