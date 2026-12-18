@@ -90,7 +90,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     /** #527 redesign: a block put back: the head's beam on it for {@value #PLACE_LIFE} ticks (at most {@value #ORES} at a time). */
     @Override
     public void place(QuarryTile t, BlockPos at) {
-        if (!LookConfig.quarryFrame().extras()) return;
+        if (LookConfig.quarryFrame() == QuarryFrame.Look.OFF) return; // #574: Full and Light (Off: the head's beam only)
         Fx fx = ALL.computeIfAbsent(t.getBlockPos().immutable(), p -> new Fx());
         if (fx.places.size() >= ORES) fx.places.remove(0);
         long now = t.getLevel() == null ? 0 : ScreenClock.ticks(t.getLevel().getGameTime());
@@ -102,6 +102,13 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     public void heads(QuarryTile t, long[] at) {
         Fx fx = ALL.computeIfAbsent(t.getBlockPos().immutable(), p -> new Fx());
         fx.aim(at);
+    }
+
+    /** #574: which heads put land back now: their shards, beams and arc turn teal. */
+    @Override
+    public void restoring(QuarryTile t, boolean[] restoring) {
+        Fx fx = ALL.computeIfAbsent(t.getBlockPos().immutable(), p -> new Fx());
+        for (int k = 0; k < fx.restoring.length; k++) fx.restoring[k] = k < restoring.length && restoring[k];
     }
 
     /**
@@ -244,6 +251,8 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
         private int depth = QuarryBorder.NO_DEPTH;
         /** Each head's block, its cluster's flight (0 home .. 1 at its head) and the point it hovers over (kept to fly home from). */
         final Aim[] aims = {new Aim(), new Aim(), new Aim()};
+        /** #574: each head puts land back now (teal). */
+        final boolean[] restoring = new boolean[HEADS];
         private final float[] out = new float[HEADS];
         private final double[][] hover = new double[HEADS][];
         private double spin, orbit;
@@ -264,7 +273,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             BlockPos c = t.getBlockPos();
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().position();
             adopt(t, level);
-            boolean running = t.stateNow() == QuarryMath.State.RUNNING, low = t.lowPower.get();
+            boolean running = QuarryFrame.working(t.stateNow()), low = t.lowPower.get(); // #574: Restore works the heads too
             long f = finishAt == Long.MIN_VALUE ? -1 : now - finishAt;
             if (f < 0 || f > QuarrySwarm.FLY_TICKS + QuarryFrame.BEACON_TICKS) finishAt = Long.MIN_VALUE;
             boolean finishing = finishAt != Long.MIN_VALUE;
@@ -317,7 +326,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
             if (!running) return;
             for (int h = 0; h < HEADS; h++) {
                 Aim a = aims[h];
-                if (a.set) lasers[h].feed(b, a.x, a.y + QuarrySwarm.HOVER, a.z, a.x, a.y, a.z, QuarryFrame.LASER, 0.05F, 1F);
+                if (a.set) lasers[h].feed(b, a.x, a.y + QuarrySwarm.HOVER, a.z, a.x, a.y, a.z, QuarryFrame.laserRgb(restoring[h]), 0.05F, 1F);
             }
         }
 
@@ -341,16 +350,17 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 double[] at = QuarrySwarm.curve(home, hover[h], QuarryFrame.ease(out[h]));
                 Aim a = aims[h];
                 boolean working = out[h] >= 1 && running && a.set;
+                int hr = QuarryFrame.headRgb(rgb, restoring[h], low, finishing); // #574
                 for (int k = 0; k < QuarrySwarm.SHARDS; k++) {
                     double ang = QuarrySwarm.shardAngle(orbit + h, k);
                     double sx = at[0] + Math.cos(ang) * QuarrySwarm.ORBIT, sz = at[2] + Math.sin(ang) * QuarrySwarm.ORBIT;
                     double sy = at[1] + 0.15 * Math.sin(orbit * 2 + k);
                     int i = h * QuarrySwarm.SHARDS + k;
-                    shards[i].feed(b, sx, sy - 0.3, sz, sx, sy + 0.3, sz, rgb, 0.12F, 1F);
-                    if (working) rays[i].feed(b, sx, sy - 0.3, sz, a.x, a.y, a.z, rgb, 0.03F, 0.9F);
+                    shards[i].feed(b, sx, sy - 0.3, sz, sx, sy + 0.3, sz, hr, 0.12F, 1F);
+                    if (working) rays[i].feed(b, sx, sy - 0.3, sz, a.x, a.y, a.z, hr, 0.03F, 0.9F);
                 }
-                arc(b, look, h, home, at, now, low, rgb);
-                if (sparks && out[h] >= 1 && cam.distanceToSqr(at[0], at[1], at[2]) < SPARK_FAR * SPARK_FAR) sparks(level, h, home, working, now, rgb);
+                arc(b, look, h, home, at, now, low, hr);
+                if (sparks && out[h] >= 1 && cam.distanceToSqr(at[0], at[1], at[2]) < SPARK_FAR * SPARK_FAR) sparks(level, h, home, working, now, hr);
             }
         }
 
@@ -413,7 +423,7 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 }
                 if (cam.distanceToSqr(o.at().getCenter()) > FAR * FAR) continue;
                 double x = o.at().getX() + 0.5, y = o.at().getY() + 1.0, z = o.at().getZ() + 0.5;
-                o.beam().feed(b, x, y + PLACE_HIGH, z, x, y, z, QuarryFrame.LASER, 0.05F, 1F - age / (float) PLACE_LIFE);
+                o.beam().feed(b, x, y + PLACE_HIGH, z, x, y, z, QuarryFrame.TEAL, 0.05F, 1F - age / (float) PLACE_LIFE); // #574
             }
         }
 

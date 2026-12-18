@@ -169,6 +169,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry Restore looks like the quarry at work (#574): each head's shards hover over the block it puts back,
+  their beams meet on it and its arc runs to the crystal, all in teal; the place beam (Full and Light) and the block's
+  place sound come per head at the Sound volume.
 - Crystal Quarry Sides tab: the four key rows beside the view are gone, the shared legend under it shows the modes; the
   view stays at the shared 104 px (#564).
 - Crystal Quarry: Rift Output also carries liquids (#576): sneak and use it on a Rift Tank, and water and lava

@@ -118,6 +118,27 @@ public final class QuarryFrame {
     /** The Swarm's colours: working (DA purple), low power (orange), finished (green); and the beams' laser colour. */
     public static final int PURPLE = 0x9A4DFF, ORANGE = 0xFF8A1A, GREEN = 0x4DFF6A, LASER = 0xFF5A2A;
 
+    /** #574: a head putting land back (Restore): teal, apart from mining's purple, low power's amber and done's green. */
+    public static final int TEAL = 0x2EE6C8;
+
+    /**
+     * #574: the colour of one head's shards, beams and arc: teal while it puts land back, else the swarm's colour
+     * {@code base} ({@link QuarrySwarm#rgb}); finished and low power keep theirs, so green and amber still read.
+     */
+    public static int headRgb(int base, boolean restoring, boolean low, boolean finishing) {
+        return restoring && !low && !finishing ? TEAL : base;
+    }
+
+    /** #574: the head's own beam in Off and a put-back block's beam: teal while restoring, else the laser colour. */
+    public static int laserRgb(boolean restoring) {
+        return restoring ? TEAL : LASER;
+    }
+
+    /** #574: the heads are at work (their beams show): mining, or putting land back. */
+    public static boolean working(QuarryMath.State s) {
+        return s == QuarryMath.State.RUNNING || s == QuarryMath.State.RESTORING;
+    }
+
     /** #535: the Beacon's red, for a problem. */
     public static final int RED = 0xFF3A3A;
 

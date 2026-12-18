@@ -64,6 +64,23 @@ class QuarryFrameTest {
         assertEquals(-3.0, QuarryFrame.aimStep(-3, -3));
     }
 
+    /** #574: a head putting land back is teal; low power and done keep amber and green; Restore counts as at work. */
+    @Test
+    void restoreColour() {
+        assertEquals(QuarryFrame.TEAL, QuarryFrame.headRgb(QuarryFrame.PURPLE, true, false, false));
+        assertEquals(QuarryFrame.PURPLE, QuarryFrame.headRgb(QuarryFrame.PURPLE, false, false, false), "mining stays purple");
+        assertEquals(QuarryFrame.ORANGE, QuarryFrame.headRgb(QuarryFrame.ORANGE, true, true, false), "low power wins");
+        assertEquals(QuarryFrame.GREEN, QuarryFrame.headRgb(QuarryFrame.GREEN, true, false, true), "done wins");
+        assertEquals(QuarryFrame.TEAL, QuarryFrame.laserRgb(true));
+        assertEquals(QuarryFrame.LASER, QuarryFrame.laserRgb(false));
+        for (int c : new int[]{QuarryFrame.PURPLE, QuarryFrame.ORANGE, QuarryFrame.GREEN, QuarryFrame.LASER, QuarryFrame.RED})
+            assertNotEquals(c, QuarryFrame.TEAL, "teal reads apart");
+        assertTrue(QuarryFrame.working(QuarryMath.State.RUNNING));
+        assertTrue(QuarryFrame.working(QuarryMath.State.RESTORING));
+        assertFalse(QuarryFrame.working(QuarryMath.State.NO_BLOCKS), "waiting for blocks: no beams");
+        assertFalse(QuarryFrame.working(QuarryMath.State.FINISHED));
+    }
+
     @Test
     void settingDefaultsToFull() throws IOException {
         assertEquals(QuarryFrame.Look.FULL, QuarryFrame.Look.DEFAULT);
