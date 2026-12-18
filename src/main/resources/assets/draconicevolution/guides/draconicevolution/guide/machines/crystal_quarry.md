@@ -180,7 +180,7 @@ Only the owner, their team and ops see the details; others see only the state.
 
 ## Animation
 
-The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`) picks the Swarm look. **Full** (default): a big crystal over the controller sends out a cluster of shards for each head, linked back to it by a curved energy arc, their beams meet on the block being mined, sparks drift home (gold after an ore) and small markers show the chunk's corners. **Light**: the same without sparks. **Off**: each head's beam only. Each mined block breaks with its own sound and particles (no particles with Off). It mines the same whatever you pick.
+The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`) picks the Swarm look. **Full** (default): a big crystal over the controller sends out a cluster of shards for each head, linked back to it by a curved energy arc, their beams meet on the block being mined, sparks drift home (gold after an ore) and small markers show the chunk's corners. **Light**: the same without sparks. **Off**: each head's beam only. Each mined block breaks with its own sound and particles (no particles with Off). A ring round the crystal, on top of the casings, fills with the job's progress: purple mining, teal restoring, amber waiting or stopped, green done (Full with a faint track, Light without, none with Off), and the floating crystal pulses faster the faster the quarry mines. While it works the quarry hums softly (a little lower while restoring), with a sound when it starts and stops; the Sound volume sets how loud. It mines the same whatever you pick.
 
 ## Older worlds
 

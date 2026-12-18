@@ -24,6 +24,7 @@ public final class QuarryClient {
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> QuarryPreview.render(e));
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> QuarryCrystalBody.render(e)); // #555
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> QuarryGhost.render(e)); // #578
+        NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterTranslucentParticles e) -> QuarryRingFx.render(e)); // #585
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             QuarryPreview.clear();
             QuarryFrameFx.clear();
