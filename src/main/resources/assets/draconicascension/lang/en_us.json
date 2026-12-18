@@ -5448,6 +5448,7 @@
   "draconicascension.configuration.essencePerHarvest": "Essence per harvest",
   "draconicascension.configuration.extraFeePercent": "Extra fee percent",
   "draconicascension.configuration.extraLoadedChunks": "Extra loaded chunks",
+  "draconicascension.configuration.configVersion": "Config version",
   "draconicascension.configuration.features": "Features",
   "draconicascension.configuration.features.tooltip": "Off: that feature's recipes don't load, so it can't be crafted. Placed blocks and items keep working.",
   "draconicascension.configuration.features.tooltip.warning": "Recipes change after /reload (or rejoining a single-player world).",

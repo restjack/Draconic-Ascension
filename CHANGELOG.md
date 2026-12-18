@@ -148,7 +148,10 @@ CodeChicken Lib `port.3`.
 - The 14 features that were off by default are now on: Crystal Weave, Soul Spawners, Rift Nexus, Launch Pads,
   Elevator Crystals, Chaos Lances, Laser Drills and the Restore module, Enchanters, Repair Stations, Disenchanters,
   Shield Gauntlets, Crystal Quarries and Chrono Crystals (the owner's decision). Servers can still switch any of them
-  off in the config; a config file that already sets a switch keeps its value.
+  off in the config.
+- A config file from before 1.11.0 gets those 14 features switched on once, at the first start (one line in the log
+  lists them; recipes have them at once, no /reload needed). Switching one off again afterwards sticks: the file
+  records the update in a new `configVersion` line and it never runs again. Other switches keep their value.
 - The Crystal Quarry's guide page, tooltips, JEI pages and screen info say power can go into the controller, any
   casing or the Quarry Crystal of a formed quarry (#524).
 - Laser Drill modules the Crystal Quarry also takes (Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter, Restore)
