@@ -13,7 +13,7 @@ package dev.restjack.draconicascension.quarry;
 public final class QuarryFrame {
     private QuarryFrame() {}
 
-    /** Client setting "Quarry animation": FULL (default), LIGHT (no sparks, a dotted line home) or OFF (each head's beam only). */
+    /** Client setting "Quarry animation": FULL (default), LIGHT (no sparks, a plain link arc home, #558) or OFF (each head's beam only). */
     public enum Look {
         FULL, LIGHT, OFF;
 

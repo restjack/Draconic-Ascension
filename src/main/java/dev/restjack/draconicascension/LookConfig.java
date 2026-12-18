@@ -146,9 +146,9 @@ public final class LookConfig {
         B.pop();
         B.comment("Crystal Quarry: how a working quarry looks on this computer. It mines the same whatever you pick.", ConfigFiles.LIVE)
                 .push("crystalQuarry");
-        QUARRY_FRAME = B.comment("FULL (default): a big crystal over the controller sends out shard clusters as the mining heads; their",
-                        "beams meet on the block being mined, sparks drift home, ore flashes and a beam on finish. LIGHT: the same",
-                        "without sparks, with a dotted line home. OFF: each head's beam only.")
+        QUARRY_FRAME = B.comment("FULL (default): a big crystal over the controller sends out shard clusters as the mining heads, each",
+                        "linked back to it by an energy arc; their beams meet on the block being mined, sparks drift home, ore",
+                        "flashes and a beam on finish. LIGHT: the same without sparks, with a plain arc. OFF: each head's beam only.")
                 .defineEnum("frameAnimation", QuarryFrame.Look.DEFAULT);
         B.pop();
     }

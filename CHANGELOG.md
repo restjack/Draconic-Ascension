@@ -164,6 +164,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry: each head's shard cluster is linked back to the big crystal by a curved energy arc (a pulse runs out
+  along it in Full, a plain arc in Light, none at Off), and the crystal is smaller and floats lower over the
+  controller (#558).
 - The jar (#552): a new Mods list description of the mod as it is now, DA's licence in `META-INF/LICENSE.md`, the
   mod name and version in the jar manifest (shown in crash reports), and a smaller jar: the old inverted lights and
   lamps, which become the plain block when their chunk loads, have one look each instead of every state.
