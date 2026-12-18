@@ -40,7 +40,7 @@ Short of energy, it waits and speeds nothing up. The **Control** tab sets how re
 
 - Crystals do not stack. Where two cubes overlap, the crystal that runs the block fastest speeds it up; with the same speed, just one of them does. A crystal that leaves a block out (Off, or not on its list) leaves it to the next one.
 - A crystal with no power, switched off or stopped by redstone leaves its blocks to the next crystal in range. One that ran out of power starts again once it holds a second's worth.
-- Spawners, reactors, energy cores and other speed-up blocks are never sped up (the block tag `draconicascension:chrono_blocked`, plus the server's own list).
+- Spawners, reactors, energy cores, other speed-up blocks, the Chaos Crux and Chaos Planter Feeder, and AgriTech planters (so Chaos Fragments still need the Chaos Guardian) are never sped up (the block tag `draconicascension:chrono_blocked`, plus the server's own list).
 - Another player's Ward Crystal or claim keeps it out of those chunks.
 - Only the owner, their team or an op can change its settings.
 - Jade shows its state, what it speeds up and what it costs.
