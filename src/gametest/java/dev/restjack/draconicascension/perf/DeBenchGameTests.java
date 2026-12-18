@@ -144,7 +144,7 @@ public final class DeBenchGameTests {
                     h.assertTrue(counted[0] != null && timed != null, "another test took the perf bench (perf tests must run alone)");
                     String state = state(level, s, groups);
                     report(out, k, s, counted[0], timed, fx, synced, state, still);
-                    if (s.type() == DePlan.Type.CRYSTALS && s.working())
+                    if ((s.type() == DePlan.Type.CRYSTALS || s.type() == DePlan.Type.DE_SIDE) && s.working())
                         h.assertTrue(fx.entries > 0, k.name() + ": no crystal effect update in a working network (no energy flowing?)");
                     if (s.type() == DePlan.Type.REACTOR && s.working())
                         h.assertTrue(state.contains("RUNNING"), k.name() + ": the reactor stopped running: " + state);

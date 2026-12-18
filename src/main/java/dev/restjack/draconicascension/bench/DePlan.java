@@ -30,7 +30,7 @@ public final class DePlan {
     static final String SINK = DA + "creative_compact_energy_core";
 
     /** What a scene is. */
-    public enum Type { CRYSTALS, CORE, REACTOR, FUSION, GENERATORS, DE_VS_DA }
+    public enum Type { CRYSTALS, CORE, REACTOR, FUSION, GENERATORS, DE_VS_DA, DE_SIDE, DA_SIDE }
 
     /** One DE kind: {@code units} of its {@code type}, idle or {@code working}; {@code bind}: DA Rift Crystals to bind (client scene). */
     public record Scene(String name, Type type, int units, boolean working, boolean bind) {}
@@ -41,6 +41,8 @@ public final class DePlan {
     public static final int CRYSTAL_STEP = 3, GENERATOR_STEP = 2, GENERATORS = 200;
     /** Crystals on each side of the client scene (DE on the left, DA on the right). */
     public static final int SIDE_BY_SIDE = 100;
+    /** Crystals in each one-sided client scene (follow-up to #518): only DE's side, or only DA's, with the same spacing. */
+    public static final int ONE_SIDE = 200;
 
     private static Map<String, Scene> scenes() {
         Map<String, Scene> m = new LinkedHashMap<>();
@@ -57,6 +59,8 @@ public final class DePlan {
         put(m, new Scene("de_generators", Type.GENERATORS, GENERATORS, false, false));
         put(m, new Scene("de_generators_working", Type.GENERATORS, GENERATORS, true, false));
         put(m, new Scene("de_vs_da_crystals", Type.DE_VS_DA, 2 * SIDE_BY_SIDE, true, true));
+        put(m, new Scene("de_crystals_only_200", Type.DE_SIDE, ONE_SIDE, true, false));
+        put(m, new Scene("da_crystals_only_200", Type.DA_SIDE, ONE_SIDE, true, true));
         return m;
     }
 
@@ -148,8 +152,13 @@ public final class DePlan {
 
     /** The DE network of the client scene: {@link #SIDE_BY_SIDE} crystals, left of the camera's line. */
     public static List<Crystal> leftNetwork() {
-        int cols = columns(SIDE_BY_SIDE);
-        return network(SIDE_BY_SIDE, -3 - (cols - 1) * CRYSTAL_STEP, 4, cols, true);
+        return leftNetwork(SIDE_BY_SIDE);
+    }
+
+    /** A working network of {@code n} crystals laid out as the client scene's left side (its right edge 3 left of the camera). */
+    public static List<Crystal> leftNetwork(int n) {
+        int cols = columns(n);
+        return network(n, -3 - (cols - 1) * CRYSTAL_STEP, 4, cols, true);
     }
 
     /** The block a crystal of this role is. */
@@ -271,15 +280,23 @@ public final class DePlan {
 
     /** DA's side of the client scene: Rift Crystals on stone posts right of the camera's line; the first one a Creative feeder. */
     public static List<int[]> rightSpots() {
+        return rightSpots(SIDE_BY_SIDE);
+    }
+
+    /** {@code n} Rift Crystal spots laid out as the client scene's right side (its left edge 3 right of the camera). */
+    public static List<int[]> rightSpots(int n) {
         List<int[]> out = new ArrayList<>();
-        int cols = columns(SIDE_BY_SIDE);
-        for (int i = 0; i < SIDE_BY_SIDE; i++) out.add(new int[]{3 + (i % cols) * CRYSTAL_STEP, 4 + (i / cols) * CRYSTAL_STEP});
+        int cols = columns(n);
+        for (int i = 0; i < n; i++) out.add(new int[]{3 + (i % cols) * CRYSTAL_STEP, 4 + (i / cols) * CRYSTAL_STEP});
         return out;
     }
 
     private static void deVsDa(List<PerfPlan.Placed> out) {
         network(out, leftNetwork(), true);
-        List<int[]> spots = rightSpots();
+        riftSide(out, rightSpots());
+    }
+
+    private static void riftSide(List<PerfPlan.Placed> out, List<int[]> spots) {
         for (int i = 0; i < spots.size(); i++) {
             int[] s = spots.get(i);
             out.add(new PerfPlan.Placed(s[0], 0, s[1], POST));
@@ -300,6 +317,8 @@ public final class DePlan {
             case FUSION -> fusion(out, s.working);
             case GENERATORS -> generators(out, s.working);
             case DE_VS_DA -> deVsDa(out);
+            case DE_SIDE -> network(out, leftNetwork(s.units), true);
+            case DA_SIDE -> riftSide(out, rightSpots(s.units));
         }
         return out;
     }
