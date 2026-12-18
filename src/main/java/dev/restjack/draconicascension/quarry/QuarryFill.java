@@ -68,11 +68,32 @@ public final class QuarryFill {
      * The cost before it starts: {@code blocks} to put down, the power for them ({@code op}), the items still {@code missing}
      * after what it has to hand, and the pieces whose chunk is not loaded ({@code unloaded}, left out).
      */
-    public record Estimate(long blocks, long op, long missing, int unloaded, int[] from) {
-        /** #589: {@code from}: the pieces whose ground is saved, from the world seed, level ground, the seed copy still being checked. */
+    public record Estimate(long blocks, long op, long missing, int unloaded, int[] from, int filled, int open, long[] need) {
+        /**
+         * #589: {@code from}: #594 the columns whose ground is saved, from the world seed, level ground, then the pieces
+         * whose seed copy is still being checked. #594: {@code filled} columns get at least one block, of the area's
+         * {@code open} columns (ground now under the land round the area); {@code need}: the blocks by group.
+         */
+        public Estimate(long blocks, long op, long missing, int unloaded, int[] from) {
+            this(blocks, op, missing, unloaded, from, 0, 0, new long[QuarryRestoreSettings.NEEDS]);
+        }
+
         public Estimate(long blocks, long op, long missing, int unloaded) {
             this(blocks, op, missing, unloaded, new int[4]);
         }
+
+        /** #594: almost nothing would be put back ({@link #little}). */
+        public boolean little() {
+            return QuarryFill.little(filled, open);
+        }
+    }
+
+    /** #594: a Restore warns first when it would fill under this share (percent) of the area's open columns. */
+    public static final int LITTLE_PERCENT = 5;
+
+    /** #594: {@code filled} columns of {@code open} is almost nothing (under {@link #LITTLE_PERCENT}); no open column: no. */
+    public static boolean little(int filled, int open) {
+        return open > 0 && (long) filled * 100 < (long) open * LITTLE_PERCENT;
     }
 
     /**
