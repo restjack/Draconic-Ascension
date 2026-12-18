@@ -57,7 +57,8 @@ public final class QuarryInfoGameTests {
                 new DAGameTests.Test("quarry_keep_off_mines", box, 400, QuarryInfoGameTests::keepOff),
                 new DAGameTests.Test("quarry_old_save_found_resumes", box, 300, QuarryInfoGameTests::oldSaveResumes),
                 new DAGameTests.Test("quarry_remote_readout", box, 200, QuarryInfoGameTests::remoteReadout),
-                new DAGameTests.Test("quarry_overlay_packet", box, 100, QuarryInfoGameTests::overlayPacket));
+                new DAGameTests.Test("quarry_overlay_packet", box, 100, QuarryInfoGameTests::overlayPacket),
+                new DAGameTests.Test("quarry_map_marks", box, 200, QuarryInfoGameTests::mapMarks));
     }
 
     /** A quarry with alerts counted and a 2-tick hold (repeat as given). */
@@ -456,6 +457,45 @@ public final class QuarryInfoGameTests {
 
                     FakePlayer empty = player(h);
                     h.assertTrue(QuarryNet.answer(empty, new QuarryNet.Ask(0, true)) == null, "no remote in hand: no answer");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #583: the map list (JourneyMap). A mining quarry is on its owner's list with its job area and the mining kind; a
+     * stranger's list does not have it; Show on map off takes it off at once; a broken quarry leaves the board.
+     */
+    static void mapMarks(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        QuarryGameTests.fillF(h, s, 1, 2, Blocks.DIRT);
+        QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
+        t.testTuning = fast(2);
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
+        h.setBlock(s.backCasing().above(), Blocks.CHEST); // somewhere for the dirt to go
+        laneToF(h, t, s, 1);
+        FakePlayer owner = player(h), stranger = player(h);
+        String key = QuarryTile.boardKey(h.getLevel().dimension().identifier().toString(), t.getBlockPos());
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> ok(h, t.start(null), "Start"))
+                .thenWaitUntil(() -> h.assertTrue(t.mined.get() >= 2, "mining"))
+                .thenExecute(() -> {
+                    h.assertTrue(t.showOnMap.get(), "Show on map is on for a new quarry");
+                    t.owner.load(ownerTag(owner.getUUID())); // after the start: an owner who is not online would hold it
+                    t.toBoard(h.getLevel());
+                    QuarryMapMarks.Mark m = QuarryMapNet.answer(owner).marks().stream().filter(x -> x.key().equals(key)).findFirst().orElse(null);
+                    h.assertTrue(m != null, "the owner's list has the quarry");
+                    h.assertValueEqual(m.kind(), QuarryMapMarks.Kind.MINING, "kind");
+                    int[] b = t.plan().bounds();
+                    h.assertTrue(m.area() != null && m.area()[0] == Math.min(b[0], b[3]) && m.area()[3] == Math.max(b[2], b[5]), "the job area");
+                    h.assertTrue(QuarryMapNet.answer(stranger).marks().stream().noneMatch(x -> x.key().equals(key)), "not on a stranger's list");
+                    ok(h, t.setInfo(null, QuarryTile.INFO_MAP, false), "Show on map off");
+                    h.assertTrue(QuarryMapNet.answer(owner).marks().stream().noneMatch(x -> x.key().equals(key)), "off the list when switched off");
+                    ok(h, t.setInfo(null, QuarryTile.INFO_MAP, true), "Show on map on");
+                    h.assertTrue(QuarryMapNet.answer(owner).marks().stream().anyMatch(x -> x.key().equals(key)), "back on the list");
+                    h.setBlock(t.getBlockPos().subtract(h.absolutePos(BlockPos.ZERO)), Blocks.AIR);
+                    h.assertTrue(QuarryMapNet.answer(owner).marks().stream().noneMatch(x -> x.key().equals(key)), "a broken quarry leaves the list");
                 })
                 .thenSucceed();
     }

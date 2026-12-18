@@ -30,10 +30,20 @@ public final class QuarryClient {
             QuarryFrameFx.clear();
             QuarryGhost.clear(); // #578
             dev.restjack.draconicascension.quarry.QuarryNet.forget();
+            dev.restjack.draconicascension.quarry.QuarryMapNet.forget(); // #583
         });
-        modBus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent e) ->
-                e.register(dev.restjack.draconicascension.quarry.QuarryNet.Info.TYPE, (payload, context) ->
-                        dev.restjack.draconicascension.quarry.QuarryNet.heard(payload)));
+        modBus.addListener((net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent e) -> {
+            e.register(dev.restjack.draconicascension.quarry.QuarryNet.Info.TYPE, (payload, context) ->
+                    dev.restjack.draconicascension.quarry.QuarryNet.heard(payload));
+            e.register(dev.restjack.draconicascension.quarry.QuarryMapNet.Marks.TYPE, (payload, context) -> // #583
+                    dev.restjack.draconicascension.quarry.QuarryMapNet.heard(payload));
+        });
+        // #583: only the JourneyMap plugin asks (it is never loaded without JourneyMap)
+        dev.restjack.draconicascension.quarry.QuarryMapNet.sender = () -> {
+            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+            if (connection == null || !connection.hasChannel(dev.restjack.draconicascension.quarry.QuarryMapNet.Ask.TYPE)) return;
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new dev.restjack.draconicascension.quarry.QuarryMapNet.Ask());
+        };
         dev.restjack.draconicascension.quarry.QuarryNet.sender = ask -> {
             var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
             if (connection == null || !connection.hasChannel(dev.restjack.draconicascension.quarry.QuarryNet.Ask.TYPE)) return;

@@ -95,7 +95,7 @@ dependencies {
     // Draconic Evolution, Brandon's Core, CCL, copied from the instance's mods folder into libs/ (not shipped inside ours).
     compileOnly fileTree('libs') { include '*.jar' }
     // Only the GameTest server loads these mods (DA requires DE + BC; CCL and Quack are their libraries; MA + Cucumber
-    // for the Chaos filter test; AgriTech for the Chaos planter fertilizer test, #385). JEI, Jade, CC and FTB stay out:
+    // for the Chaos filter test; AgriTech for the Chaos planter fertilizer test, #385). JEI, Jade, CC, FTB and JourneyMap (#583) stay out:
     // DA treats them as soft.
     gametestRuntimeOnly fileTree('libs') {
         include 'BrandonsCore-*.jar', 'codechickenlib-*.jar', 'Quack-*.jar', 'MysticalAgriculture-*.jar', 'Cucumber-*.jar',

@@ -152,6 +152,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * the Setup page's Fill, which the #527 redesign replaced with the Restore button.)
      */
     public static final int INFO_BEACON = 1, INFO_DRAIN = 4, INFO_KEEP = 6;
+    /** #583: Show on map ({@link #showOnMap}). */
+    public static final int INFO_MAP = 7;
     /** #535: the most finds a job's list keeps (the rest are counted). */
     public static final int FINDS_MAX = 32;
     /**
@@ -268,6 +270,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedBool beacon = register(new ManagedBool("beacon", false, DataFlags.SYNC_TILE));
     /** #535: Keep structures and geodes (and dungeons): their blocks are left alone; on by default. */
     public final ManagedBool keepFinds = register(new ManagedBool("keep_finds", true, DataFlags.SYNC_TILE));
+    /** #583: show this quarry on a map mod (JourneyMap): a waypoint and the job area's outline. On by default; without the map mod nothing shows. */
+    public final ManagedBool showOnMap = register(new ManagedBool("show_on_map", true, DataFlags.SYNC_TILE));
     /**
      * #535: the job's Finds list: {l: [{kind, key, name (a lang key, or "#" and a structure id), x, y, z}], more: finds
      * past {@link #FINDS_MAX}}; kept after the job ends, until the next job or Cancel job.
@@ -4419,6 +4423,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         switch (which) {
             case INFO_BEACON -> beacon.set(on);
             case INFO_KEEP -> keepFinds.set(on); // #535: from the next block on
+            case INFO_MAP -> { // #583: the map hears it on its next ask
+                showOnMap.set(on);
+                if (level instanceof ServerLevel sl) toBoard(sl);
+            }
             case INFO_DRAIN -> { // #516: a Setup switch too; needs Liquid Void fitted and on (#540: the job set up keeps it)
                 if (setupLocked()) return reply("job_set");
                 if (on && !activeModules().liquidVoid()) return reply("drain_needs_void");
@@ -4429,7 +4437,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
         }
         setChanged();
-        String k = which == INFO_BEACON ? "beacon" : which == INFO_DRAIN ? "drain" : "keep";
+        String k = which == INFO_BEACON ? "beacon" : which == INFO_DRAIN ? "drain" : which == INFO_MAP ? "map" : "keep";
         return ok("info." + k + (on ? ".on" : ".off"));
     }
 
@@ -4654,10 +4662,20 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     public static void clearBoard() {
         BOARD.clear();
+        QuarryMapNet.clear(); // #583
     }
 
     void toBoard(ServerLevel sl) {
         BOARD.put(boardKey(sl.dimension().identifier().toString(), worldPosition), new Seen(readout(true), System.currentTimeMillis(), owner.get()));
+        QuarryMapNet.put(new QuarryMapMarks.Entry(mapMark(sl), owner.get(), showOnMap.get())); // #583
+    }
+
+    /** #583: this quarry on the map: the running job's area, or the finished job's while it shows as done. */
+    QuarryMapMarks.Mark mapMark(ServerLevel sl) {
+        Spec s = job != null ? job : finished.get() ? doneSpec : null;
+        Plan pl = job != null ? plan() : s == null ? null : planOf(s);
+        return new QuarryMapMarks.Mark(sl.dimension().identifier().toString(), worldPosition.asLong(), stateNow().ordinal(),
+                pl == null ? null : QuarryMapMarks.area(pl.bounds()));
     }
 
     @Override
@@ -4720,6 +4738,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             QuarryTickets.releaseAll(sl, pos);
             QuarryTickets.awake(pos, owner.get());
             BOARD.remove(boardKey(sl.dimension().identifier().toString(), pos)); // part 5: a remote no longer finds it
+            QuarryMapNet.remove(boardKey(sl.dimension().identifier().toString(), pos)); // #583: off the map
             ticketsNow = new long[0];
             look.removed(sl, pos); // #514: its parts go dark
             if (!dev.restjack.draconicascension.Dismantle.wrenching()) dropModules(sl, pos); // #579
@@ -4807,6 +4826,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         t.putByte("alerts", (byte) alertMode.get()); // #535 (part 5 saved "muted"; a save with neither is a new quarry, see load)
         if (beacon.get()) t.putBoolean("beacon", true);
         if (!keepFinds.get()) t.putBoolean("no_keep", true); // #535
+        if (!showOnMap.get()) t.putBoolean("no_map", true); // #583
         if (!item && !finds.get().isEmpty()) t.put("finds", finds.get().copy());
         if (oresNote) t.putBoolean("ores_note", true); // #533: Ores only removed, the note not sent yet
         if (redstone.get() != 0) t.putInt("red", redstone.get()); // #515
@@ -4955,6 +4975,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 t.getBooleanOr("muted", false)));
         beacon.set(t.getBooleanOr("beacon", false));
         keepFinds.set(!t.getBooleanOr("no_keep", false));
+        showOnMap.set(!t.getBooleanOr("no_map", false)); // #583
         finds.set(item ? new CompoundTag() : t.getCompound("finds").map(CompoundTag::copy).orElseGet(CompoundTag::new));
         findKeys.clear();
         for (CompoundTag fd : findList(finds.get())) findKeys.add(fd.getStringOr("key", ""));
@@ -5191,7 +5212,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (t.getBooleanOr("job", false) || t.contains("pending") || t.contains("e") || t.getLongOr("mined", 0L) > 0
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
-                || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("ores_note")
+                || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("no_map") || t.contains("ores_note")
                 || t.contains("red") || t.contains("vol") || t.contains("access") || t.contains("tally") || t.contains("reports") || t.contains("heads_use") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides") || t.contains("xp")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));
