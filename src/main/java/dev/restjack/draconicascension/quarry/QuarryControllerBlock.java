@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.quarry;
 
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
 import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.SavedSettings;
 import dev.restjack.draconicascension.ui.ShiftTooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -75,6 +76,7 @@ public class QuarryControllerBlock extends EntityBlockBCore implements com.brand
                 tip.add(Component.translatable(p + "job", t.getIntOr("index", 0), t.getIntOr("total", 0)).withStyle(ChatFormatting.GOLD));
             int held = t.getList("pending").map(l -> l.size()).orElse(0);
             if (held > 0) tip.add(Component.translatable(p + "held", held).withStyle(ChatFormatting.GOLD));
+            carried(t, tip); // #579
         }
         tip.detail(Component.translatable(p + "tier." + QuarryMath.TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
         tip.detail(Component.translatable(p + "speed", NumberFormat.decimal(QuarryMath.speed(u, tier)), QuarryMath.width(u, tier),
@@ -85,6 +87,17 @@ public class QuarryControllerBlock extends EntityBlockBCore implements com.brand
         tip.detail(Component.translatable("tooltip.draconicascension.quarry.build").withStyle(ChatFormatting.DARK_GRAY));
         tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
+    }
+
+    /** #579: what else the item carries: its modules, the queue, stored OP, then the saved-settings line. */
+    private static void carried(CompoundTag t, ShiftTooltip tip) {
+        int mods = t.getCompound("mods").flatMap(m -> m.getList("items")).map(l -> l.size()).orElse(0);
+        if (mods > 0) tip.add(Component.translatable("tooltip.draconicascension.quarry.item.modules", mods).withStyle(ChatFormatting.GOLD));
+        int queued = t.getCompound("queue").flatMap(q -> q.getList("jobs")).map(l -> l.size()).orElse(0);
+        if (queued > 0) tip.add(Component.translatable("tooltip.draconicascension.quarry.item.queue", queued).withStyle(ChatFormatting.GOLD));
+        long e = t.getLongOr("e", 0L);
+        if (e > 0) tip.add(Component.translatable("tooltip.draconicascension.quarry.item.op", QuarryOp.op(e)).withStyle(ChatFormatting.GOLD));
+        tip.add(SavedSettings.line(Component::translatable).withStyle(ChatFormatting.AQUA));
     }
 
     @Override

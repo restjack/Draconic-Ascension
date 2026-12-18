@@ -165,6 +165,9 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.quarry.QuarrySetupGameTests.tests()); // issues #532-#538: the Setup page
             list.addAll(dev.restjack.draconicascension.quarry.QuarryTickGameTests.tests()); // the cheaper server tick: storage caches, synced tags
             list.addAll(dev.restjack.draconicascension.quarry.QuarryReviewGameTests.tests()); // issue #540: fixes from the code review
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryWrenchGameTests.tests()); // issue #579: wrench pick-up keeps the modules
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryAccessGameTests.tests()); // issue #584: access levels
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryReportGameTests.tests()); // issue #582: ore report per job
             list.addAll(dev.restjack.draconicascension.quarry.QuarryHeadsGameTests.tests()); // issue #554: the Heads setting
             list.addAll(dev.restjack.draconicascension.quarry.QuarryPowerGameTests.tests()); // issue #562: an I/O crystal fills the quarry
             list.addAll(dev.restjack.draconicascension.quarry.QuarrySweepGameTests.tests()); // issues #570, #571: the sweep, fossils

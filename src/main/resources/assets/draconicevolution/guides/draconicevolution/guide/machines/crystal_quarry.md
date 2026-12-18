@@ -30,7 +30,7 @@ The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry
 
 ## How to build
 
-Place a **Quarry Controller**, eight **Quarry Casings** round it (a flat 3 x 3 square, all on the same level) and the **Quarry Crystal** on top of the controller. It forms with a flash: the casings' purple stripes join into one glowing ring, and the crystal gives light and pulses (dim purple when idle, brighter while mining, amber while waiting, green when the job is done). Breaking any part stops it and the ring goes dark; the job is kept, also on a broken controller.
+Place a **Quarry Controller**, eight **Quarry Casings** round it (a flat 3 x 3 square, all on the same level) and the **Quarry Crystal** on top of the controller. It forms with a flash: the casings' purple stripes join into one glowing ring, and the crystal gives light and pulses (dim purple when idle, brighter while mining, amber while waiting, green when the job is done). Breaking any part stops it and the ring goes dark; the job is kept, also on a broken controller. Sneak + use a wrench on the controller to pick it up with everything: its modules, settings, queue, job, held items and stored power go back in when you place it. Broken any other way, the modules drop as items and the rest stays on the controller.
 
 Seen from above (C = Quarry Casing, Q = Quarry Controller, with the Quarry Crystal on top of Q):
 
@@ -76,7 +76,7 @@ Blocks a second is for one head; the quarry starts with one head, and each Extra
 
 ## Jobs tab
 
-The card at the top shows the job now: its name ("Lane north, 4 x 3 chunks"), a progress bar with the percent and the time left, the chunk it is on, its heads and its power. A warning shows only when one applies: storage full, low power, waiting for blocks, items held. When a job ends, the card shows a summary (chunks, blocks mined, the time it took and the OP it used) until the next job starts or you press Cancel job. With no job it says what waits. While it puts land back, it shows the blocks filled.
+The card at the top shows the job now: its name ("Lane north, 4 x 3 chunks"), a progress bar with the percent and the time left, the chunk it is on, its heads and its power. A warning shows only when one applies: storage full, low power, waiting for blocks, items held. When a job ends, the card shows a summary (chunks, blocks mined, the time it took and the OP it used) until the next job starts or you press Cancel job. The card's tooltip also lists the ores mined so far by type, most first, then the blocks mined, the drops the Filter voided and the liquid sources cleared. The **Job reports** side button keeps the last 5 finished jobs' reports. With Alerts on Problems + done, the job's end in chat also names its ores. With no job it says what waits. While it puts land back, it shows the blocks filled.
 
 The card also lists **Finds**: each spawner, storage block, geode and structure the job met. The newest shows on the card; point at it for the whole list. The quarry never stops at a find. Spawners, chests and other storage are always left in place.
 
@@ -150,6 +150,7 @@ Overclock, Safe Edges and the Laser Muffler no longer go in a quarry: Speed does
 - **Beacon** (off by default): a beam over the chunk being mined, only on your screen. Violet while it works, amber while it waits (low power, waiting for blocks), red for a problem (blocked, storage full), green over the quarry when the job is done.
 - **Keep structures and geodes** (on by default): the pieces of structures, geodes (the amethyst and the shell around it) and dungeon walls are left where they are. Mineshafts and fossils are mined. Off, all those blocks are mined.
 - **Sound volume**: 100%, 50%, 20% or off, for the quarry's sounds and the blocks it breaks.
+- **Access**: who may open the screen, change the job, setup, modules and settings, start and stop it, and take modules out. Owner only, Team (the default: the owner and the owner's team) or Anyone. Operators always can. Only the owner changes it. The Info window and Jade (with details) show the owner and the access.
 
 ## Redstone
 

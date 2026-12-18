@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.compat;
 
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.quarry.Quarries;
+import dev.restjack.draconicascension.quarry.QuarryAccess;
 import dev.restjack.draconicascension.quarry.QuarryControllerBlock;
 import dev.restjack.draconicascension.quarry.QuarryInfo;
 import dev.restjack.draconicascension.quarry.QuarryInfoText;
@@ -63,8 +64,10 @@ final class DAJadeQuarry {
             c.putBoolean("free", QuarryMath.creative(t.tier()));
             if (t.redstone.get() != 0) c.putInt("rs", t.redstone.get()); // #515
             boolean may = !(accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp)
-                    || dev.restjack.draconicascension.team.TeamAccess.mayEdit(t.owner.get(), sp);
+                    || t.mayUse(sp); // #584: as the access level allows
             if (may) c.put("r", t.readout(true).save()); // part 5
+            c.putByte("acc", (byte) t.access.get()); // #584: who may use it, and the owner (with Jade's details)
+            c.putString("owner", t.owner.get() == null ? "" : t.owner.name());
             data.put(KEY, c);
         }
 
@@ -102,6 +105,11 @@ final class DAJadeQuarry {
             Component rs = dev.restjack.draconicascension.ui.RedstoneButton.jadeLine( // #515: the Control mode (none when Always on)
                     dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);
+            if (accessor.showDetails() && t.contains("acc")) // #584
+                tooltip.add(Component.translatable("screen.draconicascension.quarry.access.line", Component.translatable("screen.draconicascension.quarry.access."
+                        + QuarryAccess.KEYS[QuarryAccess.load(t.getByteOr("acc", (byte) QuarryAccess.DEFAULT))])).withStyle(ChatFormatting.DARK_GRAY));
+            Component owner = JadeLines.ownerDetail(accessor.showDetails(), t.getStringOr("owner", ""));
+            if (owner != null) tooltip.add(owner);
         }
 
         @Override
