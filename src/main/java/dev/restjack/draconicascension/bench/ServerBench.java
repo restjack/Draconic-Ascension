@@ -173,7 +173,7 @@ public final class ServerBench {
         o.addProperty("units", k.count());
         o.addProperty("blocks", PerfPlan.layout(k).size());
         o.addProperty("blocksInPlace", placedOk);
-        if (k.work().quarries()) o.addProperty("unitsAtWork", working); // #591
+        if (k.work().quarries() || k.work() == PerfPlan.Work.DE) o.addProperty("unitsAtWork", working); // #591; #518 (ready, for an idle Draconic scene)
         o.addProperty("areaTicking", ticking);
         o.addProperty("avgMspt", round(s[0]));
         o.addProperty("medianMspt", round(s[1]));
