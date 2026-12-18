@@ -47,4 +47,18 @@ class QuarryJobCardTest {
         assertEquals(180, QuarryJobCard.secondsLeft(20 * 60, 0.25));
         assertEquals(0, QuarryJobCard.secondsLeft(20 * 60, 1));
     }
+
+    /** #573: a waiting job shows "waiting", not a time left; Restoring on the status line while it puts land back. */
+    @Test
+    void waitingAndRestoring() {
+        assertTrue(QuarryJobCard.waiting(QuarryMath.State.NO_BLOCKS));
+        assertTrue(QuarryJobCard.waiting(QuarryMath.State.NO_POWER));
+        assertTrue(QuarryJobCard.waiting(QuarryMath.State.OUTPUT_FULL));
+        assertFalse(QuarryJobCard.waiting(QuarryMath.State.RUNNING));
+        assertFalse(QuarryJobCard.waiting(QuarryMath.State.RESTORING));
+        assertFalse(QuarryJobCard.waiting(QuarryMath.State.LOADING));
+        assertTrue(QuarryJobCard.restoring(QuarryMath.State.RESTORING));
+        assertTrue(QuarryJobCard.restoring(QuarryMath.State.NO_BLOCKS));
+        assertFalse(QuarryJobCard.restoring(QuarryMath.State.RUNNING));
+    }
 }

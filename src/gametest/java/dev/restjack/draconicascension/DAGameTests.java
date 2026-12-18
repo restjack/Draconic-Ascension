@@ -167,6 +167,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.quarry.QuarryHeadsGameTests.tests()); // issue #554: the Heads setting
             list.addAll(dev.restjack.draconicascension.quarry.QuarryPowerGameTests.tests()); // issue #562: an I/O crystal fills the quarry
             list.addAll(dev.restjack.draconicascension.quarry.QuarrySweepGameTests.tests()); // issues #570, #571: the sweep, fossils
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryRestoreSourceGameTests.tests()); // issue #573: where Restore takes blocks
             list.addAll(dev.restjack.draconicascension.chrono.ChronoGameTests.tests()); // issue #512
             list.addAll(dev.restjack.draconicascension.celestial.client.PendantPartsGameTests.tests()); // issue #426
             list.addAll(dev.restjack.draconicascension.lance.LanceCreativeGameTests.tests()); // issue #428

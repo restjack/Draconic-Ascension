@@ -2725,9 +2725,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 if (d.missing() > 0) { // #527 redesign: out of dirt and stone: it waits on this layer for more
                     restoreMissing = d.missing();
                     budgets[b] = 0;
+                    sayWhyNoBlocks(sl); // #573: where it looked, or the storage whose side keeps them in
                     return State.NO_BLOCKS;
                 }
                 restoreMissing = 0;
+                whySaid = ""; // #573: a new wait is said again
                 y[0]++;
             }
         } finally {
@@ -3009,7 +3011,55 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 return true;
             }
         }
+        ResourceHandler<ItemResource> rift = riftTarget(sl); // #573: the Rift Output's channel, where the mined blocks went
+        if (rift != null) {
+            ResourceStack<ItemResource> got = ResourceHandlerUtil.extractFirst(rift, r -> r.is(item), 1, null);
+            if (got != null && got.amount() > 0) {
+                testFromStorage++;
+                return true;
+            }
+        }
         return false;
+    }
+
+    /** #573: the last wait message said (so it is set once, not every tick). */
+    private String whySaid = "";
+
+    /**
+     * #573: the fill waits for dirt and stone: say why on the status line. A storage touching a casing that holds some
+     * but whose side gives nothing out (a Team or Personal Rift Vault's sides are In at first) is named with that side
+     * and how to change it; otherwise where it looked (held items, the storage next to the casings, the Rift Output's
+     * vault) and which blocks count. Said again only when the reason changes.
+     */
+    private void sayWhyNoBlocks(ServerLevel sl) {
+        Component c = whyNoBlocks(sl);
+        String key = c.getString();
+        if (key.equals(whySaid)) return;
+        whySaid = key;
+        setStatus(c, false);
+    }
+
+    Component whyNoBlocks(ServerLevel sl) {
+        for (var o : outputs()) {
+            if (!sl.isLoaded(o.getKey()) || sideMode(sl, o.getKey()) == SideControl.Mode.OFF) continue;
+            ResourceHandler<ItemResource> h = sl.getCapability(Capabilities.Item.BLOCK, o.getKey(), o.getValue());
+            if (h == null) continue;
+            int size = Math.min(h.size(), FILL_SLOTS);
+            for (int i = 0; i < size; i++) {
+                ItemResource r = h.getResource(i);
+                if (r.isEmpty() || h.getAmountAsLong(i) <= 0 || QuarryRestoreSettings.haveGroup(idOf(r.getItem())) < 0) continue;
+                int got;
+                try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                    got = h.extract(i, r, 1, tx); // only a look: not committed
+                }
+                if (got > 0) break; // it gives them out (another reason, e.g. its own filter): look on
+                return Component.translatable("msg.draconicascension.quarry.restore.locked", sl.getBlockState(o.getKey()).getBlock().getName(),
+                        Component.translatable("ui.draconicascension.sides.face." + o.getValue().getName()));
+            }
+        }
+        Component where = riftTarget(sl) != null ? Component.translatable("msg.draconicascension.quarry.restore.looked.rift")
+                : Component.translatable("msg.draconicascension.quarry.restore.looked.store");
+        return Component.translatable("msg.draconicascension.quarry.restore.looked", where);
     }
 
     /** How many of {@code item} the storage touching the casings holds, in the places whose mode passes {@code use}. */
@@ -3228,6 +3278,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (g >= 0) out[g] += n;
         };
         for (ItemStack s : pending) add.accept(s.getItem(), s.getCount());
+        ResourceHandler<ItemResource> rift = riftTarget(sl); // #573: the Rift Output's channel counts too
+        if (rift != null) {
+            int size = Math.min(rift.size(), FILL_SLOTS);
+            for (int i = 0; i < size; i++) {
+                ItemResource r = rift.getResource(i);
+                if (!r.isEmpty()) add.accept(r.getItem(), rift.getAmountAsLong(i));
+            }
+        }
         for (var o : outputs()) {
             if (!sl.isLoaded(o.getKey()) || sideMode(sl, o.getKey()) == SideControl.Mode.OFF) continue;
             ResourceHandler<ItemResource> h = sl.getCapability(Capabilities.Item.BLOCK, o.getKey(), o.getValue());

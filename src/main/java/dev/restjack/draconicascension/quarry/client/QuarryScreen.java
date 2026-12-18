@@ -1200,6 +1200,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         double p = progress();
         int pct = QuarryJobCard.percent(p);
         if (!tile.running.get()) return tr("card.progress.stopped", pct);
+        if (QuarryJobCard.waiting(tile.stateNow())) return tr("card.progress.waiting", pct); // #573: no time left while it waits
         long left = QuarryJobCard.secondsLeft(tile.workTicks.get(), p);
         return left < 0 ? tr("card.progress.soon", pct) : tr("card.progress", pct, NumberFormat.duration(left));
     }
@@ -1670,7 +1671,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private Component secondLine() {
         if (tile.jobOn.get()) {
             if (tile.skipped.get()) return tr("second.skipped");
-            return tr("second.job", tile.chunkX.get(), tile.chunkZ.get(), QuarryMath.creative(tile.tier()) ? tr("power.creative") // #519
+            // #573: Restoring chunk while it puts land back
+            return tr(QuarryJobCard.restoring(tile.stateNow()) ? "second.restore" : "second.job", tile.chunkX.get(), tile.chunkZ.get(), QuarryMath.creative(tile.tier()) ? tr("power.creative") // #519
                     : tr("second.power", QuarryOp.fullOp(tile.energy.getOPStored()), QuarryOp.opt(tile.drawNow())));
         }
         return describe(spec());

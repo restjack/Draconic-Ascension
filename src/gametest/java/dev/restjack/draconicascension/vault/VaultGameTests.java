@@ -185,6 +185,11 @@ public final class VaultGameTests {
         t.change(p, VaultLogic.Change.SIDE, VaultSides.relative(side.get3DDataValue(), t.facing()), mode, "");
     }
 
+    /** #573: {@link #sideMode} for tests in other packages. */
+    public static void setSideMode(VaultTile t, ServerPlayer p, Direction side, int mode) {
+        sideMode(t, p, side, mode);
+    }
+
     /**
      * Reads the vault's settings back from a save in the old format (before run 2f): world sides all {@code mode}, the
      * export switch off. Key, channel and owner stay.

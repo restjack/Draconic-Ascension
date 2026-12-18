@@ -340,6 +340,9 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry Restore: when it waits for dirt and stone it says why: a storage that holds some but whose side
+  only takes items in (a new Team or Personal Rift Vault) is named with that side; it also takes from the Rift
+  Output's vault; the status line says Restoring chunk, and the Jobs card says waiting instead of a time (#573).
 - Crystal Quarry: Keep structures and geodes mines fossils, like mineshafts, so none is left floating in the pit (#571).
 - Crystal Quarry: when a chunk is done it is swept once: sand or gravel that fell into the pit and stray blocks
   are mined (not what Keep structures, the edge seals or the sand rule keep); the end message gives the count (#570).
