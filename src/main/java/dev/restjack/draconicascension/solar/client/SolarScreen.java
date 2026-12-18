@@ -9,7 +9,6 @@ import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.ControlPanel;
 import dev.restjack.draconicascension.ui.RedstoneButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import com.brandon3055.brandonscore.client.BCGuiTextures;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
@@ -29,6 +28,7 @@ import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.compat.JadeLines;
 import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
 import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatSlots;
 import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.SideButtons;
 import dev.restjack.draconicascension.ui.SidePanel;
@@ -157,8 +157,10 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
         place(new SidesPage(root), root, CX + SIDES_W + 4, CY, CW - SIDES_W - 4, CH).setEnabled(() -> page == 2);
 
         // Player inventory, status box beside it.
+        // #569: the light flat slots like every other screen (were Brandon's Core's dark bevelled slots)
+        FlatSlots flatSlots = FlatSlots.under(root);
         var playInv = GuiSlots.player(root, screenAccess, menu.main, menu.hotBar);
-        playInv.stream().forEach(e -> e.setSlotTexture(slot -> BCGuiTextures.getThemed("slot")));
+        playInv.stream().forEach(flatSlots::add);
         Constraints.placeInside(playInv.container(), root, Constraints.LayoutPos.BOTTOM_LEFT, CX, -7);
         TOOLKIT.playerInvTitle(playInv.container());
         new StatusBox(root).constrain(LEFT, relative(playInv.container().get(RIGHT), 4)).constrain(RIGHT, relative(root.get(RIGHT), -5))
@@ -166,8 +168,7 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
 
         // Energy bar down the left side, the Upgrade slot under it (Fusion Conductor layout). The slot's label is the shared
         // role (#112, #124): Upgrade here, as the capacitor multiplies the buffer and is not used up.
-        GuiSlots cap = GuiSlots.singleSlot(root, screenAccess, menu.capacitor, 0)
-                .setSlotTexture(slot -> BCGuiTextures.getThemed("slot"))
+        GuiSlots cap = flatSlots.add(GuiSlots.singleSlot(root, screenAccess, menu.capacitor, 0))
                 .setEmptyIcon(FieldCrystalClient.TEX.get(SlotRole.UPGRADE.icon()))
                 .setTooltip(this::slotTip)
                 .constrain(LEFT, relative(root.get(LEFT), 5))

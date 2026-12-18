@@ -244,7 +244,14 @@ Light mode (dark mode in brackets). Use the code's constants rather than typing 
 ### Icons
 
 - Flat-look icons are HD sprites: 16 px PNGs in `textures/gui/ui/hd/`, drawn at 8 px for glyphs (sharp at GUI scale 2) or
-  16 px for icon buttons. Own art only, made by `tools/make_hd_icons.py`: add new ones there, never hand-edit the PNGs.
+  16 px for icon buttons. Own art only, made by `tools/make_hd_icons.py` (needs Pillow; its files stay as they are) and
+  `tools/make_hd_sprites.py` (plain Python, #569): add new ones to the second, never hand-edit the PNGs.
+- A control is never a text character (#569): page arrows, search, sort caret and direction, rename, remove and the
+  "no side" cross draw HD glyphs (`FlatButton.ARROW_LEFT` / `ARROW_RIGHT` / `SEARCH` / `PENCIL` / `CARET` /
+  `ARROW_UP` / `ARROW_DOWN`, `FlatButton.cross`; a glyph-only button is `FlatButton.create(parent, null, glyph)`).
+  A colour key drawn on a screen is a small swatch (`FlatButton.swatchBox`), not a "■" (`GlyphButtonsTest`).
+- A block's own coloured icons are redrawn in the HD style into an `hd/` folder beside the old art, which stays in
+  the jar: the Rift Charger's are in `rift_charge/hd/` (`ChargeIcons`, 24 px drawn at 12; empty-slot hints 32 px).
 - Icon characters in text (status icons, stars, arrows) are font glyphs from `tools/make_font_icons.py`, not sprites:
   same white art, sharp at every GUI scale (#568). A button's icon is still a sprite.
 - Glyph sprites are white art tinted to the text colour, also on icon buttons (pencil, close, Fit); list a new one in

@@ -1,5 +1,6 @@
 package dev.restjack.draconicascension.gadget.client;
 
+import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.ScreenClock;
 import dev.restjack.draconicascension.ui.ScrollMark;
 import dev.restjack.draconicascension.ui.UiSounds;
@@ -68,9 +69,9 @@ final class PedestalPointsPage {
                 page, searchW + PointsLayout.GAP, 0, sortW, 13);
         v.box(page, 0, 16, 120, ROWS * ROW_H + 2);
         GadgetView.place(new Rows(page), page, 0, 16, 120, ROWS * ROW_H + 2);
-        GadgetView.place(v.textButton(page, () -> Component.literal("◀"), () -> turn(-1), null, v.tip("page.prev")), page, 0, 152, 16, 14);
+        GadgetView.place(FlatButton.create(page, null, FlatButton.ARROW_LEFT).setTooltip(v.tip("page.prev")).onPress(() -> turn(-1)), page, 0, 152, 16, 14);
         GadgetView.place(v.label(page, this::pageText, Align.CENTER).setTooltip(this::pageTip), page, 18, 155, 84, 9);
-        GadgetView.place(v.textButton(page, () -> Component.literal("▶"), () -> turn(1), null, v.tip("page.next")), page, 104, 152, 16, 14);
+        GadgetView.place(FlatButton.create(page, null, FlatButton.ARROW_RIGHT).setTooltip(v.tip("page.next")).onPress(() -> turn(1)), page, 104, 152, 16, 14);
 
         // details
         v.box(page, DX, 0, 72, 48);

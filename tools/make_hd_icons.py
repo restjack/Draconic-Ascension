@@ -8,6 +8,8 @@ Pillow at 8x and scaled down (smooth edges). Two kinds:
   close, pencil, and the 3D view's corner bar (reset, fit, neighbours, beams, follow);
 - coloured icons with a dark outline (side column and Settings rows): alerts, network, info, theme, lock, lock_open.
 Sizes (px): glyphs 16 (drawn at 8 GUI px), close 14 (7), corner bar 20 (10), side column and Settings 24 (12).
+Newer HD sprites (#569: arrow_left, arrow_right, search, flow_arrow, rift_charge/hd/) are drawn without Pillow by
+tools/make_hd_sprites.py.
 """
 import math
 import os
