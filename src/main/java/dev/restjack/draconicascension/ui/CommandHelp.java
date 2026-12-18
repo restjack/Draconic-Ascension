@@ -87,7 +87,12 @@ public final class CommandHelp {
             op("/da export confirm", "da.export.confirm"),
             // chunk loaders: list and release (admins, #544)
             op("/da chunks [<kind>]", "da.chunks.list"),
-            op("/da chunks release <dimension> <pos>", "da.chunks.release"));
+            op("/da chunks release <dimension> <pos>", "da.chunks.release"),
+            // Crystal Quarries: list, show, stop and start (admins, #545)
+            op("/da quarry list [<player>]", "da.quarry.list"),
+            op("/da quarry show <dimension> <pos>", "da.quarry.show"),
+            op("/da quarry stop <dimension> <pos>", "da.quarry.stop"),
+            op("/da quarry start <dimension> <pos>", "da.quarry.start"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {

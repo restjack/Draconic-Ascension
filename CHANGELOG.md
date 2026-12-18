@@ -38,6 +38,8 @@ CodeChicken Lib `port.3`.
 - `/da chunks` (ops) lists every DA block that keeps chunks loaded (Crystal Quarries, Rift and Ward Crystals,
   Pedestal portals) with its owner, place and chunk count, click a row to teleport there; `/da chunks release` drops
   one block's chunk tickets (#544).
+- `/da quarry` (ops) lists the Crystal Quarries with their state, progress and power, shows one quarry's job,
+  and stops or starts one from anywhere (#545).
 - `/da report` (ops) makes a short bug report to paste into a GitHub issue: versions, feature switches, changed
   config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
 - `/da export` (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is

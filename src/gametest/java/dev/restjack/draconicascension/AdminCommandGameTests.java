@@ -15,7 +15,7 @@ import java.util.List;
 import static dev.restjack.draconicascension.CommandGameTests.run;
 
 /**
- * The admin commands for DA blocks: {@code /da chunks} (#544). A running Crystal Quarry stands for a block holding
+ * The admin commands for DA blocks: {@code /da chunks} (#544), {@code /da quarry} (#545). A running Crystal Quarry stands for a block holding
  * chunk tickets; numbers go on the quarry (never the shared config).
  */
 public final class AdminCommandGameTests {
@@ -23,7 +23,8 @@ public final class AdminCommandGameTests {
 
     public static List<DAGameTests.Test> tests() {
         String box = DAGameTests.AIR_32x4x32;
-        return List.of(new DAGameTests.Test("admin_chunks_list_and_release", box, 300, AdminCommandGameTests::chunksListAndRelease));
+        return List.of(new DAGameTests.Test("admin_chunks_list_and_release", box, 300, AdminCommandGameTests::chunksListAndRelease),
+                new DAGameTests.Test("admin_quarry_list_show_stop_start", box, 300, AdminCommandGameTests::quarryCommands));
     }
 
     /** Does a line hold this text anywhere: as literal text, in a translated line's arguments or in its parts? */
@@ -84,6 +85,54 @@ public final class AdminCommandGameTests {
                     h.assertValueEqual(t.heldChunks(), 0, "its tickets are gone");
                     h.assertTrue(!any(run(h, true, "da chunks quarry"), where), "no longer listed");
                 })
+                .thenSucceed();
+    }
+
+    /**
+     * #545: the running quarry (owned by a test player) is listed, also under its owner's name and not under another
+     * name; show answers with its details; stop pauses it and a second stop is refused; start carries on; a position
+     * with no quarry is refused.
+     */
+    static void quarryCommands(GameTestHelper h) {
+        QuarryGameTests.Site s = QuarryGameTests.site(h);
+        QuarryTile t = loadingQuarry(h, s);
+        java.util.UUID id = java.util.UUID.randomUUID();
+        String name = "da-oq-" + id.toString().substring(0, 6);
+        t.owner.placed(new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(), new com.mojang.authlib.GameProfile(id, name)));
+        BlockPos at = h.absolutePos(s.controller());
+        String dim = h.getLevel().dimension().identifier().toString();
+        String where = dim + " " + xyz(at);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> h.assertTrue(t.start(null) == null, "Start"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.RUNNING, "running"))
+                .thenExecute(() -> {
+                    CommandGameTests.Recorder all = run(h, true, "da quarry list");
+                    h.assertValueEqual(all.keys().get(0), "command.draconicascension.quarry.title", "the list's title");
+                    h.assertTrue(any(all, where), "the quarry is listed: " + all.lines);
+                    h.assertTrue(any(run(h, true, "da quarry list " + name), where), "listed under its owner");
+                    h.assertValueEqual(run(h, true, "da quarry list nobody_545").keys(), List.of("command.draconicascension.quarry.none_of"),
+                            "another name: none");
+                    CommandGameTests.Recorder show = run(h, true, "da quarry show " + where);
+                    h.assertValueEqual(show.keys(), List.of("command.draconicascension.quarry.show.title", "command.draconicascension.quarry.show.state",
+                            "command.draconicascension.quarry.show.area", "command.draconicascension.quarry.show.heads",
+                            "command.draconicascension.quarry.show.modules", "command.draconicascension.quarry.show.chunk",
+                            "command.draconicascension.quarry.show.buffer", "command.draconicascension.quarry.show.progress",
+                            "command.draconicascension.quarry.show.energy", "command.draconicascension.quarry.show.error.none"), "show's lines");
+                    h.assertTrue(any(show, name), "show names the owner");
+                    h.assertValueEqual(run(h, true, "da quarry show " + dim + " " + xyz(at.below())).keys(),
+                            List.of("command.draconicascension.quarry.not_quarry"), "no quarry under it");
+                    h.assertValueEqual(run(h, true, "da quarry stop " + where).keys(), List.of("command.draconicascension.quarry.stopped"), "stop");
+                    h.assertTrue(!t.running.get(), "paused");
+                    h.assertValueEqual(run(h, true, "da quarry stop " + where).keys(), List.of("command.draconicascension.quarry.refused"),
+                            "a second stop: not running");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.STOPPED, "stopped"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(run(h, true, "da quarry start " + where).keys(), List.of("command.draconicascension.quarry.started"), "start");
+                    h.assertTrue(t.running.get(), "running again");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.RUNNING, "it carries on"))
                 .thenSucceed();
     }
 }

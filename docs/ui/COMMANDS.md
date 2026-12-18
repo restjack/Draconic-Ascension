@@ -107,3 +107,16 @@ command in the chat box.
 |---|---|---|---|
 | `/da chunks [<kind>]` | yes | every DA block holding chunks: kind, owner, dimension, position and chunks held; `<kind>` is `quarry`, `rift`, `ward` or `pedestal` | |
 | `/da chunks release <dimension> <pos>` | yes | drop that block's chunk tickets now; it keeps working only while its chunk is loaded some other way, and takes its chunks again the next time it runs | |
+
+## Crystal Quarries (#545)
+
+The list holds every quarry seen while loaded since the server started (a quarry notes itself every 10 seconds while
+it runs, and when its chunk unloads) and every quarry holding chunks. A quarry whose chunk is not loaded shows its last
+note. `show`, `stop` and `start` load the quarry's chunk for the moment they need. `/da quarry` alone lists these.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da quarry list [<player>]` | yes | every quarry, or one player's: owner, position, state, progress (percent, blocks mined) and power a tick | |
+| `/da quarry show <dimension> <pos>` | yes | one quarry: state, area, heads, modules, the chunk being mined, storage fill, progress, power and its last problem | |
+| `/da quarry stop <dimension> <pos>` | yes | press its Stop for the owner: it pauses and keeps the job | |
+| `/da quarry start <dimension> <pos>` | yes | press its Start: it carries on with the job | |
