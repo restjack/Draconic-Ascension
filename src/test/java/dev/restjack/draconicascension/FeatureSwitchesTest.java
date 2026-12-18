@@ -94,6 +94,8 @@ class FeatureSwitchesTest {
     private static List<String> expectedKeys(String rel) {
         if (rel.equals("crystal_catalyst.json")) return List.of("machines");
         if (rel.equals("modules/item_wyvern_soulbound.json")) return List.of("soulbound");
+        // #567: the Drake Quarry Controller takes a Drake Pickaxe, so it also needs drakeGear; the fallback (drakeGear off) wraps it in neoforge:not
+        if (rel.equals("crystal_quarry/drake_quarry_controller.json")) return List.of("crystalQuarry", "drakeGear");
         if (rel.matches("modules/item_[a-z]+_looting\\.json")) return List.of("looting", "scythe");
         if (rel.equals("laser_drill/modules/item_wyvern_laser_restore.json")) return List.of("laserDrill", "laserRestore"); // #437
         String folder = rel.contains("/") ? rel.substring(0, rel.indexOf('/')) : "";
