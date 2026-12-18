@@ -149,6 +149,12 @@ And its own **Laser Drill modules**. Fortune, Silk Touch, Shears, Liquid Void, F
 | Laser Liquid Void | one | Lava and water in the dig area are cleared away (below). |
 | Laser Restore | one (Wyvern drills and up) | Puts back ground that was dug away, only where the world seed had it (below). |
 
+### In a Crystal Quarry
+
+Use one of the six on a [Crystal Quarry](../machines/crystal_quarry.md) to put it in. Fortune, Silk Touch and Shears work as in the drill. In a quarry, **Liquid Void** clears the water and lava in the area before mining (a source into a tank touching the quarry) and is needed for Mine: Liquids only; **Filter** destroys drops set to Void and sends the rest to storage (copy the boxes from a drill on the quarry's Modules tab); **Restore** lets the quarry put the land back (its Restore tab and Restore button), with dirt and stone from the quarry's storage. The Laser Muffler fits a drill only: the quarry has its own Sound volume.
+
+The drill also marks a quarry's area: press **Mark** on the quarry's Setup tab with the drill in either hand (or sneak + use the drill on the quarry), then sneak + use it on two opposite corners of a Box, or on a Tunnel's start block and on a block further along its way.
+
 ### Switching modules off
 
 Every module in the drill can be switched off on the settings strip's **Modules** tab and stays in the grid. A module that is off does nothing and costs no energy: AOE off mines 1x1, Speed off mines at the tier's own speed, and so on. Magnet, Light Placer, Rift Link (the Chest tile) and Filter use the switch they already had, so their tile on the Items tab and the Modules tab always agree; Energy Link uses Draconic's own "enabled" setting. Soulbound off means the drill drops when you die. Energy modules can't be switched off (the drill would lose the energy they hold).

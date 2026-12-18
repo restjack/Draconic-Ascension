@@ -26,11 +26,11 @@ item_ids:
 
 # Quarry Controller
 
-The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry mines a lane of chunks, an exact box or a tunnel, one chunk at a time from the top down, and puts what it mines into storage next to it.
+The **Quarry Controller** is the heart of a **Crystal Quarry**. A Crystal Quarry mines a lane of chunks, an exact box or a tunnel, one chunk at a time from the top down, and puts what it mines into storage next to it. It can put the land back as it digs.
 
 ## How to build
 
-Place a **Quarry Controller**, eight **Quarry Casings** round it (a 3 x 3 square, all on the same level) and the **Quarry Crystal** on top of the controller. It forms with a flash. Breaking any part stops it; the job is kept, also on a broken controller.
+Place a **Quarry Controller**, eight **Quarry Casings** round it (a flat 3 x 3 square, all on the same level) and the **Quarry Crystal** on top of the controller. It forms with a flash: the casings' purple stripes join into one glowing ring, and the crystal gives light and pulses (dim purple when idle, brighter while mining, amber while waiting, green when the job is done). Breaking any part stops it and the ring goes dark; the job is kept, also on a broken controller.
 
 Seen from above (C = Quarry Casing, Q = Quarry Controller, with the Quarry Crystal on top of Q):
 
@@ -42,119 +42,143 @@ Seen from above (C = Quarry Casing, Q = Quarry Controller, with the Quarry Cryst
 
 Once it is built the controller is boxed in: use any casing or the crystal to open its screen or put a module in. Used while not formed, it says what is missing.
 
-Power can go into the controller, any casing or the Quarry Crystal of a formed quarry. Storage goes on any casing. It never drops items: when the storage is full it holds them and waits.
+**Power** can go into the controller, any casing or the Quarry Crystal of a formed quarry. **Storage** goes on any casing. It never drops items: when the storage is full it holds them and waits.
 
 ## Tiers
 
-| Tier | Blocks a second | Energy a block | Distance fee | Lane width | Box side | Heads | Module slots | Stores |
-|---|---|---|---|---|---|---|---|---|
-| Drake | 2 | 5,000 OP | 2% a chunk | 1 chunk | 32 | 1 | 2 | 2M OP |
-| Wyvern | 4 | 4,000 OP | 2% a chunk | 1 chunk | 64 | 1 | 4 | 8M OP |
-| Draconic | 16 | 3,200 OP | 2% a chunk | 2 chunks | 128 | 2 | 6 | 32M OP |
-| Chaotic | 64 | 2,500 OP | 1% a chunk | 3 chunks | 192 | 3 | 8 | 128M OP |
-| Creative | 128 | free | none | 3 chunks | 192 | 3 | all built in | - |
+| Tier | Blocks a second | Energy a block | Distance fee | Lane width | Box side | Heads at most | Module slots | Stores | Takes in |
+|---|---|---|---|---|---|---|---|---|---|
+| Drake | 2 | 5,000 OP | 2% a chunk | 1 chunk | 32 | 1 | 2 | 2M OP | 20k OP/t |
+| Wyvern | 4 | 4,000 OP | 2% a chunk | 1 chunk | 64 | 1 | 4 | 8M OP | 80k OP/t |
+| Draconic | 16 | 3,200 OP | 2% a chunk | 2 chunks | 128 | 2 | 6 | 32M OP | 320k OP/t |
+| Chaotic | 64 | 2,500 OP | 1% a chunk | 3 chunks | 192 | 3 | 8 | 128M OP | 1.28M OP/t |
+| Creative | 128 | free | none | 3 chunks | 192 | 3 | all built in | - | - |
 
-These are the defaults; server owners can change them in the `[crystalQuarry]` section of `config/draconicascension-server.toml`.
+Blocks a second is for each head; the quarry starts with one head, and Extra Head modules add the rest. These are the defaults; server owners can change them in the `[crystalQuarry]` section of `config/draconicascension-server.toml`.
 
-## Modes
+## Setup tab
 
-- **Lane**: pick a direction, how many chunks along it and the depth (**Max** goes straight to the bottom of the world). For a wider area, use a Box.
-- **Box**: an exact box (width and length, and Top Y and Depth to Y for its height) on a side of the quarry, centred on it and **Start after** blocks out, or marked with the Laser Drill (**Mark** on the Setup page links the drill in your hand). It may start above the quarry to cut into a hill. **Quick shape** fills the fields for you: Flatten, Basement (from the quarry's corner) or Clear sky.
-- **Tunnel**: a long passage for travel, 3 x 3 to 9 x 9 at a set Y, up to 1024 blocks long, with a floor and torches from the storage next to it. **Start after** begins it some blocks further out along its way, or mark its start anywhere in range with a linked Laser Drill (sneak + use on the start block, then on a block further along its way).
+**Shape** picks the kind of job. Each shape shows only its own rows.
 
-The Setup page's **Mine** row (Lane and Box; a Tunnel always digs) picks what the job takes: **Everything**, or **Liquids only** (needs Liquid Void): only the water and lava in the area go into a tank (or away) and nothing else is mined, to empty a lake or a lava pool.
+- **Lane**: **Where** is the direction; **Length** is how many chunks along it (the lane is as wide as the tier's lane width). For a wider area, use a Box.
+- **Box**: an exact box. **Where** is a side of the quarry (the box is centred on it, **Start after** blocks out from the casings) or a box marked with the Laser Drill. **Size** is width x length, with - and + (Shift for steps of 16, up to the tier's box side). **Top Y** may be above the quarry to cut into a hill. **Quick shape** fills the rows for you: Flatten, Basement or Clear sky.
+- **Tunnel**: a long passage for travel, 3 x 3 to 9 x 9 at a set Y (**Floor at Y**), up to 1024 blocks long, with a floor and torches from the storage next to it (the row shows what it needs and what is in stock). **Start after** begins it some blocks further out along its way.
 
-To take the ores and keep the land whole, dig with the **Restore** module and Put land back set to As it digs (the Restore tab).
+**Mark** (Box and Tunnel) links the Laser Drill in either hand to the quarry. Then sneak + use the drill on two opposite corners of the box, or on the tunnel's start block and on a block further along its way. A marked tunnel start must be in the tunnel's direction and within reach, or the quarry says why not.
+
+**Depth to Y** sets how deep it digs; **Max** sets the deepest Y the quarry can reach. Bedrock is never mined.
+
+**Mine** (Lane and Box; a Tunnel always digs): **Everything**, or **Liquids only** (fit Liquid Void first): only the water and lava in the area are taken, into a tank or away, and nothing else is mined, to empty a lake or a lava pool.
+
+**Show area in world** draws the job's area as an outline, with fainter lines on every chunk border inside it. The **Estimate** above Start gives the chunks, blocks, energy and time. A job may touch at most 144 chunks (12 x 12); a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
+
+**Start** runs the setup now. **Add to queue** puts it on the Jobs tab's Up next list (up to 6 jobs); the next one starts when a job finishes.
+
+## Jobs tab
+
+The card at the top shows the job now: its name ("Lane north, 4 x 3 chunks"), a progress bar with the percent and the time left, the chunk it is on, its heads and its power. A warning shows only when one applies: storage full, low power, waiting for blocks, items held. When a job ends, the card shows a summary (chunks, blocks mined, the time it took and the OP it used) until the next job starts or you press Cancel job. With no job it says what waits. While it puts land back, it shows the blocks filled.
+
+The card also lists **Finds**: each spawner, storage block, geode and structure the job met. The newest shows on the card; point at it for the whole list. The quarry never stops at a find. Spawners, chests and other storage are always left in place.
+
+**Up next** lists the queued jobs, each with its time (point at one for its blocks and OP), with move up, move down and take out, and the total. Click a job to load it into Setup and change it; **Save** there puts it back in its place, also while another job runs.
+
+The **map** shows each chunk of the job from above, north up (the arrow marks north): green done, violet being mined, grey waiting, gold for ores (with the Ore Scanner), dark for a chunk skipped with no ores, and a white ring on the controller's chunk. Point at a chunk for its blocks mined and ores. A job of one chunk has no map.
+
+The buttons: **Start** (Resume a stopped job; with no job it starts the first one waiting), **Stop** (the job is kept), **Cancel job** (drops a stopped or finished job and its summary) and **Restore** (see the Restore tab).
+
+It waits (never skips) at the world border, spawn protection, claimed chunks and chunks under someone else's Ward Crystal.
 
 ## Water and lava
 
 Liquids in the area never pour into the pit. Before the quarry mines a layer, the water in it and in the layer above freezes to packed ice, lava sources turn to obsidian and flowing lava to cobblestone. Then they are mined like other blocks: packed ice gives nothing without Silk Touch, obsidian gives obsidian. A waterlogged block is drained first. Each liquid made solid costs as much power as a block.
 
-Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid; with **Safe Edges** the edge block stays instead. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed. Liquid Void (to a tank) and Lava to Power (to energy) take the liquid first when they are fitted. Other fluids are stepped over.
+With **Liquid Void** fitted, water and lava are taken away instead, a source into a tank touching the quarry when one has room. With **Lava to Power**, lava sources become energy first. Other fluids are stepped over.
 
-Press **Start** on Setup. **Add to queue** adds the setup to the queue (up to 6 jobs); the next one starts when a job finishes.
+Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed.
 
-## Jobs tab
+A block on the top layer with sand or gravel right above it stays, so nothing falls in (Clean Cut mines it and puts stone back).
 
-The **Jobs** tab shows the job now: its name ("Lane north, 4 x 3 chunks"), a progress bar with the percent and the time left at the pace so far, the chunk and layer, the power, and a warning only when one applies (storage full, low power, waiting for blocks). When a job ends it shows a summary (chunks, blocks mined, the time it took and the OP it used) until the next job starts. With no job it says what waits.
+## Restore tab
 
-Under it, **Up next** lists the queued jobs with their time (point at one for its blocks and OP), up, down and remove, and the total. Click a job to load it into Setup and change it; **Save** there puts it back in its place (also while a job runs). The map shows each chunk from above, north up: green done, violet being mined, grey waiting, gold ores found (with the Ore Scanner), and a white ring on the controller's chunk. Point at a chunk for its blocks mined and ores. A one-chunk job has no map.
+Putting the land back needs the **Restore** module (the Laser Drill's). Without it, the tab's choices and the Restore button are greyed and say "Needs the Restore module".
 
-The buttons: **Start** (Resume a stopped job; with no job it starts the first job waiting), **Stop** (the job is kept), **Cancel job** (drops a stopped or finished job) and **Restore**.
+- **Put land back**: Off (at first) or **As it digs**: once a chunk is mined, the quarry fills it back before it moves on to the next. Not in a Tunnel.
+- **Fill with**: **Like before** (the land's own shape: its saved ground, else the world seed, else level ground like the land around it; caves stay open, ores come back as stone) or **Dirt and stone** (every gap up to the old ground made solid, grass on top).
+- The blocks come from the quarry's held items, then the storage on any side but Off (the mined blocks go there anyway). Only dirt there: it fills with dirt. Only stone: stone. Both: dirt on top and stone below; when one runs out, the other is used. Cobblestone counts as stone and goes down as real stone (cobbled deepslate as deepslate).
+- **Needs and has** shows the dirt and stone the land needs back and what is to hand.
+- Out of blocks, it waits ("Waiting for blocks") and carries on when more arrive.
+- **Restore** fills an area back and mines nothing: the stopped or finished job's area, or the Setup area. It works on land dug by hand too. The first press shows the cost, a second press starts it. It fills chunk by chunk at the speed the quarry digs (Speed modules and Extra Heads count), with a beam on each block. The same button is on the Jobs tab.
 
-A job may touch at most 144 chunks (12 x 12). The Setup estimate, the Jobs tab and this limit all count the chunks the job touches: a box off the chunk grid touches more chunks than its area (a 16 x 16 box can touch 4).
+It never makes blocks from nothing (Creative does), and it only fills air, never blocks placed since. Each block put back costs some power.
 
-It waits (never skips) at the world border, spawn protection, claimed chunks and chunks under someone else's Ward Crystal.
+## Sides tab
+
+- The quarry and the storage touching it, in 3D. Drag to turn.
+- Click a chest or tank to change it: **Out** (gets the drops and liquids), **In** (feeds Restore), **Both** or **Off**.
+- At first a Rift Vault is Both and other storage is Out. A new block there starts over.
+- The settings stay on the controller when you break it.
+
+## Modules
+
+Use a module on the quarry to put it in. The **Modules** tab shows them, each with the power it adds now in OP/t, and a total line (the quarry alone, what the modules add, the total). Each tooltip names the lowest tier it fits and its power cost. The **All modules** side button lists every module the quarry takes: what it does, its power, how many fit at this tier, and whether it is in (on or off), fits, or needs a higher tier. Click a row to see its recipe in JEI. A Creative quarry has every module built in, each switched on or off on the Modules tab, free.
+
+From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill; Fortune and Silk Touch never together. The others differ:
+
+- **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Liquids only needs it.
+- **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules tab.
+- **Restore**: puts the land back (the Restore tab).
+
+The quarry's own:
+
+- **Speed** and **Efficiency** stack (up to 1 / 2 / 3 / 4 by tier). Speed: 50% more blocks a second each, 50% more power a block each. Efficiency: 20% less power a block each, 25% slower each.
+- **Ore Scanner** (Wyvern and up): skips a chunk with no ores and shows the ores on the Jobs tab's map.
+- **Extra Head** (Draconic and up; 1 on Draconic, 2 on Chaotic): one more head. All heads work in the same chunk, each on its own strip of it, then go on to the next chunk together.
+- **Auto-Smelt** (Wyvern and up): ores come out smelted.
+- **Clean Cut**: mines the block under sand or gravel too and puts stone back, so nothing falls in (without it that block stays).
+- **Mob Guard**: torches on the floor of each finished chunk, or none needed under your own Ward Crystal. It only matters with Put land back Off.
+- **Lava to Power** (Draconic and up): lava in the area becomes energy.
+- **Rift Output** (Draconic and up): drops go straight to a Rift Vault channel (sneak + use it on a vault to link it).
+
+Overclock, Safe Edges and the Laser Muffler no longer go in a quarry: Speed does what Overclock did, the edges are kept safe without a module, and the Sound volume replaces the Muffler. One that was in a quarry comes out into its storage when the world loads.
+
+## Quarry settings
+
+**Quarry settings** (the bell button in the side column, beside the gear and the info button) holds:
+
+- **Alerts**: Off (the default), Problems, or Problems + done. Problems are no power, full storage, a blocked chunk and waiting for blocks; each sends the owner a chat message. A stop must last 5 seconds first, and the same one comes at most once every 5 minutes. Problems + done also says when a job is done and the next one starts. With Alerts on, a find is named in chat too.
+- **Beacon** (off by default): a beam over the chunk being mined, only on your screen. Violet while it works, amber while it waits (low power, waiting for blocks), red for a problem (blocked, storage full), green over the quarry when the job is done.
+- **Keep structures and geodes** (on by default): the pieces of structures (not mineshafts), geodes (the amethyst and the shell around it) and dungeon walls are left where they are. Off, those blocks are mined.
+- **Sound volume**: 100%, 50%, 20% or off, for the quarry's sounds and the blocks it breaks.
+
+## Redstone
+
+The **Control** side tab sets how redstone runs it: Always on, With signal, Without signal or Always off. A signal on the controller or any casing counts. A redstone pause shows "Paused by redstone" and keeps the job. A comparator on the controller or a casing reads 0 with no job, 1 to 14 while it mines and 15 when the job is done.
 
 ## Power
 
-Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined. Power can go into the controller, any casing or the Quarry Crystal of a formed quarry. The quarry always shows its energy in OP.
+Each block costs the tier's energy plus the distance fee for each chunk between the controller's chunk and the chunk being mined, plus what the modules add. With no modules, near the controller, one head draws about 500 OP/t on Drake, 800 on Wyvern, 2,560 on Draconic and 8,000 on Chaotic; each Extra Head adds as much again. Short of power it slows down or waits. The quarry always shows its energy in OP.
 
 The energy bar and the Jobs tab show the draw now, in OP a tick. A Creative quarry needs no power: its bar is full and says Creative: free.
 
 ## Chunk loading
 
-The quarry keeps its own chunk and the chunk it mines loaded; a finished chunk lets go at once. Out of power, only its own chunk stays. A quarry whose owner has been offline for 7 days pauses and lets its chunks go until they log in. Server owners can also let quarries work only while their owner is online.
+The quarry keeps only two chunks loaded: its own and the one it mines; a finished chunk lets go at once. Out of power, or paused by redstone, only its own chunk stays. A quarry whose owner has been offline for 7 days pauses and lets its chunks go until they log in. Server owners can also let quarries work only while their owner is online.
 
-## Modules
-
-Use a module on the controller to put it in; the Modules page shows them, each with the power it adds now in OP/t and a total line (the quarry alone, what the modules add, the total). Each tooltip names the lowest tier it fits and its power cost. The **All modules** side button lists every module the quarry takes: what it does, its power, how many fit at this tier, and whether it is in (on or off), fits, or needs a higher tier. Click a row to see its recipe in JEI.
-
-Built in, no module needed: the edge seal (water and lava at the edge freeze into a wall, and a block on the top layer with sand or gravel right above it stays, so nothing falls in), and the **Sound volume** (in **Quarry settings**, the bell button at the side: 100%, 50%, 20% or off, for the frame and the quarry's own sounds).
-
-From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill. The others differ:
-
-- **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Drain only needs it.
-- **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules page.
-
-- **Restore**: it puts the land back. The Restore tab's Put land back and the Restore button need it; without it they are greyed and say "Needs the Restore module". It never makes blocks from nothing (Creative does). Each block put back costs some power. It only fills air, never blocks placed since, and not in a Tunnel.
-
-### Restore tab
-
-- **Put land back**: Off (at first) or As it digs: once a chunk is mined, the quarry fills it back before it moves on to the next.
-- **Fill with**: Like before (the land's own shape: its saved ground, else the world seed, else level ground like the land around it; caves stay open, ores come back as stone) or Dirt and stone (every gap up to the old ground made solid, grass on top).
-- The blocks come from the storage, where the mined blocks go anyway (any side but Off). Only dirt there: it fills with dirt. Only stone: stone. Both: dirt on top and stone below; when one runs out, the other is used. Cobblestone counts as stone and goes down as real stone (cobbled deepslate as deepslate).
-- Out of blocks, it waits ("Waiting for blocks") and carries on when more arrive.
-- The needs and has lines show what the land needs back and the dirt and stone to hand.
-- **Restore** fills an area back and mines nothing: the stopped or finished job's area, or the Setup area. It works on land dug by hand too. The first press shows the cost, a second press starts it. It fills chunk by chunk, a block at a time, at the speed the quarry digs (Speed modules and Extra Heads count), with the head's beam on each block. The Jobs tab shows how many blocks are filled. The same button is on the Jobs tab.
-
-### Sides tab
-
-- The quarry and the storage touching it, in 3D. Drag to turn.
-- Click a chest or tank to change it: Out (drops), In, Both or Off. Restore takes its dirt and stone from any of them but Off.
-- At first a Rift Vault is Both and other storage is Out.
-- The settings stay on the controller when you break it.
-
-The quarry's own:
-
-- **Speed** and **Efficiency** stack (up to 1 / 2 / 3 / 4 by tier). Speed: 50% more blocks a second each, 50% more power a block each. Efficiency: 20% less power a block each, 25% slower each.
-- **Ore Scanner** (Wyvern and up): skips a chunk with no ores.
-- **Extra Head** (Draconic and up): one more head. All heads work in the same chunk, each on its own strip of it, then go on to the next chunk together.
-- **Auto-Smelt** (Wyvern and up): ores come out smelted.
-- **Clean Cut**: mines the block under sand or gravel too and puts stone back, so nothing falls in (without it that block stays).
-- **Mob Guard**: torches on the floor of each finished chunk. It only matters with Put land back Off: As it digs fills the floor back.
-- **Lava to Power** (Draconic and up): lava in the area becomes energy.
-- **Rift Output** (Draconic and up): drops go straight to a Rift Vault channel.
-
-Safe Edges, Overclock and the Muffler no longer go in a quarry: the edge seal and the Sound volume are built in, and Speed does what Overclock did. One that was in a quarry comes out into its storage when the world loads.
-
-## Info features
+## Remote and overlay
 
 These are built in: no module and no power.
 
 - **Quarry Remote**: sneak and use it on the quarry to link it. While you hold it, it shows the state, job %, time left, power a tick and how full the storage is, from any distance. Use it in the air for a map waypoint of the chunk being mined in chat. A quarry whose chunk is not loaded shows its last reading and how old it is.
 - **Overlay**: hold a Quarry Remote or a Shield Gauntlet and look at the quarry (within 32 blocks) to see the same lines. Jade shows them too.
-**Quarry settings** (the bell button in the side column, beside the gear and the info button) holds:
-
-- **Alerts**: Off (the default), Problems only, or Problems + done. Problems are no power, full storage, a blocked chunk and waiting for blocks; each sends the owner a chat message. A stop must last 5 seconds first, and the same one comes at most once every 5 minutes. Problems + done also says when a job is done and the next one starts. With Alerts on, a find is named in chat too.
-- **Beacon** (off by default): a beam over the chunk being mined, only on your screen. Violet while it works, amber while it waits (low power, waiting for blocks), red for a problem (blocked, storage full), green over the quarry when the job is done.
-- **Keep structures and geodes** (on by default): the pieces of structures (not mineshafts), geodes (the amethyst and the shell around it) and dungeon walls are left where they are. Off, those blocks are mined.
-- **Sound volume**: 100%, 50%, 20% or off.
-
-The quarry never stops at a find. Spawners, chests and other storage are always left in place. Each spawner, storage block, geode and structure goes on the job's **Finds** list: the newest shows on the Jobs tab's card, and pointing at the card lists them all.
 
 Only the owner, their team and ops see the details; others see only the state.
 
 ## Animation
 
-The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`): Full (default) shows a big crystal over the controller that sends out a cluster of shards for each mining head, with their beams on the block being mined, sparks drifting home and ore flashes; Light shows the same without sparks; Off shows each head's beam only. It mines the same whatever you pick.
+The client setting **Quarry animation** (`frameAnimation` in `config/draconicascension-client.toml`) picks the Swarm look. **Full** (default): a big crystal over the controller sends out a cluster of shards for each head, their beams meet on the block being mined, sparks drift home (gold after an ore) and small markers show the chunk's corners. **Light**: the same without sparks. **Off**: each head's beam only. Each mined block breaks with its own sound and particles (no particles with Off). It mines the same whatever you pick.
+
+## Older worlds
+
+- A Lane that turned at its end loads as a Box of the same area.
+- A quarry that mined ores only now mines everything; its owner gets one chat note.
+- A quarry with the Muffler on starts at 20% Sound volume.
