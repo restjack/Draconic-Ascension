@@ -73,6 +73,27 @@ public final class SeedTerrain {
 
     /** Ground the seed check compares with the copy's top (dirt, stone, sand, terracotta...); packs can add. */
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "laser_restore_ground"));
+    /** #589: never ground, whatever mod it is from: logs, leaves, planks, wool, glass, storage blocks, bricks; packs can add. */
+    public static final TagKey<Block> NOT_GROUND = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "laser_restore_not_ground"));
+
+    /**
+     * #589: is this block ground for the ground scan: in {@link #GROUND} (vanilla ground and the common {@code c:} stone,
+     * sandstone, gravel and ore tags), or another mod's solid full-cube natural block (a modded stone no tag lists), but
+     * never one in {@link #NOT_GROUND}, one with a block entity, a liquid, or a vanilla or Draconic block outside the tag
+     * (those are built: bricks, concrete, planks...).
+     */
+    public static boolean isGround(net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, BlockState s) {
+        if (s.is(GROUND)) return true;
+        if (s.isAir() || !s.getFluidState().isEmpty() || s.hasBlockEntity() || s.is(NOT_GROUND)) return false;
+        String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace();
+        if (!modGround(ns)) return false;
+        return s.canOcclude() && s.isCollisionShapeFullBlock(level, pos);
+    }
+
+    /** #589: may a full cube from mod {@code namespace} be ground: not vanilla's and not this mod's or Draconic Evolution's (their blocks are built). */
+    public static boolean modGround(String namespace) {
+        return !namespace.equals("minecraft") && !namespace.equals(MODID) && !namespace.equals("draconicevolution") && !namespace.equals("brandonscore");
+    }
 
     /** Chunks kept, copies being made at most at once, and how long (ticks) a chunk's verdict is kept. */
     static final int CACHE = 48, PENDING = 6, VERDICT_TICKS = 100;
@@ -315,7 +336,7 @@ public final class SeedTerrain {
         }
         for (int y = top; y >= Math.max(level.getMinY(), top - SCAN); y--) {
             pos.setY(y);
-            if (level.getBlockState(pos).is(GROUND)) return y;
+            if (isGround(level, pos, level.getBlockState(pos))) return y; // #589: modded stone too
         }
         return Integer.MIN_VALUE;
     }

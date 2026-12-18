@@ -65,4 +65,19 @@ class QuarryRestoreTest {
         assertFalse(QuarryRestore.waterAt(g, QuarryRestore.NONE, 63, -64), "no water kept");
         assertFalse(QuarryRestore.waterAt(QuarryRestore.NONE, w, 63, -64), "no ground kept");
     }
+
+    /** #589: the seed check of a dug area looks at the undug ring round it, every second column, in a few chunks. */
+    @Test
+    void ringRoundTheArea() {
+        var cols = QuarryRestore.ringColumns(0, 0, 15, 15, 8);
+        assertFalse(cols.isEmpty());
+        for (int[] c : cols)
+            assertTrue(c[0] == -1 || c[0] == 16 || c[1] == -1 || c[1] == 16, "outside the area: " + c[0] + ", " + c[1]);
+        assertTrue(cols.size() >= 30, "enough to agree on: " + cols.size());
+        var big = QuarryRestore.ringColumns(0, 0, 16 * 6 - 1, 16 * 4 - 1, QuarryRestore.RING_CHUNKS);
+        java.util.Set<Long> chunks = new java.util.HashSet<>();
+        for (int[] c : big) chunks.add((long) (c[0] >> 4) << 32 | ((c[1] >> 4) & 0xFFFFFFFFL));
+        assertEquals(QuarryRestore.RING_CHUNKS, chunks.size(), "a big area: at most RING_CHUNKS seed copies");
+        assertTrue(big.size() >= 12 * 2, "still enough columns: " + big.size());
+    }
 }

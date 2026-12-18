@@ -1468,6 +1468,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             l.add(tr("fill.power", QuarryMath.creative(tile.tier()) ? tr("power.creative") : Component.literal(QuarryOp.fullOp(a[1]))));
             if (a[2] > 0) l.add(tr("fill.missing", NumberFormat.full(a[2])).withStyle(ChatFormatting.RED));
             if (a[3] > 0) l.add(tr("fill.unloaded", a[3]).withStyle(ChatFormatting.GRAY));
+            int[] from = tile.fillAskFrom(); // #589: where the ground comes from, so a short restore is explained
+            if (from != null) {
+                l.add(tr("fill.ground", from[0], from[1], from[2]).withStyle(from[2] > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+                if (from[3] > 0) l.add(tr("fill.ground.checking", from[3]).withStyle(ChatFormatting.GRAY));
+                if (from[2] > 0) l.add(tr("fill.ground.level").withStyle(ChatFormatting.GRAY));
+            }
         } else if (!tile.running.get()) l.add(tr("fill.first").withStyle(ChatFormatting.DARK_GRAY));
         return restoreHead(l);
     }

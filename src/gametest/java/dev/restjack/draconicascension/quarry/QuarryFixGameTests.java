@@ -37,6 +37,8 @@ public final class QuarryFixGameTests {
                 new DAGameTests.Test("quarry_fix_restore_saved", DAGameTests.AIR_32x6x32, 900, QuarryFixGameTests::restoreSaved),
                 new DAGameTests.Test("quarry_fix_restore_seed", DAGameTests.AIR_32x6x32, 400, QuarryFixGameTests::restoreSeed),
                 new DAGameTests.Test("quarry_fix_restore_level", DAGameTests.AIR_32x6x32, 400, QuarryFixGameTests::restoreLevel),
+                new DAGameTests.Test("quarry_fix_restore_seed_pit", DAGameTests.AIR_32x6x32, 400, QuarryFixGameTests::restoreSeedPit),
+                new DAGameTests.Test("quarry_fix_ground_untagged", box, 20, QuarryFixGameTests::groundUntagged),
                 new DAGameTests.Test("quarry_fix_restore_cost", box, 400, QuarryFixGameTests::restoreCost));
     }
 
@@ -369,6 +371,88 @@ public final class QuarryFixGameTests {
                     h.assertValueEqual(t.mined.get(), 0L, "nothing mined");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * #589: a mined pit (F empty, nothing saved) whose own seed check can't tell (UNSURE: the pit is below the seed's
+     * top everywhere): the check against the undug ring round the area agrees, so F is filled from the seed copy, not
+     * level ground.
+     */
+    static void restoreSeedPit(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        BlockPos f = h.absolutePos(s.inF(0, 0, 0)), c = s.controller();
+        int y0 = f.getY();
+        for (int x = -1; x <= 16; x++)
+            for (int z = -1; z <= 16; z++) {
+                if (x >= 0 && x < 16 && z >= 0 && z < 16) continue;
+                BlockPos col = s.inF(x, 0, z);
+                if (Math.abs(col.getX() - c.getX()) <= 1 && Math.abs(col.getZ() - c.getZ()) <= 1) continue; // the quarry
+                for (int y = 1; y <= 4; y++) h.setBlock(s.inF(x, y, z), Blocks.STONE);
+                h.setBlock(s.inF(x, 5, z), Blocks.GRASS_BLOCK);
+            }
+        var copy = new dev.restjack.draconicascension.laserdrill.SeedTerrain.Copy() {
+            @Override
+            public net.minecraft.world.level.block.state.BlockState at(int x, int y, int z) {
+                int ry = y - y0;
+                return ry > 5 ? Blocks.AIR.defaultBlockState() : ry == 5 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.STONE.defaultBlockState();
+            }
+
+            @Override
+            public int top(int x, int z) {
+                return y0 + 5;
+            }
+        };
+        QuarryTile t = fillOnly(h, s, new dev.restjack.draconicascension.laserdrill.SeedTerrain.Source() {
+            @Override
+            public boolean supported() {
+                return true;
+            }
+
+            @Override
+            public dev.restjack.draconicascension.laserdrill.SeedTerrain.Copy copy(int cx, int cz) {
+                return copy;
+            }
+
+            @Override
+            public boolean failed(int cx, int cz) {
+                return false;
+            }
+
+            @Override
+            public dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict verdict(net.minecraft.server.level.ServerLevel level, int cx, int cz) {
+                return dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.UNSURE; // the pit says nothing
+            }
+        });
+        h.startSequence().thenIdle(2)
+                .thenExecute(() -> press(h, t))
+                .thenWaitUntil(() -> h.assertTrue(!t.jobOn.get() && t.stateNow() == QuarryMath.State.FINISHED, "the fill: " + t.stateNow()))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.testRingSeed, dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.OK, "the ring agrees");
+                    h.assertValueEqual(t.testOnlySeed, 1, "from the seed");
+                    h.assertValueEqual(t.testOnlyLevel, 0, "not level ground");
+                    for (int x = 0; x < 16; x++)
+                        for (int z = 0; z < 16; z++) {
+                            h.assertBlockPresent(Blocks.GRASS_BLOCK, s.inF(x, 5, z));
+                            h.assertBlockPresent(Blocks.STONE, s.inF(x, 1, z));
+                        }
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #589: the ground scan counts a natural block our own ground tag does not list (coal ore, through {@code c:ores}),
+     * as it would a modded stone, and still looks past built blocks (planks).
+     */
+    static void groundUntagged(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int y = 1; y <= 4; y++) h.setBlock(s.inF(3, y, 3), Blocks.COAL_ORE);
+        for (int y = 1; y <= 3; y++) h.setBlock(s.inF(6, y, 6), Blocks.OAK_PLANKS);
+        BlockPos ore = h.absolutePos(s.inF(3, 4, 3)), planks = h.absolutePos(s.inF(6, 0, 6));
+        h.assertValueEqual(QuarryRestore.groundNow(h.getLevel(), ore.getX(), ore.getZ()), ore.getY(), "coal ore is ground");
+        h.assertValueEqual(QuarryRestore.groundNow(h.getLevel(), planks.getX(), planks.getZ()), planks.getY(), "planks are not: the floor under them");
+        h.succeed();
     }
 
     /**

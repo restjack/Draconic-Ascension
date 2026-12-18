@@ -386,6 +386,10 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry Restore of a mined area with no saved ground now uses the world seed (#589): the seed is checked
+  against the undug ground round the area, not the pit, so it no longer falls back to level ground. The ground scan
+  (quarry and Laser Drill) also counts ores, `c:` stones and gravels and other mods' natural stone, and the Restore
+  cost tooltip says where each chunk's ground comes from (saved, world seed or level).
 - Crystal Quarry: each head's beams now land on the block whose break particles and sound play: the break effect comes
   with the head's block update, and the beam point reaches the new block before the next one (#557).
 - Crystal Quarry Restore: when it waits for dirt and stone it says why: a storage that holds some but whose side

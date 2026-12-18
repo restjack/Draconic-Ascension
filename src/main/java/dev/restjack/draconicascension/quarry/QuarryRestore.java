@@ -97,6 +97,40 @@ public final class QuarryRestore {
         return y > QuarryRestore.y(ground, minY) && y <= QuarryRestore.y(water, minY);
     }
 
+    /** #589: the seed check of a dug area looks at the ring of columns just outside it in at most this many chunks. */
+    public static final int RING_CHUNKS = 8;
+
+    /**
+     * #589: the columns (block x, z) the seed check of an area from ({@code x0}, {@code z0}) to ({@code x1}, {@code z1})
+     * looks at, where the quarry did not dig: every second column of the ring just outside it, in at most
+     * {@code maxChunks} of the chunks the ring crosses, spread evenly round it (a seed copy is made per chunk).
+     */
+    public static List<int[]> ringColumns(int x0, int z0, int x1, int z1, int maxChunks) {
+        List<int[]> ring = new ArrayList<>();
+        for (int x = x0 - 1; x <= x1 + 1; x += 2) {
+            ring.add(new int[]{x, z0 - 1});
+            ring.add(new int[]{x, z1 + 1});
+        }
+        for (int z = z0 + 1; z <= z1; z += 2) {
+            ring.add(new int[]{x0 - 1, z});
+            ring.add(new int[]{x1 + 1, z});
+        }
+        java.util.LinkedHashSet<Long> chunks = new java.util.LinkedHashSet<>();
+        for (int[] c : ring) chunks.add(chunk(c[0] >> 4, c[1] >> 4));
+        if (chunks.size() > maxChunks && maxChunks > 0) {
+            List<Long> all = new ArrayList<>(chunks);
+            chunks.clear();
+            for (int i = 0; i < maxChunks; i++) chunks.add(all.get((int) ((long) i * all.size() / maxChunks)));
+        }
+        List<int[]> out = new ArrayList<>();
+        for (int[] c : ring) if (chunks.contains(chunk(c[0] >> 4, c[1] >> 4))) out.add(c);
+        return out;
+    }
+
+    private static long chunk(int cx, int cz) {
+        return (long) cx << 32 | (cz & 0xFFFFFFFFL);
+    }
+
     /** #577: the most water blocks over the ground a column keeps (deeper water is kept only this deep from its bed). */
     public static final int WATER_MAX = 64;
 

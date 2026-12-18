@@ -21,6 +21,34 @@
     "minecraft:soul_soil",
     "minecraft:crimson_nylium",
     "minecraft:warped_nylium",
-    "minecraft:bedrock"
+    "minecraft:bedrock",
+    {
+      "id": "#c:stones",
+      "required": false
+    },
+    {
+      "id": "#c:sandstone/blocks",
+      "required": false
+    },
+    {
+      "id": "#c:sandstones",
+      "required": false
+    },
+    {
+      "id": "#c:gravels",
+      "required": false
+    },
+    {
+      "id": "#c:ores",
+      "required": false
+    },
+    {
+      "id": "#c:netherracks",
+      "required": false
+    },
+    {
+      "id": "#c:end_stones",
+      "required": false
+    }
   ]
 }

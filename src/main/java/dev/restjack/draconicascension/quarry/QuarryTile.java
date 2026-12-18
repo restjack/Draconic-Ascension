@@ -373,6 +373,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private boolean onlyJob;
     private int onlyPrep, levelY;
     private @Nullable String levelTop;
+    /** #589: the seed check of the area against the undug ring round it, worked out once a job (null: not yet). */
+    private dev.restjack.draconicascension.laserdrill.LaserRestore.@Nullable Verdict ringSeed;
     /** #519: Restore only pieces shaped from the saved ground, the seed, level ground (GameTests). */
     public int testOnlySaved, testOnlySeed, testOnlyLevel;
     private int restoreIndex = -1, restoreY = Integer.MIN_VALUE, restoreMissing;
@@ -422,6 +424,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public int testVoided, testTanked, testFiltered;
     /** GameTests only (#576): liquid sources sent to the Rift Output's Rift Tank channel. */
     public int testRiftTanked;
+    /** GameTests only (#589): the last seed check against the ring round the area. */
+    public dev.restjack.draconicascension.laserdrill.LaserRestore.@Nullable Verdict testRingSeed;
     /** GameTests only (#577): water sources put back by Restore, and of them edge seals turned back into water. */
     public int testWaterPut, testSealsJoined;
     /** GameTests only (part 4b): module effects for this block (null: the config's); pieces scanned, edge blocks kept, ore drops smelted, lava pumped, stone put back, torches set, Ward links, items sent by Rift Output. */
@@ -1281,6 +1285,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         fillTotal.set(Math.max(0, total));
         onlyPrep = 0;
         levelTop = null;
+        ringSeed = null; // #589
         if (pl != null) {
             cursor.index = pl.total();
             nextPiece = pl.total();
@@ -1371,7 +1376,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long[] need = new long[QuarryRestoreSettings.NEEDS];
         long blocks = 0, op = 0;
         int unloaded = 0, minY = sl.getMinY();
+        int[] fromN = new int[4]; // #589: saved, seed, level, seed copy still being made
         levelTop = null; // level ground worked out for this area (no fill job runs now)
+        ringSeed = null; // #589
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         for (int i = 0; i < pl.total(); i++) {
             Part part = pl.part(i);
@@ -1380,7 +1387,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 continue;
             }
             int[] cols = new int[256];
-            if (onlyCols(sl, src, saved, pal, pl, part, cols, tmp) < 0) onlyCols(sl, QuarryRestore.NO_SEED, saved, pal, pl, part, cols, tmp);
+            int from = onlyCols(sl, src, saved, pal, pl, part, cols, tmp);
+            if (from < 0) onlyCols(sl, QuarryRestore.NO_SEED, saved, pal, pl, part, cols, tmp);
+            fromN[from < 0 ? 3 : from]++; // #589: where each piece's ground comes from
             long each = fillCost(u, part);
             for (int x = part.x0(); x <= part.x1(); x++)
                 for (int z = part.z0(); z <= part.z1(); z++) {
@@ -1393,8 +1402,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 }
         }
         levelTop = null;
+        ringSeed = null; // #589
         long missing = QuarryMath.creative(tier) ? 0 : QuarryFill.missing(need, restoreHave(sl));
-        return new QuarryFill.Estimate(blocks, op, missing, unloaded);
+        return new QuarryFill.Estimate(blocks, op, missing, unloaded, fromN);
     }
 
     /** The power one block put back costs in {@code part} (#511 follow-up): {@code moduleCost.restore} percent of a mined block. */
@@ -1407,6 +1417,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         CompoundTag f = screenData.get().getCompound("fill").orElse(null);
         if (f == null || level == null || level.getGameTime() > f.getLongOr("until", 0L)) return null;
         return new long[]{f.getLongOr("b", 0L), f.getLongOr("op", 0L), f.getLongOr("miss", 0L), f.getIntOr("unl", 0)};
+    }
+
+    /** #589 client: where the pieces of the cost shown take their ground from: {saved, seed, level, being checked}; else null. */
+    public int @Nullable [] fillAskFrom() {
+        CompoundTag f = screenData.get().getCompound("fill").orElse(null);
+        if (f == null || level == null || level.getGameTime() > f.getLongOr("until", 0L)) return null;
+        int[] a = f.getIntArray("from").orElse(new int[0]);
+        return a.length == 4 ? a : null;
     }
 
     /** A {@link QuarryMath#refusal} said in words. */
@@ -2911,6 +2929,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             var v = src.verdict(sl, part.cx(), part.cz());
             var seed = v == null ? null : src.copy(part.cx(), part.cz());
             if (seed == null && !src.failed(part.cx(), part.cz())) return -1;
+            if (seed != null && v == dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.UNSURE) {
+                // #589: a dug pit tells the chunk's own check nothing: ask the undug ground round the area instead
+                var r = ringVerdict(sl, src, pl);
+                if (r == null) return -1;
+                v = r;
+            }
             if (seed != null && v == dev.restjack.draconicascension.laserdrill.LaserRestore.Verdict.OK) {
                 for (int x = part.x0(); x <= part.x1(); x++)
                     for (int z = part.z0(); z <= part.z1(); z++) {
@@ -2928,6 +2952,28 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         for (int x = part.x0(); x <= part.x1(); x++)
             for (int z = part.z0(); z <= part.z1(); z++) cols[QuarryRestore.index(x, z)] = QuarryRestore.pack(levelY, minY, pal);
         return ONLY_LEVEL;
+    }
+
+    /**
+     * #589: the seed check of the area against the ring of undug columns just outside it
+     * ({@link QuarryRestore#ringColumns}), once a job; null while the ring's seed copies are made.
+     */
+    private dev.restjack.draconicascension.laserdrill.LaserRestore.@Nullable Verdict ringVerdict(ServerLevel sl,
+            dev.restjack.draconicascension.laserdrill.SeedTerrain.Source src, Plan pl) {
+        if (ringSeed != null) return ringSeed;
+        int[] b = areaBox(pl);
+        List<int[]> cols = QuarryRestore.ringColumns(b[0], b[2], b[3], b[5], QuarryRestore.RING_CHUNKS);
+        boolean waiting = false;
+        java.util.Set<Long> asked = new java.util.HashSet<>();
+        for (int[] c : cols) {
+            int cx = c[0] >> 4, cz = c[1] >> 4;
+            if (!asked.add(chunkKey(cx, cz)) || !sl.hasChunk(cx, cz)) continue;
+            if (src.copy(cx, cz) == null && !src.failed(cx, cz)) waiting = true; // asking starts it
+        }
+        if (waiting) return null;
+        ringSeed = dev.restjack.draconicascension.laserdrill.SeedTerrain.check(sl, (x, z) -> src.copy(x >> 4, z >> 4), cols);
+        testRingSeed = ringSeed;
+        return ringSeed;
     }
 
     private static long chunkKey(int cx, int cz) {
@@ -3291,6 +3337,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             f.putLong("op", fillAsk.op());
             f.putLong("miss", fillAsk.missing());
             f.putInt("unl", fillAsk.unloaded());
+            f.putIntArray("from", fillAsk.from()); // #589
             f.putLong("until", fillAsked + QuarryFill.ASK_TICKS);
             t.put("fill", f);
         }
@@ -4548,6 +4595,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         fillTotal.set(Math.max(0, t.getLongOr("fill_total", 0L)));
         onlyPrep = item ? 0 : t.getIntOr("only", 0);
         levelTop = null;
+        ringSeed = null; // #589
         lastSpec = item ? null : t.getCompound("last_spec").map(this::loadSpec).orElse(null);
         lastGround.clear();
         if (!item) t.getCompound("last_ground").ifPresent(lastGround::load);

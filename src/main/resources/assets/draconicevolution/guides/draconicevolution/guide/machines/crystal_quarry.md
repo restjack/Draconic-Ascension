@@ -103,7 +103,7 @@ A block on the top layer with sand or gravel right above it stays, so nothing fa
 Putting the land back needs the **Restore** module (the Laser Drill's). Without it, the tab's choices and the Restore button are greyed and say "Needs the Restore module".
 
 - **Put land back**: Off (at first) or **As it digs**: once a chunk is mined, the quarry fills it back before it moves on to the next. Not in a Tunnel.
-- **Fill with**: **Like before** (the land's own shape: its saved ground, else the world seed, else level ground like the land around it; caves stay open, ores come back as stone) or **Dirt and stone** (every gap up to the old ground made solid, grass on top).
+- **Fill with**: **Like before** (the land's own shape: its saved ground, else the world seed (checked against the land just outside the area), else level ground like the land around it; the Restore cost says which; caves stay open, ores come back as stone) or **Dirt and stone** (every gap up to the old ground made solid, grass on top).
 - The blocks come from the quarry's held items, then the storage on any side but Off (the mined blocks go there anyway). Only dirt there: it fills with dirt. Only stone: stone. Both: dirt on top and stone below; when one runs out, the other is used. Cobblestone counts as stone and goes down as real stone (cobbled deepslate as deepslate).
 - **Water** comes back too, free: where the land had water when its chunk was mined, water goes back over the filled ground, and the ice the quarry left on the edge against the water outside turns back into water, so a lake joins up again. Lava is not put back.
 - **Needs and has** shows the dirt and stone the land needs back and what is to hand.
