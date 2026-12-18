@@ -67,11 +67,6 @@ public final class UiFont {
     private UiFont() {
     }
 
-    /** True while the client option asks for smooth text (and the smooth font could be made). */
-    public static boolean smoothOn() {
-        return LookConfig.smoothText() && smoothFont() != null;
-    }
-
     /** The font a DA screen opened now uses: the smooth font with the option on, else the game's font. */
     public static Font current() {
         Font f = LookConfig.smoothText() ? smoothFont() : null;

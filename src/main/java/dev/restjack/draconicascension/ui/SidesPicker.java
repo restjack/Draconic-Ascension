@@ -687,11 +687,6 @@ public final class SidesPicker {
         return sceneOn && scene.scroll(mx, my, amount);
     }
 
-    /** Which drawing position a saved side is at now (tests and screens that mark a side). */
-    public int positionOf(int side) {
-        return relOf(side);
-    }
-
     // ------------------------------------------------------------------ Brandon's Core element
 
     /** The picker as a Brandon's Core element at (x, y) in {@code parent}; full layout {@code w} wide. */

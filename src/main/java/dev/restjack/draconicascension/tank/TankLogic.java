@@ -75,11 +75,9 @@ public final class TankLogic {
 
     /** What a full slot does with more of its fluid (#2). */
     public static final int STOP = 0, VOID = 1, SPILL = 2, OVERFLOWS = 3;
-    public static final String[] OVERFLOW_NAMES = {"stop", "void", "spill"};
 
     /** The tank's mode (#18, #20): Normal, Drain only (gives fluid, takes none), Cauldron (fills the cauldron below). */
     public static final int NORMAL = 0, DRAIN = 1, CAULDRON = 2, TANK_MODES = 3;
-    public static final String[] TANK_MODE_NAMES = {"normal", "drain", "cauldron"};
 
     /** Side modes are the Vault's (Off / In / Out / Both). */
     public static final int OFF = VaultLogic.OFF, IN = VaultLogic.INSERT, OUT = VaultLogic.EXTRACT, BOTH = VaultLogic.BOTH;
@@ -131,7 +129,6 @@ public final class TankLogic {
     // ------------------------------------------------------------------ amounts (#3)
 
     public static final int UNIT_MB = 0, UNIT_B = 1, UNIT_KB = 2, UNITS = 3;
-    public static final String[] UNIT_NAMES = {"mB", "B", "kB"};
 
     /** "182,400 mB", "182.4 B", "0.18 kB". */
     public static String amount(long mb, int unit) {

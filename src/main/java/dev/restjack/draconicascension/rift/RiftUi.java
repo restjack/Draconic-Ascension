@@ -56,14 +56,6 @@ public final class RiftUi {
         return true;
     }
 
-    public static UUID channelAt(String dim, long pos) {
-        RiftData d = eng().data();
-        if (d == null) return null;
-        String k = RiftChannel.key(dim, pos);
-        for (RiftChannel c : d.channels.values()) if (c.members.containsKey(k)) return c.id;
-        return null;
-    }
-
     // ------------------------------------------------------------------ state
 
     public static JsonObject state(ServerPlayer viewer, RiftNode n, String page) {

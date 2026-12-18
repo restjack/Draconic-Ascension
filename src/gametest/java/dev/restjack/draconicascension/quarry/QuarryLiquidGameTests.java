@@ -28,10 +28,10 @@ import static dev.restjack.draconicascension.quarry.QuarryOwnModuleGameTests.qua
 /**
  * #516: the Crystal Quarry makes liquids solid before it mines them. A lake freezes to packed ice (no drop without Silk
  * Touch), a waterlogged block is drained, lava sources turn to obsidian and flowing lava to cobblestone, nothing is
- * left to pour into the pit; liquid outside the area is never touched, and an edge spot with liquid outside is sealed
- * (or, with Safe Edges, kept). Lava to Power and Liquid Void keep priority; each liquid made solid costs the config's
- * percent of a block; Drain only clears the liquid and mines nothing else. Numbers go on each test's own block
- * ({@link QuarryTile#testEffects}, {@link QuarryTile#testCosts}), never in the shared config. Ores only freezes nothing.
+ * left to pour into the pit; liquid outside the area is never touched, and an edge spot with liquid outside is sealed.
+ * Lava to Power and Liquid Void keep priority; each liquid made solid costs the config's
+ * percent of a block; Mine: Liquids only clears the liquid and mines nothing else. Numbers go on each test's own block
+ * ({@link QuarryTile#testEffects}, {@link QuarryTile#testCosts}), never in the shared config.
  */
 public final class QuarryLiquidGameTests {
     private QuarryLiquidGameTests() {}
@@ -126,7 +126,7 @@ public final class QuarryLiquidGameTests {
     }
 
     /**
-     * Drake, no Safe Edges: water outside the box (one right at its edge, one further off) is never touched; the edge spot
+     * Drake: water outside the box (one right at its edge, one further off) is never touched; the edge spot
      * next to it is mined and sealed with packed ice, so no water gets into the pit.
      */
     static void outside(GameTestHelper h) {

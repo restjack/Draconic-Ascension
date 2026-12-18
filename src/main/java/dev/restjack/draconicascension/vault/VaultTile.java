@@ -79,7 +79,7 @@ public class VaultTile extends TileBCore implements IInteractTile {
     // client: the look's state, from block events and the update tag
     private boolean lidOpen;
     private float lidFrom;
-    private long lidAt = Long.MIN_VALUE / 2, burstAt = Long.MIN_VALUE / 2, remoteAt = Long.MIN_VALUE / 2;
+    private long lidAt = Long.MIN_VALUE / 2, burstAt = Long.MIN_VALUE / 2;
     private int viewers;
     /**
      * #480, client: the closed lid is in the chunk mesh with the base (so the vault shows at any distance, not only within
@@ -674,7 +674,6 @@ public class VaultTile extends TileBCore implements IInteractTile {
                     VaultEffects.burst(level, worldPosition, VaultEffects.look(tier, creative()));
                 }
                 default -> {
-                    remoteAt = now;
                     VaultEffects.shimmer(level, worldPosition, VaultEffects.look(tier, creative()));
                 }
             }
@@ -729,11 +728,6 @@ public class VaultTile extends TileBCore implements IInteractTile {
     /** Client: screens open on this vault's channel (anywhere). */
     public int viewers() {
         return viewers;
-    }
-
-    /** Client: ticks since the last remote-open shimmer. */
-    public float sinceRemote(long now, float partial) {
-        return VaultLogic.since(now, remoteAt, partial);
     }
 
     // ------------------------------------------------------------------ interaction

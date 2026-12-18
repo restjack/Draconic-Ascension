@@ -76,14 +76,6 @@ public final class LaserFilter {
         public String entry() {
             return isTag() ? "#" + tag : item;
         }
-
-        Rule withAction(int a) {
-            return new Rule(slot, item, tag, LaserFilter.action(a, action));
-        }
-
-        Rule withTag(String t) {
-            return new Rule(slot, item, t, action);
-        }
     }
 
     /**

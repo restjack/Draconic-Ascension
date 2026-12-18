@@ -145,6 +145,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry: old wording fixed in tooltips, messages and the JEI page: the Ore Scanner's map is on the Jobs tab,
+  "Mine: Liquids only" in place of "Drain only", Cancel job in place of "Clear it", the box presets by their button
+  names, and the JEI page says a quarry mines a lane, a box or a tunnel (#542).
 - The 14 features that were off by default are now on: Crystal Weave, Soul Spawners, Rift Nexus, Launch Pads,
   Elevator Crystals, Chaos Lances, Laser Drills and the Restore module, Enchanters, Repair Stations, Disenchanters,
   Shield Gauntlets, Crystal Quarries and Chrono Crystals (the owner's decision). Servers can still switch any of them
@@ -313,6 +316,8 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- The retired quarry modules (Overclock, Safe Edges) no longer show in DA's creative tab or in JEI, where their info
+  page still said to use them on a Quarry Controller. Old ones in a world still load and come out of a quarry (#542).
 - Crystal Quarry: mined blocks now break with their own sound (stone like stone, dirt like dirt) and break particles,
   at most twice a second a head and at the quarry's Sound volume, and each head's beam ends on the block it is mining
   (#526).
