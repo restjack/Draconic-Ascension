@@ -12,13 +12,15 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
+import snownee.jade.api.JadeIds;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for the Chrono Crystal (#512): the state (as the screen says it), what it speeds up and the power a tick
- * while it runs, OP stored (not on the Creative one); details: owner.
+ * while it runs, OP stored (not on the Creative one); details: owner. #560: runs after Jade's own lines and takes its FE
+ * bar out, so the energy shows once.
  */
 final class DAJadeChrono {
     private DAJadeChrono() {}
@@ -64,6 +66,7 @@ final class DAJadeChrono {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_chrono");
             if (t.isEmpty()) return;
+            tooltip.remove(JadeIds.UNIVERSAL_ENERGY_STORAGE); // #560: the Stored line below says it (no second FE bar)
             var state = JadeLines.state(t.getStringOr("st", ""));
             if (state != null) tooltip.add(state);
             int mc = t.getIntOr("mc", 0), gr = t.getIntOr("gr", 0);
@@ -83,5 +86,11 @@ final class DAJadeChrono {
 
         @Override
         public Identifier getUid() { return UID; }
+
+        /** After Jade's own energy line (priority 1000), so it can be taken out (as #299). */
+        @Override
+        public int getDefaultPriority() {
+            return 10_000;
+        }
     }
 }

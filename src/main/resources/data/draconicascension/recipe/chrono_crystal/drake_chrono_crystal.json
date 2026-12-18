@@ -14,14 +14,14 @@
   "pattern": [
     "DCD",
     "QRQ",
-    "DSD"
+    "DHD"
   ],
   "key": {
     "D": "draconicevolution:draconium_ingot",
     "C": "minecraft:clock",
     "Q": "minecraft:quartz_block",
     "R": "draconicevolution:draconium_core",
-    "S": "minecraft:sugar"
+    "H": "draconicevolution:dragon_heart"
   },
   "result": {
     "count": 1,

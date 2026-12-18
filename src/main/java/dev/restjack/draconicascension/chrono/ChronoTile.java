@@ -75,6 +75,16 @@ import static dev.restjack.draconicascension.chrono.ChronoLogic.*;
 public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, dev.restjack.draconicascension.team.Owned {
     /** Client to server: the On switch (int 0 / 1), the radius (int), the mode (int). */
     public static final int PKT_ON = 70, PKT_RADIUS = 71, PKT_MODE = 72;
+    /**
+     * #559, client to server: a cube axis (byte 0 radius / 1 offset, byte axis, int change), the list mode (int), a row's
+     * tick (byte kind, the row key, bool on, bool all of that block), a row's speed (byte kind, the row key, int setting),
+     * Show range (int 0 / 1). A row key is a machine's packed position (long) or a growing block's id (string).
+     */
+    public static final int PKT_AXIS = 73, PKT_LIST = 74, PKT_TICK = 75, PKT_SPEED = 76, PKT_SHOW = 77;
+    /** #559: row kinds. */
+    public static final int ROW_MACHINE = 0, ROW_GROWTH = 1;
+    /** #559: the most rows sent to the screen, and the most saved per-row choices (ticks and speeds) of each kind. */
+    public static final int ROWS_MAX = 160, STORED_MAX = 1024, GROWTH_STORED_MAX = 256;
     /** Ticks between two looks at the cube when nothing changed. */
     static final int RESCAN = 20;
     /** The block tag of blocks never sped up. */
@@ -99,6 +109,19 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     public final ManagedLong costNow = register(new ManagedLong("cost", 0L, DataFlags.SYNC_CONTAINER));
     public final ManagedTextComponent status = register(new ManagedTextComponent("status", DataFlags.SYNC_CONTAINER));
     public final ManagedInt statusSeq = register(new ManagedInt("status_seq", 0, DataFlags.SYNC_CONTAINER));
+    /** #559: the cube's radius per axis (-1 = unset: {@link #radiusNow()}, so old crystals keep their cube) and offset. */
+    public final ManagedByte radX = register(new ManagedByte("rad_x", (byte) -1, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedByte radY = register(new ManagedByte("rad_y", (byte) -1, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedByte radZ = register(new ManagedByte("rad_z", (byte) -1, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedByte offX = register(new ManagedByte("off_x", (byte) 0, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedByte offY = register(new ManagedByte("off_y", (byte) 0, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedByte offZ = register(new ManagedByte("off_z", (byte) 0, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** #559: All / Allow / Deny for the ticks in the list. */
+    public final ManagedByte listMode = register(new ManagedByte("list_mode", (byte) LIST_ALL, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** #559: the cube's outline in the world (the eye button). */
+    public final ManagedBool showRange = register(new ManagedBool("show_range", false, DataFlags.SAVE_NBT_SYNC_TILE));
+    /** #559: the list for the screen (only built while someone has it open): see {@link #rowsTag}. */
+    public final com.brandon3055.brandonscore.lib.datamanager.ManagedNBT rows = register(new com.brandon3055.brandonscore.lib.datamanager.ManagedNBT("rows", DataFlags.SYNC_CONTAINER));
 
     /** GameTests only (#484: never the shared config): this crystal's own numbers, feature switch and random tick speed. */
     public @Nullable Tuning testTuning;
@@ -107,12 +130,41 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     /** Client only: the dial hand's angle in whole turns and the frame time it was last moved (the renderer keeps them). */
     public float clientHandTurns, clientHandTime = -1;
 
-    /** A machine it speeds up: its block entity, the state its ticker was taken for, and that ticker. */
-    private record Machine(BlockEntity be, BlockPos pos, Block block, BlockEntityTicker<BlockEntity> ticker) {}
+    /** A machine it speeds up: its block entity, the state its ticker was taken for, that ticker and its speed (#559). */
+    private record Machine(BlockEntity be, BlockPos pos, Block block, BlockEntityTicker<BlockEntity> ticker, int mult) {}
+
+    /** #559: the growing blocks of one kind in the cube: how many there are, the ones it speeds up, and their speed. */
+    private static final class Growth {
+        final Block block;
+        final int mult;
+        int found;
+        long[] list = new long[0];
+        int n;
+        double debt;
+
+        Growth(Block block, int mult) {
+            this.block = block;
+            this.mult = mult;
+        }
+
+        void add(long p) {
+            if (n == list.length) list = java.util.Arrays.copyOf(list, Math.max(16, n * 2));
+            list[n++] = p;
+        }
+    }
 
     private final List<Machine> machineList = new ArrayList<>();
-    private long[] growthList = new long[0];
+    private final Map<Block, Growth> growthGroups = new java.util.LinkedHashMap<>();
     private int growthCount;
+    /** #559: the machines found in the cube at the last look (position to block): the rows a packet may change. */
+    private final Map<Long, Block> machinesFound = new HashMap<>();
+    /** #559: per-row choices: ticks and speed settings ({@link ChronoLogic#speed}), machines by position, growth by block. */
+    private final Set<Long> tickedMachines = new java.util.LinkedHashSet<>();
+    private final Map<Long, Integer> machineSpeed = new HashMap<>();
+    private final Set<Block> tickedGrowth = new java.util.LinkedHashSet<>();
+    private final Map<Block, Integer> growthSpeed = new java.util.LinkedHashMap<>();
+    /** #559: the screen's rows of the last look (null while nobody has the screen open). */
+    private @Nullable List<CompoundTag> rowList;
     /** Positions whose ticker threw: left alone until the crystal is placed again. */
     private final Set<Long> broken = new HashSet<>();
     private boolean indexed, signalRead;
@@ -120,7 +172,8 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     private boolean claiming;
     private long scannedVersion = -1;
     private int ticks;
-    private double randomDebt;
+    /** #559: the index version the list was last built for while it was not running. */
+    private long listVersion = -1;
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
     public ChronoTile(BlockPos pos, BlockState state) {
@@ -164,6 +217,53 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
 
     public int modeNow() {
         return ChronoLogic.mode(mode.get());
+    }
+
+    /** #559: the cube's radius on each axis: the one set (never above the limit), or {@link #radiusNow()} when unset. */
+    public int[] radiusAxes() {
+        int max = radiusMax(), now = radiusNow();
+        int[] r = {radX.get(), radY.get(), radZ.get()};
+        for (int i = 0; i < 3; i++) r[i] = r[i] < 0 ? now : Math.min(r[i], max);
+        return r;
+    }
+
+    /** #559: the cube's offset from the crystal on each axis, within the limit. */
+    public int[] offsetAxes() {
+        int max = offsetMax();
+        return new int[]{Math.clamp(offX.get(), -max, max), Math.clamp(offY.get(), -max, max), Math.clamp(offZ.get(), -max, max)};
+    }
+
+    public int offsetMax() {
+        return ChronoLogic.offsetMax(tuning(), tier, creative);
+    }
+
+    /** #559: the cube relative to the crystal ({@link ChronoLogic#box}). */
+    public int[] box() {
+        return ChronoLogic.box(radiusAxes(), offsetAxes());
+    }
+
+    public int listModeNow() {
+        return ChronoLogic.listMode(listMode.get());
+    }
+
+    /**
+     * #559: the speed this crystal gives the block {@code block} at {@code p} (a machine or a growing block): 0 outside its
+     * cube or not of its mode, 1 when the list or the row's Off leaves it out, else the row's speed (never above the
+     * crystal's multiplier, so never above the server cap). Rivals ask it for no stacking.
+     */
+    public int speedFor(BlockPos p, Block block, boolean machine) {
+        BlockPos c = worldPosition;
+        if (!ChronoLogic.inBox(box(), p.getX() - c.getX(), p.getY() - c.getY(), p.getZ() - c.getZ())) return 0;
+        return speedForInBox(p.asLong(), block, machine);
+    }
+
+    private int speedForInBox(long p, Block block, boolean machine) {
+        int m = modeNow();
+        if (machine ? !ChronoLogic.machines(m) : !ChronoLogic.growth(m)) return 0;
+        boolean tk = machine ? tickedMachines.contains(p) : tickedGrowth.contains(block);
+        if (!ChronoLogic.allowed(listModeNow(), tk)) return 1;
+        Integer set = machine ? machineSpeed.get(p) : growthSpeed.get(block);
+        return ChronoLogic.speed(set == null ? SPEED_TOP : set, multiplier());
     }
 
     public int state() {
@@ -228,11 +328,17 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
             setClaiming(false);
             clearTargets();
             setState(decide(feature, on.get(), isTileEnabled(), 0, creative, 0, 0));
+            // #559: the list still shows what is in the cube, so it can be set up before it runs
+            if (feature && viewed(sl) && (listVersion != ChronoIndex.version() || ticks % RESCAN == 0)) {
+                scan(sl);
+                listVersion = ChronoIndex.version();
+                clearTargets();
+            }
             return;
         }
         if (scannedVersion != ChronoIndex.version() || ticks % RESCAN == 0) scan(sl);
         int n = machineList.size() + growthCount;
-        long cost = creative ? 0 : ChronoLogic.cost(tuning().baseCost(), mult, n);
+        long cost = creative ? 0 : costOf(tuning().baseCost());
         if (costNow.get() != cost) costNow.set(cost);
         // a crystal that ran dry waits for a second's worth before it starts (and claims) again
         long need = state.get() == NO_POWER ? ChronoLogic.restartNeed(cost) : cost;
@@ -254,8 +360,9 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     }
 
     private void clearTargets() {
-        if (!machineList.isEmpty() || growthCount > 0) {
+        if (!machineList.isEmpty() || growthCount > 0 || !growthGroups.isEmpty()) {
             machineList.clear();
+            growthGroups.clear();
             growthCount = 0;
         }
         if (machines.get() != 0) machines.set(0);
@@ -266,11 +373,24 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
 
     // ------------------------------------------------------------------ speeding up
 
+    /** #559: OP a tick for what it speeds up now: each machine and each growing block at its own speed. */
+    long costOf(long base) {
+        long sum = 0;
+        for (Machine m : machineList) sum = addSat(sum, ChronoLogic.cost(base, m.mult(), 1));
+        for (Growth g : growthGroups.values()) if (g.n > 0) sum = addSat(sum, ChronoLogic.cost(base, g.mult, g.n));
+        return sum;
+    }
+
+    private static long addSat(long a, long b) {
+        long r = a + b;
+        return r < 0 ? Long.MAX_VALUE : r;
+    }
+
     private void speedMachines(ServerLevel sl, int mult) {
         boolean stale = false;
         for (Machine m : machineList) {
             BlockEntity be = m.be();
-            for (int i = 1; i < mult; i++) {
+            for (int i = 1; i < m.mult(); i++) {
                 if (be.isRemoved() || sl.getBlockEntity(m.pos()) != be || be.getBlockState().getBlock() != m.block()) {
                     stale = true;
                     break;
@@ -288,70 +408,85 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         if (stale) scannedVersion = -1;
     }
 
+    /** Extra random ticks for each kind of growing block at its own speed (#559). */
     private void speedGrowth(ServerLevel sl, int mult) {
         if (growthCount == 0) return;
         int speed = testRandomTickSpeed >= 0 ? testRandomTickSpeed : sl.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
-        randomDebt += ChronoLogic.extraRandomTicks(growthCount, mult, speed);
-        int limit = growthCount * mult; // never more than a tick's worth for every block at once
-        while (randomDebt >= 1 && limit-- > 0) {
-            randomDebt -= 1;
-            long p = growthList[growthCount == 1 ? 0 : sl.getRandom().nextInt(growthCount)];
-            cursor.set(p);
-            BlockState st = sl.getBlockState(cursor);
-            if (st.isRandomlyTicking() && !blocked(st)) st.randomTick(sl, cursor.immutable(), sl.getRandom());
+        for (Growth g : growthGroups.values()) {
+            if (g.n == 0 || g.mult <= 1) continue;
+            g.debt += ChronoLogic.extraRandomTicks(g.n, g.mult, speed);
+            int limit = g.n * g.mult; // never more than a tick's worth for every block at once
+            while (g.debt >= 1 && limit-- > 0) {
+                g.debt -= 1;
+                long p = g.list[g.n == 1 ? 0 : sl.getRandom().nextInt(g.n)];
+                cursor.set(p);
+                BlockState st = sl.getBlockState(cursor);
+                if (st.isRandomlyTicking() && !blocked(st)) st.randomTick(sl, cursor.immutable(), sl.getRandom());
+            }
+            if (g.debt > g.n * (double) g.mult) g.debt = 0;
         }
-        if (randomDebt > growthCount * (double) mult) randomDebt = 0;
     }
 
     // ------------------------------------------------------------------ what it reaches
 
-    /** Looks at the cube: the machines and growing blocks it speeds up from now on. */
+    /**
+     * Looks at the cube: the machines and growing blocks it speeds up from now on, each at its row's speed (#559). While
+     * someone has the screen open it also builds the list rows ({@link #rowsTag}).
+     */
     void scan(ServerLevel sl) {
         scannedVersion = ChronoIndex.version();
         machineList.clear();
+        growthGroups.clear();
+        machinesFound.clear();
         growthCount = 0;
-        int r = radiusNow(), mode = modeNow(), mult = multiplier();
+        int mode = modeNow();
+        int[] box = box();
         BlockPos c = worldPosition;
+        rowList = viewed(sl) ? new ArrayList<>() : null;
         List<ChronoTile> rivals = new ArrayList<>();
         for (ChronoTile t : ChronoIndex.in(sl)) {
             if (t == this || !t.claims()) continue;
-            int tr = t.radiusNow();
             BlockPos o = t.getBlockPos();
-            if (Math.abs(o.getX() - c.getX()) > r + tr || Math.abs(o.getY() - c.getY()) > r + tr || Math.abs(o.getZ() - c.getZ()) > r + tr) continue;
-            if (ChronoLogic.beats(t.multiplier(), o.asLong(), mult, c.asLong())) rivals.add(t);
+            if (ChronoLogic.boxesMeet(box, c.getX(), c.getY(), c.getZ(), t.box(), o.getX(), o.getY(), o.getZ())) rivals.add(t);
         }
         Map<Long, Boolean> guarded = new HashMap<>();
-        int minY = Math.max(sl.getMinY(), c.getY() - r), maxY = Math.min(sl.getMaxY(), c.getY() + r);
-        for (int cx = (c.getX() - r) >> 4; cx <= (c.getX() + r) >> 4; cx++)
-            for (int cz = (c.getZ() - r) >> 4; cz <= (c.getZ() + r) >> 4; cz++) {
+        int minY = Math.max(sl.getMinY(), c.getY() + box[1]), maxY = Math.min(sl.getMaxY(), c.getY() + box[4]);
+        for (int cx = (c.getX() + box[0]) >> 4; cx <= (c.getX() + box[3]) >> 4; cx++)
+            for (int cz = (c.getZ() + box[2]) >> 4; cz <= (c.getZ() + box[5]) >> 4; cz++) {
                 LevelChunk chunk = sl.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) continue;
                 if (guarded.computeIfAbsent(net.minecraft.world.level.ChunkPos.pack(cx, cz), k -> chunkGuarded(sl, chunk))) continue;
-                if (ChronoLogic.machines(mode)) scanMachines(sl, chunk, c, r, rivals);
-                if (ChronoLogic.growth(mode)) scanGrowth(sl, chunk, c, r, minY, maxY, rivals);
+                if (ChronoLogic.machines(mode)) scanMachines(sl, chunk, c, box, rivals);
+                if (ChronoLogic.growth(mode)) scanGrowth(sl, chunk, c, box, minY, maxY, rivals);
             }
+        for (Growth g : growthGroups.values()) growthCount += g.n;
         if (machines.get() != machineList.size()) machines.set(machineList.size());
         if (growing.get() != growthCount) growing.set(growthCount);
+        if (rowList != null) rows.set(rowsTag());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private void scanMachines(ServerLevel sl, LevelChunk chunk, BlockPos c, int r, List<ChronoTile> rivals) {
+    private void scanMachines(ServerLevel sl, LevelChunk chunk, BlockPos c, int[] box, List<ChronoTile> rivals) {
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             BlockPos p = be.getBlockPos();
-            if (be == this || be.isRemoved() || !ChronoLogic.inRange(r, p.getX() - c.getX(), p.getY() - c.getY(), p.getZ() - c.getZ())) continue;
+            if (be == this || be.isRemoved() || !ChronoLogic.inBox(box, p.getX() - c.getX(), p.getY() - c.getY(), p.getZ() - c.getZ())) continue;
             if (be instanceof ChronoTile || broken.contains(p.asLong())) continue;
             BlockState st = be.getBlockState();
             if (blocked(st) || !sl.shouldTickBlocksAt(p)) continue;
             BlockEntityTicker ticker = st.getTicker(sl, (BlockEntityType) be.getType());
-            if (ticker == null || taken(rivals, p, true) || ChronoBurst.beatsCrystal(sl, p, multiplier())) continue;
-            machineList.add(new Machine(be, p, st.getBlock(), (BlockEntityTicker<BlockEntity>) ticker));
+            if (ticker == null) continue;
+            if (machinesFound.size() < STORED_MAX) machinesFound.put(p.asLong(), st.getBlock());
+            int sp = speedForInBox(p.asLong(), st.getBlock(), true);
+            boolean taken = sp > 1 && (taken(rivals, p, st.getBlock(), true, sp) || ChronoBurst.beatsCrystal(sl, p, sp));
+            if (sp > 1 && !taken) machineList.add(new Machine(be, p, st.getBlock(), (BlockEntityTicker<BlockEntity>) ticker, sp));
+            if (rowList != null) rowList.add(row(ROW_MACHINE, p.asLong(), st.getBlock(), 1, sp > 1 && !taken ? 1 : 0, taken));
         }
     }
 
-    private void scanGrowth(ServerLevel sl, LevelChunk chunk, BlockPos c, int r, int minY, int maxY, List<ChronoTile> rivals) {
+    private void scanGrowth(ServerLevel sl, LevelChunk chunk, BlockPos c, int[] box, int minY, int maxY, List<ChronoTile> rivals) {
         LevelChunkSection[] sections = chunk.getSections();
-        int x0 = Math.max(c.getX() - r, chunk.getPos().getMinBlockX()), x1 = Math.min(c.getX() + r, chunk.getPos().getMaxBlockX());
-        int z0 = Math.max(c.getZ() - r, chunk.getPos().getMinBlockZ()), z1 = Math.min(c.getZ() + r, chunk.getPos().getMaxBlockZ());
+        int x0 = Math.max(c.getX() + box[0], chunk.getPos().getMinBlockX()), x1 = Math.min(c.getX() + box[3], chunk.getPos().getMaxBlockX());
+        int z0 = Math.max(c.getZ() + box[2], chunk.getPos().getMinBlockZ()), z1 = Math.min(c.getZ() + box[5], chunk.getPos().getMaxBlockZ());
         for (int si = Math.max(0, sl.getSectionIndex(minY)); si <= sl.getSectionIndex(maxY) && si < sections.length; si++) {
             LevelChunkSection sec = sections[si];
             if (sec == null || !sec.isRandomlyTicking()) continue;
@@ -361,23 +496,69 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
                     for (int z = z0; z <= z1; z++) {
                         BlockState st = sec.getBlockState(x & 15, y & 15, z & 15);
                         if (!st.isRandomlyTicking() || st.getBlock() instanceof ChronoCrystalBlock || blocked(st)) continue;
+                        Block b = st.getBlock();
+                        Growth g = growthGroups.get(b);
+                        if (g == null) {
+                            g = new Growth(b, speedForInBox(0, b, false));
+                            growthGroups.put(b, g);
+                        }
+                        g.found++;
+                        if (g.mult <= 1) continue;
                         cursor.set(x, y, z);
-                        if (taken(rivals, cursor, false)) continue;
-                        if (growthCount == growthList.length) growthList = java.util.Arrays.copyOf(growthList, Math.max(16, growthCount * 2));
-                        growthList[growthCount++] = cursor.asLong();
+                        if (taken(rivals, cursor, b, false, g.mult)) continue;
+                        g.add(cursor.asLong());
                     }
         }
     }
 
-    /** A stronger powered crystal (or an equal one placed first by position) already speeds this block up. */
-    private static boolean taken(List<ChronoTile> rivals, BlockPos p, boolean machine) {
+    /** A rival crystal gives this block a speed that beats {@code mine} (higher, or the same and placed first by position). */
+    private boolean taken(List<ChronoTile> rivals, BlockPos p, Block block, boolean machine, int mine) {
         for (ChronoTile t : rivals) {
-            int m = t.modeNow();
-            if (machine ? !ChronoLogic.machines(m) : !ChronoLogic.growth(m)) continue;
-            BlockPos o = t.getBlockPos();
-            if (ChronoLogic.inRange(t.radiusNow(), p.getX() - o.getX(), p.getY() - o.getY(), p.getZ() - o.getZ())) return true;
+            int sp = t.speedFor(p, block, machine);
+            if (sp > 1 && ChronoLogic.beats(sp, t.getBlockPos().asLong(), mine, worldPosition.asLong())) return true;
         }
         return false;
+    }
+
+    /** #559: someone has this crystal's screen open (only then are the list rows built). */
+    boolean viewed(ServerLevel sl) {
+        for (ServerPlayer p : sl.players()) if (p.containerMenu instanceof ChronoMenu m && m.tile == this) return true;
+        return false;
+    }
+
+    /** One list row: kind, key (a machine's position; growth: 0), block id, the row's tick and setting, how many and how many run. */
+    private CompoundTag row(int kind, long key, Block block, int found, int running, boolean taken) {
+        CompoundTag t = new CompoundTag();
+        t.putByte("k", (byte) kind);
+        if (kind == ROW_MACHINE) t.putLong("p", key);
+        t.putString("b", BuiltInRegistries.BLOCK.getKey(block).toString());
+        Integer set = kind == ROW_MACHINE ? machineSpeed.get(key) : growthSpeed.get(block);
+        t.putInt("s", set == null ? SPEED_TOP : set);
+        t.putBoolean("t", kind == ROW_MACHINE ? tickedMachines.contains(key) : tickedGrowth.contains(block));
+        t.putInt("n", found);
+        t.putInt("r", running);
+        t.putBoolean("w", taken);
+        return t;
+    }
+
+    /**
+     * #559: the screen's list: machines nearest first, then one row per kind of growing block, at most {@link #ROWS_MAX}
+     * ("more" = how many did not fit). Each row: kind {@code k}, position {@code p} (machines), block id {@code b}, its
+     * speed setting {@code s}, its tick {@code t}, how many {@code n}, how many it speeds up {@code r}, and {@code w} when
+     * a faster crystal has them.
+     */
+    private CompoundTag rowsTag() {
+        List<CompoundTag> all = new ArrayList<>(rowList);
+        BlockPos c = worldPosition;
+        all.sort(java.util.Comparator.comparingDouble(t -> BlockPos.of(t.getLongOr("p", 0L)).distSqr(c)));
+        for (Growth g : growthGroups.values()) all.add(row(ROW_GROWTH, 0, g.block, g.found, g.n, g.mult > 1 && g.n < g.found));
+        CompoundTag out = new CompoundTag();
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < Math.min(ROWS_MAX, all.size()); i++) list.add(all.get(i));
+        out.put("l", list);
+        out.putInt("more", Math.max(0, all.size() - ROWS_MAX));
+        out.putInt("tk", tickedMachines.size() + tickedGrowth.size());
+        return out;
     }
 
     /** Never sped up: the block tag, the config list (ids, tags, mods), and every Chrono Crystal. */
@@ -464,11 +645,16 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
 
     @Override
     public void receivePacketFromClient(MCDataInput data, ServerPlayer client, int id) {
+        if (id >= PKT_AXIS && id <= PKT_SHOW) {
+            receiveListPacket(data, client, id);
+            return;
+        }
         if (id != PKT_ON && id != PKT_RADIUS && id != PKT_MODE) {
             super.receivePacketFromClient(data, client, id);
             return;
         }
         int v = data.readInt();
+        if (!(client.containerMenu instanceof ChronoMenu menu) || menu.tile != this) return; // #559: only from its open screen
         if (!mayEdit(client)) {
             setStatus(TeamAccess.blocked(ownerName.get()));
             return;
@@ -484,6 +670,9 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
             case PKT_RADIUS -> {
                 int r = Math.clamp(v, 1, radiusMax());
                 radius.set((byte) r);
+                radX.set((byte) -1); // #559: a whole radius sets every axis
+                radY.set((byte) -1);
+                radZ.set((byte) -1);
                 setStatus(Component.translatable(k + "radius.set", r, 2 * r + 1));
             }
             default -> {
@@ -494,6 +683,123 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         }
         ChronoIndex.changed();
         setChanged();
+    }
+
+    /**
+     * #559: the cube, the list mode, a row's tick or speed, Show range. Read first, then checked: only from a player who
+     * has this crystal's screen open and may edit it (owner, team, op). A row must be one the last look found (machines)
+     * or a growing block, and a speed is never above the crystal's multiplier (so never above the server cap).
+     */
+    private void receiveListPacket(MCDataInput data, ServerPlayer client, int id) {
+        int which = 0, axis = 0, delta = 0, value = 0, kind = 0;
+        long pos = 0;
+        String blockId = "";
+        boolean on = false, same = false;
+        switch (id) {
+            case PKT_AXIS -> {
+                which = data.readByte();
+                axis = data.readByte();
+                delta = data.readInt();
+            }
+            case PKT_TICK, PKT_SPEED -> {
+                kind = data.readByte();
+                if (kind == ROW_MACHINE) pos = data.readLong();
+                else blockId = data.readString();
+                if (id == PKT_TICK) {
+                    on = data.readBoolean();
+                    same = data.readBoolean();
+                } else value = data.readInt();
+            }
+            default -> value = data.readInt();
+        }
+        if (!(client.containerMenu instanceof ChronoMenu menu) || menu.tile != this) return;
+        if (!mayEdit(client)) {
+            setStatus(TeamAccess.blocked(ownerName.get()));
+            return;
+        }
+        if (owner.isNull()) setOwner(client);
+        String k = "screen.draconicascension.chrono_crystal.";
+        Block block = null;
+        if ((id == PKT_TICK || id == PKT_SPEED)) {
+            if (kind == ROW_MACHINE) {
+                block = machinesFound.get(pos);
+                if (block == null) return; // not a machine in its cube
+            } else {
+                Identifier rid = blockId.length() > 200 ? null : Identifier.tryParse(blockId);
+                block = rid == null ? null : BuiltInRegistries.BLOCK.getOptional(rid).orElse(null);
+                if (block == null || !block.defaultBlockState().isRandomlyTicking() && !growthSpeed.containsKey(block) && !tickedGrowth.contains(block)) return;
+            }
+        }
+        switch (id) {
+            case PKT_AXIS -> {
+                if (axis < 0 || axis > 2) return;
+                int[] r = radiusAxes(), o = offsetAxes();
+                if (which == 0) r[axis] = Math.clamp((long) r[axis] + delta, 0, radiusMax());
+                else o[axis] = Math.clamp((long) o[axis] + delta, -offsetMax(), offsetMax());
+                radX.set((byte) r[0]);
+                radY.set((byte) r[1]);
+                radZ.set((byte) r[2]);
+                offX.set((byte) o[0]);
+                offY.set((byte) o[1]);
+                offZ.set((byte) o[2]);
+                prune();
+                int[] b = box();
+                setStatus(Component.translatable(k + "area.set", b[3] - b[0] + 1, b[4] - b[1] + 1, b[5] - b[2] + 1));
+            }
+            case PKT_LIST -> {
+                int m = ChronoLogic.listMode(value);
+                listMode.set((byte) m);
+                setStatus(Component.translatable(k + "list.set", Component.translatable(k + "list." + m)));
+            }
+            case PKT_TICK -> {
+                int n = 0;
+                if (kind == ROW_MACHINE) {
+                    for (Map.Entry<Long, Block> e : machinesFound.entrySet()) {
+                        if (e.getKey() != pos && !(same && e.getValue() == block)) continue;
+                        if (!on) tickedMachines.remove(e.getKey());
+                        else if (tickedMachines.size() < STORED_MAX) tickedMachines.add(e.getKey());
+                        n++;
+                    }
+                } else {
+                    if (!on) tickedGrowth.remove(block);
+                    else if (tickedGrowth.size() < GROWTH_STORED_MAX) tickedGrowth.add(block);
+                    n = 1;
+                }
+                setStatus(Component.translatable(k + (on ? "tick.on" : "tick.off"), n > 1 ? n + " × " : "", block.getName()));
+            }
+            case PKT_SPEED -> {
+                int set = ChronoLogic.setting(ChronoLogic.speed(value, multiplier()), multiplier());
+                if (kind == ROW_MACHINE) {
+                    if (set == SPEED_TOP) machineSpeed.remove(pos);
+                    else if (machineSpeed.size() < STORED_MAX || machineSpeed.containsKey(pos)) machineSpeed.put(pos, set);
+                } else {
+                    if (set == SPEED_TOP) growthSpeed.remove(block);
+                    else if (growthSpeed.size() < GROWTH_STORED_MAX || growthSpeed.containsKey(block)) growthSpeed.put(block, set);
+                }
+                int sp = ChronoLogic.speed(set, multiplier());
+                setStatus(Component.translatable(k + "speed.set", block.getName(),
+                        sp <= 1 ? Component.translatable(k + "off") : Component.translatable(k + "stat.speed.value", sp)));
+            }
+            default -> {
+                showRange.set(value != 0);
+                setStatus(Component.translatable(k + "show_range").append(": ").append(Component.translatable(k + (value != 0 ? "on" : "off"))
+                        .withStyle(value != 0 ? ChatFormatting.GREEN : ChatFormatting.RED)));
+            }
+        }
+        ChronoIndex.changed();
+        setChanged();
+    }
+
+    /** #559: forgets the machine ticks and speeds outside the cube (so they never pile up). */
+    private void prune() {
+        int[] b = box();
+        BlockPos c = worldPosition;
+        java.util.function.Predicate<Long> out = key -> {
+            BlockPos p = BlockPos.of(key);
+            return !ChronoLogic.inBox(b, p.getX() - c.getX(), p.getY() - c.getY(), p.getZ() - c.getZ());
+        };
+        tickedMachines.removeIf(out);
+        machineSpeed.keySet().removeIf(out);
     }
 
     @Override
@@ -507,6 +813,8 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
 
     @Override
     public @Nullable AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+        scannedVersion = -1; // #559: look again next tick, so the list rows come at once
+        listVersion = -1;
         return new ChronoMenu(id, inv, this);
     }
 
@@ -528,6 +836,11 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         t.putInt("r", radius.get());
         t.putInt("m", mode.get());
         t.putInt("rs", getRSMode().index);
+        // #559: the cube, the list mode and Show range (the rows' own choices stay with the place)
+        t.putIntArray("rad", new int[]{radX.get(), radY.get(), radZ.get()});
+        t.putIntArray("off", new int[]{offX.get(), offY.get(), offZ.get()});
+        t.putInt("lm", listMode.get());
+        t.putBoolean("show", showRange.get());
         return t;
     }
 
@@ -539,10 +852,25 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         radius.set((byte) Math.clamp(t.getIntOr("r", 0), 0, 127));
         mode.set((byte) ChronoLogic.mode(t.getIntOr("m", MODE_BOTH)));
         setRSMode(RSMode.values()[RedstoneControl.STANDARD.load(t.getIntOr("rs", 0))]);
+        int[] r = t.getIntArray("rad").orElse(null), o = t.getIntArray("off").orElse(null);
+        if (r != null && r.length == 3) {
+            radX.set((byte) Math.clamp(r[0], -1, 127));
+            radY.set((byte) Math.clamp(r[1], -1, 127));
+            radZ.set((byte) Math.clamp(r[2], -1, 127));
+        }
+        if (o != null && o.length == 3) {
+            offX.set((byte) Math.clamp(o[0], -127, 127));
+            offY.set((byte) Math.clamp(o[1], -127, 127));
+            offZ.set((byte) Math.clamp(o[2], -127, 127));
+        }
+        listMode.set((byte) ChronoLogic.listMode(t.getIntOr("lm", LIST_ALL)));
+        showRange.set(t.getBooleanOr("show", false));
     }
 
     private boolean isDefault() {
-        return opStorage.getOPStored() <= 0 && on.get() && radius.get() == 0 && mode.get() == MODE_BOTH && getRSMode() == RSMode.ALWAYS_ACTIVE;
+        return opStorage.getOPStored() <= 0 && on.get() && radius.get() == 0 && mode.get() == MODE_BOTH && getRSMode() == RSMode.ALWAYS_ACTIVE
+                && radX.get() < 0 && radY.get() < 0 && radZ.get() < 0 && offX.get() == 0 && offY.get() == 0 && offZ.get() == 0
+                && listMode.get() == LIST_ALL && !showRange.get();
     }
 
     @Override
@@ -570,6 +898,31 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);
         tag.putLong("chrono_e", opStorage.getOPStored());
+        // #559: the rows' ticks and speeds (machines by position, growth by block id)
+        if (!tickedMachines.isEmpty()) tag.putLongArray("chrono_tk", tickedMachines.stream().mapToLong(Long::longValue).toArray());
+        if (!machineSpeed.isEmpty()) {
+            long[] keys = new long[machineSpeed.size()];
+            int[] vals = new int[keys.length];
+            int i = 0;
+            for (Map.Entry<Long, Integer> e : machineSpeed.entrySet()) {
+                keys[i] = e.getKey();
+                vals[i++] = e.getValue();
+            }
+            tag.putLongArray("chrono_sp_p", keys);
+            tag.putIntArray("chrono_sp_v", vals);
+        }
+        if (!tickedGrowth.isEmpty() || !growthSpeed.isEmpty()) {
+            CompoundTag g = new CompoundTag();
+            Set<Block> all = new java.util.LinkedHashSet<>(tickedGrowth);
+            all.addAll(growthSpeed.keySet());
+            for (Block b : all) {
+                CompoundTag e = new CompoundTag();
+                e.putBoolean("t", tickedGrowth.contains(b));
+                e.putInt("s", growthSpeed.getOrDefault(b, SPEED_TOP));
+                g.put(BuiltInRegistries.BLOCK.getKey(b).toString(), e);
+            }
+            tag.put("chrono_growth", g);
+        }
     }
 
     @Override
@@ -578,9 +931,50 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
         long e = Math.max(0, tag.getLongOr("chrono_e", 0L));
         opStorage.setCapacity(Math.max(ChronoLogic.buffer(tuning(), tier), e));
         opStorage.modifyEnergyStored(e - opStorage.getOPStored());
+        tickedMachines.clear();
+        machineSpeed.clear();
+        tickedGrowth.clear();
+        growthSpeed.clear();
+        for (long k : tag.getLongArray("chrono_tk").orElse(new long[0])) if (tickedMachines.size() < STORED_MAX) tickedMachines.add(k);
+        long[] keys = tag.getLongArray("chrono_sp_p").orElse(new long[0]);
+        int[] vals = tag.getIntArray("chrono_sp_v").orElse(new int[0]);
+        for (int i = 0; i < Math.min(Math.min(keys.length, vals.length), STORED_MAX); i++) if (vals[i] != SPEED_TOP) machineSpeed.put(keys[i], Math.max(SPEED_OFF, vals[i]));
+        CompoundTag g = tag.getCompoundOrEmpty("chrono_growth");
+        for (String id : g.keySet()) {
+            Identifier rid = Identifier.tryParse(id);
+            Block b = rid == null ? null : BuiltInRegistries.BLOCK.getOptional(rid).orElse(null);
+            if (b == null || tickedGrowth.size() >= GROWTH_STORED_MAX) continue;
+            CompoundTag en = g.getCompoundOrEmpty(id);
+            if (en.getBooleanOr("t", false)) tickedGrowth.add(b);
+            int v = en.getIntOr("s", SPEED_TOP);
+            if (v != SPEED_TOP) growthSpeed.put(b, Math.max(SPEED_OFF, v));
+        }
     }
 
     // ------------------------------------------------------------------ tests
+
+    /** #559 GameTests: a machine row's speed setting and tick, as the screen sets them (no packet). */
+    public void machineRowForTest(BlockPos p, int setting, Boolean ticked) {
+        if (setting == SPEED_TOP) machineSpeed.remove(p.asLong());
+        else machineSpeed.put(p.asLong(), setting);
+        if (ticked != null) {
+            if (ticked) tickedMachines.add(p.asLong());
+            else tickedMachines.remove(p.asLong());
+        }
+        ChronoIndex.changed();
+    }
+
+    /** #559 GameTests: the speed each machine it speeds up runs at now (position to speed). */
+    public Map<Long, Integer> machineSpeedsForTest() {
+        Map<Long, Integer> m = new HashMap<>();
+        for (Machine x : machineList) m.put(x.pos().asLong(), x.mult());
+        return m;
+    }
+
+    /** #559 GameTests: what the crystal pays a tick for what it speeds up now. */
+    public long costForTest() {
+        return costOf(tuning().baseCost());
+    }
 
     /** GameTests: look at the cube again now. */
     public void scanForTest() {

@@ -405,13 +405,12 @@ final class FieldCrystalScreen extends DaScreen {
         }
 
         /**
-         * #211 (#196 audit: state first, counts second): "Links 1 / 2 · Entries: 3 / 1024" (the ticks only in an Allow or
-         * Deny list). The switches are on the screen and in Settings, so line 2 no longer repeats them.
+         * #211 (#196 audit: state first, counts second): "Entries: 3 / 1024" (the ticks, only in an Allow or Deny list).
+         * The switches are on the screen and in Settings, so line 2 no longer repeats them; #563: nor the links, which the
+         * tier box at the top right shows.
          */
         private Component countsLine() {
-            MutableComponent c = TOOLKIT.translate("links", s.get("links").getAsInt(), FieldLogic.links(tier()));
-            if (s.get("mode").getAsInt() != FieldLogic.MODE_ALL) c.append(" · ").append(tickCount());
-            return c;
+            return s.get("mode").getAsInt() != FieldLogic.MODE_ALL ? tickCount() : Component.empty();
         }
 
         /** The listed machines this crystal powers now (the side Locate lights them with the crystal). */
@@ -755,8 +754,12 @@ final class FieldCrystalScreen extends DaScreen {
         private final class StatusLines extends GuiElement<StatusLines> implements BackgroundRender {
             StatusLines(@NotNull GuiParent<?> parent) {
                 super(parent);
-                setTooltip(() -> List.of(Component.translatable("screen.draconicascension.gadget.status"), statusLine(), countsLine(),
-                        Component.translatable("screen.draconicascension.gadget.status.info").withStyle(ChatFormatting.GRAY)));
+                setTooltip(() -> {
+                    List<Component> tip = new ArrayList<>(List.of(Component.translatable("screen.draconicascension.gadget.status"), statusLine()));
+                    if (!countsLine().getString().isEmpty()) tip.add(countsLine());
+                    tip.add(Component.translatable("screen.draconicascension.gadget.status.info").withStyle(ChatFormatting.GRAY));
+                    return tip;
+                });
             }
 
             @Override
@@ -768,7 +771,8 @@ final class FieldCrystalScreen extends DaScreen {
                 Font font = render.font();
                 int w = StatusBox.softTextW(xSize());
                 List<FormattedCharSequence> lines = new ArrayList<>(twoLines(font, top, w));
-                if (lines.size() < 2) lines.addAll(twoLines(font, countsLine(), w).subList(0, 1));
+                Component counts = countsLine();
+                if (lines.size() < 2 && !counts.getString().isEmpty()) lines.add(twoLines(font, counts, w).get(0));
                 for (int i = 0; i < lines.size(); i++) render.drawString(lines.get(i), xMin() + StatusBox.SOFT_TEXT_X, yMin() + 3 + i * 10, Palette.SubItem.text(), false);
             }
         }
@@ -866,8 +870,8 @@ final class FieldCrystalScreen extends DaScreen {
             }
 
             /**
-             * #211: a 19 px row in the flat look: a flat tick box, the locate eye, the name on one or two lines (#207: it
-             * wraps instead of "..."), storage with a thin bar, the max cell (its own max in gold, else the default
+             * #211: a 19 px row in the flat look: a flat tick box, the locate eye, the name on one line (#563: cut with
+             * "...", the whole name in the tooltip; it used to wrap, #207), storage with a thin bar, the max cell (its own max in gold, else the default
              * dimmed: no grey "default" box), the last second.
              */
             @Override
@@ -892,12 +896,10 @@ final class FieldCrystalScreen extends DaScreen {
                 else if (hover && zone == 4) FlatButton.rounded(render, x + 13, y + (ROW - 11) / 2.0, 11, 11, ListColours.hover(), 0);
                 render.texRect(UiIcons.Client.material(UiIcons.LOCATE_SMALL), x + 14.5, mid, 8, 8, lit ? 0xFFFFFFFF : ListColours.on(hover && zone == 4 ? 0xFFD0D0D0 : 0xFF8A8A8A));
 
-                // name (full name + position are in the tooltip): one line, or two when it needs them
+                // name (full name + position are in the tooltip): #563: one line, cut with "..." when it is too long
                 int nameW = (int) (right - STO_X - 4 - (x + NAME_X));
                 int nameCol = ListColours.on(lit ? VALUE : tk ? MARK : on ? ListColours.DARK_TEXT : ListColours.DARK_DIM);
-                List<FormattedCharSequence> name = twoLines(font, Component.translatable(row.get("k").getAsString()), nameW);
-                double ny = name.size() > 1 ? y + 1 : mid;
-                for (int k = 0; k < name.size(); k++) render.drawString(name.get(k), x + NAME_X, ny + k * 9, nameCol, false);
+                render.drawString(fit(font, I18n.get(row.get("k").getAsString()), nameW), x + NAME_X, mid, nameCol, false);
 
                 // machine storage: text, thin fill bar under it
                 double sx = right - STO_X;
