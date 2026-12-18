@@ -26,6 +26,7 @@ item_ids:
   - draconicascension:draconic_rift_tablet
   - draconicascension:chaotic_rift_tablet
   - draconicascension:rift_terminal
+  - draconicascension:creative_rift_vault
 ---
 
 # Vault
@@ -138,6 +139,10 @@ A **Vault Upgrade Kit** (Wyvern, Draconic or Chaotic) raises a placed vault one 
 - The last vault removed keeps the channel; an op finds it with `/rift vault orphans` and gets a vault for it with `/rift vault recover`.
 - Each side can be Off, In, Out or Both. New Personal and Team vaults start with every side on In (Public on Both), so a hopper under someone's vault can't empty it; the owner sets a side to Out or Both at the vault. A **Weave I/O** is its owner's hand: if its owner may use the vault's channel, it takes and gives through any side, whatever that side is set to. Pipes act as the vault's owner: if the owner leaves a Team channel's team, its pipes stop until a team member presses **Take over**.
 - A comparator reads how many of the channel's slots are in use.
+
+## Creative Vault
+
+Creative tab only; no recipe makes it. Endless storage: while it is loaded, its channel holds an endless count in every slot (about a billion, shown as ∞). It uses the Chaotic channels.
 
 ## Recipes
 

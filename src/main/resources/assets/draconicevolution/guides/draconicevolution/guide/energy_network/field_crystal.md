@@ -9,6 +9,7 @@ item_ids:
   - draconicascension:wyvern_field_crystal
   - draconicascension:draconic_field_crystal
   - draconicascension:chaotic_field_crystal
+  - draconicascension:creative_field_crystal
 ---
 
 # Field Crystal
@@ -22,5 +23,9 @@ In its screen set the box (radius and offset per axis; turn on **Area** to see i
 **Status glow**: the crystal keeps its tier colour; a glow in its core shows its state: steady while it runs, an amber pulse when its buffer is empty and a link could feed it, none when redstone stops it or it has no link.
 
 **Oxygen** and **Food** for players are on the [Ward Crystal](ward_crystal.md) now. An older Field Crystal's stored food moves to the Ward Crystal that wards its chunk when the world loads, or drops on the block as food.
+
+## Creative Field Crystal
+
+Creative tab only; no recipe makes it. It needs no power: it powers its machines with nothing linked in. Chaotic reach and limits.
 
 <Recipe id="draconicascension:field_crystal/drake_field_crystal" fallbackText="This recipe is switched off on this server." />

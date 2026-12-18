@@ -8,6 +8,7 @@ item_ids:
   - draconicascension:wyvern_mob_grinder
   - draconicascension:draconic_mob_grinder
   - draconicascension:chaotic_mob_grinder
+  - draconicascension:creative_mob_grinder
 ---
 
 # Mob Grinder Tiers
@@ -50,6 +51,10 @@ The player who places one owns it. Only the owner, their team or an op may chang
 ## Upgrades
 
 Each tier is made by fusion from the tier below. Wyvern starts from Draconic's own Mob Grinder: its stored XP, filter, OP, weapon and power item go into the new grinder (its tooltip shows the XP). The Wyvern tank holds 50,000 points, so all of Draconic's 8,192 fits; if a server sets a smaller tank, XP above it is lost. From Wyvern up, the filter, settings (zone, sides, channel), OP and XP go with it, and also stay on the item when it is broken.
+
+## Creative Mob Grinder
+
+Creative tab only; no recipe makes it. It runs with no power, with the Chaotic zone, Looting and speed.
 
 <Recipe id="draconicascension:grinder/wyvern_mob_grinder" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:grinder/draconic_mob_grinder" fallbackText="This recipe is switched off on this server." />

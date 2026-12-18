@@ -9,6 +9,7 @@ item_ids:
   - draconicascension:wyvern_compact_energy_core
   - draconicascension:draconic_compact_energy_core
   - draconicascension:chaotic_compact_energy_core
+  - draconicascension:creative_compact_energy_core
 ---
 
 # Compact Energy Core
@@ -22,6 +23,10 @@ Each side is **In** (takes power), **Out** (pushes power into the block there) o
 **Channel storage**: switch it on in its screen and pick a Rift channel. The core becomes that channel's store: spare power fills it, outputs draw from it when the inputs stop. Its faces keep working at the same time. It counts as a crystal of its tier for reach and fees: a Drake core reaches 500 blocks and a Wyvern core 2,000 (both in their own dimension), a Draconic core its whole dimension, a Chaotic core any dimension, and power in and out pays the fee for that distance.
 
 Breaking it keeps the energy and every setting on the item. The Fusion upgrade to the next tier keeps them too.
+
+## Creative Compact Energy Core
+
+Creative tab only; no recipe makes it. Endless storage: it never runs dry and never fills. It gives and takes up to the Chaotic rate.
 
 ## Recipes
 

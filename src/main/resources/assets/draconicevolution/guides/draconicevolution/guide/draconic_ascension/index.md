@@ -11,6 +11,8 @@ Draconic Ascension (DA) is an add-on for this port. It adds blocks and items to 
 
 New here? [Getting Started](getting_started.md) covers your first steps: what to build first, power, the Rift network and the Control tab. Then [What to Build Next](next_steps/index.md) walks you from your first Draconium to the Chaotic tier, one tier at a time.
 
+Every DA card, and what it goes in, is on [Cards](cards.md).
+
 ## Off by default
 
 Every feature is on by default. Server owners can switch one off: `/da feature <key> off` (ops), then `/reload`. A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
