@@ -42,6 +42,7 @@ class PerfPlanTest {
             assertFalse(k.what().isBlank(), k.name());
             if (k.name().equals("baseline")) assertEquals(0, PerfPlan.layout(k).size());
             else if (k.work().quarries()) assertEquals(PerfPlan.QUARRY_JOBS.size(), k.count(), k.name()); // #591
+            else if (k.work() == PerfPlan.Work.DE) assertEquals(DePlan.scene(k).units(), k.count(), k.name()); // #518
             else assertEquals(PerfPlan.COUNT, k.count(), k.name());
         }
     }
@@ -168,6 +169,131 @@ class PerfPlanTest {
             assertTrue(PerfPlan.quarryHeight(bps) * 256 / bps >= BenchPlan.WARMUP_SECONDS + BenchPlan.RECORD_SECONDS, "lasts at " + bps);
         // the restoring pit's stone fits its chests at the highest
         assertTrue(PerfPlan.QUARRY_CHESTS.size() * 27 * 64 >= PerfPlan.QUARRY_SIDE * PerfPlan.QUARRY_SIDE * PerfPlan.QUARRY_MAX_HIGH);
+    }
+
+    // ------------------------------------------------------------------ #518: Draconic Evolution scenes
+
+    @Test
+    void draconicKindsAreThereAndSelectable() {
+        List<String> want = new ArrayList<>();
+        for (int n : DePlan.NETWORK_SIZES) {
+            want.add("de_crystals_" + n);
+            want.add("de_crystals_" + n + "_working");
+        }
+        want.addAll(List.of("de_energy_core", "de_energy_core_working", "de_reactor", "de_reactor_running", "de_fusion", "de_fusion_working",
+                "de_generators", "de_generators_working", "de_vs_da_crystals"));
+        assertEquals(want, new ArrayList<>(DePlan.SCENES.keySet()), "the scenes, in run order");
+        for (String n : want) {
+            PerfPlan.Kind k = kind(n);
+            assertEquals(PerfPlan.Work.DE, k.work(), n);
+            assertTrue(k.client(), n + " runs on the client");
+            assertEquals(!n.equals("de_vs_da_crystals"), k.server(), n + ": every Draconic kind but the side-by-side one runs on the server");
+            assertTrue(k.variants().isEmpty(), n + ": its layout is DePlan's, so the DA-only checks (perf_kinds_place, perf_net_traffic) leave it out");
+            assertFalse(PerfPlan.layout(k).isEmpty(), n);
+        }
+        // --only picks them like any other kind; the baseline still runs first
+        assertEquals(List.of("baseline", "de_crystals_200_working", "de_reactor_running"),
+                PerfPlan.select("de_crystals_200_working,de_reactor_running", true).stream().map(PerfPlan.Kind::name).toList());
+        assertEquals(List.of("baseline", "de_vs_da_crystals"), PerfPlan.select("de_vs_da_crystals", false).stream().map(PerfPlan.Kind::name).toList());
+        assertThrows(IllegalArgumentException.class, () -> PerfPlan.select("de_vs_da_crystals", true), "the side-by-side scene is client only");
+        assertThrows(IllegalArgumentException.class, () -> DePlan.scene(kind("weave")));
+        // their DA scaffolding (sources, sinks, the side-by-side Rift Crystals) covers no inventory row
+        for (List<String> kinds : PerfPlan.covered().values()) for (String k : kinds) assertFalse(k.startsWith("de_"), k);
+    }
+
+    @Test
+    void crystalNetworksAreLinkedAsDraconicAllows() {
+        for (int n : DePlan.NETWORK_SIZES)
+            for (boolean working : new boolean[]{false, true}) {
+                List<DePlan.Crystal> net = DePlan.network(n, working);
+                assertEquals(n, net.size());
+                int[] roles = new int[DePlan.Role.values().length];
+                for (int i = 0; i < n; i++) {
+                    DePlan.Crystal c = net.get(i);
+                    roles[c.role().ordinal()]++;
+                    assertFalse(c.links().isEmpty(), "crystal " + i + " of " + n + " has no link");
+                    int max = c.role() == DePlan.Role.RELAY ? 16 : 3; // Wyvern: relays 16 links, I/O 3 (wireless, 1 used here)
+                    assertTrue(c.links().size() <= max, "crystal " + i + ": " + c.links().size() + " links");
+                    for (int j : c.links()) {
+                        assertTrue(net.get(j).links().contains(i), "link " + i + "-" + j + " is on both ends");
+                        DePlan.Crystal o = net.get(j);
+                        double d = Math.sqrt(Math.pow(c.x() - o.x(), 2) + Math.pow(c.z() - o.z(), 2));
+                        assertTrue(d <= DePlan.MAX_LINK_LENGTH, "link " + i + "-" + j + " is " + d + " long");
+                        if (c.role() != DePlan.Role.RELAY) assertEquals(DePlan.Role.RELAY, o.role(), "an I/O or wireless crystal links to a relay");
+                    }
+                    assertEquals(working && c.role() == DePlan.Role.WIRELESS, c.receiver() != null, "a receiver only on a working wireless crystal");
+                }
+                assertEquals(n * 3 / 5, roles[DePlan.Role.RELAY.ordinal()], "relays");
+                assertEquals(n / 5, roles[DePlan.Role.WIRELESS.ordinal()], "wireless");
+                assertEquals(n / 10, roles[DePlan.Role.IO_IN.ordinal()], "In crystals");
+                assertEquals(n / 10, roles[DePlan.Role.IO_OUT.ordinal()], "Out crystals");
+                // one network: every crystal reaches every other
+                Set<Integer> seen = new HashSet<>(List.of(0));
+                List<Integer> todo = new ArrayList<>(List.of(0));
+                while (!todo.isEmpty()) for (int j : net.get(todo.removeLast()).links()) if (seen.add(j)) todo.add(j);
+                assertEquals(n, seen.size(), "crystals reached from the first of " + n);
+            }
+    }
+
+    @Test
+    void crystalNetworkLayoutsPutSourcesAndSinksOnlyWhenWorking() {
+        for (int n : DePlan.NETWORK_SIZES) {
+            List<PerfPlan.Placed> idle = PerfPlan.layout(kind("de_crystals_" + n)), work = PerfPlan.layout(kind("de_crystals_" + n + "_working"));
+            assertEquals(0, idle.stream().filter(p -> p.block().equals(DePlan.SOURCE) || p.block().equals(DePlan.SINK)).count(), "idle " + n);
+            assertEquals(n / 10, work.stream().filter(p -> p.block().equals(DePlan.SOURCE)).count(), "sources under the In crystals of " + n);
+            assertEquals(n / 10 + n / 5, work.stream().filter(p -> p.block().equals(DePlan.SINK)).count(), "sinks of " + n);
+            for (List<PerfPlan.Placed> l : List.of(idle, work)) {
+                assertEquals(n, l.stream().filter(p -> p.block().matches("draconicevolution:wyvern_(relay|io|wireless)_crystal\\{tech_level:1b}")).count());
+                for (PerfPlan.Placed p : l) assertTrue(p.z() >= 1, "nothing behind the camera: " + p);
+            }
+        }
+    }
+
+    @Test
+    void draconicScenesFitTheirBoxes() {
+        for (DePlan.Scene s : DePlan.SCENES.values()) {
+            int[] b = DePlan.box(s);
+            assertTrue(b[1] >= 0, s.name() + ": the box never reaches into the ground");
+            for (PerfPlan.Placed p : DePlan.layout(s))
+                assertTrue(p.x() > b[0] && p.x() < b[3] && p.y() >= b[1] && p.y() < b[4] && p.z() > b[2] && p.z() < b[5], s.name() + ": " + p + " in its box");
+            int[] all = PerfPlan.allBox();
+            for (int i = 0; i < 3; i++) assertTrue(all[i] <= b[i] && all[i + 3] >= b[i + 3], s.name() + " is in the server's force-loaded box");
+        }
+        DePlan.Scene core = DePlan.SCENES.get("de_energy_core");
+        int[] b = DePlan.box(core);
+        assertTrue(b[1] <= DePlan.CORE[1] - DePlan.SHELL && b[4] >= DePlan.CORE[1] + DePlan.SHELL, "the core's shell is in the box");
+        assertTrue(DePlan.STABILIZER_DIST > DePlan.SHELL && DePlan.STABILIZER_DIST <= 16, "stabilizers outside the shell, in Draconic's reach");
+        for (int[] g : DePlan.pylonGlass()) assertTrue(g[1] < b[4], "the pylon glass is in the box");
+    }
+
+    @Test
+    void fusionCoresNeverReachEachOthersInjectors() {
+        // a core takes every injector on its three-wide cross (within the injector range) that faces it
+        List<int[]> u = DePlan.FUSION_UNITS;
+        for (int a = 0; a < u.size(); a++)
+            for (int b = 0; b < u.size(); b++) {
+                if (a == b) continue;
+                for (Object[] j : DePlan.INJECTORS) {
+                    int x = u.get(a)[0] + (int) j[0], z = u.get(a)[1] + (int) j[1];
+                    boolean onCross = Math.abs(x - u.get(b)[0]) <= 1 || Math.abs(z - u.get(b)[1]) <= 1;
+                    assertFalse(onCross, "an injector of core " + a + " is on core " + b + "'s cross");
+                }
+            }
+    }
+
+    @Test
+    void theSideBySideSceneHasAsManyOfEach() {
+        List<PerfPlan.Placed> l = PerfPlan.layout(kind("de_vs_da_crystals"));
+        long de = l.stream().filter(p -> p.block().startsWith("draconicevolution:") && p.block().contains("_crystal")).count();
+        long da = l.stream().filter(p -> p.block().matches("draconicascension:[a-z]+_rift_crystal.*")).count();
+        assertEquals(DePlan.SIDE_BY_SIDE, de);
+        assertEquals(DePlan.SIDE_BY_SIDE, da);
+        for (PerfPlan.Placed p : l) {
+            if (p.block().startsWith("draconicevolution:") && p.block().contains("_crystal")) assertTrue(p.x() < 0, "Draconic's on the left: " + p);
+            if (p.block().contains("_rift_crystal")) assertTrue(p.x() > 0, "DA's on the right: " + p);
+        }
+        assertEquals(1, l.stream().filter(p -> p.block().startsWith("draconicascension:creative_rift_crystal")).count(), "one Creative feeder");
+        assertTrue(DePlan.SCENES.get("de_vs_da_crystals").bind(), "PerfWorld.bind puts the Rift Crystals on one channel");
     }
 
     @Test

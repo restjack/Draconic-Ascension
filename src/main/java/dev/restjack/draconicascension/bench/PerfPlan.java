@@ -59,7 +59,12 @@ public final class PerfPlan {
          * #591: Crystal Quarries at work ({@link #QUARRY_JOBS}): each gets its ground, modules, full buffer and job from
          * {@code PerfWorld.work}. The client draws them in the swarm look Full, Light or Off for this run only.
          */
-        QUARRIES_FULL, QUARRIES_LIGHT, QUARRIES_OFF;
+        QUARRIES_FULL, QUARRIES_LIGHT, QUARRIES_OFF,
+        /**
+         * #518: a Draconic Evolution scene ({@link DePlan}): its own layout, set up by {@code BenchDraconic} (links,
+         * forming, fuel, the reactor's start). Measure only; nothing in Draconic changes.
+         */
+        DE;
 
         /** True for the working-quarry kinds (#591). */
         public boolean quarries() {
@@ -121,6 +126,7 @@ public final class PerfPlan {
                        Work work, boolean client, boolean server) {
         public int count() {
             if (work.quarries()) return QUARRY_JOBS.size(); // #591
+            if (work == Work.DE) return DePlan.scene(this).units(); // #518
             return variants.isEmpty() ? (work == Work.LANCE_BEAMS ? COUNT : 0) : COUNT;
         }
 
@@ -254,6 +260,34 @@ public final class PerfPlan {
                 List.of("chaotic"), chaoticQuarry, null, Work.QUARRIES_OFF, true, false));
         k.add(kind("chrono_crystals", "Chrono Crystals with nothing in reach (#512; perf_chrono_working measures them speeding up furnaces and crops)",
                 2, T5, one(DA + "{tier}_chrono_crystal"), Work.NONE));
+        // #518: Draconic Evolution's own blocks (bench/DePlan): crystal networks, an energy core, a reactor, fusion, generators
+        String deNet = "Wyvern Relay, I/O and Wireless crystals (3:1:1) on a grid, each linked to its neighbours";
+        k.add(new Kind("de_crystals_50", "50 " + deNet + ", no energy (#518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_crystals_50_working", "the same 50, Creative OP Capacitors under the In crystals and Creative Compact "
+                + "Cores under the Out crystals and as the wireless receivers: energy flowing (#518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_crystals_100", "100 " + deNet + ", no energy (#518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_crystals_100_working", "the same 100, energy flowing (#518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_crystals_200", "200 " + deNet + ", no energy (#518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_crystals_200_working", "the same 200, energy flowing (#518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_energy_core", "a tier " + DePlan.CORE_TIER + " Energy Core, formed, with 4 stabilizers and 2 pylons, "
+                + "nothing in or out (#518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_energy_core_working", "the same core: a Creative OP Capacitor fills it through the In pylon, a Creative "
+                + "Compact Core empties it through the Out pylon (#518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_reactor", "a Draconic Reactor, formed and cold (4 stabilizers, an injector fed by a 2M OP/t capacitor, "
+                + "5184 fuel; #518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_reactor_running", "the same reactor running, its field held by the injector, nothing drawn from it (#518)",
+                0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_fusion", DePlan.FUSION_UNITS.size() + " Fusion Crafting Cores with 7 Wyvern injectors each, empty (#518)",
+                0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_fusion_working", "the same, each crafting 4 Awakened Draconium Blocks, the injectors charged by Creative "
+                + "OP Capacitors under them (#518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_generators", DePlan.GENERATORS + " Draconic Generators with no fuel (#518)", 0, NO_TIER, List.of(), null,
+                Work.DE, true, true));
+        k.add(new Kind("de_generators_working", "the same with coal, each pushing into a Creative Compact Core under it (#518)", 0,
+                NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_vs_da_crystals", DePlan.SIDE_BY_SIDE + " Draconic crystals (the de_crystals_100_working network) left of "
+                + "the view and " + DePlan.SIDE_BY_SIDE + " DA Rift Crystals on one channel (a Creative feeding, the rest Out) right of "
+                + "it, for the FPS overlay (client only, #518)", 0, NO_TIER, List.of(), null, Work.DE, true, false));
         return List.copyOf(k);
     }
 
@@ -334,12 +368,14 @@ public final class PerfPlan {
 
     /** A kind's unit spots: {x, z} relative to the camera's ground block; the rings, or the working quarries' own spots (#591). */
     public static List<int[]> spots(Kind k) {
+        if (k.work == Work.DE) return List.of(); // #518: DePlan places them
         if (k.work.quarries()) return QUARRY_JOBS.stream().map(j -> new int[]{j.x(), j.z()}).toList();
         return positions(k.spacing, k.count());
     }
 
     /** Every block a kind places, in order, relative to the camera's ground block (origin x, z) and the ground y 0. */
     public static List<Placed> layout(Kind k) {
+        if (k.work == Work.DE) return DePlan.layout(DePlan.scene(k)); // #518
         List<Placed> out = new ArrayList<>();
         List<int[]> spots = spots(k);
         for (int i = 0; i < k.count() && !k.variants.isEmpty(); i++)
@@ -359,6 +395,7 @@ public final class PerfPlan {
      * #591: a working-quarry kind's box also holds its work areas ({@link #quarryArea}) and the restoring quarry's chests.
      */
     public static int[] box(Kind k) {
+        if (k.work == Work.DE) return DePlan.box(DePlan.scene(k)); // #518: with the shell and glass BenchDraconic adds
         List<Placed> l = new ArrayList<>(layout(k));
         if (l.isEmpty()) return null;
         if (k.work.quarries())
@@ -415,7 +452,10 @@ public final class PerfPlan {
     /** Every DA block id a kind places, with the kinds that place it. */
     public static Map<String, List<String>> covered() {
         Map<String, List<String>> out = new java.util.TreeMap<>();
-        for (Kind k : kinds()) for (String id : blockIds(k)) out.computeIfAbsent(id, x -> new ArrayList<>()).add(k.name);
+        for (Kind k : kinds()) {
+            if (k.work == Work.DE) continue; // #518: DA blocks there are sources, sinks or the side-by-side comparison, not what is measured
+            for (String id : blockIds(k)) out.computeIfAbsent(id, x -> new ArrayList<>()).add(k.name);
+        }
         return out;
     }
 

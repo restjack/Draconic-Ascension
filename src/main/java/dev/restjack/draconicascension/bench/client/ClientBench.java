@@ -332,6 +332,7 @@ public final class ClientBench {
             if (p != null) PerfWorld.bind(level, k, origin, p);
             if (failed > 0) DraconicAscension.LOG.warn("FPS bench: {} of {}'s setblock lines failed", failed, k.name());
             if (k.work().quarries()) DraconicAscension.LOG.info("FPS bench: {} of {} quarries at work", PerfWorld.work(level, k, origin), k.count());
+            if (k.work() == PerfPlan.Work.DE) DraconicAscension.LOG.info("FPS bench: {} of {} Draconic units set up", PerfWorld.work(level, k, origin), k.count()); // #518
         });
         phase = Phase.PLACE;
         phaseStart = System.nanoTime();

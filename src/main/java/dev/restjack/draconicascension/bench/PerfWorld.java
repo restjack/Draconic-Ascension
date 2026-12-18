@@ -38,6 +38,10 @@ public final class PerfWorld {
 
     /** Sets every block the kind placed back to air, the last placed first; #591: a working-quarry kind's ground and chests too. */
     public static void clear(ServerLevel level, PerfPlan.Kind kind, BlockPos origin) {
+        if (kind.work() == PerfPlan.Work.DE) { // #518: the reactor set cold first, then the whole box (Draconic changes blocks round its own)
+            BenchDraconic.clear(level, DePlan.scene(kind), origin);
+            return;
+        }
         List<PerfPlan.Placed> l = PerfPlan.layout(kind);
         for (int i = l.size() - 1; i >= 0; i--) {
             PerfPlan.Placed p = l.get(i);
@@ -48,16 +52,19 @@ public final class PerfWorld {
 
     /**
      * After {@link #place}: what the kind needs to run that a setblock line can't give. #591: the working-quarry kinds'
-     * jobs ({@link BenchQuarries#start}). Returns how many units are at work (0 for the other kinds).
+     * jobs ({@link BenchQuarries#start}); #518: the Draconic scenes' links, forming and starts ({@link BenchDraconic#work}).
+     * Returns how many units are at work (ready, for an idle Draconic scene; 0 for the other kinds).
      */
     public static int work(ServerLevel level, PerfPlan.Kind kind, BlockPos origin) {
+        if (kind.work() == PerfPlan.Work.DE) return BenchDraconic.work(level, DePlan.scene(kind), origin);
         return kind.work().quarries() ? BenchQuarries.start(level, origin) : 0;
     }
 
-    /** {@link PerfPlan.Work#BIND}: what {@code /da devshowcase bind} does, inside the kind's box. */
+    /** {@link PerfPlan.Work#BIND} (and #518's side-by-side scene): what {@code /da devshowcase bind} does, inside the kind's box. */
     public static DevShowcase.Result bind(ServerLevel level, PerfPlan.Kind kind, BlockPos origin, ServerPlayer player) {
         int[] b = PerfPlan.box(kind);
-        if (kind.work() != PerfPlan.Work.BIND || b == null) return null;
+        boolean binds = kind.work() == PerfPlan.Work.BIND || kind.work() == PerfPlan.Work.DE && DePlan.scene(kind).bind();
+        if (!binds || b == null) return null;
         return DevShowcase.bind(level, origin.offset(b[0], b[1], b[2]), origin.offset(b[3], b[4], b[5]), player);
     }
 

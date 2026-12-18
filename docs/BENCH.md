@@ -291,6 +291,24 @@ or item that draws or ticks is in no kind and not in `PerfPlan.SKIPPED` with a r
 out of date (copy `build/perf-inventory/PERF-INVENTORY.md` over it). `perf_kinds_place` builds each kind's distinct
 units on a test plot and checks every block is in place. `PerfPlanTest` (unit) checks the layouts and the file's rows.
 
+### Draconic Evolution's blocks (#518)
+
+The `de_*` kinds measure DE's own blocks with the same bench (`bench/DePlan` lays them out, `bench/BenchDraconic`
+sets them to work; per-tile settings only, no config change): Wyvern crystal networks of 50, 100 and 200 crystals,
+a tier 4 Energy Core with pylons, a Draconic Reactor, 4 Fusion Crafting Cores and 200 Generators, each idle and
+working (`_working`, or `de_reactor_running`). `de_vs_da_crystals` (client only) puts 100 DE crystals next to 100 DA
+Rift Crystals for an FPS check. They are not in docs/PERF-INVENTORY.md, which lists DA's blocks only. Each runs alone
+with `--only`, for example:
+
+```
+python tools/run_client_bench.py --perf --only de_vs_da_crystals
+python tools/run_server_bench.py --only de_crystals_200_working,de_reactor_running
+```
+
+The GameTest `perf_de_scenes` builds, measures and clears every `de_*` kind, including the per-player crystal effect
+packets that `perf_net_traffic` leaves out, and writes `DA-DE` lines to `da-perf.txt`. The numbers and what DE's code
+suggests about them are in docs/perf/de-bench-518.md.
+
 ## Network traffic (#448)
 
 Method: GameTest `perf_net_traffic` builds 20 units of each server kind above and counts what one player who has the
