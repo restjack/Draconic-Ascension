@@ -40,8 +40,8 @@ public final class SidesPopup {
     public static final String ICON = UiIcons.SIDES.sprite();
     /** The list beside the drawing in the window. */
     private static final int LIST_W = 110;
-    /** The 3D view's square in the window (#182). */
-    private static final int SCENE = 150;
+    /** The 3D view's square in the window (#182; #564: the shared rule). */
+    private static final int SCENE = SidesLayout.WINDOW;
 
     private boolean open;
     /** #210: the flat frame and close X (style guide 1b). */

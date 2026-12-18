@@ -32,19 +32,20 @@ import java.util.function.Supplier;
  * block and its neighbours fit. Pointing at a face lightens it and names it ("East · Chest"); the picked side glows in
  * its colour. Corner bar: reset, fit, neighbours, beams, and "follow" (turn to the row the mouse points at in a list;
  * off by default, saved per player as {@code sidesFollow}). A click on a row still turns to it.
+ * #564: the backdrop, the edge in the block's theme colour, the floor, the bar and the tag are {@link SidesStage}'s,
+ * shared with the Quarry's multiblock view ({@link MultiblockSides}) and the flat drawing, so every sides view looks alike.
  * <p>
  * Used when the player's {@code sides3d} setting is on, the block is loaded and near, and the square is big enough
  * ({@link #MIN_SIZE}); otherwise the picker draws its flat drawing. Client only.
  */
 public final class SidesScene {
     private static final String P = "ui.draconicascension.sides.scene.";
-    /** Smaller squares get the flat drawing. */
+    /** Smaller squares get the flat drawing (every square of {@link SidesLayout} is bigger). */
     static final int MIN_SIZE = 88;
     /** The see-through neighbours' alpha (the renderer also dims them a little). */
     private static final float GHOST = 0.42F;
-    /** Corner buttons: size, gap, and the bar's padding. */
-    private static final int BTN = 12, GAP = 1, PAD = 2;
-    private static final int B_RESET = 0, B_FIT = 1, B_NEIGHBOURS = 2, B_BEAMS = 3, B_FOLLOW = 4, BUTTONS = 5;
+    private static final int B_FIT = SidesStage.B_FIT, B_NEIGHBOURS = SidesStage.B_NEIGHBOURS, B_BEAMS = SidesStage.B_BEAMS,
+            B_FOLLOW = SidesStage.B_FOLLOW;
     private static final int WARN = 0xFFE65A4A;
     /** The picked side's glow when it has no colour of its own (#185): the picker's green, as on its list row. */
     private static final int PICKED = 0xFF46B35A;
@@ -60,6 +61,8 @@ public final class SidesScene {
     private final Supplier<SidesNet.Flow> flowOf;
     final SceneView view = new SceneView();
     private boolean neighbours = true, beams = true;
+    /** #564: the shared corner bar. */
+    private final SidesStage.Bar bar = new SidesStage.Bar(this::on, b -> true);
     private boolean started;
     /** The picked side last frame: a new pick (a click on a list row) turns the view to it. */
     private int lastPicked = -2;
@@ -198,11 +201,12 @@ public final class SidesScene {
         double cx = x + s / 2, cy = y + s / 2;
         boolean dark = BCConfig.darkMode;
 
+        bar.place(x, y, s);
         r.pushScissorRect(x, y, s, s);
         try {
-            backdrop(r, x, y, s, dark);
+            SidesStage.backdrop(r, x, y, s, dark); // #564: the one backdrop (and the edge, last)
             hoverSide = inside(mx, my) && !onBar(mx, my) && !dragged ? view.pick(mx - cx, my - cy, s) : -1;
-            floor(r, cx, cy, dark);
+            floor(r, dark);
 
             // the parts: the block, and its neighbours behind / in front
             List<SidesSceneRender.Part> back = new ArrayList<>(), front = new ArrayList<>();
@@ -227,7 +231,8 @@ public final class SidesScene {
             picture(r, x, y, s, front, model, GHOST);
             if (hoverSide >= 0) tag(r, x, y, hoverSide);
             if (picker.selecting()) hint(r, x, y, s, now);
-            buttons(r, mx, my);
+            bar.draw(r, mx, my);
+            SidesStage.edge(r, x, y, s, picker.frameColour());
         } finally {
             r.popScissor();
         }
@@ -243,59 +248,13 @@ public final class SidesScene {
         ext.nextStratum();
     }
 
-    /** A soft backdrop: the theme's colour in the middle, fading to darker edges and corners. */
-    private static void backdrop(GuiRender r, double x, double y, double s, boolean dark) {
-        int mid = dark ? 0xFF383842 : 0xFFC2C4CC, side = dark ? 0xFF22222A : 0xFF9A9CA6, corner = dark ? 0xFF16161B : 0xFF80828C;
-        double cx = x + s / 2, cy = y + s / 2;
-        double[][] ring = {{x, y}, {cx, y}, {x + s, y}, {x + s, cy}, {x + s, y + s}, {cx, y + s}, {x, y + s}, {x, cy}};
-        for (int k = 0; k < 8; k++) {
-            double[] a = ring[k], b = ring[(k + 1) % 8];
-            tri(r, cx, cy, mid, a[0], a[1], k % 2 == 0 ? corner : side, b[0], b[1], k % 2 == 0 ? side : corner);
-        }
-    }
-
-    /** The floor at the block's foot: a faint shadow under the blocks, a faint grid, and N / E / S / W (and "You"). */
-    private void floor(GuiRender r, double cx, double cy, boolean dark) {
-        double fy = -0.52;
-        // the shadow: a soft disc, darkest under the block
-        double rad = neighbours ? 1.9 : 0.95;
-        int core = dark ? 0x70000000 : 0x50000000;
-        double[] c = view.project(0, fy, 0, size);
-        int n = 24;
-        for (int k = 0; k < n; k++) {
-            double a0 = k * Math.PI * 2 / n, a1 = (k + 1) * Math.PI * 2 / n;
-            double[] p0 = view.project(Math.cos(a0) * rad, fy, Math.sin(a0) * rad, size), p1 = view.project(Math.cos(a1) * rad, fy, Math.sin(a1) * rad, size);
-            tri(r, cx + c[0], cy + c[1], core, cx + p0[0], cy + p0[1], 0, cx + p1[0], cy + p1[1], 0);
-        }
-        int col = dark ? 0x1CFFFFFF : 0x24000000;
-        for (int k = -2; k <= 2; k++) {
-            seg(r, cx, cy, new double[]{k + 0.5, fy, -2.5}, new double[]{k + 0.5, fy, 2.5}, col, 1);
-            seg(r, cx, cy, new double[]{-2.5, fy, k + 0.5}, new double[]{2.5, fy, k + 0.5}, col, 1);
-        }
-        int text = dark ? 0xB0FFFFFF : 0xC0202020;
+    /** The floor at the block's foot (#564: {@link SidesStage#floor}); compass letters past a neighbour, not on it (#194). */
+    private void floor(GuiRender r, boolean dark) {
         int there = present();
-        for (int w = SideFrame.NORTH; w <= SideFrame.EAST; w++) {
-            int[] d = SceneView.dir(w);
-            double out = (there & 1 << w) != 0 ? 2.9 : 2.25; // #194: past a neighbour, not on it
-            label(r, cx, cy, d[0] * out, fy, d[2] * out, SidesPicker.worldLetter(w), text);
-        }
-        if (picker.selecting()) return; // #187: "You" read as a label of the block there; the select views leave it out
-        int[] f = SceneView.dir(view.front());
-        // beside the front's letter, a little toward the player's right
-        int[] right = SceneView.dir(SideFrame.world(SideFrame.RIGHT, view.front()));
-        label(r, cx, cy, f[0] * 2.25 + right[0] * 0.9, fy, f[2] * 2.25 + right[2] * 0.9,
-                Component.translatable(P + "you").getString(), 0xFFFFD27A);
-    }
-
-    /** A compass letter on the floor, kept inside the view and clear of the corner bar. */
-    private void label(GuiRender r, double cx, double cy, double x, double y, double z, String text, int col) {
-        double[] q = view.project(x, y, z, size);
-        double w = r.font().width(text), lx = cx + q[0] - w / 2.0, ly = cy + q[1] - 4;
-        lx = Math.max(ox + 2, Math.min(ox + size - 2 - w, lx));
-        ly = Math.max(oy + 2, Math.min(oy + size - 11, ly));
-        double[] bar = bar();
-        if (lx + w > bar[0] - 1 && ly < bar[1] + bar[3] + 1) lx = bar[0] - 2 - w; // never under the corner bar
-        r.drawString(text, lx, ly, col, false);
+        double[] out = new double[6];
+        for (int w = 0; w < 6; w++) out[w] = (there & 1 << w) != 0 ? 2.9 : 2.25;
+        // #187: "You" read as a label of the block there; the select views leave it out
+        SidesStage.floor(r, view, ox, oy, size, dark, -0.52, neighbours ? 1.9 : 0.95, 2, out, picker.selecting() ? -1 : view.front());
     }
 
     /**
@@ -355,23 +314,10 @@ public final class SidesScene {
         quad(r, cx, cy, new double[][]{a, b, c, c}, argb);
     }
 
-    /** A triangle with a colour per corner (the backdrop, the shadow). */
-    private static void tri(GuiRender r, double ax, double ay, int ca, double bx, double by, int cb, double qx, double qy, int cc) {
-        boolean flip = (bx - ax) * (qy - ay) - (by - ay) * (qx - ax) > 0; // Brandon's Core's quads turn the other way
-        float[] xs = flip ? new float[]{(float) ax, (float) qx, (float) qx, (float) bx} : new float[]{(float) ax, (float) bx, (float) qx, (float) qx};
-        float[] ys = flip ? new float[]{(float) ay, (float) qy, (float) qy, (float) by} : new float[]{(float) ay, (float) by, (float) qy, (float) qy};
-        r.colouredQuad(xs, ys, flip ? new int[]{ca, cc, cc, cb} : new int[]{ca, cb, cc, cc});
-    }
-
     /** The pointed face's name and block ("East · Chest") on a small dark tag at the top left. */
     private void tag(GuiRender r, double x, double y, int w) {
         Component d = picker.detailOfWorld(w);
-        String t = picker.nameOfWorld(w).getString() + (d == null || d.getString().isEmpty() ? "" : " · " + d.getString());
-        int room = (int) (bar()[0] - x - 8);
-        t = Texts.trim(r.font(), t, room);
-        double tw = r.font().width(t);
-        pill(r, x + 2, y + 2, tw + 6, 12, 0xC0101014);
-        r.drawString(t, x + 5, y + 4, 0xFFFFFFFF, false);
+        SidesStage.tag(r, x, y, size, picker.nameOfWorld(w).getString() + (d == null || d.getString().isEmpty() ? "" : " · " + d.getString()));
     }
 
     /** #187: "Drag to turn" over "Click a face" at the foot of a select view; it fades out after the first drag or click. */
@@ -381,20 +327,13 @@ public final class SidesScene {
         String t1 = Texts.trim(r.font(), Component.translatable(P + "hint").getString(), (int) s - 8);
         String t2 = Texts.trim(r.font(), Component.translatable(P + "hint2").getString(), (int) s - 8);
         double tw = Math.max(r.font().width(t1), r.font().width(t2));
-        pill(r, x + (s - tw) / 2 - 4, y + s - 24, tw + 8, 22, (a * 0xB0 / 255) << 24 | 0x101014);
+        SidesStage.pill(r, x + (s - tw) / 2 - 4, y + s - 24, tw + 8, 22, (a * 0xB0 / 255) << 24 | 0x101014);
         r.drawString(t1, x + (s - r.font().width(t1)) / 2.0, y + s - 22, a << 24 | 0xFFD27A, false);
         r.drawString(t2, x + (s - r.font().width(t2)) / 2.0, y + s - 12, a << 24 | 0xFFD27A, false);
     }
 
     private static void markLearnt() {
         if (hintGoneAt < 0) hintGoneAt = ScreenClock.millis();
-    }
-
-    /** A rect with its corners cut by one pixel (reads as rounded at GUI scale). */
-    static void pill(GuiRender r, double x, double y, double w, double h, int col) {
-        r.rect(x + 1, y, w - 2, h, col);
-        r.rect(x, y + 1, 1, h - 2, col);
-        r.rect(x + w - 1, y + 1, 1, h - 2, col);
     }
 
     /** A chevron on a face at (u, v) pointing along (du, dv). */
@@ -462,35 +401,10 @@ public final class SidesScene {
         }
     }
 
-    // ------------------------------------------------------------------ corner bar
-
-    /** Reset, fit, neighbours, beams, follow. */
-    /** #195: HD corner icons (tools/make_hd_icons.py), 20 px drawn at 10. */
-    private static final String[] BTN_ICON = {"corner_reset", "corner_fit", "corner_neighbours", "corner_beams", "corner_follow"};
-    private static final String[] BTN_KEY = {"reset", "fit", "neighbours", "beams", "follow"};
-
-    /** The bar: x, y, width, height. */
-    private double[] bar() {
-        double h = PAD * 2 + BUTTONS * BTN + (BUTTONS - 1) * GAP, w = BTN + PAD * 2;
-        return new double[]{ox + size - w - 2, oy + 2, w, h};
-    }
-
-    private double[] button(int i) {
-        double[] b = bar();
-        return new double[]{b[0] + PAD, b[1] + PAD + i * (BTN + GAP)};
-    }
-
-    private int buttonAt(double mx, double my) {
-        for (int i = 0; i < BUTTONS; i++) {
-            double[] b = button(i);
-            if (mx >= b[0] && mx < b[0] + BTN && my >= b[1] && my < b[1] + BTN) return i;
-        }
-        return -1;
-    }
+    // ------------------------------------------------------------------ corner bar (#564: SidesStage.Bar)
 
     private boolean onBar(double mx, double my) {
-        double[] b = bar();
-        return mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + b[3];
+        return bar.over(mx, my);
     }
 
     /** Whether a toggle button is on (reset and fit are actions: never "on"). */
@@ -501,19 +415,6 @@ public final class SidesScene {
             case B_FOLLOW -> ScreenConfig.sidesFollow();
             default -> false;
         };
-    }
-
-    private void buttons(GuiRender r, double mx, double my) {
-        double[] bar = bar();
-        pill(r, bar[0], bar[1], bar[2], bar[3], 0x90101014);
-        int hv = buttonAt(mx, my);
-        for (int i = 0; i < BUTTONS; i++) {
-            double[] b = button(i);
-            boolean toggle = i >= B_NEIGHBOURS, on = on(i);
-            if (on) pill(r, b[0], b[1], BTN, BTN, 0xFF5568C8);
-            if (hv == i) pill(r, b[0], b[1], BTN, BTN, 0x50FFFFFF);
-            r.texRect(FlatButton.hdSprite(BTN_ICON[i]), b[0] + 1, b[1] + 1, BTN - 2, BTN - 2, !toggle || on ? 0xFFFFFFFF : 0xB0FFFFFF);
-        }
     }
 
     // ------------------------------------------------------------------ hits and input
@@ -537,21 +438,14 @@ public final class SidesScene {
 
     /** A tooltip for the corner buttons, else null. */
     @Nullable List<Component> buttonTip(double mx, double my) {
-        if (!onBar(mx, my)) return null;
-        int b = buttonAt(mx, my);
-        if (b < 0) return List.of();
-        String k = BTN_KEY[b];
-        List<Component> t = new ArrayList<>(List.of(Component.translatable(P + k)));
-        if (b >= B_NEIGHBOURS) t.add(Component.translatable(P + (on(b) ? "on" : "off")).withStyle(net.minecraft.ChatFormatting.GOLD));
-        t.add(Component.translatable(P + k + ".info").withStyle(net.minecraft.ChatFormatting.GRAY));
-        return t;
+        return bar.tip(mx, my);
     }
 
     /** A press: a corner button acts now; on the scene it starts a drag (a click is decided on release). */
     boolean press(double mx, double my, int button) {
         if (!inside(mx, my)) return false;
         if (onBar(mx, my)) {
-            int b = buttonAt(mx, my);
+            int b = bar.pressed(mx, my);
             if (b < 0) return true;
             String said = switch (b) {
                 case B_NEIGHBOURS -> (neighbours = !neighbours) ? "neighbours.on" : "neighbours.off";
@@ -617,43 +511,18 @@ public final class SidesScene {
         view.reset();
     }
 
-    // ------------------------------------------------------------------ flat helpers
+    // ------------------------------------------------------------------ flat helpers (#564: SidesStage)
+
+    private static void quad(GuiRender r, double cx, double cy, double[][] q, int argb) {
+        SidesStage.quad(r, cx, cy, q, argb);
+    }
+
+    static void line(GuiRender r, double x0, double y0, double x1, double y1, int col, double w, boolean dashed) {
+        SidesStage.line(r, x0, y0, x1, y1, col, w, dashed);
+    }
 
     private void seg(GuiRender r, double cx, double cy, double[] a, double[] b, int col, double w) {
         double[] p = view.project(a[0], a[1], a[2], size), q = view.project(b[0], b[1], b[2], size);
         line(r, cx + p[0], cy + p[1], cx + q[0], cy + q[1], col, w, false);
-    }
-
-    private static void quad(GuiRender r, double cx, double cy, double[][] q, int argb) {
-        float[] xs = new float[4], ys = new float[4];
-        double area = 0;
-        for (int k = 0; k < 4; k++) area += q[k][0] * q[(k + 1) % 4][1] - q[(k + 1) % 4][0] * q[k][1];
-        for (int k = 0; k < 4; k++) {
-            int j = area > 0 ? 3 - k : k;
-            xs[k] = (float) (cx + q[j][0]);
-            ys[k] = (float) (cy + q[j][1]);
-        }
-        r.colouredQuad(xs, ys, new int[]{argb, argb, argb, argb});
-    }
-
-    /** A line {@code w} pixels wide, as a thin quad (Brandon's renderer has no lines); dashed: 3 on, 2 off. */
-    static void line(GuiRender r, double x0, double y0, double x1, double y1, int col, double w, boolean dashed) {
-        double len = Math.hypot(x1 - x0, y1 - y0);
-        if (len < 0.01) return;
-        if (!dashed) {
-            bar(r, x0, y0, x1, y1, len, col, w);
-            return;
-        }
-        for (double t = 0; t < len; t += 5) {
-            double e = Math.min(len, t + 3);
-            bar(r, x0 + (x1 - x0) * t / len, y0 + (y1 - y0) * t / len, x0 + (x1 - x0) * e / len, y0 + (y1 - y0) * e / len, e - t, col, w);
-        }
-    }
-
-    private static void bar(GuiRender r, double x0, double y0, double x1, double y1, double len, int col, double w) {
-        double nx = -(y1 - y0) / len * w / 2, ny = (x1 - x0) / len * w / 2;
-        // the same turning as Brandon's Core's quads (see quad)
-        double[][] q = {{x0 + nx, y0 + ny}, {x1 + nx, y1 + ny}, {x1 - nx, y1 - ny}, {x0 - nx, y0 - ny}};
-        quad(r, 0, 0, q, col);
     }
 }

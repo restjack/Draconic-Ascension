@@ -113,7 +113,7 @@ It never makes blocks from nothing (Creative does), and it only fills air, never
 
 ## Sides tab
 
-- The quarry and the storage touching it, in 3D. Drag to turn.
+- The quarry and the storage touching it, in 3D, the same view as every Sides picker. Drag to turn, scroll to zoom; the corner buttons reset or fit the view and show or hide the blocks.
 - Click a chest or tank to change it: **Out** (gets the drops and liquids), **In** (feeds Restore), **Both** or **Off**.
 - At first a Rift Vault is Both and other storage is Out. A new block there starts over.
 - The settings stay on the controller when you break it.

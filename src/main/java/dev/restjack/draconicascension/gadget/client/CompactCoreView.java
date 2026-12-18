@@ -43,7 +43,7 @@ import java.util.List;
  * buttons are worded; the status box's second line is the sides and the channel storage, once each.
  */
 final class CompactCoreView extends GadgetView {
-    private static final int W = 298, H = 168, SQ = 108, NET_X = 178, STATUS_Y = 140;
+    static final int W = 298, H = 168, SQ = dev.restjack.draconicascension.ui.SidesLayout.INLINE, NET_X = 178, STATUS_Y = 140; // #564: the shared square
 
     CompactCoreView(BlockPos pos) {
         super(pos, "compact_core");

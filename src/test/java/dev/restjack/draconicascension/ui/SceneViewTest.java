@@ -112,6 +112,23 @@ class SceneViewTest {
     }
 
     @Test
+    void fitsAMultiblockAndItsStorage() {
+        // #564: the Quarry's 3 x 3 casing, its crystal on top, and storage two blocks out: every corner in the view
+        SceneView v = new SceneView().front(SideFrame.SOUTH);
+        double[][] blocks = {{-1, 0, -1}, {0, 0, 0}, {1, 0, 1}, {0, 1, 0}, {2, 0, 0}, {0, 0, -2}, {-1, -1, 1}, {1, 1, -1}};
+        v.fit(blocks);
+        assertTrue(v.zoom >= SceneView.MIN_ZOOM && v.zoom <= SceneView.MAX_ZOOM);
+        for (double[] b : blocks)
+            for (int k = 0; k < 8; k++) {
+                double[] p = v.project(b[0] + ((k & 1) == 0 ? -0.5 : 0.5), b[1] + ((k & 2) == 0 ? -0.5 : 0.5), b[2] + ((k & 4) == 0 ? -0.5 : 0.5), 100);
+                assertTrue(Math.abs(p[0]) <= 50 && Math.abs(p[1]) <= 50, "corner of " + java.util.Arrays.toString(b) + " in the view");
+            }
+        assertTrue(v.fitZoom(new double[][]{{0, 0, 0}}) > v.zoom, "one block alone is zoomed closer");
+        v.reset();
+        assertEquals(v.startZoom, v.zoom, 1e-9, "the start view keeps the fit zoom");
+    }
+
+    @Test
     void warnings() {
         assertFalse(SceneView.warns(SideControl.Mode.OFF, false), "an Off side never warns");
         for (SideControl.Mode m : new SideControl.Mode[]{SideControl.Mode.IN, SideControl.Mode.OUT, SideControl.Mode.BOTH}) {

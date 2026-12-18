@@ -78,13 +78,13 @@ public class SolarScreen extends ContainerGuiProvider<SolarMenu> {
     /** #487: the Control panel; the status box asks it first, so the status, the panel and the tab agree. */
     private ControlPanel control;
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.solar_crystal");
-    private static final int W = 298, H = 236, CX = 24, CY = 37, CW = W - CX - 5, CH = 101;
+    static final int W = 298, H = 236, CX = 24, CY = 37, CW = W - CX - 5, CH = 101;
     /** Accents (dark-theme values; text on the boxes goes through {@code ListColours.on}); box colours: {@code ListColours} (#177). */
     static final int GOLD = 0xFFFFAA00, AQUA = 0xFF7FE8DE,
             GOOD = 0xFF55E055, BAD = 0xFFE05555, PURPLE = 0xFFC48CFF, SKY_DAY = 0xFF1D3557, SKY_LOW = 0xFF2A2A4A, SKY_NIGHT = 0xFF0E1222;
     private static final String[] CORNERS = {"nw", "ne", "se", "sw"};
-    /** The sides picker's width on the Sides page (drawing 92, list 96). */
-    private static final int SIDES_W = 192;
+    /** The sides picker's width on the Sides page (#564: the shared square, list 96). */
+    private static final int SIDES_W = dev.restjack.draconicascension.ui.SidesLayout.fullWidth(dev.restjack.draconicascension.ui.SidesLayout.INLINE);
     /** Links page (#211): the rows start under the header, 18 px each (style guide 1b), the flat unbind button in each. */
     private static final int LINK_TOP = 14, LINK_ROW = 18;
 

@@ -22,6 +22,7 @@ import dev.restjack.draconicascension.quarry.QuarryRestoreSettings;
 import dev.restjack.draconicascension.quarry.QuarrySides;
 import dev.restjack.draconicascension.quarry.Quarries;
 import dev.restjack.draconicascension.ui.MultiblockSides;
+import dev.restjack.draconicascension.ui.SidesLayout;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.quarry.QuarryTile;
 import dev.restjack.draconicascension.quarry.QuarryInfo;
@@ -568,12 +569,14 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     /**
      * The Sides tab: the multiblock and every inventory and tank touching it in 3D ({@link MultiblockSides}); a click sets
-     * a neighbour to the next mode. Beside it, the key (what each mode does) and the counts.
+     * a neighbour to the next mode. #564: the same view as every sides view ({@link SidesLayout#INLINE} square, the shared
+     * corner bar, the legend under it). Beside it, the key (what each mode does here) and the counts.
      */
     private void buildSides(GuiElement<?> g) {
-        int s = BUTTONS_Y - 3 - PAGE_Y;
-        sidesView = place(new MultiblockSides(g, this::ownBlocks, this::sideNeighbours, tile::requestSide, this::sideTip), g, X, PAGE_Y, s, s);
-        int kx = X + s + 4, kw = CW - s - 4;
+        int s = SidesLayout.INLINE;
+        sidesView = place(new MultiblockSides(g, this::ownBlocks, this::sideNeighbours, tile::requestSide, this::sideTip)
+                .theme(TAB_LINE).onSay(this::show).tips(this::sidesTip, this::sidesLegendTip), g, X, PAGE_Y, s, SidesLayout.drawingHeight(s, true));
+        int kx = X + s + SidesLayout.LIST_GAP, kw = CW - s - SidesLayout.LIST_GAP;
         place(text(g, () -> tr("sides.title")).setTooltip(this::sidesTip), g, kx, PAGE_Y + 1, kw, 9);
         SideControl.Mode[] order = {SideControl.Mode.OUT, SideControl.Mode.IN, SideControl.Mode.BOTH, SideControl.Mode.OFF};
         for (int k = 0; k < order.length; k++) {
@@ -582,9 +585,15 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                     .setTooltip(() -> List.of(Component.translatable(m.key()), tr("sides.mode." + m.id).withStyle(ChatFormatting.GRAY))), g, kx, PAGE_Y + 14 + k * 11, kw, 9);
         }
         place(text(g, this::sidesCount).setTooltip(this::sidesTip), g, kx, PAGE_Y + 62, kw, 9);
-        place(FlatButton.create(g, () -> tr("sides.reset_view")).setTooltip(() -> List.of(tr("sides.reset_view"), tr("sides.reset_view.info").withStyle(ChatFormatting.GRAY)))
-                .onPress(() -> sidesView.resetView()), g, kx, PAGE_Y + 76, kw, 13);
-        place(text(g, () -> tr("sides.hint").withStyle(ChatFormatting.DARK_GRAY)), g, kx, PAGE_Y + 94, kw, 9);
+        place(text(g, () -> tr("sides.hint").withStyle(ChatFormatting.DARK_GRAY)), g, kx, PAGE_Y + 76, kw, 9);
+    }
+
+    /** #564: the legend's tooltip: what each mode does on the quarry. */
+    private List<Component> sidesLegendTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("sides.title")));
+        for (SideControl.Mode m : SideControl.Mode.values())
+            l.add(Component.translatable(m.key()).append(": ").append(tr("sides.mode." + m.id)).withStyle(ChatFormatting.GRAY));
+        return l;
     }
 
     private MultiblockSides sidesView;
