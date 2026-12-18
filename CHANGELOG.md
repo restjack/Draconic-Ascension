@@ -19,6 +19,13 @@ CodeChicken Lib `port.3`.
   mined drops (the Filter's Void rules apply). Built in. Items just thrown by a player, or only just dropped, are left.
 - Crystal Quarry Restore puts water back (#577): where the land had water when its chunk was mined, water sources go
   back over the filled ground (free), and the edge ice against the water outside becomes water again. Lava stays out.
+- Chrono Crystal (#587): sped-up DA machines show their real power (measured over the last second) and Jade says
+  "Sped up 16x by Chrono Crystal"; the Quarry's Jobs card and Readout multiply speed and time left; the crystal's list
+  shows each machine's normal and current draw next to the crystal's cost, with both totals; a server switch
+  (`speedDaBlocks`) stops crystals speeding up DA blocks.
+- Chrono Crystal (#590): Growth speeds up only growing plants (crops, saplings, cane, berries, budding amethyst and
+  more), not grass, leaves or ice; storage, energy crystals, Rift and Weave blocks, wards and other unsafe blocks are
+  never sped up, and the list shows them greyed with the reason.
 - Chrono Crystal (#559): the screen is laid out like the Field Crystal's: Rad and Off per axis move and shape the cube
   (Show range draws it in the world), and a list of the machines and growing blocks in range with All / Allow / Deny,
   a tick box and a speed per row (Off up to the tier's speed) with that row's power a tick.

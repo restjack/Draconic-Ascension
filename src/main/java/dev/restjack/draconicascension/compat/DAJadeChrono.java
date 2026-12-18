@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.compat;
 
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.chrono.ChronoCrystalBlock;
+import dev.restjack.draconicascension.chrono.ChronoSpeed;
 import dev.restjack.draconicascension.chrono.ChronoTile;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.ChatFormatting;
@@ -27,12 +28,65 @@ final class DAJadeChrono {
 
     static final Identifier UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "chrono_crystal");
 
+    /** #587: the Chrono tag on any block a Chrono Crystal or burst speeds up. */
+    static final Identifier SPED_UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "chrono_sped");
+
     static void register(IWailaCommonRegistration r) {
         r.registerBlockDataProvider(Data.INSTANCE, ChronoTile.class);
+        r.registerBlockDataProvider(SpedData.INSTANCE, net.minecraft.world.level.block.entity.BlockEntity.class);
     }
 
     static void registerClient(IWailaClientRegistration r) {
         r.registerBlockComponent(Tip.INSTANCE, ChronoCrystalBlock.class);
+        r.registerBlockComponent(SpedTip.INSTANCE, net.minecraft.world.level.block.Block.class);
+    }
+
+    /**
+     * #587: a block a Chrono Crystal speeds up: how fast, and for a DA machine with a meter what it really draws (measured
+     * over the last second) and its normal rate. Sent only while it is sped up.
+     */
+    enum SpedData implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            int x = ChronoSpeed.at(accessor.getLevel(), accessor.getPosition());
+            if (x <= 1) return;
+            CompoundTag t = new CompoundTag();
+            t.putInt("x", x);
+            long d = accessor.getBlockEntity() == null ? -1 : ChronoSpeed.measuredDraw(accessor.getBlockEntity());
+            if (d >= 0) t.putLong("d", d);
+            data.put("da_chrono_sped", t);
+        }
+
+        @Override
+        public Identifier getUid() { return SPED_UID; }
+    }
+
+    enum SpedTip implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            CompoundTag t = accessor.getServerData().getCompoundOrEmpty("da_chrono_sped");
+            int x = t.getIntOr("x", 0);
+            if (x <= 1) return;
+            tooltip.add(Component.translatable(ChronoSpeed.SPED_KEY, x).withStyle(ChatFormatting.AQUA));
+            if (t.contains("d")) {
+                long d = Math.max(0, t.getLongOr("d", 0L));
+                tooltip.add(Component.translatable("jade.draconicascension.chrono_sped.draw", NumberFormat.opt(d),
+                        NumberFormat.opt(dev.restjack.draconicascension.chrono.ChronoLogic.normalDraw(d, x))).withStyle(ChatFormatting.GRAY));
+            }
+        }
+
+        @Override
+        public Identifier getUid() { return SPED_UID; }
+
+        /** After Jade's own lines, as the crystal's tip. */
+        @Override
+        public int getDefaultPriority() {
+            return 10_000;
+        }
     }
 
     enum Data implements IServerDataProvider<BlockAccessor> {

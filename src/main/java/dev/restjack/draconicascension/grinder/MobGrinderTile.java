@@ -185,7 +185,7 @@ public class MobGrinderTile extends TileBCore implements IRSSwitchable, MenuProv
         setupPowerSlot(items, CHARGE_SLOT, opStorage, false);
         automation = items.view((slot, stack) -> slot == CHARGE_SLOT && EnergyUtils.canExtractEnergy(stack),
                 (slot, stack) -> slot == CHARGE_SLOT && EnergyUtils.isEmptyOrInvalid(stack));
-        installIOTracker(opStorage);
+        dev.restjack.draconicascension.GameTickIO.install(opStorage); // #587: measured by game tick, so a Chrono speed-up shows
         port = new CrystalPort(this, opStorage, 0.5);
 
         size.set(u.maxSize()[tier]);

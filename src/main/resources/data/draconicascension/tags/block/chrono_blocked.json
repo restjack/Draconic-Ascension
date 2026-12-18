@@ -186,6 +186,238 @@
     {
       "id": "agritechevolved:yellow_terracotta_planter",
       "required": false
+    },
+    {
+      "id": "#draconicascension:chrono_no_gain",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_celestial_manipulator",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_celestial_manipulator",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_celestial_manipulator",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_celestial_manipulator",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:celestial_manipulator",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_ward_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_ward_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_ward_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_ward_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_ward_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaos_summoning_crystal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:drake_dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:wyvern_dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:draconic_dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:chaotic_dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicascension:creative_dislocator_pedestal",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:crafting_core",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:basic_crafting_injector",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:wyvern_crafting_injector",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:awakened_crafting_injector",
+      "required": false
+    },
+    {
+      "id": "draconicevolution:chaotic_crafting_injector",
+      "required": false
+    },
+    {
+      "id": "create:shaft",
+      "required": false
+    },
+    {
+      "id": "create:cogwheel",
+      "required": false
+    },
+    {
+      "id": "create:large_cogwheel",
+      "required": false
+    },
+    {
+      "id": "create:gearbox",
+      "required": false
+    },
+    {
+      "id": "create:encased_chain_drive",
+      "required": false
+    },
+    {
+      "id": "create:clutch",
+      "required": false
+    },
+    {
+      "id": "create:gearshift",
+      "required": false
+    },
+    {
+      "id": "create:mechanical_bearing",
+      "required": false
+    },
+    {
+      "id": "create:windmill_bearing",
+      "required": false
+    },
+    {
+      "id": "create:water_wheel",
+      "required": false
+    },
+    {
+      "id": "create:large_water_wheel",
+      "required": false
+    },
+    {
+      "id": "create:steam_engine",
+      "required": false
+    },
+    {
+      "id": "create:creative_motor",
+      "required": false
+    },
+    {
+      "id": "ae2:controller",
+      "required": false
+    },
+    {
+      "id": "ae2:cable_bus",
+      "required": false
+    },
+    {
+      "id": "mekanism:basic_universal_cable",
+      "required": false
+    },
+    {
+      "id": "mekanism:advanced_universal_cable",
+      "required": false
+    },
+    {
+      "id": "mekanism:elite_universal_cable",
+      "required": false
+    },
+    {
+      "id": "mekanism:ultimate_universal_cable",
+      "required": false
+    },
+    {
+      "id": "mekanism:basic_mechanical_pipe",
+      "required": false
+    },
+    {
+      "id": "mekanism:advanced_mechanical_pipe",
+      "required": false
+    },
+    {
+      "id": "mekanism:elite_mechanical_pipe",
+      "required": false
+    },
+    {
+      "id": "mekanism:ultimate_mechanical_pipe",
+      "required": false
+    },
+    {
+      "id": "mekanism:basic_pressurized_tube",
+      "required": false
+    },
+    {
+      "id": "mekanism:advanced_pressurized_tube",
+      "required": false
+    },
+    {
+      "id": "mekanism:elite_pressurized_tube",
+      "required": false
+    },
+    {
+      "id": "mekanism:ultimate_pressurized_tube",
+      "required": false
+    },
+    {
+      "id": "mekanism:basic_logistical_transporter",
+      "required": false
+    },
+    {
+      "id": "mekanism:advanced_logistical_transporter",
+      "required": false
+    },
+    {
+      "id": "mekanism:elite_logistical_transporter",
+      "required": false
+    },
+    {
+      "id": "mekanism:ultimate_logistical_transporter",
+      "required": false
+    },
+    {
+      "id": "mekanism:basic_thermodynamic_conductor",
+      "required": false
+    },
+    {
+      "id": "mekanism:advanced_thermodynamic_conductor",
+      "required": false
+    },
+    {
+      "id": "mekanism:elite_thermodynamic_conductor",
+      "required": false
+    },
+    {
+      "id": "mekanism:ultimate_thermodynamic_conductor",
+      "required": false
     }
   ]
 }

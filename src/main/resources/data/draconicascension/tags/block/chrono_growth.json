@@ -1,0 +1,28 @@
+{
+  "values": [
+    "#minecraft:crops",
+    {
+      "id": "#c:crops",
+      "required": false
+    },
+    "#minecraft:saplings",
+    "minecraft:mangrove_propagule",
+    "minecraft:sugar_cane",
+    "minecraft:cactus",
+    "minecraft:bamboo",
+    "minecraft:bamboo_sapling",
+    "minecraft:kelp",
+    "minecraft:vine",
+    "minecraft:weeping_vines",
+    "minecraft:twisting_vines",
+    "minecraft:cave_vines",
+    "minecraft:sweet_berry_bush",
+    "minecraft:cocoa",
+    "minecraft:nether_wart",
+    "minecraft:chorus_flower",
+    "minecraft:pitcher_crop",
+    "minecraft:torchflower_crop",
+    "minecraft:budding_amethyst",
+    "minecraft:pointed_dripstone"
+  ]
+}
