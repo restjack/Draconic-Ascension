@@ -178,6 +178,15 @@ public final class QuarryShots {
         if (flatten) s = QuarryMath.preset(s.withBox(s.side(), s.bx(), 60 - POS.getY(), s.bz(), s.bw(), s.boxTop() - (60 - POS.getY()) + 1, s.bl()),
                 QuarryMath.FLATTEN, POS.getY(), 319);
         set(t, s);
+        if (flatten) { // #586 fix: the server's estimate from the ground: low land a few blocks over the level, some trees
+            long each = QuarryMath.cost(t.tuning(), QuarryMath.WYVERN, 1);
+            long cut = 4_210, fill = 1_385;
+            net.minecraft.nbt.CompoundTag d = new net.minecraft.nbt.CompoundTag();
+            d.putLongArray("flat", new dev.restjack.draconicascension.quarry.QuarryFlatten.Estimate(cut, fill, cut * each,
+                    fill * dev.restjack.draconicascension.quarry.QuarryRestore.blockCost(each, t.moduleCosts().restore()), 0, 0).save());
+            d.putIntArray("flatAt", t.planOf(t.setup()).bounds());
+            t.screenData.set(d);
+        }
         ManagedBytes.set(t.state, State.IDLE.ordinal());
         t.energy.modifyEnergyStored(t.energy.getMaxOPStored() / 2);
         return open(t, QuarryScreen.SETUP);

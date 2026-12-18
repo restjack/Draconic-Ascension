@@ -86,4 +86,13 @@ class QuarryFillTest {
         assertEquals(1, QuarryFill.missing(need, new long[]{1, 4}), "one short in all");
         assertArrayEquals(new long[]{3, 3}, need);
     }
+
+    @Test
+    void littleWarning() {
+        assertTrue(QuarryFill.little(0, 100), "nothing of 100 open columns");
+        assertTrue(QuarryFill.little(4, 100), "4% is little");
+        assertFalse(QuarryFill.little(5, 100), "5% is not");
+        assertFalse(QuarryFill.little(0, 0), "no open column: nothing to warn about");
+        assertTrue(new QuarryFill.Estimate(1, 0, 0, 0, new int[4], 1, 3_657, new long[2]).little(), "the pit case: 1 column of thousands");
+    }
 }

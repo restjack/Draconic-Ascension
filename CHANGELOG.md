@@ -19,7 +19,8 @@ CodeChicken Lib `port.3`.
   each column below it from its own ground up (caves stay open), with dirt and stone from storage and the biome's surface
   on top. Built in (no Restore module). Waits when out of blocks; holes deeper than 32 are left open and reported; the
   level can't be above the land; kept structure parts above it go on the Finds list. Box's Quick shape Flatten now
-  switches to it.
+  switches to it. Its Setup estimate is read from the ground: the blocks above the level to cut and the gaps under it to
+  fill (shown apart in the tooltip, the fill at the Restore's cost), not every cell up to the sky.
 - Crystal Quarry on JourneyMap (#583): with JourneyMap installed, each of your and your team's quarries shows a waypoint
   at the controller and its job area's outline on the map, coloured by state (violet mining, teal restoring, amber
   waiting, green done, grey idle). Show on map switch on the Quarry settings window (on by default). Without JourneyMap
@@ -432,6 +433,12 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry Restore after a job dug over a pit that was already there put back nothing (#594): that job had saved
+  the pit's floor as its ground. Saved ground now counts column by column, only where it is above the ground now and
+  only when saved here by this controller; other columns use the world seed, else level ground. The Restore tab's needs
+  after a job match what the fill puts back, the Restore tooltip shows the ground source (columns saved, world seed,
+  level) before the first press too, the first press warns when almost nothing would be put back, and the server log
+  gets one line per Restore with the counts.
 - Crystal Quarry Restore of a mined area with no saved ground now uses the world seed (#589): the seed is checked
   against the undug ground round the area, not the pit, so it no longer falls back to level ground. The ground scan
   (quarry and Laser Drill) also counts ores, `c:` stones and gravels and other mods' natural stone, and the Restore

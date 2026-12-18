@@ -653,6 +653,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 tr("restore.need.info").withStyle(ChatFormatting.GRAY)));
         long unknown = arr("need", QuarryRestoreSettings.NEEDS + 1)[QuarryRestoreSettings.NEEDS];
         if (unknown > 0) l.add(tr("restore.need.unknown", unknown).withStyle(ChatFormatting.GOLD));
+        groundLines(l, tile.fillAskShown() != null ? tile.fillAskFrom() : tile.screenFrom()); // #594: the estimate's ground source
         return restoreHead(l);
     }
 
@@ -1176,20 +1177,47 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         QuarryMath.Plan p = setupPlan();
         if (p == null) return Component.empty();
         QuarryMath.Estimate e = QuarryMath.estimate(p, tuning(), tile.tier(), tile.getBlockPos().getX(), py(), tile.getBlockPos().getZ());
-        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(QuarryOp.op(QuarryModules.withPercent(e.op(), tile.modulePercent())));
+        long blocks = e.blocks(), opNow = QuarryModules.withPercent(e.op(), tile.modulePercent()), secs = e.seconds();
+        String key = mode() == QuarryMath.LANE ? "est.work.about" : "est.work";
+        if (mode() == QuarryMath.FLAT) { // #586 fix: from the ground the server read (cut and fill); else the sky box, labelled
+            QuarryFlatten.Estimate f = tile.flatShown(p);
+            key = f == null ? "est.work.flatten.most" : f.unloaded() > 0 ? "est.work" : "est.work.about";
+            if (f != null) {
+                blocks = f.blocks();
+                opNow = QuarryModules.withPercent(f.cutOp(), tile.modulePercent()) + f.fillOp(); // modules add to the dig, not the fill
+                secs = f.seconds(QuarryMath.speed(tuning(), tile.tier()));
+            }
+        }
+        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(QuarryOp.op(opNow));
         // part 4b: Speed and Efficiency change the speed; #572: each head past the first adds extraHeadPercent
         QuarryModules.Active a = tile.activeModules();
         double faster = QuarryModules.speedFactor(tile.effects(), a) * QuarryMath.headsFactor(Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]), tile.extraHeadPercent());
-        long secs = faster <= 0 ? e.seconds() : (long) Math.ceil(e.seconds() / faster);
-        return tr(mode() == QuarryMath.LANE ? "est.work.about" : "est.work", NumberFormat.full(e.blocks()), op, NumberFormat.duration(secs));
+        if (faster > 0) secs = (long) Math.ceil(secs / faster);
+        return tr(key, NumberFormat.full(blocks), op, NumberFormat.duration(secs));
+    }
+
+    /** #586 fix: the Flatten lines of the estimate's tooltip: cut and fill apart, or why it is the most it can be. */
+    private void flattenTip(List<Component> l) {
+        QuarryFlatten.Estimate f = tile.flatShown(setupPlan());
+        if (f == null) {
+            l.add(tr("est.flatten.most").withStyle(ChatFormatting.GOLD));
+            return;
+        }
+        l.add(tr("est.flatten.cut", NumberFormat.full(f.cut())).withStyle(GadgetView.value()));
+        l.add(tr("est.flatten.fill", NumberFormat.full(f.fill()), tile.moduleCosts().restore()).withStyle(GadgetView.value()));
+        if (f.deep() > 0) l.add(tr("est.flatten.deep", NumberFormat.full(f.deep()), QuarryFlatten.CAP).withStyle(ChatFormatting.GOLD));
+        if (f.unloaded() > 0) l.add(tr("est.flatten.unloaded", f.unloaded()).withStyle(ChatFormatting.GOLD));
     }
 
     private List<Component> estimateTip() {
-        List<Component> l = new ArrayList<>(List.of(tr("est"), estimateChunks(), estimateWork(), tr("est.info").withStyle(ChatFormatting.GRAY),
+        List<Component> l = new ArrayList<>(List.of(tr("est"), estimateChunks(), estimateWork(), tr(mode() == QuarryMath.FLAT ? "est.info.flatten" : "est.info").withStyle(ChatFormatting.GRAY),
                 tr("est.modules", tile.modulePercent()).withStyle(ChatFormatting.GOLD),
                 tr("est.cap", tuning().maxChunks()).withStyle(ChatFormatting.GRAY), tr("est.loaded").withStyle(ChatFormatting.GRAY)));
         if (mode() == QuarryMath.TUNNEL && tile.lights.get()) l.add(tunnelNeeds().withStyle(ChatFormatting.GOLD)); // #538
-        if (mode() == QuarryMath.FLAT) l.add(tr("est.flatten", QuarryFlatten.CAP).withStyle(ChatFormatting.GOLD)); // #586: the fill is extra
+        if (mode() == QuarryMath.FLAT) { // #586: the fill is built in; #586 fix: cut and fill on their own lines
+            flattenTip(l);
+            l.add(tr("est.flatten", QuarryFlatten.CAP).withStyle(ChatFormatting.GRAY));
+        }
         return l;
     }
 
@@ -1590,14 +1618,23 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             l.add(tr("fill.power", QuarryMath.creative(tile.tier()) ? tr("power.creative") : Component.literal(QuarryOp.fullOp(a[1]))));
             if (a[2] > 0) l.add(tr("fill.missing", NumberFormat.full(a[2])).withStyle(ChatFormatting.RED));
             if (a[3] > 0) l.add(tr("fill.unloaded", a[3]).withStyle(ChatFormatting.GRAY));
-            int[] from = tile.fillAskFrom(); // #589: where the ground comes from, so a short restore is explained
-            if (from != null) {
-                l.add(tr("fill.ground", from[0], from[1], from[2]).withStyle(from[2] > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
-                if (from[3] > 0) l.add(tr("fill.ground.checking", from[3]).withStyle(ChatFormatting.GRAY));
-                if (from[2] > 0) l.add(tr("fill.ground.level").withStyle(ChatFormatting.GRAY));
-            }
-        } else if (!tile.running.get()) l.add(tr("fill.first").withStyle(ChatFormatting.DARK_GRAY));
+            int[] little = tile.fillAskLittle(); // #594: almost nothing to put back
+            if (little != null) l.add(tr("fill.little", NumberFormat.full(little[0]), NumberFormat.full(little[1])).withStyle(ChatFormatting.RED));
+            groundLines(l, tile.fillAskFrom()); // #589: where the ground comes from, so a short restore is explained
+        } else {
+            groundLines(l, tile.screenFrom()); // #594: also before the first press
+            if (!tile.running.get()) l.add(tr("fill.first").withStyle(ChatFormatting.DARK_GRAY));
+        }
         return restoreHead(l);
+    }
+
+    /** #589, #594: the Restore's ground source line (columns saved, from the world seed, level), when known. */
+    private void groundLines(List<Component> l, int @org.jetbrains.annotations.Nullable [] from) {
+        if (from == null) return;
+        l.add(tr("fill.ground", NumberFormat.full(from[0]), NumberFormat.full(from[1]), NumberFormat.full(from[2]))
+                .withStyle(from[2] > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+        if (from[3] > 0) l.add(tr("fill.ground.checking", from[3]).withStyle(ChatFormatting.GRAY));
+        if (from[2] > 0) l.add(tr("fill.ground.level").withStyle(ChatFormatting.GRAY));
     }
 
     private List<Component> infoTip(String k, boolean on) {
