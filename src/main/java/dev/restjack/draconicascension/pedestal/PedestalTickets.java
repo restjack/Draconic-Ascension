@@ -55,7 +55,37 @@ public final class PedestalTickets {
         Hold h = new Hold(level, UUID.randomUUID(), chunkX, chunkZ, radius);
         LEDGER.add(h.ticket, owner, PedestalLogic.chunksFor(radius));
         force(level, h.ticket, chunkX, chunkZ, radius, true);
+        OPEN.put(h.ticket, new Open(h, owner));
         return h;
+    }
+
+    /** #544 ({@code /da chunks}): a portal's tickets still held (open or lingering), and who they are counted for. */
+    public record Open(Hold hold, @Nullable UUID owner) {}
+
+    /** #544: the tickets held now, by ticket id; an entry leaves when its chunks are really let go. */
+    private static final java.util.Map<UUID, Open> OPEN = new java.util.LinkedHashMap<>();
+
+    /** #544: every portal ticket held now (open or lingering), oldest first. */
+    public static List<Open> open() {
+        return List.copyOf(OPEN.values());
+    }
+
+    /**
+     * #544 ({@code /da chunks release}): lets go at once of every ticket around this chunk in this level (its portal
+     * stays open, its far side loaded only while something else loads it). Returns how many tickets were let go.
+     */
+    public static int releaseAt(ServerLevel level, int chunkX, int chunkZ) {
+        int n = 0;
+        for (Open o : List.copyOf(OPEN.values())) {
+            Hold h = o.hold();
+            if (h.level != level || h.chunkX != chunkX || h.chunkZ != chunkZ) continue;
+            force(level, h.ticket, h.chunkX, h.chunkZ, h.radius, false);
+            LEDGER.remove(h.ticket);
+            OPEN.remove(h.ticket);
+            LINGER.removeIf(l -> l.owner.equals(h.ticket));
+            n++;
+        }
+        return n;
     }
 
     /** Null when {@code owner} may load one more portal's chunks, else "chunk_cap" (audit M7). */
@@ -88,7 +118,10 @@ public final class PedestalTickets {
 
     /** Releases a portal's tickets {@code ticks} from now (0 = at once), with the radius they were taken with (#165). */
     public static void release(Hold h, int ticks) {
-        if (h.level == null) LEDGER.remove(h.ticket); // no level to release in: at least stop counting it
+        if (h.level == null) { // no level to release in: at least stop counting it
+            LEDGER.remove(h.ticket);
+            OPEN.remove(h.ticket);
+        }
         else release(h.level, h.ticket, h.chunkX, h.chunkZ, h.radius, ticks);
     }
 
@@ -96,6 +129,7 @@ public final class PedestalTickets {
         if (ticks <= 0) {
             force(level, owner, chunkX, chunkZ, radius, false);
             LEDGER.remove(owner);
+            OPEN.remove(owner);
         } else LINGER.add(new Linger(level, owner, chunkX, chunkZ, radius, level.getGameTime() + ticks));
     }
 
@@ -107,6 +141,7 @@ public final class PedestalTickets {
             if (l.level.getGameTime() < l.until) continue;
             force(l.level, l.owner, l.x, l.z, l.radius, false);
             LEDGER.remove(l.owner);
+            OPEN.remove(l.owner);
             it.remove();
         }
     }
@@ -115,5 +150,6 @@ public final class PedestalTickets {
     static void clear() {
         LINGER.clear();
         LEDGER.clear();
+        OPEN.clear();
     }
 }

@@ -3957,6 +3957,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return BOARD.get(boardKey(dim, pos));
     }
 
+    /** #545 ({@code /da quarry list}): every quarry on the board, by {@link #boardKey} (a copy). */
+    public static Map<String, Seen> board() {
+        return Map.copyOf(BOARD);
+    }
+
     public static void clearBoard() {
         BOARD.clear();
     }

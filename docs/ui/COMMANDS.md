@@ -102,6 +102,43 @@ Rift Tank fluids, liquid XP and power can't go into a vanilla container: the com
 | `/da export all [<pos>]` | yes | the same for every channel, one barrel group per owner, at the position given or the command's own | |
 | `/da export confirm` | yes | does the export asked for in the last 30 seconds; items stay in the Vault when there is no free spot for another barrel | |
 
+## Chunks (#544)
+
+DA blocks that keep chunks loaded: Crystal Quarries, Rift Crystals, Ward Crystals and Pedestal portals (a portal loads
+the chunks around its far side, so its row shows the middle of that chunk). Click a row's position to put a teleport
+command in the chat box.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da chunks [<kind>]` | yes | every DA block holding chunks: kind, owner, dimension, position and chunks held; `<kind>` is `quarry`, `rift`, `ward` or `pedestal` | |
+| `/da chunks release <dimension> <pos>` | yes | drop that block's chunk tickets now; it keeps working only while its chunk is loaded some other way, and takes its chunks again the next time it runs | |
+
+## Crystal Quarries (#545)
+
+The list holds every quarry seen while loaded since the server started (a quarry notes itself every 10 seconds while
+it runs, and when its chunk unloads) and every quarry holding chunks. A quarry whose chunk is not loaded shows its last
+note. `show`, `stop` and `start` load the quarry's chunk for the moment they need. `/da quarry` alone lists these.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da quarry list [<player>]` | yes | every quarry, or one player's: owner, position, state, progress (percent, blocks mined) and power a tick | |
+| `/da quarry show <dimension> <pos>` | yes | one quarry: state, area, heads, modules, the chunk being mined, storage fill, progress, power and its last problem | |
+| `/da quarry stop <dimension> <pos>` | yes | press its Stop for the owner: it pauses and keeps the job | |
+| `/da quarry start <dimension> <pos>` | yes | press its Start: it carries on with the job | |
+
+## Machine owners (#546)
+
+For when a player has left the server and their machines stay locked to them. `<pos>` is in the dimension the command
+runs in. Changing works on the machines that keep an owner for their settings: Crystal Quarry, Compact Generator, Mob
+Grinder, Soul Spawner, Rift Tank, Enchanter, Disenchanter, Repair Station and Trophy Pedestal. A Rift Crystal belongs
+to its channel's owner: use `/rift set <channel> owner <player>`. Other owned DA blocks keep the owner who placed them.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da owner <pos>` | yes | who owns the DA block there, or "no owner" | |
+| `/da owner <pos> <player>` | yes | hand the machine to another player | |
+| `/da owner <pos> clear` | yes | remove the owner; the next player who changes a setting claims it | |
+
 ## Ward Crystals (#547)
 
 For a Ward left by a player who has gone. The list holds loaded Ward Crystals and every crystal the server has seen

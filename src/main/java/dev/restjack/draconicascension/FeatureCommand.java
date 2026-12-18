@@ -44,6 +44,9 @@ public final class FeatureCommand {
                 .then(ConfigCommand.node()) // #75: /da config list|get|set
                 .then(ReportCommand.node()) // #453: /da report, a bug report to paste into an issue
                 .then(ExportCommand.node()) // #451: /da export [all [<pos>]|confirm], Vault items into vanilla containers
+                .then(ChunksCommand.node()) // #544: /da chunks [<kind>], /da chunks release <dimension> <pos>
+                .then(QuarryCommand.node()) // #545: /da quarry list|show|stop|start
+                .then(OwnerCommand.node()) // #546: /da owner <pos> [<player>|clear]
                 .then(WardCommand.node()) // #547: /da ward list|show|off|on
                 .then(CelestialCommand.node()) // #548: /da celestial [clear [<dimension> <pos>]]
                 .then(RetrogenCommand.node()) // #549: /da retrogen [show]

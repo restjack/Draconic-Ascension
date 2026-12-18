@@ -85,6 +85,18 @@ public final class CommandHelp {
             op("/da export", "da.export"),
             op("/da export all [<pos>]", "da.export.all"),
             op("/da export confirm", "da.export.confirm"),
+            // chunk loaders: list and release (admins, #544)
+            op("/da chunks [<kind>]", "da.chunks.list"),
+            op("/da chunks release <dimension> <pos>", "da.chunks.release"),
+            // Crystal Quarries: list, show, stop and start (admins, #545)
+            op("/da quarry list [<player>]", "da.quarry.list"),
+            op("/da quarry show <dimension> <pos>", "da.quarry.show"),
+            op("/da quarry stop <dimension> <pos>", "da.quarry.stop"),
+            op("/da quarry start <dimension> <pos>", "da.quarry.start"),
+            // machine owners (admins, #546)
+            op("/da owner <pos>", "da.owner.show"),
+            op("/da owner <pos> <player>", "da.owner.set"),
+            op("/da owner <pos> clear", "da.owner.clear"),
             // Ward Crystals (admins, #547)
             op("/da ward list [<player>]", "da.ward.list"),
             op("/da ward show <dimension> <pos>", "da.ward.show"),

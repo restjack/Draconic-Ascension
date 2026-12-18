@@ -48,7 +48,8 @@ public final class ReportCommandGameTests {
 
         CommandGameTests.Recorder help = run(helper, false, "da");
         helper.assertValueEqual(help.lines.size(), 3, "a player's /da: title, /da help and /da report");
-        for (String cmd : List.of("da feature", "da config list common", "da export", "da ward list", "da celestial", "da retrogen"))
+        for (String cmd : List.of("da feature", "da config list common", "da export", "da ward list", "da celestial", "da retrogen",
+                "da chunks", "da quarry list"))
             helper.assertTrue(run(helper, false, cmd).keys().stream().noneMatch(k -> k != null && k.startsWith("command.draconicascension.")
                     && !k.equals("command.draconicascension.usage")), "a player can't run /" + cmd);
         helper.succeed();
