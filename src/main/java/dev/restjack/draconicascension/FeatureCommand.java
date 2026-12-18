@@ -39,6 +39,7 @@ public final class FeatureCommand {
                 .then(ConfigCommand.node()) // #75: /da config list|get|set
                 .then(ReportCommand.node()) // #453: /da report, a bug report to paste into an issue
                 .then(ExportCommand.node()) // #451: /da export [all [<pos>]|confirm], Vault items into vanilla containers
+                .then(ChunksCommand.node()) // #544: /da chunks [<kind>], /da chunks release <dimension> <pos>
                 .then(Commands.literal("feature").executes(FeatureCommand::list)
                         .then(Commands.argument("key", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Features.ALL.stream().map(Features.Feature::key), b))

@@ -96,3 +96,14 @@ Rift Tank fluids, liquid XP and power can't go into a vanilla container: the com
 | `/da export` | yes | says what it would move: the player's own (Personal) Vault channels into shulker boxes in barrels next to them; lists shared channels and Rift Tank contents it can't move | |
 | `/da export all [<pos>]` | yes | the same for every channel, one barrel group per owner, at the position given or the command's own | |
 | `/da export confirm` | yes | does the export asked for in the last 30 seconds; items stay in the Vault when there is no free spot for another barrel | |
+
+## Chunks (#544)
+
+DA blocks that keep chunks loaded: Crystal Quarries, Rift Crystals, Ward Crystals and Pedestal portals (a portal loads
+the chunks around its far side, so its row shows the middle of that chunk). Click a row's position to put a teleport
+command in the chat box.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da chunks [<kind>]` | yes | every DA block holding chunks: kind, owner, dimension, position and chunks held; `<kind>` is `quarry`, `rift`, `ward` or `pedestal` | |
+| `/da chunks release <dimension> <pos>` | yes | drop that block's chunk tickets now; it keeps working only while its chunk is loaded some other way, and takes its chunks again the next time it runs | |

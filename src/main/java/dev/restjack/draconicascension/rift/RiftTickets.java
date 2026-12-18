@@ -64,6 +64,26 @@ public final class RiftTickets {
         for (var m : HELD.values()) m.remove(crystal);
     }
 
+    /** #544 ({@code /da chunks}): a crystal that holds its chunk; {@code owner} null when nobody owns it. */
+    public record Holder(@org.jetbrains.annotations.Nullable java.util.UUID owner, String dim, BlockPos pos) {}
+
+    /** #544: every crystal that holds its chunk now, every level. */
+    public static java.util.List<Holder> holders() {
+        java.util.List<Holder> out = new java.util.ArrayList<>();
+        java.util.UUID nobody = new java.util.UUID(0, 0);
+        for (var e : HELD.entrySet())
+            for (String crystal : e.getValue().keySet()) {
+                int bar = crystal.lastIndexOf('|');
+                if (bar < 0) continue;
+                try {
+                    out.add(new Holder(nobody.equals(e.getKey()) ? null : e.getKey(), crystal.substring(0, bar), BlockPos.of(Long.parseLong(crystal.substring(bar + 1)))));
+                } catch (NumberFormatException ignored) {
+                    // not a key claim() made
+                }
+            }
+        return out;
+    }
+
     /** Server stopped: the counts belong to that server (audit L28). */
     static void clear() {
         HELD.clear();

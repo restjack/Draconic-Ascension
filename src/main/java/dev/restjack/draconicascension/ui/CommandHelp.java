@@ -84,7 +84,10 @@ public final class CommandHelp {
             // before removing DA: Vault items into vanilla containers (admins, #451)
             op("/da export", "da.export"),
             op("/da export all [<pos>]", "da.export.all"),
-            op("/da export confirm", "da.export.confirm"));
+            op("/da export confirm", "da.export.confirm"),
+            // chunk loaders: list and release (admins, #544)
+            op("/da chunks [<kind>]", "da.chunks.list"),
+            op("/da chunks release <dimension> <pos>", "da.chunks.release"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {

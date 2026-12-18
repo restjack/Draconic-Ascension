@@ -105,6 +105,14 @@ public final class QuarryTickets {
         sync(level, owner, new long[0]);
     }
 
+    /** #544 ({@code /da chunks}): every quarry in this level that holds chunks, and how many (a copy). */
+    public static Map<BlockPos, Integer> holders(ServerLevel level) {
+        Map<BlockPos, Integer> out = new HashMap<>();
+        var m = HELD.get(level);
+        if (m != null) m.forEach((pos, s) -> out.put(pos, s.size()));
+        return out;
+    }
+
     /** The quarry waits for its owner: it is woken (its own chunk loaded) when they log in. */
     static void sleep(ServerLevel level, BlockPos pos, UUID owner) {
         if (owner == null) return;

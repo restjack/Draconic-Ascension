@@ -142,6 +142,14 @@ public final class WardTickets {
         sync(level, owner, new long[0]);
     }
 
+    /** #544 ({@code /da chunks}): every Ward Crystal in this level that holds chunks, and how many (a copy). */
+    public static Map<BlockPos, Integer> holders(ServerLevel level) {
+        Map<BlockPos, Integer> out = new HashMap<>();
+        var m = HELD.get(level);
+        if (m != null) m.forEach((pos, s) -> out.put(pos, s.size()));
+        return out;
+    }
+
     public static void clear() {
         HELD.clear();
     }
