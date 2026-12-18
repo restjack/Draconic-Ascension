@@ -14,7 +14,7 @@ item_ids:
 
 # Chrono Crystal
 
-A **Chrono Crystal** speeds up the blocks in a cube around it: machines (anything that ticks by itself, like furnaces, smokers and hoppers) and growing blocks (crops, saplings, sugar cane, grass). It comes in four tiers, plus a Creative one.
+A **Chrono Crystal** speeds up the blocks in a cube around it: machines (anything that ticks by itself, like furnaces, smokers and hoppers) and growing plants (crops, saplings, sugar cane, berries, vines, cactus, bamboo, nether wart, chorus flowers, budding amethyst, dripstone). Grass, mycelium, leaves, ice, snow, farmland, coral and copper are not sped up. It comes in four tiers, plus a Creative one.
 
 | Tier | Speed | Largest cube | Power for each block it speeds up |
 |---|---|---|---|
@@ -40,7 +40,8 @@ Short of energy, it waits and speeds nothing up. The **Control** tab sets how re
 
 - Crystals do not stack. Where two cubes overlap, the crystal that runs the block fastest speeds it up; with the same speed, just one of them does. A crystal that leaves a block out (Off, or not on its list) leaves it to the next one.
 - A crystal with no power, switched off or stopped by redstone leaves its blocks to the next crystal in range. One that ran out of power starts again once it holds a second's worth.
-- Spawners, reactors, energy cores, other speed-up blocks, the Chaos Crux and Chaos Planter Feeder, and AgriTech planters (so Chaos Fragments still need the Chaos Guardian) are never sped up (the block tag `draconicascension:chrono_blocked`, plus the server's own list).
+- Spawners, reactors, energy cores, other speed-up blocks, the Chaos Crux and Chaos Planter Feeder, and AgriTech planters (so Chaos Fragments still need the Chaos Guardian) are never sped up, nor are blocks that gain nothing (chests and other storage, energy I/O, relay and wireless crystals, pylons, Rift Vaults, Rift Crystals, Rift Tanks and Weave blocks) or that would be unsafe (Celestial Manipulators, Ward Crystals, Chaos Summoning Crystals, Dislocator Pedestals, the fusion crafting core and injectors). They show greyed in the list, and the tooltip says why. Servers and packs change this with the block tag `draconicascension:chrono_blocked` (and `chrono_no_gain`) and the server's own list.
+- Growth speeds up only the blocks in the tag `draconicascension:chrono_growth`.
 - Another player's Ward Crystal or claim keeps it out of those chunks.
 - Only the owner, their team or an op can change its settings.
 - Jade shows its state, what it speeds up and what it costs.

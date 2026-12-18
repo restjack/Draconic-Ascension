@@ -313,6 +313,11 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
         return ChronoLogic.speed(row.getIntOr("s", ChronoLogic.SPEED_TOP), tile.multiplier());
     }
 
+    /** #590: why the crystal leaves this row's block alone (a greyed row); {@link ChronoLogic#NOT_NONE}: it may speed it up. */
+    private static int notReason(CompoundTag row) {
+        return row.getByteOr("x", (byte) 0);
+    }
+
     private boolean rowAllowed(CompoundTag row) {
         return ChronoLogic.allowed(tile.listModeNow(), row.getBooleanOr("t", false));
     }
@@ -412,6 +417,7 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
             CompoundTag row = row();
             if (row == null || !isMouseOver()) return false;
             int z = zone(mouseX);
+            if (notReason(row) != ChronoLogic.NOT_NONE && z != 4 && z != 1) return false; // #590: a greyed row has no tick or speed
             if (button == 0 && z == 0) tickRow(row, Minecraft.getInstance().hasShiftDown());
             else if (button == 0 && (z == 4 || z == 1) && machine(row)) locate(row);
             else if (z == 2 && (button == 0 || button == 1)) stepRowSpeed(row, button == 0 ? 1 : -1);
@@ -427,6 +433,8 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
         private List<Component> tip() {
             CompoundTag row = row();
             if (row == null) return List.of();
+            if (notReason(row) != ChronoLogic.NOT_NONE && zone(mx) != 1 && zone(mx) != 4)
+                return List.of(name(row).copy().withStyle(ChatFormatting.AQUA), stateLine(row)); // #590
             return switch (zone(mx)) {
                 case 0 -> ScreenKit.hints(machine(row) ? KeyHints.of().click(P + "tip.tick").shiftClick(P + "tip.tick.all")
                         : KeyHints.of().click(P + "tip.tick"));
@@ -454,6 +462,8 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
 
         /** Sped up at 8x / Off / left out by the list / a faster crystal has it. */
         private Component stateLine(CompoundTag row) {
+            int why = notReason(row);
+            if (why != ChronoLogic.NOT_NONE) return tr(ChronoLogic.notKey(why)).withStyle(ChatFormatting.GRAY);
             if (!rowAllowed(row)) return tr("tip.denied").withStyle(ChatFormatting.RED);
             int sp = rowSpeed(row);
             if (sp <= 1) return tr("tip.off").withStyle(ChatFormatting.RED);
@@ -471,11 +481,12 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
             boolean hover = isMouseOver(), tk = row.getBooleanOr("t", false), lit = lit(row), m = machine(row);
             int zone = zone(mouseX), sp = rowSpeed(row);
             boolean runs = row.getIntOr("r", 0) > 0 && rowAllowed(row) && sp > 1;
+            boolean grey = notReason(row) != ChronoLogic.NOT_NONE; // #590: left alone, greyed
             double x = xMin(), y = yMin(), right = xMax(), mid = y + (ROW - 8) / 2.0;
             if (hover) render.rect(x, y, xSize(), ySize(), ListColours.hover());
             if (y > list.yMin() + 1) render.rect(x + 1, y, xSize() - 2, 1, (ListColours.edge() & 0xFFFFFF) | 0x50000000);
 
-            FlatButton.checkBox(render, x + 2, y + (ROW - 9) / 2.0, 9, tk, hover && zone == 0, tile.listModeNow() != ChronoLogic.LIST_ALL);
+            FlatButton.checkBox(render, x + 2, y + (ROW - 9) / 2.0, 9, tk && !grey, hover && zone == 0 && !grey, !grey && tile.listModeNow() != ChronoLogic.LIST_ALL);
             if (m) {
                 if (lit) FlatButton.rounded(render, x + 13, y + (ROW - 11) / 2.0, 11, 11, LOCATE_ON, 0);
                 else if (hover && zone == 4) FlatButton.rounded(render, x + 13, y + (ROW - 11) / 2.0, 11, 11, ListColours.hover(), 0);
@@ -484,14 +495,17 @@ public class ChronoScreen extends ContainerGuiProvider<ChronoMenu> {
 
             // the name on one line (#563 rule: clipped, the whole name in the tooltip)
             int nameW = (int) (right - SPD_X - 4 - (x + NAME_X));
-            int nameCol = ListColours.on(lit ? VALUE : tk ? MARK : runs ? ListColours.DARK_TEXT : ListColours.DARK_DIM);
+            int nameCol = ListColours.on(lit ? VALUE : grey ? ListColours.DARK_DIM : tk ? MARK : runs ? ListColours.DARK_TEXT : ListColours.DARK_DIM);
             render.drawString(Texts.trim(font, name(row).getString(), nameW), x + NAME_X, mid, nameCol, false);
 
             // the speed cell: a flat field, click faster, right-click slower
             double bx = right - SPD_X;
-            FlatButton.fieldBox(render, bx, y + (ROW - 13) / 2.0, SPD_W, 13, false, hover && zone == 2);
-            String word = speedWord(sp).getString();
-            render.drawString(Texts.trim(font, word, SPD_W - 6), bx + 3, mid, sp > 1 ? ListColours.on(0xFFE0A640) : ListColours.dim(), false);
+            if (grey) render.drawString("-", bx + 3, mid, ListColours.dim(), false);
+            else {
+                FlatButton.fieldBox(render, bx, y + (ROW - 13) / 2.0, SPD_W, 13, false, hover && zone == 2);
+                String word = speedWord(sp).getString();
+                render.drawString(Texts.trim(font, word, SPD_W - 6), bx + 3, mid, sp > 1 ? ListColours.on(0xFFE0A640) : ListColours.dim(), false);
+            }
 
             // the row's power a tick
             long cost = rowCost(row);

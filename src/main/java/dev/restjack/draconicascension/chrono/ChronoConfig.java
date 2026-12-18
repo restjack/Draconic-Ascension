@@ -36,7 +36,8 @@ public final class ChronoConfig {
         CAP = B.comment("The most any crystal speeds up: a higher tier runs at this cap. The Creative crystal always runs at it.")
                 .defineInRange("maxMultiplier", d.maxMultiplier(), 1, 256);
         BLOCKED = B.comment("Blocks never sped up, on top of the block tag draconicascension:chrono_blocked (spawners, Chrono Crystals,",
-                        "reactors, the Chaos Crux and Feeder, AgriTech planters). Patterns: an id (\"minecraft:hopper\"), a tag (\"#c:chests\") or a whole mod (\"@somemod\").")
+                        "reactors, storage, energy crystals, wards, the Chaos Crux and Feeder, AgriTech planters). Growth only speeds up the",
+                        "block tag draconicascension:chrono_growth. Patterns: an id (\"minecraft:hopper\"), a tag (\"#c:chests\") or a whole mod (\"@somemod\").")
                 .defineListAllowEmpty("blocked", List.of(), () -> "", o -> o instanceof String);
         CREATIVE_RADIUS = B.comment("The Creative crystal's radius limit.").defineInRange("creativeRadius", d.creativeRadius(), 1, 16);
         ChronoLogic.Burst db = ChronoLogic.Burst.DEFAULT;

@@ -289,6 +289,22 @@ public final class ChronoLogic {
                 && az + a[2] <= bz + b[5] && bz + b[2] <= az + a[5];
     }
 
+    // ------------------------------------------------------------------ #590: why a block is not sped up
+
+    /**
+     * #590: why a block in the cube is not sped up, shown on its greyed list row: none, another Chrono Crystal, unsafe or
+     * an exploit (the {@code chrono_blocked} tag), storage or energy that gains nothing ({@code chrono_no_gain}), blocked
+     * by the server (its config list), or a random-ticking block that is not a growing plant ({@code chrono_growth}).
+     */
+    public static final int NOT_NONE = 0, NOT_CRYSTAL = 1, NOT_UNSAFE = 2, NOT_NO_GAIN = 3, NOT_SERVER = 4, NOT_GROWTH = 5;
+    /** #590: the lang key end of each reason, after the screen's prefix. */
+    public static final String[] NOT_KEYS = {"", "tip.not.crystal", "tip.not.unsafe", "tip.not.no_gain", "tip.not.server", "tip.not.growth"};
+
+    /** #590: the lang key end for a reason ({@link #NOT_KEYS}); an unknown one reads as blocked by the server. */
+    public static String notKey(int reason) {
+        return reason > NOT_NONE && reason < NOT_KEYS.length ? NOT_KEYS[reason] : NOT_KEYS[NOT_SERVER];
+    }
+
     /** Comparator: 15 while it speeds something up, else 0. */
     public static int comparator(int state) {
         return state == RUNNING ? 15 : 0;
