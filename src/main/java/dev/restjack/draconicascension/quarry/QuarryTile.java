@@ -116,8 +116,11 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  */
 public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile, ITilePlaceListener, Owned,
         dev.restjack.draconicascension.ScreenCapRate {
-    /** Client to server: Start / resume (no data), Stop, Clear the job, the lane settings (byte dir, int length, bool turn, int floor). */
-    public static final int PKT_START = 1, PKT_STOP = 2, PKT_CLEAR = 3, PKT_SETTINGS = 4;
+    /**
+     * Client to server: Start / resume (no data), Stop, Clear the job. 4 stays unused: it was the old lane settings
+     * (#542 removed it; the whole setup goes as {@link #PKT_SETUP}).
+     */
+    public static final int PKT_START = 1, PKT_STOP = 2, PKT_CLEAR = 3;
     /** Part 2: the whole setup (a {@link Spec} tag); add the setup to the queue; remove a queued job (int); move one (int, int). */
     public static final int PKT_SETUP = 5, PKT_QUEUE_ADD = 6, PKT_QUEUE_REMOVE = 7, PKT_QUEUE_MOVE = 8;
     /** Part 4a: take module {@code i} out (int); switch a module kind on or off (string key, bool); copy the Laser Drill's filter in the main hand. */
@@ -454,11 +457,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setServerSidePacketHandler(PKT_START, (in, p) -> start(p));
         setServerSidePacketHandler(PKT_STOP, (in, p) -> stop(p));
         setServerSidePacketHandler(PKT_CLEAR, (in, p) -> clear(p));
-        setServerSidePacketHandler(PKT_SETTINGS, (in, p) -> { // #532: the old Turn flag is still sent, and ignored
-            int d = in.readByte(), len = in.readInt();
-            in.readBoolean();
-            settings(p, d, len, in.readInt());
-        });
         setServerSidePacketHandler(PKT_SETUP, (in, p) -> setup(p, QuarrySpecs.load(in.readCompoundNBT())));
         setServerSidePacketHandler(PKT_QUEUE_ADD, (in, p) -> queueAdd(p));
         setServerSidePacketHandler(PKT_QUEUE_REMOVE, (in, p) -> queueRemove(p, in.readInt()));
@@ -517,11 +515,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** The items it holds for want of room (a copy). */
     public List<ItemStack> pending() {
         return pending.stream().map(ItemStack::copy).toList();
-    }
-
-    /** The lane the settings make now (the tier's width). */
-    public QuarryMath.Lane settingsLane() {
-        return new QuarryMath.Lane(dir.get(), QuarryMath.width(tuning(), tier), length.get());
     }
 
     /** The running job's lane, or null. */
@@ -1045,10 +1038,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     public void requestClear() {
         sendPacketToServer(out -> {}, PKT_CLEAR);
-    }
-
-    public void requestSettings(int d, int len, int fl) {
-        sendPacketToServer(out -> out.writeByte(d).writeInt(len).writeBoolean(false).writeInt(fl), PKT_SETTINGS);
     }
 
     public void requestSetup(Spec s) {
@@ -2356,16 +2345,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** Spots the restore pass left open for want of dirt or stone this job (GameTests and the status). */
     public int restoreMissing() {
         return restoreMissing;
-    }
-
-    /** The piece the restore pass works on, or -1 (GameTests). */
-    public int restorePiece() {
-        return restoreIndex;
-    }
-
-    /** #517: the piece head {@code h} fills back now, or -1 (GameTests). */
-    public int headRestoring(int h) {
-        return h >= 0 && h < headRestore.length ? headRestore[h] : -1;
     }
 
     /**
@@ -3841,8 +3820,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             left = 0;
         }
         long[] use = level instanceof ServerLevel sl ? storageUse(sl) : new long[]{0, 0};
-        return new QuarryInfo.Readout(st.ordinal(), pct, left, opt, QuarryInfo.fill(use[0], use[1]), held.get(), cx, cz,
-                "", "", true, 0); // #535: nothing stops at a find now
+        return new QuarryInfo.Readout(st.ordinal(), pct, left, opt, QuarryInfo.fill(use[0], use[1]), held.get(), cx, cz, true, 0);
     }
 
     /** Blocks a piece holds at most (a lane: from the controller's level down; the ground is not known before). */

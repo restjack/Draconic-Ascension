@@ -673,11 +673,6 @@ public final class QuarryMath {
         IDLE("idle"), RUNNING("running"), STOPPED("stopped"), FINISHED("finished"), NOT_FORMED("not_formed"),
         FEATURE_OFF("feature_off"), NO_POWER("no_power"), OUTPUT_FULL("output_full"), PROTECTED("protected"),
         BORDER("border"), OWNER_AWAY("owner_away"), LOADING("loading"), FORGOTTEN("forgotten"),
-        /**
-         * Part 5: stopped at a find until the owner pressed Continue. #535: finds no longer pause the job, so nothing
-         * returns it; it stays so the state numbers saved (the Quarry Remote's last look) and sent keep their meaning.
-         */
-        FOUND("found"),
         /** #511 follow-up: the job is mined and the Restore module puts the land back ({@link QuarryRestore}). */
         RESTORING("restoring"),
         /** #515: the redstone Control stops it (With signal / Without signal / Always off); the job is kept. */
@@ -703,7 +698,7 @@ public final class QuarryMath {
         /** True while the job is paused and waits for something (not stopped, not done). */
         public boolean waiting() {
             return this == NO_POWER || this == OUTPUT_FULL || this == PROTECTED || this == BORDER || this == OWNER_AWAY
-                    || this == NOT_FORMED || this == FEATURE_OFF || this == FORGOTTEN || this == FOUND || this == REDSTONE || this == NO_BLOCKS;
+                    || this == NOT_FORMED || this == FEATURE_OFF || this == FORGOTTEN || this == REDSTONE || this == NO_BLOCKS;
         }
     }
 
@@ -711,7 +706,7 @@ public final class QuarryMath {
     public static int colour(State s) {
         return switch (s) {
             case RUNNING, LOADING, FINISHED, RESTORING -> 0;
-            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN, FOUND, REDSTONE, NO_BLOCKS -> 1;
+            case IDLE, STOPPED, OUTPUT_FULL, PROTECTED, BORDER, OWNER_AWAY, FORGOTTEN, REDSTONE, NO_BLOCKS -> 1;
             default -> 2;
         };
     }
@@ -749,7 +744,7 @@ public final class QuarryMath {
     public static int loadedChunks(State s) {
         return switch (s) {
             case RUNNING, LOADING, PROTECTED, BORDER, RESTORING -> 2;
-            case NO_POWER, OUTPUT_FULL, FOUND, REDSTONE, NO_BLOCKS -> 1; // #515: a redstone pause lets the mined chunk go
+            case NO_POWER, OUTPUT_FULL, REDSTONE, NO_BLOCKS -> 1; // #515: a redstone pause lets the mined chunk go
             default -> 0;
         };
     }

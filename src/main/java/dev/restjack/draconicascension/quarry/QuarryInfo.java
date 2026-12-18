@@ -154,13 +154,13 @@ public final class QuarryInfo {
      * One look at a quarry. {@code state}: {@link QuarryMath.State} ordinal; {@code percent}: the job, 0 to 100 (-1: no
      * job); {@code secondsLeft} (-1: not known); {@code opPerTick}: what it draws while it works (0 when free);
      * {@code fill}: percent of the storage slots in use (-1: no storage); {@code held}: items waiting for room;
-     * {@code cx, cz}: the chunk being mined (with a job); {@code found}: the kind of find it stopped at ("" when
-     * nothing) and {@code foundName} its name (a lang key, or "#" and a structure id); {@code full}: the reader may see the details (owner, team, op); {@code age}: seconds since it was read (a remote's
+     * {@code cx, cz}: the chunk being mined (with a job); {@code full}: the reader may see the details (owner, team,
+     * op); {@code age}: seconds since it was read (a remote's
      * look at a quarry whose chunk is not loaded uses the last one seen; 0: live).
      */
-    public record Readout(int state, int percent, long secondsLeft, long opPerTick, int fill, int held, int cx, int cz, String found,
-                          String foundName, boolean full, long age) {
-        public static final Readout NONE = new Readout(QuarryMath.State.IDLE.ordinal(), -1, -1, 0, -1, 0, 0, 0, "", "", false, 0);
+    public record Readout(int state, int percent, long secondsLeft, long opPerTick, int fill, int held, int cx, int cz, boolean full,
+                          long age) {
+        public static final Readout NONE = new Readout(QuarryMath.State.IDLE.ordinal(), -1, -1, 0, -1, 0, 0, 0, false, 0);
 
         public QuarryMath.State stateEnum() {
             return QuarryMath.State.of(state);
@@ -172,15 +172,15 @@ public final class QuarryInfo {
 
         /** Only the state (for a player who may not see the rest). */
         public Readout limited() {
-            return new Readout(state, -1, -1, 0, -1, 0, 0, 0, "", "", false, age);
+            return new Readout(state, -1, -1, 0, -1, 0, 0, 0, false, age);
         }
 
         public Readout withState(int s) {
-            return new Readout(s, percent, secondsLeft, opPerTick, fill, held, cx, cz, found, foundName, full, age);
+            return new Readout(s, percent, secondsLeft, opPerTick, fill, held, cx, cz, full, age);
         }
 
         public Readout aged(long seconds) {
-            return new Readout(state, percent, secondsLeft, opPerTick, fill, held, cx, cz, found, foundName, full, Math.max(0, seconds));
+            return new Readout(state, percent, secondsLeft, opPerTick, fill, held, cx, cz, full, Math.max(0, seconds));
         }
 
         public CompoundTag save() {
@@ -193,10 +193,6 @@ public final class QuarryInfo {
             t.putInt("held", held);
             t.putInt("cx", cx);
             t.putInt("cz", cz);
-            if (!found.isEmpty()) {
-                t.putString("found", found);
-                t.putString("fname", foundName);
-            }
             t.putBoolean("full", full);
             if (age > 0) t.putLong("age", age);
             return t;
@@ -205,7 +201,7 @@ public final class QuarryInfo {
         public static Readout load(CompoundTag t) {
             return new Readout(t.getIntOr("st", 0), Math.max(-1, Math.min(100, t.getIntOr("pct", -1))), t.getLongOr("left", -1L),
                     Math.max(0, t.getLongOr("opt", 0L)), Math.max(-1, Math.min(100, t.getIntOr("fill", -1))), Math.max(0, t.getIntOr("held", 0)),
-                    t.getIntOr("cx", 0), t.getIntOr("cz", 0), t.getStringOr("found", ""), t.getStringOr("fname", ""), t.getBooleanOr("full", false),
+                    t.getIntOr("cx", 0), t.getIntOr("cz", 0), t.getBooleanOr("full", false),
                     Math.max(0, t.getLongOr("age", 0L)));
         }
     }

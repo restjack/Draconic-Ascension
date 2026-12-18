@@ -31,9 +31,6 @@ public final class QuarryInfoText {
     public static List<Component> lines(QuarryInfo.Readout r, boolean free) {
         List<Component> out = new ArrayList<>();
         if (!r.full()) return out;
-        if (!r.found().isEmpty()) out.add(Component.translatable(L + "stopped", Component.translatable(L + "kind." + r.found()),
-                r.foundName().startsWith("#") ? Component.literal(r.foundName().substring(1).replace('_', ' ')) : Component.translatable(r.foundName()))
-                .withStyle(ChatFormatting.GOLD));
         if (r.job()) {
             out.add(Component.translatable(L + "job", r.percent()).withStyle(ChatFormatting.AQUA));
             out.add((r.secondsLeft() < 0 ? Component.translatable(L + "left.unknown")
