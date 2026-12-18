@@ -58,6 +58,33 @@ public final class QuarryFrame {
         return out;
     }
 
+    /**
+     * #557: which heads' block break effect rides in this heads update, so the particles and sound play on the very block
+     * the beams aim at: per head, the state id of the block it last mined ({@code state}, 0 none) when that head has a
+     * block in this update ({@code at}) and its last break effect ({@code sent}) is {@link #BREAK_GAP} ticks old; else 0.
+     */
+    public static int[] breaksWith(long[] at, int[] state, long[] sent, long now) {
+        int[] out = new int[at.length];
+        for (int h = 0; h < at.length; h++)
+            if (at[h] != NO_HEAD && h < state.length && h < sent.length && state[h] != 0 && due(now, sent[h], BREAK_GAP)) out[h] = state[h];
+        return out;
+    }
+
+    /** #557: how far a head's beam point goes toward its block each client tick (a share of what is left). */
+    public static final double AIM_EASE = 0.6;
+    /** #557: closer than this (blocks) the beam point is on its block. */
+    public static final double AIM_SNAP = 0.05;
+
+    /**
+     * #557: one client tick of a head's beam point, {@code from} toward {@code to} (one axis): {@link #AIM_EASE} of the
+     * way, so it glides from block to block yet is on the new block (within a tenth of a block for a jump of up to 8)
+     * before the next update {@link #HEAD_GAP} ticks later; on it once within {@link #AIM_SNAP}.
+     */
+    public static double aimStep(double from, double to) {
+        double d = to - from;
+        return Math.abs(d) <= AIM_SNAP ? to : from + d * AIM_EASE;
+    }
+
     /** Is an event or update {@code gap} ticks after the last one ({@code last}; {@link Long#MIN_VALUE}: never) due at {@code now}? */
     public static boolean due(long now, long last, int gap) {
         return last == Long.MIN_VALUE || now - last >= gap || now < last;

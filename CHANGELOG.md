@@ -379,6 +379,8 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry: each head's beams now land on the block whose break particles and sound play: the break effect comes
+  with the head's block update, and the beam point reaches the new block before the next one (#557).
 - Crystal Quarry Restore: when it waits for dirt and stone it says why: a storage that holds some but whose side
   only takes items in (a new Team or Personal Rift Vault) is named with that side; it also takes from the Rift
   Output's vault; the status line says Restoring chunk, and the Jobs card says waiting instead of a time (#573).

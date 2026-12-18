@@ -107,12 +107,14 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
     /**
      * #526: a head mined a block: its own break sound (stone like stone, dirt like dirt) at the quarry's Sound volume,
      * and its break particles unless the Quarry animation is Off. The server sends at most one a head every
-     * {@link QuarryFrame#BREAK_GAP} ticks.
+     * {@link QuarryFrame#BREAK_GAP} ticks, with that head's block in the heads update (#557).
      */
     @Override
     public void broke(QuarryTile t, BlockPos at, net.minecraft.world.level.block.state.BlockState state) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || t.getLevel() != level || state.isAir()) return;
+        var me = Minecraft.getInstance().player; // #557: it comes with the heads update now, sent a bit wider
+        if (me != null && me.distanceToSqr(at.getCenter()) > QuarryFrame.BREAK_RANGE * QuarryFrame.BREAK_RANGE) return;
         if (LookConfig.quarryFrame() != QuarryFrame.Look.OFF) level.addDestroyBlockEffect(at, state);
         var sound = state.getSoundType();
         float v = dev.restjack.draconicascension.quarry.QuarryVolume.scale((sound.getVolume() + 1.0F) / 4.0F, volume(t));
@@ -199,10 +201,10 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
 
     /**
      * #526: where one head works: the block it mines (from the server, every few ticks), eased over a few ticks so the
-     * head glides from block to block. Unset while the head mines nothing.
+     * head glides from block to block (#557: {@link QuarryFrame#aimStep}, on the block before the next update, where its
+     * break effect plays). Unset while the head mines nothing.
      */
     static final class Aim {
-        static final double EASE = 0.35;
         double x, y, z;
         boolean set;
         long target = QuarryFrame.NO_HEAD;
@@ -220,9 +222,9 @@ public final class QuarryFrameFx implements QuarryTile.FxHook {
                 z = tz;
                 set = true;
             } else {
-                x += (tx - x) * EASE;
-                y += (ty - y) * EASE;
-                z += (tz - z) * EASE;
+                x = QuarryFrame.aimStep(x, tx);
+                y = QuarryFrame.aimStep(y, ty);
+                z = QuarryFrame.aimStep(z, tz);
             }
             return true;
         }

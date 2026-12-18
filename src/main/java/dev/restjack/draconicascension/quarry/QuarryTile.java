@@ -393,6 +393,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private boolean sidesLegacy, sidesDirty = true;
     /** #526: each head's last mined block and when (game time), what was last sent of them, when, and each head's last break effect. */
     private final long[] headAt = newFxSent(), headAtTick = newFxSent(), breakSent = newFxSent();
+    /** #557: the state id of the block each head last mined (0 none), for its break effect in the heads update. */
+    private final int[] headState = new int[QuarryMath.HEADS[QuarryMath.CREATIVE]];
     private long[] headsNow = new long[0];
     private long headsSent = Long.MIN_VALUE;
     /** GameTests only (#526): break effects sent, and head updates sent (to whoever was near, maybe nobody). */
@@ -498,8 +500,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setClientSidePacketHandler(PKT_FX_HEADS, in -> { // #526
             int n = Math.min(in.readByte(), QuarryMath.HEADS[QuarryMath.CREATIVE]);
             long[] at = new long[Math.max(0, n)];
-            for (int k = 0; k < at.length; k++) at[k] = in.readLong();
+            int[] broke = new int[at.length];
+            for (int k = 0; k < at.length; k++) {
+                at[k] = in.readLong();
+                broke[k] = in.readInt();
+            }
             clientFx.heads(this, at);
+            for (int k = 0; k < at.length; k++) // #557: the break effect on the block the beams now aim at
+                if (broke[k] != 0 && at[k] != QuarryFrame.NO_HEAD) clientFx.broke(this, BlockPos.of(at[k]), Block.stateById(broke[k]));
         });
         setClientSidePacketHandler(PKT_FX_BREAK, in -> clientFx.broke(this, BlockPos.of(in.readLong()), Block.stateById(in.readInt())));
         setClientSidePacketHandler(PKT_STATUS, in -> { // #540: a refusal for this player only
@@ -1888,6 +1896,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         int k = Math.max(0, Math.min(h, headAt.length - 1));
         headAt[k] = at.asLong();
         headAtTick[k] = now;
+        headState[k] = Block.getId(state);
+        // #557: a head at work gets its break effect in its heads update ({@link #headsFx}), on the block its beams aim at
+        if (jobOn.get() && k < heads()) return;
         if (!QuarryFrame.due(now, breakSent[k], QuarryFrame.BREAK_GAP)) return;
         breakSent[k] = now;
         testBreakFx++;
@@ -1910,7 +1921,16 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long now = sl.getGameTime();
         if (!QuarryFrame.due(now, headsSent, QuarryFrame.HEAD_GAP)) return;
         long[] at = QuarryFrame.headBlocks(headAt, headAtTick, jobOn.get() ? heads() : 0, now);
-        if (Arrays.equals(at, headsNow)) return;
+        int[] breaks = QuarryFrame.breaksWith(at, headState, breakSent, now); // #557
+        boolean anyBreak = false;
+        for (int k = 0; k < breaks.length; k++)
+            if (breaks[k] != 0) {
+                breakSent[k] = now;
+                headState[k] = 0; // played once
+                testBreakFx++;
+                anyBreak = true;
+            }
+        if (Arrays.equals(at, headsNow) && !anyBreak) return;
         headsNow = at;
         headsSent = now;
         testHeadsSent++;
@@ -1923,7 +1943,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (!near) continue;
             if (packet == null) packet = sendPacketToClient(out -> {
                 out.writeByte(at.length);
-                for (long a : at) out.writeLong(a);
+                for (int k = 0; k < at.length; k++) out.writeLong(at[k]).writeInt(breaks[k]); // #557: and its break effect (0 none)
             }, PKT_FX_HEADS);
             packet.sendToPlayer(p);
         }
