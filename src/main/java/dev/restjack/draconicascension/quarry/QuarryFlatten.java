@@ -44,6 +44,75 @@ public final class QuarryFlatten {
         return DEEP;
     }
 
+    /**
+     * Blocks a column has to cut: the blocks from just above {@code level} up to its {@code top} (the heightmap's highest
+     * block) that {@code solid} says the quarry mines (not what it steps over: air, liquid, unbreakable). 0 when the top
+     * is at or under the level.
+     */
+    public static long cut(int level, int top, IntPredicate solid) {
+        long n = 0;
+        for (int y = level + 1; y <= top; y++) if (solid.test(y)) n++;
+        return n;
+    }
+
+    /** Blocks a column with fill floor {@code floor} ({@link #floor}) takes up to {@code level}; a {@link #DEEP} one none. */
+    public static int fill(int level, int floor) {
+        return floor == DEEP ? 0 : Math.max(0, level - floor);
+    }
+
+    /**
+     * The Setup page's Flatten estimate, from the ground (not the sky box): blocks to {@code cut} above the level and
+     * their power before modules ({@code cutOp}), blocks to {@code fill} below it and their power ({@code fillOp}: the
+     * Restore's per-block cost), the columns too deep to fill ({@code deep}), and the pieces whose chunk was not loaded
+     * ({@code unloaded}: counted solid to the sky, the most they can be). Worked out on the server and sent to the
+     * screen ({@link #save}, {@link #load}).
+     */
+    public record Estimate(long cut, long fill, long cutOp, long fillOp, long deep, long unloaded) {
+        public long blocks() {
+            return cut + fill;
+        }
+
+        /** Seconds for it at {@code speed} blocks a second: a cut and a placed block each take one block of budget. */
+        public long seconds(double speed) {
+            return speed <= 0 ? 0 : (long) Math.ceil(blocks() / speed);
+        }
+
+        public long[] save() {
+            return new long[]{cut, fill, cutOp, fillOp, deep, unloaded};
+        }
+
+        public static @org.jetbrains.annotations.Nullable Estimate load(long[] a) {
+            return a == null || a.length < 6 ? null : new Estimate(a[0], a[1], a[2], a[3], a[4], a[5]);
+        }
+    }
+
+    /** Adds up an {@link Estimate}: column by column for a loaded piece, the sky box for a piece not loaded. */
+    public static final class Tally {
+        private long cut, fill, cutOp, fillOp, deep, unloaded;
+
+        /** One column: {@code cut} blocks at {@code cost} OP each, filled from {@code floor} to {@code level} at {@code fillCost} each. */
+        public void column(long cut, int floor, int level, long cost, long fillCost) {
+            this.cut += cut;
+            cutOp += cut * cost;
+            int f = QuarryFlatten.fill(level, floor);
+            fill += f;
+            fillOp += f * fillCost;
+            if (floor == DEEP) deep++;
+        }
+
+        /** A piece not loaded: {@code cells} columns solid from above {@code level} to {@code maxY}, nothing to fill. */
+        public void unloaded(long cells, int level, int maxY, long cost) {
+            long n = cells * Math.max(0, maxY - level);
+            cut += n;
+            cutOp += n * cost;
+            unloaded++;
+        }
+
+        public Estimate done() {
+            return new Estimate(cut, fill, cutOp, fillOp, deep, unloaded);
+        }
+    }
+
     /** Beds of lakes and rivers: a flat site gets grass there, not the bed. */
     private static final List<String> BEDS = List.of("minecraft:gravel", "minecraft:clay", "minecraft:mud");
 
