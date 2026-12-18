@@ -15,16 +15,8 @@ class QuarryInfoTest {
             assertEquals(Cause.BLOCKED, Cause.of(s), s.name());
         assertEquals(Cause.BLOCKS, Cause.of(QuarryMath.State.NO_BLOCKS), "#535: waiting for blocks is a problem");
         for (QuarryMath.State s : new QuarryMath.State[]{QuarryMath.State.RUNNING, QuarryMath.State.STOPPED, QuarryMath.State.IDLE,
-                QuarryMath.State.OWNER_AWAY, QuarryMath.State.FORGOTTEN, QuarryMath.State.LOADING, QuarryMath.State.FINISHED, QuarryMath.State.FOUND})
+                QuarryMath.State.OWNER_AWAY, QuarryMath.State.FORGOTTEN, QuarryMath.State.LOADING, QuarryMath.State.FINISHED})
             assertNull(Cause.of(s), s.name() + " is no stop worth an alert (finish is an event of its own)");
-    }
-
-    /** #535: the retired find pause keeps its number, so the states after it keep theirs (saved remote looks, synced state). */
-    @Test
-    void retiredFoundKeepsTheStateNumbers() {
-        assertEquals(13, QuarryMath.State.FOUND.ordinal());
-        assertEquals(14, QuarryMath.State.RESTORING.ordinal());
-        assertEquals(16, QuarryMath.State.NO_BLOCKS.ordinal());
     }
 
     /** #535: Alerts, a 3-way choice: Off (a new quarry), Problems only, Problems + done; a part 5 save keeps what it had. */
@@ -114,8 +106,7 @@ class QuarryInfoTest {
 
     @Test
     void readoutLimitedAndAged() {
-        QuarryInfo.Readout r = new QuarryInfo.Readout(QuarryMath.State.NO_POWER.ordinal(), 41, 3_600, 640, 75, 12, -14, 21, "spawner",
-                "block.minecraft.spawner", true, 0);
+        QuarryInfo.Readout r = new QuarryInfo.Readout(QuarryMath.State.NO_POWER.ordinal(), 41, 3_600, 640, 75, 12, -14, 21, true, 0);
         QuarryInfo.Readout lim = r.limited();
         assertFalse(lim.full());
         assertEquals(-1, lim.percent());

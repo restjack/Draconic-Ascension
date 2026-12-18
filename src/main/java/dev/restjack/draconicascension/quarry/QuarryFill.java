@@ -31,6 +31,8 @@ public final class QuarryFill {
 
     /** A second press within this many ticks of the first (which showed the cost) starts the fill. */
     public static final int ASK_TICKS = 200;
+    /** #540: ticks between two cost looks (each reads the whole area), however the presses and the Fill with choice go. */
+    public static final int ESTIMATE_GAP = 20;
 
     /** What a press of Restore does: refuse (a job is running), carry on a stopped fill, or fill an area. */
     public enum Area {
@@ -55,6 +57,11 @@ public final class QuarryFill {
     /** Is a press at {@code now} the second one, within {@link #ASK_TICKS} of the ask at {@code asked} for the same {@code key}. */
     public static boolean confirmed(long asked, long now, int askedKey, int key) {
         return askedKey == key && asked != Long.MIN_VALUE && now >= asked && now - asked <= ASK_TICKS;
+    }
+
+    /** #540: a cost look at {@code now} comes too soon after the last one at {@code last} ({@link Long#MIN_VALUE}: none yet). */
+    public static boolean tooSoon(long last, long now) {
+        return last != Long.MIN_VALUE && now >= last && now - last < ESTIMATE_GAP;
     }
 
     /**

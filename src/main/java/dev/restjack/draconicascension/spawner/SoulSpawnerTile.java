@@ -658,7 +658,24 @@ public class SoulSpawnerTile extends TileBCore implements IRSSwitchable, IIntera
     // ------------------------------------------------------------------ save + item
 
     private HolderLookup.Provider registries() {
-        return level != null ? level.registryAccess() : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        if (level != null) return level.registryAccess();
+        return loadLookup != null ? loadLookup : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+    }
+
+    /**
+     * #540: the registries a world loads with (the block entity has no level yet then). Without them the data-pack
+     * registries (enchantments) are missing and a card with such a component would fail to load and be lost.
+     */
+    private HolderLookup.@Nullable Provider loadLookup;
+
+    @Override
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        loadLookup = input.lookup();
+        try {
+            super.loadAdditional(input);
+        } finally {
+            loadLookup = null;
+        }
     }
 
     /** The settings a broken spawner keeps on its item and a kit carries up: OP, soul, redstone mode, count, the cap (#314). */

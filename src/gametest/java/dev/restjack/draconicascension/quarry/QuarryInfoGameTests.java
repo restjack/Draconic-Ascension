@@ -240,7 +240,7 @@ public final class QuarryInfoGameTests {
     }
 
     /**
-     * A spawner, a chest, an amethyst block and dirt in F: no pause at any (never State FOUND); the spawner and the chest
+     * A spawner, a chest, an amethyst block and dirt in F: no pause at any (never stopped); the spawner and the chest
      * are stepped over, the amethyst kept (Keep on), the dirt mined; all three finds on the list in mining order, with
      * where; Alerts on names a find in chat (at most one every few seconds). The list stays after the end, a new job
      * empties it.
@@ -258,7 +258,7 @@ public final class QuarryInfoGameTests {
         laneToF(h, t, s, 1);
         BlockPos spawner = h.absolutePos(s.inF(2, 1, 0)), chest = h.absolutePos(s.inF(5, 1, 0));
         boolean[] paused = new boolean[1];
-        h.onEachTick(() -> paused[0] |= t.stateNow() == QuarryMath.State.FOUND);
+        h.onEachTick(() -> paused[0] |= t.stateNow() == QuarryMath.State.STOPPED); // #542: the find pause state is gone
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> ok(h, t.start(null), "Start"))

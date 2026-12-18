@@ -188,13 +188,13 @@ public final class QuarrySetupGameTests {
         h.assertValueEqual(b.bx(), -(10 - 1) / 2, "centred across");
         ok(h, t.setup(null, b.withStart(99999, false, 0, 0)), "Start after too far");
         h.assertValueEqual(t.after.get(), QuarryMath.boxSide(t.tuning(), t.tier()), "kept to the tier's range");
-        // a Tunnel always digs: Liquids only (no Liquid Void here) does not stop it, and goes off when it starts
+        // a Tunnel always digs: Liquids only (no Liquid Void here) does not stop it, and the job has it off
         h.assertValueEqual(t.setInfo(null, QuarryTile.INFO_DRAIN, true), "drain_needs_void", "Liquids only needs Liquid Void");
         t.drainOnly.set(true);
         ok(h, t.setup(null, t.setup().withMode(QuarryMath.TUNNEL).withLane(s.dir(), 4, QuarryMath.FLOOR_BEDROCK).withTunnel(3, 4, 0, false)
                 .withStart(0, false, 0, 0)), "tunnel");
         ok(h, t.start(null), "a Tunnel starts");
-        h.assertTrue(!t.drainOnly.get(), "it digs");
+        h.assertTrue(t.job() != null && !t.job().drain(), "it digs"); // #540: Drain only is the job's own
         ok(h, t.stop(null), "Stop");
         ok(h, t.clear(null), "Clear");
         // the stock line: plain blocks and torches in the storage
