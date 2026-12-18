@@ -8471,7 +8471,7 @@
   "screen.draconicascension.quarry.mine.liquids": "Liquids only",
   "screen.draconicascension.quarry.mine.liquids.info": "Only clears the water and lava in the area into a tank (or away) and mines nothing else, to empty a lake or a lava pool. Needs the Liquid Void module.",
   "screen.draconicascension.quarry.mine.liquids.void": "Fit the Liquid Void module first.",
-  "screen.draconicascension.quarry.preview.info": "Shows the area of the setup in the world as a see-through box (red when it can't run). It stays after the screen closes; toggle it off here.",
+  "screen.draconicascension.quarry.preview.info": "Shows the area of the setup in the world as a see-through box, with each chunk border inside it marked (red when it can't run). It stays after the screen closes; toggle it off here.",
   "screen.draconicascension.quarry.msg.preview.on": "Show area in world: on",
   "screen.draconicascension.quarry.msg.preview.off": "Show area in world: off",
   "screen.draconicascension.quarry.est": "Estimate",

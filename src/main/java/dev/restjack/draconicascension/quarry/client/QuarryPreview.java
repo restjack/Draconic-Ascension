@@ -27,12 +27,19 @@ import org.jetbrains.annotations.Nullable;
  * the area's real corner), not as lines: a line is turned to face the camera, so a thick one seemed to move and change
  * width when walked round. The other eight edges stay lines.
  * <p>
- * Cost: one box a frame (8 lines, 6 faces and 4 thin columns) while on; nothing while off.
+ * #523: every chunk border inside the area is marked too, fainter and thinner than the outer edge: a line across the
+ * top and the bottom along each border, and one up each wall where a border meets it ({@link QuarryMath#chunkBorders}).
+ * <p>
+ * Cost: one box a frame (8 lines, 6 faces and 4 thin columns) while on, and 4 lines a chunk border inside it (a 3 x 40
+ * chunk lane: 164 lines); nothing while off.
  */
 public final class QuarryPreview {
     private QuarryPreview() {}
 
     static final int FAR = 512, TOO_BIG = 0xFFFF3030, FACE_ALPHA = 0x24;
+    /** #523: the inner chunk borders' alpha and line width (the outer edge: opaque, {@link BoxOutline#WIDTH}). */
+    static final int BORDER_ALPHA = 0x90;
+    static final float BORDER_WIDTH = BoxOutline.WIDTH * 0.5F;
     /** #536: a corner post's width in blocks. */
     static final double POST = 0.08;
     private static @Nullable BlockPos at;
@@ -97,7 +104,26 @@ public final class QuarryPreview {
             dev.restjack.draconicascension.client.LineGeo.line(lines, pose.last(), x0, y, z0, x0, y, z1, argb, BoxOutline.WIDTH);
             dev.restjack.draconicascension.client.LineGeo.line(lines, pose.last(), x1, y, z0, x1, y, z1, argb, BoxOutline.WIDTH);
         }
+        borders(lines, pose.last(), b, cam, x0, y0, z0, x1, y1, z1, BORDER_ALPHA << 24 | (argb & 0xFFFFFF));
         source.endBatch(RenderTypes.lines());
+    }
+
+    /**
+     * #523: each chunk border inside the area ({@code b}: its world bounds; the box corners already camera-relative):
+     * a line across the top and the bottom, and one up each of the two walls it meets.
+     */
+    private static void borders(VertexConsumer lines, PoseStack.Pose p, int[] b, Vec3 cam, float x0, float y0, float z0, float x1, float y1,
+                                float z1, int c) {
+        for (int x : QuarryMath.chunkBorders(b[0], b[3])) {
+            float lx = (float) (x - cam.x);
+            for (float y : new float[]{y0, y1}) dev.restjack.draconicascension.client.LineGeo.line(lines, p, lx, y, z0, lx, y, z1, c, BORDER_WIDTH);
+            for (float z : new float[]{z0, z1}) dev.restjack.draconicascension.client.LineGeo.line(lines, p, lx, y0, z, lx, y1, z, c, BORDER_WIDTH);
+        }
+        for (int z : QuarryMath.chunkBorders(b[2], b[5])) {
+            float lz = (float) (z - cam.z);
+            for (float y : new float[]{y0, y1}) dev.restjack.draconicascension.client.LineGeo.line(lines, p, x0, y, lz, x1, y, lz, c, BORDER_WIDTH);
+            for (float x : new float[]{x0, x1}) dev.restjack.draconicascension.client.LineGeo.line(lines, p, x, y0, lz, x, y1, lz, c, BORDER_WIDTH);
+        }
     }
 
     /** The six faces of the box, each drawn both ways so it shows from inside and out. */

@@ -440,6 +440,17 @@ public final class QuarryMath {
                 : new Part(p.cx(), p.cz(), p.x0() + a, p.z0(), p.x0() + b, p.z1(), p.top(), p.bottom());
     }
 
+    /**
+     * #523: the chunk borders inside an area from block {@code min} to block {@code max} (inclusive) along one axis: each
+     * world coordinate that is a multiple of 16 strictly between the area's two edges ({@code min} and {@code max + 1}).
+     */
+    public static int[] chunkBorders(int min, int max) {
+        int first = Math.floorDiv(min, 16) * 16 + 16, n = Math.max(0, Math.floorDiv(max, 16) - Math.floorDiv(min, 16));
+        int[] out = new int[n];
+        for (int k = 0; k < n; k++) out[k] = first + 16 * k;
+        return out;
+    }
+
     /** The piece of one chunk a job mines: the chunk, the blocks across it (world x0..x1, z0..z1), top and bottom Y. */
     public record Part(int cx, int cz, int x0, int z0, int x1, int z1, int top, int bottom) {
         public int width() {

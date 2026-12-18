@@ -299,6 +299,8 @@ CodeChicken Lib `port.3`.
   the block being mined, sparks drift home (gold after an ore) and small markers show the chunk's corners. Purple while
   mining, amber on low power, green when done: the shards fly home and a beam goes up. Quarry animation Light drops the
   sparks; Off shows each head's beam only.
+- Crystal Quarry: the area preview also marks every chunk border inside the area, in fainter, thinner lines than the
+  outer edge, so each chunk the job covers shows (#523).
 
 ### Fixed
 

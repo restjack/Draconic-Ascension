@@ -411,4 +411,14 @@ class QuarryMathTest {
         assertNotNull(QuarryMath.strip(thin, 1, 3));
         assertNull(QuarryMath.strip(thin, 2, 3));
     }
+
+    @Test
+    void chunkBordersInsideAnArea() { // #523
+        assertArrayEquals(new int[0], QuarryMath.chunkBorders(0, 15), "one whole chunk: none inside");
+        assertArrayEquals(new int[]{16}, QuarryMath.chunkBorders(0, 31));
+        assertArrayEquals(new int[]{16, 32}, QuarryMath.chunkBorders(5, 40), "off the grid");
+        assertArrayEquals(new int[]{-16, 0}, QuarryMath.chunkBorders(-20, 3), "below zero");
+        assertArrayEquals(new int[0], QuarryMath.chunkBorders(16, 16), "one block on a border's edge");
+        assertArrayEquals(new int[]{16}, QuarryMath.chunkBorders(15, 16), "two blocks across a border");
+    }
 }
