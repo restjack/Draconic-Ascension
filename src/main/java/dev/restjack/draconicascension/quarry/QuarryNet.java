@@ -86,7 +86,7 @@ public final class QuarryNet {
             ServerLevel level = player.level();
             if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof QuarryTile t)) return null;
             if (player.distanceToSqr(pos.getCenter()) > QuarryInfo.OVERLAY_RANGE * QuarryInfo.OVERLAY_RANGE) return null;
-            return new Info(level.dimension().identifier().toString(), pos.asLong(), t.readout(TeamAccess.mayEdit(t.owner.get(), player)).save());
+            return new Info(level.dimension().identifier().toString(), pos.asLong(), t.readout(t.mayUse(player)).save());
         }
         ItemStack remote = held(player);
         QuarryRemoteItem.Link link = remote == null ? null : QuarryRemoteItem.link(remote);
@@ -100,7 +100,7 @@ public final class QuarryNet {
         Identifier dimId = Identifier.tryParse(link.dim());
         ServerLevel level = dimId == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, dimId));
         if (level != null && level.isLoaded(link.pos()) && level.getBlockEntity(link.pos()) instanceof QuarryTile t)
-            return java.util.Optional.of(t.readout(TeamAccess.mayEdit(t.owner.get(), player)));
+            return java.util.Optional.of(t.readout(t.mayUse(player)));
         QuarryTile.Seen seen = QuarryTile.seen(link.dim(), link.pos());
         if (seen == null) return java.util.Optional.empty();
         QuarryInfo.Readout r = seen.readout().aged(Math.max(1, (System.currentTimeMillis() - seen.at()) / 1000));
