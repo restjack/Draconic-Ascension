@@ -21,6 +21,7 @@ item_ids:
   - draconicascension:quarry_module_mob_guard
   - draconicascension:quarry_module_lava_power
   - draconicascension:quarry_module_rift_output
+  - draconicascension:quarry_module_xp_collector
   - draconicascension:quarry_remote
 ---
 
@@ -139,6 +140,7 @@ The quarry's own:
 - **Mob Guard**: torches on the floor of each finished chunk, or none needed under your own Ward Crystal. It only matters with Put land back Off.
 - **Lava to Power** (Draconic and up): lava in the area becomes energy.
 - **Rift Output** (Draconic and up): carries items and liquids. Drops go straight to a Rift Vault channel (sneak + use it on a vault to link it). Water and lava sources from Liquid Void and Drain only go to a Rift Tank channel (sneak + use it on a tank to link it); when that tank is full or not linked they go to a tank touching a casing, else they are voided. The Modules tab shows both links.
+- **XP Collector** (when the server has it on, `[crystalQuarry.xpCollector] enabled`): keeps the XP of the ores it mines (without Silk Touch), else that XP is lost. It goes to the Rift Output's Rift Tank channel when one is linked, else the controller's XP tank: 1,000 points on Drake, 4,000 Wyvern, 16,000 Draconic, 64,000 Chaotic. The Modules tab shows the tank with a Take button (levels into you); with a liquid XP mod, the XP flows as liquid into a tank on an Output or Both side. Kept on the dropped controller.
 
 Overclock, Safe Edges and the Laser Muffler no longer go in a quarry: Speed does what Overclock did, the edges are kept safe without a module, and the Sound volume replaces the Muffler. One that was in a quarry comes out into its storage when the world loads.
 

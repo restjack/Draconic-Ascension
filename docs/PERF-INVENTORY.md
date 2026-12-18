@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 275 | 136 | 154 |
-| Items (not block items) | 108 | 22 | 5 |
+| Items (not block items) | 109 | 22 | 5 |
 
 The 273 block items share their block's row.
 
@@ -389,6 +389,7 @@ The 273 block items share their block's row.
 | `quarry_module_rift_output` | - | - | no (nothing to measure) |
 | `quarry_module_safe_edges` | - | - | no (nothing to measure) |
 | `quarry_module_speed` | - | - | no (nothing to measure) |
+| `quarry_module_xp_collector` | - | - | no (nothing to measure) |
 | `quarry_remote` | - | - | no (nothing to measure) |
 | `remote_range_card` | - | - | no (nothing to measure) |
 | `rift_colour_key` | - | - | no (nothing to measure) |

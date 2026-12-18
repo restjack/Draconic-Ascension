@@ -273,6 +273,11 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 .onPress(() -> tile.requestTrash(!tile.trashOn())), g, X + CW - 124, fy, 50, 13);
         place(FlatButton.create(g, () -> tr("module.filter.copy")).setTooltip(this::filterTip).onPress(tile::requestCopyFilter), g, X + CW - 72, fy, 72, 13);
         place(text(g, this::modulesTotal).setTooltip(this::modulesTip), g, X, fy + 16, CW, 9);
+        GuiElement<?> xpRow = group(g, this::xpShown); // #581: the XP tank
+        place(text(xpRow, this::xpLine).setTooltip(this::xpTip), xpRow, X, fy + 31, CW - 52, 9);
+        place(FlatButton.create(xpRow, () -> Component.translatable("ui.draconicascension.xp.take")).setTooltip(this::xpTip)
+                .setDisabled(() -> tile.xp() <= 0).onPress(() -> tile.requestTakeXp(dev.restjack.draconicascension.ui.XpMath.levelsFor(
+                        dev.restjack.draconicascension.ui.NumberBox.shift(), dev.restjack.draconicascension.ui.NumberBox.ctrl()))), xpRow, X + CW - 50, fy + 28, 50, 13);
     }
 
     /** Rows shown: the tier's slots, or every built-in module on Creative. */
@@ -458,6 +463,28 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         List<Component> l = new ArrayList<>(List.of(tr("module.filter.copy"), filterLine(), tr("module.filter.copy.info").withStyle(ChatFormatting.GRAY)));
         Component w = restoreClash();
         if (w != null) l.add(w);
+        return l;
+    }
+
+    /** #581: the XP row shows with the XP Collector in (or XP still in the tank) and XP on for this server. */
+    private boolean xpShown() {
+        if (tile.xp() > 0) return true;
+        if (tile.xpTank() <= 0) return false;
+        for (QuarryModules.Fit f : QuarryModules.present(tile.fitted(), tile.tier())) if (f.kind() == QuarryModules.Kind.XP_COLLECTOR) return true;
+        return false;
+    }
+
+    /** "XP: 1,234 / 4,000 (level 25)". */
+    private Component xpLine() {
+        int xp = tile.xp();
+        return tr("xp.line", NumberFormat.full(xp), NumberFormat.full(Math.max(xp, tile.xpTank())),
+                NumberFormat.full(dev.restjack.draconicascension.ui.XpMath.wholeLevels(xp)));
+    }
+
+    private List<Component> xpTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("xp"), xpLine(), tr("xp.info").withStyle(ChatFormatting.GRAY),
+                dev.restjack.draconicascension.ui.XpPanel.liquidLine(tile.xp()).withStyle(ChatFormatting.GRAY)));
+        l.addAll(dev.restjack.draconicascension.ScreenKit.hints(dev.restjack.draconicascension.ui.XpPanel.HINTS));
         return l;
     }
 
@@ -1351,6 +1378,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             case IDLE -> 0L;
         };
         if (trashed > 0) l.add(tr("card.trashed", NumberFormat.full(trashed)).withStyle(ChatFormatting.GRAY));
+        if (tile.xp() > 0) l.add(xpLine().copy().withStyle(ChatFormatting.GREEN)); // #581
     }
 
     // ------------------------------------------------------------------ the map

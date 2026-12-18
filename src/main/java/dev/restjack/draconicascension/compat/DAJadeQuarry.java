@@ -62,6 +62,7 @@ final class DAJadeQuarry {
             c.putLong("m", t.energy.getMaxOPStored());
             c.putBoolean("free", QuarryMath.creative(t.tier()));
             if (t.redstone.get() != 0) c.putInt("rs", t.redstone.get()); // #515
+            if (t.xp() > 0) c.putInt("xp", t.xp()); // #581
             boolean may = !(accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp)
                     || dev.restjack.draconicascension.team.TeamAccess.mayEdit(t.owner.get(), sp);
             if (may) c.put("r", t.readout(true).save()); // part 5
@@ -99,6 +100,8 @@ final class DAJadeQuarry {
                 if (held > 0) tooltip.add(Component.translatable("jade.draconicascension.quarry.held", held).withStyle(ChatFormatting.GOLD));
             }
             if (!t.getBooleanOr("free", false)) tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
+            Component xp = QuarryInfoText.xpLine(t.getIntOr("xp", 0)); // #581
+            if (xp != null) tooltip.add(xp);
             Component rs = dev.restjack.draconicascension.ui.RedstoneButton.jadeLine( // #515: the Control mode (none when Always on)
                     dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);

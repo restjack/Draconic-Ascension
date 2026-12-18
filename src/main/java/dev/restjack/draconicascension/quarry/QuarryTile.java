@@ -168,6 +168,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_HEADS = 42;
     /** #580: the Filter's Trash switch (bool). */
     public static final int PKT_TRASH = 61;
+    /** #581: take levels from the XP tank (int: levels, 0 all). */
+    public static final int PKT_XP_TAKE = 62;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
     static final int SCAN_PER_TICK = 1024;
     /** Lane length a new controller starts with. */
@@ -302,6 +304,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedInt queueEdit = register(new ManagedInt("queue_edit", -1, DataFlags.SYNC_TILE));
     /** #580: items the Filter destroyed this job (its Void boxes and Trash), for the Jobs card; saved in {@link #data}. */
     public final ManagedLong trashed = register(new ManagedLong("trashed", 0L, DataFlags.SYNC_CONTAINER));
+    /** #581: XP points in the tank, for the screen, the overlay and Jade (the tank itself is {@link #xpStored}, saved in {@link #data}). */
+    public final ManagedInt xpShown = register(new ManagedInt("xp_shown", 0, DataFlags.SYNC_TILE));
     /** #517: the Restore tab's settings ({@link #restoreTag}); saved in writeExtraNBT and on the dropped controller. */
     public final QuarrySyncTag restoreSet = register(new QuarrySyncTag("restore_set", restoreTag(QuarryRestoreSettings.DEFAULT), DataFlags.SYNC_TILE));
     /**
@@ -501,6 +505,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         });
         serverPacket(PKT_FILTER_COPY, (in, p) -> copyFilter(p));
         serverPacket(PKT_TRASH, (in, p) -> setTrash(p, in.readBoolean())); // #580
+        serverPacket(PKT_XP_TAKE, (in, p) -> takeXp(p, in.readInt())); // #581
         serverPacket(PKT_ALERTS, (in, p) -> setAlerts(p, in.readByte()));
         serverPacket(PKT_INFO, (in, p) -> setInfo(p, in.readByte(), in.readBoolean()));
         serverPacket(PKT_REDSTONE, (in, p) -> stepRedstone(p, in.readInt()));
@@ -1851,6 +1856,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         layer.set(cursor.started() ? cursor.y : 0);
         costNow.set(costPerBlock());
         frameState(sl, u);
+        xpTick(sl); // #581
         headsFx(sl);
         tickets(sl, u, st);
     }
@@ -2300,6 +2306,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             ItemStack tool = QuarryWorld.tool(sl, m.fortune(), m.silk(), m.shears() && dev.restjack.draconicascension.laserdrill.LaserShears.shearable(bs));
             List<ItemStack> drops = new ArrayList<>(QuarryWorld.drops(sl, p, bs, as, tool));
             boolean ore = bs.is(Tags.Blocks.ORES);
+            if (m.has(QuarryModules.Kind.XP_COLLECTOR)) collectXp(sl, p, bs, as, tool); // #581
             breakFx(sl, h, p, bs); // #526: the block's own break effect and sound, and the head's block
             sl.removeBlock(p, false);
             made.remove(p.asLong()); // #519
@@ -3839,6 +3846,106 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return k != null && dev.restjack.draconicascension.vault.VaultNetwork.ownerMayUse(sl.getServer(), owner.get(), k) ? ch : null;
     }
 
+    // ------------------------------------------------------------------ #581: the XP tank
+
+    /** #581: XP points in the tank (kept on the dropped controller). */
+    private int xpStored;
+    /** GameTests only (#581): XP on or off for this quarry (null: the server config), and its tank size (-1: the config's). */
+    public @Nullable Boolean testXpOn;
+    public int testXpTank = -1;
+    /** GameTests only (#581): XP points sent to the Rift Tank, pushed out as liquid, and lost for want of room. */
+    public int testXpRift, testXpPushed, testXpLost;
+
+    /** #581: XP is kept on this server ({@link QuarryXp#enabled}). */
+    public boolean xpOn() {
+        return testXpOn != null ? testXpOn : QuarryXp.enabled();
+    }
+
+    /** #581: the tank's size in points (0 with XP off). */
+    public int xpTank() {
+        if (!xpOn()) return 0;
+        return testXpTank >= 0 ? testXpTank : QuarryXp.tank(tier);
+    }
+
+    /** #581: points in the tank (client: the synced number). */
+    public int xp() {
+        return level != null && level.isClientSide() ? xpShown.get() : xpStored;
+    }
+
+    /** #581: the XP of a block about to be mined with {@code tool}: to the Rift Tank, then the tank; the rest is lost. */
+    private void collectXp(ServerLevel sl, BlockPos p, BlockState bs, FakePlayer as, ItemStack tool) {
+        if (!xpOn()) return;
+        int pts = bs.getExpDrop(sl, p, null, as, tool);
+        if (pts > 0) addXp(sl, pts);
+    }
+
+    /** #581 (GameTests too): {@code pts} XP points in: the Rift Output's Rift Tank first, then the tank. */
+    public void addXp(ServerLevel sl, int pts) {
+        var rift = riftTank(sl);
+        if (rift != null && pts > 0) {
+            long in = dev.restjack.draconicascension.laserdrill.LaserDrillMath.xpToTank(pts, rift.xp,
+                    dev.restjack.draconicascension.tank.TankLogic.xpCap(dev.restjack.draconicascension.tank.TankConfig.tuning(), rift.tier));
+            if (in > 0) {
+                rift.xp += in;
+                rift.changed();
+                testXpRift += (int) in;
+                pts -= (int) in;
+            }
+        }
+        int in = QuarryXp.fits(xpStored, pts, xpTank());
+        xpStored += in;
+        testXpLost += pts - in;
+        if (in > 0) setChanged();
+    }
+
+    /** #581: once a tick: the synced number; every {@link QuarryXp#PUSH_TICKS} liquid XP into a store on an Output or Both side. */
+    private void xpTick(ServerLevel sl) {
+        if (xpShown.get() != xpStored) xpShown.set(xpStored);
+        if (xpStored <= 0 || Math.floorMod(sl.getGameTime() + worldPosition.asLong(), QuarryXp.PUSH_TICKS) != 0) return;
+        var fluid = dev.restjack.draconicascension.ui.XpTanks.fluid();
+        if (fluid == null) return;
+        var res = net.neoforged.neoforge.transfer.fluid.FluidResource.of(fluid);
+        for (var o : outputs()) {
+            if (xpStored <= 0) break;
+            if (!sl.isLoaded(o.getKey()) || !sideMode(sl, o.getKey()).out()) continue;
+            ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> h = sl.getCapability(Capabilities.Fluid.BLOCK, o.getKey(), o.getValue());
+            if (h == null) continue;
+            int mb = dev.restjack.draconicascension.ui.XpMath.mb(xpStored);
+            long took;
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                took = h.insert(res, mb, tx); // a look only: not committed
+            }
+            int pts = QuarryXp.pointsFor(took); // whole points only
+            if (pts <= 0) continue;
+            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                int moved = QuarryXp.pointsFor(h.insert(res, pts * dev.restjack.draconicascension.ui.XpMath.MB_PER_POINT, tx));
+                if (moved <= 0) continue;
+                tx.commit();
+                xpStored -= moved;
+                testXpPushed += moved;
+                setChanged();
+            }
+        }
+    }
+
+    /** #581, server (GameTests too): {@code levels} levels (0 all) from the tank into the player. */
+    public @Nullable String takeXp(@Nullable ServerPlayer p, int levels) {
+        if (p == null) return reply("xp.empty");
+        if (!mayEdit(p)) return reply("locked");
+        if (xpStored <= 0) return reply("xp.empty");
+        int now = dev.restjack.draconicascension.ui.XpTanks.request(p, dev.restjack.draconicascension.ui.XpMath.TAKE, levels, xpStored, Math.max(xpTank(), xpStored));
+        if (now == xpStored) return reply("xp.empty");
+        int took = xpStored - now;
+        xpStored = now;
+        xpShown.set(xpStored);
+        setChanged();
+        return ok("xp.took", NumberFormat.full(took));
+    }
+
+    public void requestTakeXp(int levels) {
+        sendPacketToServer(out -> out.writeInt(levels), PKT_XP_TAKE);
+    }
+
     /**
      * Part 4a Liquid Void: a source's bucket into (#576) the Rift Output's Rift Tank channel, else the first fluid store
      * touching a casing that takes all of it, else nowhere (voided); nothing for flowing liquid.
@@ -4513,6 +4620,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         t.putInt("floor", set.floor());
         t.putBoolean("finished", finished.get());
         t.putLong("mined", mined.get());
+        if (xpStored > 0) t.putInt("xp", xpStored); // #581
         if (trashed.get() > 0) t.putLong("trashed", trashed.get()); // #580
         if (!set.equals(Spec.DEFAULT)) t.put("setup", QuarrySpecs.save(set));
         if (!queue.get().isEmpty()) t.put("queue", queue.get().copy());
@@ -4656,6 +4764,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         plan = null;
         finished.set(t.getBooleanOr("finished", false));
         mined.set(Math.max(0, t.getLongOr("mined", 0L)));
+        xpStored = Math.max(0, t.getIntOr("xp", 0)); // #581
+        xpShown.set(xpStored);
         trashed.set(Math.max(0, t.getLongOr("trashed", 0L))); // #580
         // #535: Alerts (a part 5 save keeps what it had: muted is Off, else Problems + done; a new quarry is Off).
         // A part 5 save's "no_finds" (Stop at finds off) and its "found" and "passed" (paused at a find) are dropped:
@@ -4895,7 +5005,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
                 || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("ores_note")
-                || t.contains("red") || t.contains("vol") || t.contains("heads_use") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides")
+                || t.contains("red") || t.contains("vol") || t.contains("heads_use") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides") || t.contains("xp")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }
