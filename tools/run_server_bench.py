@@ -178,10 +178,12 @@ def launcher(gradlew):
     return ["bash", gradlew]
 
 
-def gradle_args(kinds, commit):
+def gradle_args(kinds, commit, jvm_args=None):
     args = ["runServer", "--no-daemon", "-q", "-Pserver_bench=" + kinds]
     if commit:
         args.append("-Pbench_commit=" + commit)
+    if jvm_args:
+        args.append("-Pbench_jvm_args=" + jvm_args.strip())
     return args
 
 
@@ -214,6 +216,7 @@ def parser():
     ap.add_argument("--root", help="DA checkout to run (default: the one holding this script)")
     ap.add_argument("--dry-run", action="store_true", help="check libs/ and print the command, start nothing")
     ap.add_argument("--restore", action="store_true", help="only put back jars a killed run left in run/server/mods-off")
+    ap.add_argument("--jvm-args", help='extra JVM arguments for the bench server, e.g. "-Xlog:gc*:file=run/server/bench/gc.log"')
     ap.add_argument("--self-test", action="store_true")
     return ap
 
@@ -229,11 +232,11 @@ def main():
             print("Nothing to put back: no", os.path.join(MODS_OFF, MARKER))
             return 0
         return 0 if report_restore(os.path.join(root, SERVER_DIR, "mods"), off) else 1
-    code, _result, _path = run_bench(root, a.only, a.timeout, a.stall, a.java_home, a.dry_run)
+    code, _result, _path = run_bench(root, a.only, a.timeout, a.stall, a.java_home, a.dry_run, a.jvm_args)
     return code
 
 
-def run_bench(root, only, timeout=2700, stall=240, java_home=None, dry_run=False):
+def run_bench(root, only, timeout=2700, stall=240, java_home=None, dry_run=False, jvm_args=None):
     """Runs the server check. Returns (exit code, result dict or None, result path or None)."""
     try:
         kinds = pick(plan_kinds(root), only, server=True)
@@ -249,7 +252,7 @@ def run_bench(root, only, timeout=2700, stall=240, java_home=None, dry_run=False
         jars += found
     commit = git_commit(root)
     gradlew = os.path.join(root, "gradlew.bat" if os.name == "nt" else "gradlew")
-    args = gradle_args(kinds, commit)
+    args = gradle_args(kinds, commit, jvm_args)
     game = os.path.join(root, SERVER_DIR)
     mods, off = os.path.join(game, "mods"), os.path.join(root, MODS_OFF)
     keep = [os.path.basename(j) for j in jars]
@@ -390,6 +393,7 @@ def self_test():
     assert server_properties(None).startswith("level-name=" + WORLD)
     assert gradle_args("all", "abc") == ["runServer", "--no-daemon", "-q", "-Pserver_bench=all", "-Pbench_commit=abc"]
     assert gradle_args("weave", "") == ["runServer", "--no-daemon", "-q", "-Pserver_bench=weave"]
+    assert gradle_args("weave", "", " -Xlog:gc -Xmx4g ")[-1] == "-Pbench_jvm_args=-Xlog:gc -Xmx4g"  # #592
     sample = {"kinds": [{"name": "weave", "units": 200, "blocks": 304, "blocksInPlace": 304, "avgMspt": 1.234, "medianMspt": 1.1,
                          "p95Mspt": 2.5, "maxMspt": 9.0}], "java": "25", "cpus": 8, "maxMemoryMb": 4096, "mod": "1.10.0", "commit": "abc"}
     lines = table(sample)
