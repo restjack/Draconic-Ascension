@@ -573,7 +573,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     /**
      * The Sides tab: the multiblock and every inventory and tank touching it in 3D ({@link MultiblockSides}); a click sets
      * a neighbour to the next mode. #564: the same view as every sides view ({@link SidesLayout#INLINE} square, the shared
-     * corner bar, the legend under it). Beside it, the key (what each mode does here) and the counts.
+     * corner bar, the legend under it). Beside it, the title, the counts and the hint; the shared legend (its tooltip
+     * says what each mode does here) took the place of the four key rows.
      */
     private void buildSides(GuiElement<?> g) {
         int s = SidesLayout.INLINE;
@@ -581,15 +582,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 .theme(TAB_LINE).onSay(this::show).tips(this::sidesTip, this::sidesLegendTip), g, X, PAGE_Y, s, SidesLayout.drawingHeight(s, true));
         int kx = X + s + SidesLayout.LIST_GAP, kw = CW - s - SidesLayout.LIST_GAP;
         place(text(g, () -> tr("sides.title")).setTooltip(this::sidesTip), g, kx, PAGE_Y + 1, kw, 9);
-        SideControl.Mode[] order = {SideControl.Mode.OUT, SideControl.Mode.IN, SideControl.Mode.BOTH, SideControl.Mode.OFF};
-        for (int k = 0; k < order.length; k++) {
-            SideControl.Mode m = order[k];
-            place(text(g, () -> Component.literal("■ ").withColor(m.colour & 0xFFFFFF).append(Component.translatable(m.key()).withStyle(ChatFormatting.RESET)))
-                    .setTooltip(() -> List.of(Component.translatable(m.key()), tr("sides.mode." + m.id).withStyle(ChatFormatting.GRAY))), g, kx, PAGE_Y + 14 + k * 11, kw, 9);
-        }
-        place(text(g, this::sidesCount).setTooltip(this::sidesTip), g, kx, PAGE_Y + 62, kw, 9);
-        place(text(g, () -> tr("sides.hint").withStyle(ChatFormatting.DARK_GRAY)), g, kx, PAGE_Y + 76, kw, 9);
+        place(text(g, this::sidesCount).setTooltip(this::sidesTip), g, kx, PAGE_Y + SIDES_COUNT_Y, kw, 9);
+        place(text(g, () -> tr("sides.hint").withStyle(ChatFormatting.DARK_GRAY)), g, kx, PAGE_Y + SIDES_HINT_Y, kw, 9);
     }
+
+    /** #564: the rows beside the Sides view, below the title: the counts and the hint (the legend has the modes). */
+    static final int SIDES_COUNT_Y = 14, SIDES_HINT_Y = 26;
 
     /** #564: the legend's tooltip: what each mode does on the quarry. */
     private List<Component> sidesLegendTip() {

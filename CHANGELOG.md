@@ -167,6 +167,8 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry Sides tab: the four key rows beside the view are gone, the shared legend under it shows the modes; the
+  view stays at the shared 104 px (#564).
 - Crystal Quarry: Rift Output also carries liquids (#576): sneak and use it on a Rift Tank, and water and lava
   sources from Liquid Void and Drain only go to that channel first, then a tank touching a casing, else they are
   voided. Its tooltip and the Modules tab show both links.
