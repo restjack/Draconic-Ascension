@@ -18,11 +18,15 @@
     },
     {
       "consume": true,
-      "ingredient": "draconicevolution:medium_chaos_frag"
+      "ingredient": "draconicevolution:chaotic_core"
     },
     {
       "consume": true,
-      "ingredient": "draconicevolution:medium_chaos_frag"
+      "ingredient": "draconicevolution:chaotic_energy_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:chaos_shard"
     },
     {
       "consume": true,
@@ -34,5 +38,5 @@
     "id": "draconicascension:chaotic_chrono_crystal"
   },
   "techLevel": "chaotic",
-  "totalEnergy": 256000000
+  "totalEnergy": 1000000000
 }

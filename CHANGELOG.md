@@ -15,6 +15,9 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Chrono Crystal (#559): the screen is laid out like the Field Crystal's: Rad and Off per axis move and shape the cube
+  (Show range draws it in the world), and a list of the machines and growing blocks in range with All / Allow / Deny,
+  a tick box and a speed per row (Off up to the tier's speed) with that row's power a tick.
 - Guide: the Creative blocks are on their block's page, a Cards page lists every card, and a test checks that
   every DA block and item is on a guide page (#551).
 - Chrono Crystal in four tiers and a Creative one (#512): speeds up machines and growing crops in a
@@ -169,6 +172,16 @@ CodeChicken Lib `port.3`.
   controller (#558).
 - Crystal Quarry: clouds no longer draw over the big crystal over the controller; it now has a faint glowing body
   that keeps clouds behind it (#555).
+- Chrono Crystal (#566): it no longer speeds up the Chaos Crux, the Chaos Planter Feeder or AgriTech planters, so a
+  planter farm can't grow Chaos Fragments past the Chaos Guardian.
+- Field Crystal screen (#563): "Links" shows once (in the tier box, no longer on the status line too), and machine
+  names stay on one line (a long one ends in "..."; the tooltip has it whole).
+- Chrono Crystal (#560): the dial ring is the tier colour and lies round the crystal's foot, clear of the crystal;
+  the Control, Settings and Info windows open one at a time; opening one keeps the real state on the status line;
+  Jade shows the stored energy once (its own FE bar is gone).
+- Chrono Crystal: the Drake crystal now takes a Dragon Heart (in place of the sugar), so it comes after the Ender
+  Dragon (#561). The Draconic one now needs 2 Awakened Cores, a Draconic Energy Core and 2 Awakened Draconium Ingots
+  (128M OP), the Chaotic one 2 Chaotic Cores, a Chaotic Energy Core and a Chaos Shard (1,000M OP) (#567).
 - The jar (#552): a new Mods list description of the mod as it is now, DA's licence in `META-INF/LICENSE.md`, the
   mod name and version in the jar manifest (shown in crash reports), and a smaller jar: the old inverted lights and
   lamps, which become the plain block when their chunk loads, have one look each instead of every state.
