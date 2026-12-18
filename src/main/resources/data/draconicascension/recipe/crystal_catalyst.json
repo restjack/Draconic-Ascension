@@ -12,16 +12,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " G ",
-    "CRC",
-    "DXD"
+    "GXG",
+    "SRS",
+    "DCD"
   ],
   "key": {
     "G": "minecraft:tinted_glass",
-    "C": "draconicevolution:wyvern_core",
-    "R": "draconicevolution:wyvern_relay_crystal",
+    "X": "minecraft:comparator",
+    "S": "minecraft:redstone",
+    "R": "draconicevolution:basic_relay_crystal",
     "D": "draconicevolution:draconium_ingot",
-    "X": "minecraft:comparator"
+    "C": "draconicevolution:draconium_core"
   },
   "result": {
     "count": 1,

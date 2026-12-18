@@ -12,16 +12,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "IPI",
-    "CBC",
-    "IRI"
+    "IBI",
+    "CPC",
+    "IWI"
   ],
   "key": {
     "I": "draconicevolution:draconium_ingot",
-    "P": "minecraft:diamond_pickaxe",
-    "C": "draconicevolution:draconium_core",
     "B": "draconicevolution:draconium_block",
-    "R": "minecraft:redstone_block"
+    "C": "draconicevolution:draconium_core",
+    "P": "draconicascension:drake_pickaxe",
+    "W": "draconicevolution:wyvern_energy_core"
   },
   "result": {
     "count": 1,

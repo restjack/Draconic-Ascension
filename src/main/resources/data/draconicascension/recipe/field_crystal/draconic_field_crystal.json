@@ -18,7 +18,7 @@
     },
     {
       "consume": true,
-      "ingredient": "#c:gems/diamond"
+      "ingredient": "draconicevolution:awakened_draconium_ingot"
     },
     {
       "consume": true,
@@ -38,7 +38,7 @@
     },
     {
       "consume": true,
-      "ingredient": "#c:gems/diamond"
+      "ingredient": "draconicevolution:awakened_draconium_ingot"
     },
     {
       "consume": true,
@@ -54,5 +54,5 @@
     "id": "draconicascension:draconic_field_crystal"
   },
   "techLevel": "draconic",
-  "totalEnergy": 128000
+  "totalEnergy": 32000000
 }

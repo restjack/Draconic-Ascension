@@ -55,14 +55,16 @@ class CompactCoreLogicTest {
         return JsonParser.parseString(Files.readString(RECIPES.resolve(path))).getAsJsonObject();
     }
 
-    /** #116: Drake on a crafting table in the Drake Compact Generator's pattern, DE's Energy Core in the middle; Wyvern fuses from Drake. */
+    /** #116: Drake on a crafting table in the Drake Compact Generator's pattern; Wyvern fuses from Drake.
+     *  #567: DE's Wyvern Energy Controller in the middle (DE's Energy Core block holds a Wyvern Core, so a Nether Star). */
     @Test
     void drakeRecipeAndWyvernCatalyst() throws IOException {
         JsonObject drake = recipe("gadgets/drake_compact_energy_core.json"), gen = recipe("generator/drake_compact_generator.json");
         assertEquals("minecraft:crafting_shaped", drake.get("type").getAsString());
         assertEquals(gen.get("pattern").toString(), drake.get("pattern").toString().replace('E', 'G'), "same pattern as the Drake Compact Generator");
         String middle = drake.getAsJsonArray("pattern").get(1).getAsString().substring(1, 2);
-        assertEquals("draconicevolution:energy_core", drake.getAsJsonObject("key").get(middle).getAsString(), "DE's Energy Core in the middle");
+        assertEquals("draconicevolution:wyvern_energy_core", drake.getAsJsonObject("key").get(middle).getAsString(), "DE's Wyvern Energy Controller in the middle");
+        assertFalse(drake.toString().contains("draconicevolution:energy_core\""), "no Energy Core block (no Nether Star at Drake)");
         for (String k : List.of("I", "R", "C")) assertEquals(gen.getAsJsonObject("key").get(k), drake.getAsJsonObject("key").get(k), "key " + k);
         assertEquals("draconicascension:drake_compact_energy_core", drake.getAsJsonObject("result").get("id").getAsString());
         assertTrue(drake.toString().contains("\"key\":\"gadgets\""), "behind the gadgets switch");

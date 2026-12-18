@@ -64,6 +64,6 @@ Wyvern injectors, 256k OP
 Catalyst (core): <ItemLink id="draconicevolution:awakened_core" />  
 Injectors:
 
-<ItemGrid><ItemIcon id="minecraft:diamond" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="minecraft:dragon_egg" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="minecraft:diamond" /></ItemGrid>
+<ItemGrid><ItemIcon id="minecraft:diamond" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:large_chaos_frag" /><ItemIcon id="draconicevolution:dragon_heart" /><ItemIcon id="minecraft:diamond" /><ItemIcon id="minecraft:diamond" /></ItemGrid>
 
 Draconic injectors, 8M OP

@@ -13,7 +13,7 @@ The last tier. Chaos Shards make everything here.
 ## Step up
 
 1. Fuse **Chaos Shards** into a **Chaotic Core** (100M OP). [Cores](../../getting_started/cores.md)
-2. Get Chaotic injectors: each needs a **Dragon Egg** and 8M OP, and so does the Chaotic [Injector Upgrade Kit](../../fusion_crafting/injector_kits.md).
+2. Get Chaotic injectors: each needs a **Dragon Egg** and 8M OP. The Chaotic [Injector Upgrade Kit](../../fusion_crafting/injector_kits.md) takes a **Dragon Heart** instead, so every player can make one.
 
 ## What to build next
 

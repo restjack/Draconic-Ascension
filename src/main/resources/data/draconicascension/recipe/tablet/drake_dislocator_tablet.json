@@ -20,7 +20,7 @@
     "I": "draconicevolution:draconium_ingot",
     "G": "minecraft:tinted_glass",
     "C": "draconicevolution:draconium_core",
-    "A": "draconicevolution:advanced_dislocator",
+    "A": "draconicevolution:dislocator",
     "E": "minecraft:ender_eye"
   },
   "result": {

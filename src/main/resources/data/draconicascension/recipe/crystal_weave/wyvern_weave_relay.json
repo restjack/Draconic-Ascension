@@ -14,7 +14,11 @@
   "ingredients": [
     {
       "consume": true,
-      "ingredient": "draconicevolution:wyvern_core"
+      "ingredient": "draconicevolution:wyvern_relay_crystal"
+    },
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_core"
     },
     {
       "consume": true,
@@ -30,5 +34,5 @@
     "id": "draconicascension:wyvern_weave_relay"
   },
   "techLevel": "wyvern",
-  "totalEnergy": 8000000
+  "totalEnergy": 4000000
 }

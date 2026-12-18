@@ -36,7 +36,7 @@ Fusion (on by default since 1.9.1; to turn them off set `injectorKits = false` i
 
 - **Wyvern kit:** Draconium Core catalyst; Wyvern Core, 2 Draconium Cores, Draconium Block, 4 Diamonds.
 - **Draconic kit:** Wyvern Core catalyst; 2 Wyvern Cores, Awakened Draconium Block, 4 Diamonds.
-- **Chaotic kit:** Awakened Core catalyst; 4 Large Chaos Fragments, Dragon Egg, 4 Diamonds.
+- **Chaotic kit:** Awakened Core catalyst; 4 Large Chaos Fragments, Dragon Heart, 4 Diamonds.
 
 ## Config
 

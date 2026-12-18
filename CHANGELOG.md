@@ -167,6 +167,14 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Recipe balance (#567). Easier, no Nether Star before Wyvern: the Drake Compact Energy Core takes a Wyvern Energy
+  Controller in place of Draconic's Energy Core block; the Drake Portal Tablet and Pedestal take a plain Dislocator;
+  the Wyvern Weave Relay, I/O and Tap take a Wyvern Energy Relay Crystal and a Draconium Core (4M OP; the Wyvern Kit
+  keeps its Wyvern Core); the Crystal Network Monitor is a Drake craft (a Drake relay crystal, a Draconium Core,
+  redstone). Harder: the Drake Quarry Controller takes a Drake Pickaxe and a Wyvern Energy Controller; the Field
+  Crystals fuse for 8M / 32M / 512M OP and the Draconic one takes 2 Awakened Draconium Ingots; the Wyvern Soulbound
+  Module takes a Wyvern Core. The Chaotic Injector Kit takes a Dragon Heart in place of the Dragon Egg, and the
+  Chaotic Weave crystals and Kit, Rift Tank, Elevator, Launch Pad and Sensor take 2 Large Chaos Fragments.
 - Crystal Quarry: each head's shard cluster is linked back to the big crystal by a curved energy arc (a pulse runs out
   along it in Full, a plain arc in Light, none at Off), and the crystal is smaller and floats lower over the
   controller (#558).
