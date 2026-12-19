@@ -260,7 +260,8 @@ is as it was; this also happens after a timeout, a crash or Ctrl+C. The script p
 back. While jars are out, `run/server/mods-off/.da-bench-moved.json` lists them: when the script itself was killed,
 the next run puts them back before anything else, or run `python tools/run_server_bench.py --restore` to do only that.
 To see whether a slow tick lines up with garbage collection, pass extra JVM arguments to the bench server, for example
-`python tools/run_server_bench.py --only quarries_working --jvm-args "-Xlog:gc*:file=run/server/bench/gc.log"`.
+`python tools/run_server_bench.py --only quarries_working --jvm-args=-Xlog:gc*:file=bench/gc.log`. Write the value
+after `=` (it starts with a dash), and give file paths relative to `run/server`, the server's working folder.
 If `mods-off` already holds a jar of the same name, the run stops before moving anything (it never overwrites one);
 move or rename that file first. Stop a dev server running from `run/server` before the bench (on Windows its open
 jars cannot be moved). `--dry-run` lists the jars it would move. `tools/run_client_bench.py --perf` runs this same
