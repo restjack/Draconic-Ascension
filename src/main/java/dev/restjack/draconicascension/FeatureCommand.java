@@ -31,13 +31,19 @@ public final class FeatureCommand {
 
     /** #132: {@code /da} and {@code /da help} list the commands; the rest is unchanged. #75 adds {@code /da config}. */
     static void register(CommandDispatcher<CommandSourceStack> d) {
+        register(d, dev.restjack.draconicascension.showcase.DevShowcase.enabled());
+    }
+
+    /** The {@code /da} tree; {@code devRun} adds the dev-only capture commands (a dev run, or the system property). */
+    static void register(CommandDispatcher<CommandSourceStack> d, boolean devRun) {
         var root = Commands.literal("da"); // #550: open to all; every branch but help and report is made op-only below
-        // #366: /da devshowcase bind, dev runs only (FML's production flag off, or -Ddraconicascension.devshowcase=true)
-        if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevShowcase.node());
-        // #409: /da devlook <look>|reset, the screen look for the DE screen capture; dev runs only, as devshowcase
-        if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevLook.node());
+        // #366/#601: /da devshowcase bind in every game (op-only, as every branch below), so da:powered_showcase binds
+        // itself; its form subcommand stays dev-only (FML's production flag off, or -Ddraconicascension.devshowcase=true)
+        root.then(dev.restjack.draconicascension.showcase.DevShowcase.node(devRun));
+        // #409: /da devlook <look>|reset, the screen look for the DE screen capture; dev runs only
+        if (devRun) root.then(dev.restjack.draconicascension.showcase.DevLook.node());
         // #409: /da devshot <name>, a cropped picture of the open screen for the DE screen capture; dev runs only
-        if (dev.restjack.draconicascension.showcase.DevShowcase.enabled()) root.then(dev.restjack.draconicascension.showcase.DevShot.node());
+        if (devRun) root.then(dev.restjack.draconicascension.showcase.DevShot.node());
         d.register(opOnlyExcept(root
                 .executes(new CommandFeedback.Help("/da"))
                 .then(Commands.literal("help").executes(new CommandFeedback.Help("/da")))

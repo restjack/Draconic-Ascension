@@ -43,7 +43,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * #366: the dev-only binder for the powered showcase ({@code /function da:powered_showcase}, tools/capture/da_showcase).
+ * #366: the binder for the powered showcase ({@code /function da:powered_showcase}, tools/capture/da_showcase).
  * The datapack places every machine and writes what block data can hold: Draconic crystal links (saved as offsets),
  * Rift Crystal modes, Field Crystal boxes, Rift Tank colours and public Vault keys. What it can't hold (world positions,
  * server-side channels, items) {@code /da devshowcase bind} does, for every marker the function left within 256 blocks:
@@ -55,9 +55,12 @@ import java.util.TreeMap;
  * or a lamp (Out);</li>
  * <li>a cow soul in every empty Soul Spawner, and the player as owner of the Nexus and the Weave blocks.</li>
  * </ul>
- * It is not a player feature: the command only exists in a dev run (runClient, runServer, the GameTest server: FML's
- * production flag is off) or with {@code -Ddraconicascension.devshowcase=true}. Running it again changes nothing that
- * is already bound.
+ * #601: {@code bind} is registered in every game, op-only (permission level 2, as every {@code /da} branch but help and
+ * report), so the function runs it itself a second after it built (da:powered_bind, as the player who ran it). It only
+ * touches block entities inside each marker's box ({@link #MIN_X}..{@link #MAX_Z}), never takes over a Rift or Weave
+ * block another player owns, and running it again changes nothing that is already bound. {@code form} stays dev-only
+ * (a dev run: runClient, runServer, the GameTest server, where FML's production flag is off; or
+ * {@code -Ddraconicascension.devshowcase=true}).
  * <p>
  * #409: {@code /da devshowcase form} forms every Draconic Energy Core near the command (DE's own Activate), so the DE
  * screen capture ({@code da:de_screens}, tools/capture_de_screens.py) shoots a working core's screen. It also has every
@@ -76,15 +79,16 @@ public final class DevShowcase {
     private static final int SEARCH = 256;
     private static final int RED = DyeColor.RED.getId();
 
-    /** True in a dev run, or with the system property: only then is the command registered. */
+    /** True in a dev run, or with the system property: only then are the dev-only capture commands registered. */
     public static boolean enabled() {
         return Boolean.getBoolean(PROPERTY) || !FMLEnvironment.isProduction();
     }
 
-    /** {@code devshowcase bind}, under {@code /da} (ops). */
-    public static LiteralArgumentBuilder<CommandSourceStack> node() {
-        return Commands.literal("devshowcase").then(Commands.literal("bind").executes(DevShowcase::bindCommand))
-                .then(Commands.literal("form").executes(DevShowcase::formCommand));
+    /** {@code devshowcase bind} (every game, #601), and {@code form} in a dev run, under {@code /da} (ops). */
+    public static LiteralArgumentBuilder<CommandSourceStack> node(boolean devRun) {
+        var node = Commands.literal("devshowcase").then(Commands.literal("bind").executes(DevShowcase::bindCommand));
+        if (devRun) node.then(Commands.literal("form").executes(DevShowcase::formCommand));
+        return node;
     }
 
     /** #409: how far round the command {@code form} looks for Energy Cores (blocks, each way; up and down half that). */
@@ -161,14 +165,19 @@ public final class DevShowcase {
         ServerLevel level = c.getSource().getLevel();
         List<Marker> markers = level.getEntitiesOfClass(Marker.class, new AABB(BlockPos.containing(c.getSource().getPosition())).inflate(SEARCH),
                 e -> e.getType() == EntityType.MARKER && e.entityTags().contains(MARKER_TAG));
+        // #601: da:powered_bind runs this from a scheduled function, whose output is silent: tell the player directly
+        boolean silent = c.getSource().isSilent();
         if (markers.isEmpty()) {
-            c.getSource().sendFailure(Component.literal("No powered showcase within " + SEARCH + " blocks: run /function da:powered_showcase first."));
+            Component msg = Component.literal("No powered showcase within " + SEARCH + " blocks: run /function da:powered_showcase first.");
+            if (silent) dev.restjack.draconicascension.ui.Feedback.chat(p, Component.literal("Showcase"), msg.copy().withStyle(ChatFormatting.RED));
+            else c.getSource().sendFailure(msg);
             return 0;
         }
         Result total = new Result(0, 0, 0, 0, 0, 0, 0);
         for (Marker m : markers) total = total.plus(bind(level, m.blockPosition(), p));
-        Result done = total;
-        c.getSource().sendSuccess(() -> Component.literal("Powered showcase bound: " + done).withStyle(ChatFormatting.AQUA), true);
+        Component msg = Component.literal("Powered showcase bound: " + total).withStyle(ChatFormatting.AQUA);
+        if (silent) dev.restjack.draconicascension.ui.Feedback.chat(p, Component.literal("Showcase"), msg);
+        else c.getSource().sendSuccess(() -> msg, true);
         return markers.size();
     }
 
@@ -229,7 +238,12 @@ public final class DevShowcase {
         return n;
     }
 
-    /** The player's "DA Showcase" channel (made the first time) for every Rift Crystal and Meter. */
+    /** #601: true when the block has an owner who is not {@code p} (bind leaves such blocks alone). */
+    static boolean foreign(java.util.UUID owner, ServerPlayer p) {
+        return owner != null && !owner.equals(p.getUUID());
+    }
+
+    /** The player's "DA Showcase" channel (made the first time) for every Rift Crystal and Meter nobody else owns. */
     static int rift(ServerLevel level, List<BlockEntity> tiles, ServerPlayer p) {
         if (tiles.stream().noneMatch(be -> be instanceof RiftCrystalTile || be instanceof RiftDeviceTile)) return 0;
         RiftChannel ch = null;
@@ -243,10 +257,12 @@ public final class DevShowcase {
         int n = 0;
         for (BlockEntity be : tiles) {
             if (be instanceof RiftCrystalTile r) {
+                if (foreign(r.owner(), p)) continue;
                 r.riftClaim(p);
                 if (!ch.id.equals(r.channel())) r.setChannel(ch.id, p);
                 n++;
             } else if (be instanceof RiftDeviceTile d) {
+                if (foreign(d.owner(), p)) continue;
                 d.riftClaim(p);
                 if (!ch.id.equals(d.channel())) d.setChannel(ch.id, p);
                 n++;
@@ -257,12 +273,13 @@ public final class DevShowcase {
 
     /**
      * Weave: each tier's blocks (I/O, Relay, Tap; Creative on its own) linked in a chain from west to east, and on an
-     * I/O or Tap the side by a lever set to red In and the side by a lamp to red Out. Returns {links, sides, owners}.
+     * I/O or Tap the side by a lever set to red In and the side by a lamp to red Out. Weave blocks another player owns
+     * are left out (#601). Returns {links, sides, owners}.
      */
     static int[] weave(ServerLevel level, List<BlockEntity> tiles, ServerPlayer p) {
         Map<Integer, List<WeaveTile>> byTier = new TreeMap<>();
         for (BlockEntity be : tiles)
-            if (be instanceof WeaveTile w) byTier.computeIfAbsent(w.creative() ? -1 : w.tier(), k -> new ArrayList<>()).add(w);
+            if (be instanceof WeaveTile w && !foreign(w.accessOwner(), p)) byTier.computeIfAbsent(w.creative() ? -1 : w.tier(), k -> new ArrayList<>()).add(w);
         int links = 0, sides = 0, owners = 0;
         for (List<WeaveTile> chain : byTier.values()) {
             chain.sort(Comparator.<WeaveTile>comparingInt(w -> w.getBlockPos().getX()).thenComparingInt(w -> w.getBlockPos().getZ())
@@ -275,7 +292,7 @@ public final class DevShowcase {
             }
         }
         for (BlockEntity be : tiles) {
-            if (!(be instanceof WeaveTile w)) continue;
+            if (!(be instanceof WeaveTile w) || foreign(w.accessOwner(), p)) continue;
             if (w.accessOwner() == null) {
                 w.ownerForTest(p.getUUID());
                 owners++;
