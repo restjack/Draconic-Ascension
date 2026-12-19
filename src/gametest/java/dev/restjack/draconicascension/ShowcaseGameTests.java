@@ -74,7 +74,8 @@ public final class ShowcaseGameTests {
                 new DAGameTests.Test("powered_deco_joins_hold", DAGameTests.AIR_32x6x32, 40, ShowcaseGameTests::decoJoinsHold), // #366
                 new DAGameTests.Test("powered_weave_lamps_light", DAGameTests.AIR_32x4x32, 100, ShowcaseGameTests::weaveLampsLight), // #366
                 new DAGameTests.Test("powered_bind_feeds_machines", DAGameTests.AIR_32x4x32, 300, ShowcaseGameTests::bindFeedsMachines), // #366
-                new DAGameTests.Test("de_screens_function_builds", DAGameTests.AIR_40x12x30, 80, ShowcaseGameTests::deScreensBuilds)); // #409
+                new DAGameTests.Test("de_screens_function_builds", DAGameTests.AIR_40x12x30, 80, ShowcaseGameTests::deScreensBuilds), // #409
+                new DAGameTests.Test("newer_showcase_areas_load", DAGameTests.AIR_40x12x30, 200, ShowcaseGameTests::newerAreasLoad)); // #597
     }
 
     /** The checkout root: the nearest folder up from the server's working folder that holds the showcase. */
@@ -410,6 +411,66 @@ public final class ShowcaseGameTests {
             helper.assertTrue(fusion.getInjectors().stream().noneMatch(i -> i.getInjectorStack().isEmpty()), "the injectors still hold their items");
             core.deactivateCore(); // puts its structure back before the plot is cleared
             helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ #597: the newer areas' block data
+
+    /** The setblock / fill lines of {@code lines} whose z offsets all lie in {@code zMin..zMax} (a part of a function). */
+    static List<String> partZ(List<String> lines, int zMin, int zMax) {
+        Pattern at = Pattern.compile("~(-?\\d*) ~(-?\\d*) ~(-?\\d*)");
+        List<String> out = new ArrayList<>();
+        for (String raw : lines) {
+            String line = raw.strip();
+            if (!line.startsWith("setblock ") && !line.startsWith("fill ")) continue;
+            Matcher m = at.matcher(line);
+            boolean in = true;
+            while (m.find()) {
+                int z = offset(m.group(3));
+                if (z < zMin || z > zMax) in = false;
+            }
+            if (in) out.add(line);
+        }
+        return out;
+    }
+
+    /**
+     * #597: what the newer showcase areas set in block data takes. The miner of da:quarry_showcase (its own lines, z 1
+     * to 8) forms, gets power from its capacitor, keeps its Box setup and modules, and starts as da:quarry_start starts
+     * it; da:core_showcase's cores hold their fill; da:jewel_showcase's lit I/O uses colours, the new one none, the
+     * Always off one is stopped (grey); da:kit_new's first chest holds the quarry kit.
+     */
+    static void newerAreasLoad(GameTestHelper helper) {
+        BlockPos min = worldMin(helper, 40, 30), oq = min.offset(2, 1, 2), oc = min.offset(20, 1, 2), oj = min.offset(2, 1, 16), ok = min.offset(28, 1, 20);
+        List<String> bad = new ArrayList<>();
+        List<String> quarry = partZ(function(helper, "quarry_showcase"), 1, 8);
+        helper.assertTrue(quarry.size() >= 12, "only " + quarry.size() + " lines of the miner in da:quarry_showcase");
+        bad.addAll(runLines(helper, quarry, oq));
+        bad.addAll(runLines(helper, function(helper, "core_showcase"), oc));
+        bad.addAll(runLines(helper, function(helper, "jewel_showcase"), oj));
+        bad.addAll(runLines(helper, function(helper, "kit_new"), ok));
+        helper.assertTrue(bad.isEmpty(), "showcase lines failed:\n" + String.join("\n", bad));
+        var q = tile(helper, oq.offset(10, 0, 4), dev.restjack.draconicascension.quarry.QuarryTile.class);
+        helper.assertValueEqual(q.setup().mode(), dev.restjack.draconicascension.quarry.QuarryMath.BOX, "the miner's setup mode");
+        helper.assertValueEqual(q.setup().bw(), 8, "the miner's box width");
+        helper.assertTrue(q.activeModules().on().contains(dev.restjack.draconicascension.quarry.QuarryModules.Kind.XP_COLLECTOR), "the miner has its XP Collector (" + q.activeModules().on() + ")");
+        var core = tile(helper, oc.offset(3, 0, 6), dev.restjack.draconicascension.compactcore.CompactCoreTile.class);
+        helper.assertValueEqual(core.energy.getOPStored(), 250_000_000L, "the quarter-full Draconic core");
+        var full = tile(helper, oc.offset(9, 0, 9), dev.restjack.draconicascension.compactcore.CompactCoreTile.class);
+        helper.assertValueEqual(full.energy.getOPStored(), full.energy.getMaxOPStored(), "the full Chaotic core");
+        var fresh = tile(helper, oj.offset(6, 0, 0), dev.restjack.draconicascension.weave.WeaveTile.class);
+        var lit = tile(helper, oj.offset(6, 0, 3), dev.restjack.draconicascension.weave.WeaveTile.class);
+        var grey = tile(helper, oj.offset(6, 0, 6), dev.restjack.draconicascension.weave.WeaveTile.class);
+        helper.assertValueEqual(fresh.cardMask(), 0, "colours the new I/O uses");
+        helper.assertValueEqual(Integer.bitCount(lit.cardMask()), 12, "colours the lit I/O uses");
+        var chest = tile(helper, ok, net.minecraft.world.level.block.entity.ChestBlockEntity.class);
+        helper.assertValueEqual(BuiltInRegistries.ITEM.getKey(chest.getItem(0).getItem()).toString(), "draconicascension:drake_quarry_controller", "the quarry kit's first item");
+        helper.succeedWhen(() -> {
+            helper.assertTrue((grey.jewelUse() & dev.restjack.draconicascension.weave.WeaveJewels.OFF) != 0, "the Always off I/O is stopped (grey)");
+            helper.assertTrue(q.isFormed(), "the miner forms");
+            helper.assertTrue(q.energy.getOPStored() > 0, "the capacitor powers the miner");
+            if (!q.jobOn.get()) q.start(null);
+            helper.assertTrue(q.jobOn.get() && q.running.get(), "the miner starts (status: " + q.status.get().getString() + ")");
         });
     }
 }

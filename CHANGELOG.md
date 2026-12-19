@@ -453,6 +453,10 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry swarm heads, mining beams and the Quarry Crystal's edges mostly missing with Draconic Evolution 1.47,
+  only a flat see-through diamond left over the controller (#598): Draconic 1.47 skips effects out of view, and DA's
+  batched beams were checked at the world's origin instead of where they are. Each batch now gives the box round its
+  own beams, so Rift Crystal and Chaos Lance beams show again too.
 - Crystal Quarry Restore after a job dug over a pit that was already there put back nothing (#594): that job had saved
   the pit's floor as its ground. Saved ground now counts column by column, only where it is above the ground now and
   only when saved here by this controller; other columns use the world seed, else level ground. The Restore tab's needs

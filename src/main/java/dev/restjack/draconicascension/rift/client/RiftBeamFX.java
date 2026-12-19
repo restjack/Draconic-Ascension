@@ -96,6 +96,13 @@ public final class RiftBeamFX<T extends BlockEntity & IENetEffectTile> extends C
     /** #592: made by {@link RiftBeamBatch#beam}: only the batch ticks and draws it, so its position and box go unused. */
     private boolean batched;
 
+    /** #598: this beam's two ends as last aimed, into its batch's view box ({@link RiftBeamBatch#cullBox}); none before the first aim. */
+    void addEnds(BeamBounds box) {
+        if (from == null || to == null) return;
+        box.add(from.x, from.y, from.z);
+        box.add(to.x, to.y, to.z);
+    }
+
     /**
      * #374: where a {@link #free} beam runs and how it looks this tick, both ends capped. Unlike a crystal's beam its
      * brightness and width follow {@code power} at once (a shot is a flash, not a flow that eases in).
