@@ -197,6 +197,21 @@ class EnchanterLogicTest {
         assertFalse(learnsBooks(D, DRAKE), "Drake learns no books");
     }
 
+    /** #602: the Drake screen's Library and Learn book are greyed and their tooltip names the lowest tier that learns. */
+    @Test
+    void lowestLearningTierComesFromTheConfig() {
+        assertEquals(WYVERN, lowestLearningTier(D), "Wyvern and up learn books by default");
+        Tuning late = new Tuning(D.bonus(), D.buffer(), D.input(), D.baseOp(), D.xpPerUnit(), D.steep(), D.mergePercent(), D.workPercent(),
+                D.learnedPercent(), false, false, List.of(), D.costPercent(), D.maxEnchantments(), new boolean[]{false, false, true, true});
+        assertEquals(DRACONIC, lowestLearningTier(late), "read from the config, not fixed to Wyvern");
+        Tuning none = new Tuning(D.bonus(), D.buffer(), D.input(), D.baseOp(), D.xpPerUnit(), D.steep(), D.mergePercent(), D.workPercent(),
+                D.learnedPercent(), false, false, List.of(), D.costPercent(), D.maxEnchantments(), new boolean[]{false, false, false, false});
+        assertEquals(-1, lowestLearningTier(none), "no tier learns");
+        Tuning all = new Tuning(D.bonus(), D.buffer(), D.input(), D.baseOp(), D.xpPerUnit(), D.steep(), D.mergePercent(), D.workPercent(),
+                D.learnedPercent(), false, false, List.of(), D.costPercent(), D.maxEnchantments(), new boolean[]{true, true, true, true});
+        assertEquals(DRAKE, lowestLearningTier(all));
+    }
+
     @Test
     void drakeAddsNoFourthEnchantment() {
         for (int on = 0; on < 3; on++) assertTrue(roomForNew(D, DRAKE, on), on + " on it: room for one more");

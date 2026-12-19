@@ -100,6 +100,15 @@ public final class EnchanterLogic {
     }
 
     /**
+     * #602: the lowest tier that learns books (Wyvern by default), for the screen's "Wyvern and up can" line on a tier
+     * that can't; -1 when the config lets no tier learn them.
+     */
+    public static int lowestLearningTier(Tuning u) {
+        for (int t = DRAKE; t <= CHAOTIC; t++) if (learnsBooks(u, t)) return t;
+        return -1;
+    }
+
+    /**
      * #602: may an item that has {@code on} enchantments take one it does not have yet? Raising one already on it is
      * always fine; a tier with a limit refuses a new one once the item has that many.
      */
