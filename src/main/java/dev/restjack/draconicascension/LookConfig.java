@@ -47,6 +47,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <p>
  * "Quarry animation" (#511 part 3): FULL (default), LIGHT or OFF for the Crystal Quarry's frame ({@link QuarryFrame}).
  * Only the look; the quarry mines the same.
+ * <p>
+ * "Kept rings" (#596): the Compact Energy Core's rings are built once per fill and kept, also while the core fills or
+ * drains (default); false builds them every frame while it fills or drains, as before. The same look either way.
  */
 public final class LookConfig {
     private LookConfig() {}
@@ -85,6 +88,9 @@ public final class LookConfig {
     private static final ModConfigSpec.EnumValue<ShieldMath.DomeLook> OWN_DOME, OTHER_DOMES;
     /** #511 part 3: the Crystal Quarry's frame animation. */
     private static final ModConfigSpec.EnumValue<QuarryFrame.Look> QUARRY_FRAME;
+    /** #596: the default of "Kept rings" (the same look: the same vertices, kept instead of rebuilt). */
+    public static final boolean CORE_KEPT_RINGS_DEFAULT = true;
+    private static final ModConfigSpec.BooleanValue CORE_KEPT_RINGS;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -151,6 +157,11 @@ public final class LookConfig {
                         "flashes and a beam on finish. LIGHT: cheaper: one shard and one laser a head, a short plain arc, the frame's",
                         "edges only, a few break particles, no sparks. OFF: each head's beam only, no break particles.")
                 .defineEnum("frameAnimation", QuarryFrame.Look.DEFAULT);
+        B.pop();
+        B.comment("Compact Energy Core: how its orb and rings are drawn on this computer.", ConfigFiles.LIVE).push("compactCore");
+        CORE_KEPT_RINGS = B.comment("true (default): the rings are built once for each fill and kept, also while the core fills or drains",
+                        "(faster with many cores in view; the same look). false: rebuilt every frame while it fills or drains, as before.")
+                .define("keptRings", CORE_KEPT_RINGS_DEFAULT);
         B.pop();
     }
 
@@ -279,6 +290,19 @@ public final class LookConfig {
     public static boolean solarGpuGlass() {
         if (benchSolarGlass != null) return benchSolarGlass;
         return dev.restjack.draconicascension.client.SteelMath.solarGlassOnCard(gpuSteel(), gpuGlass());
+    }
+
+    /** FPS bench only (#596): "Kept rings" for this run, null to follow the setting. Never saved. */
+    public static Boolean benchCoreKeptRings;
+
+    /** "Kept rings" (#596); the default while the file is not loaded. */
+    public static boolean coreKeptRings() {
+        if (benchCoreKeptRings != null) return benchCoreKeptRings;
+        try {
+            return ConfigFiles.CLIENT.isLoaded() ? CORE_KEPT_RINGS.get() : CORE_KEPT_RINGS_DEFAULT;
+        } catch (RuntimeException e) {
+            return CORE_KEPT_RINGS_DEFAULT;
+        }
     }
 
     /** "GPU glass" (#359); the default while the file is not loaded. */

@@ -207,6 +207,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Compact Energy Core (#596): better FPS with many cores in view while they fill or drain (Creative cores too): their
+  rings are now built once for each fill and kept on the graphics card, instead of every frame. The look is the same.
+  Client setting Kept rings (compactCore section, on by default) gives the old way back, to compare.
 - Crystal Quarry Restore with Extra Heads, As it digs and Flatten (#595): the heads mine a piece together, each its
   strip, and now each also fills back its own strip at one head's speed, so all of them show the teal swarm. The total
   speed is the same as before (the built-in head no longer fills the whole piece at all heads' speed).

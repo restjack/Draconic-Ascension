@@ -413,6 +413,15 @@ public final class SteelDraw {
         }
     }
 
+    /**
+     * #596: frees the mesh of one model its renderer no longer keeps (a Compact Core ring of an old fill), instead of
+     * waiting for the {@link #CACHE} limit. Only for a model not listed this frame (the renderer drops stale ones).
+     */
+    public static void forget(ExtractedModel model) {
+        Mesh m = MESHES.remove(model);
+        if (m != null) m.close();
+    }
+
     /** Frees every mesh (new resources: the renderers build new models). */
     public static void clear() {
         for (Mesh m : MESHES.values()) m.close();

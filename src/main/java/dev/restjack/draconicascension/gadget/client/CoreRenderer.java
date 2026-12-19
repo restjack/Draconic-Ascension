@@ -14,11 +14,13 @@ import codechicken.lib.vec.Vertex5;
 import com.brandon3055.brandonscore.api.TimeKeeper;
 import com.brandon3055.draconicevolution.client.render.DEModelEmission;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.LookConfig;
 import dev.restjack.draconicascension.client.CachedGeo;
+import dev.restjack.draconicascension.client.LongKeyCache;
 import dev.restjack.draconicascension.client.MeshWinding;
 import dev.restjack.draconicascension.client.RenderLod;
+import dev.restjack.draconicascension.client.SteelDraw;
 import dev.restjack.draconicascension.compactcore.CompactCoreLogic;
 import dev.restjack.draconicascension.compactcore.CompactCoreTile;
 import net.minecraft.client.Minecraft;
@@ -35,9 +37,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-
-import java.util.HashMap;
-import java.util.Map;
+import org.joml.Quaternionf;
 
 /**
  * Compact Energy Core "mini core" (owner 2026-11-28, on top of mockup C2): above the slab (baked model) a small energy
@@ -66,6 +66,17 @@ import java.util.Map;
  * +radius: every corner and its texture land where the -radius pose put them (the look of the #441 mockup, which drew
  * the outside), but the outside faces the camera. The face normals no longer come from the first edge, which has no
  * length on the pole quads.
+ * <p>
+ * #596 (200 Creative cores, held half full, cost about 13 ms a frame): a filling or draining core now keeps its rings
+ * too, one mesh per look, ring and exact radius ({@link CompactCoreLogic#ringKey}, in a {@link LongKeyCache}): the
+ * radius only changes when the synced fill does (one of 16 steps, at most every 10 ticks), and cores at the same fill
+ * (every Creative core) share them. So in the level every core's inner sphere and rings are parts of the frame's shared
+ * GPU steel draw, with no ring vertex written on the CPU. Same look: the same {@link LookGeo#band} vertices and pose as
+ * the per-frame rings. The matrices are worked out in {@link #submit} from the state's numbers into this renderer's own
+ * matrices (the same CCL maths and values as before), so a frame makes no matrix, pose stack or quaternion. The
+ * see-through shell stays as it was (written each frame): on the card its quads would no longer be sorted with the
+ * other see-through quads, which is not the same look ("GPU glass" puts it there, to compare). "Kept rings"
+ * ({@link LookConfig#coreKeptRings}) off gives the old rings (kept only for a steady core).
  */
 public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRenderer.State> {
     private static final float ORB_Y = 0.66F;
@@ -74,14 +85,25 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
     /** Shell tint (ARGB): pale cyan, or warm orange for Chaotic. */
     private static final int SHELL = 0xFF8AE6FF, SHELL_CHAOTIC = 0xFFFFB866, SHELL_CREATIVE = 0xFF000000 | CreativeLook.LITE;
     private static final int FULL_BRIGHT = 0xF000F0;
+    /** The inner sphere's and the shell's turning axes (were made and normalised each frame; the same values). */
+    private static final Vector3 INNER_AXIS = new Vector3(0F, 1F, 0.5F).normalize(), SHELL_AXIS = new Vector3(0F, -1F, -0.5F).normalize();
+    /** The rings' leans (were new arrays each frame). */
+    private static final float[] LEAN_X = {0, 0.35F, -0.2F}, LEAN_Z = {0, 0.1F, 0.35F};
+    /** #596: rings kept (every look, ring and fill in view), and how long (ticks) an unused one stays once the table is full. */
+    static final int RING_CACHE = 384, RING_STALE_TICKS = 100;
     private static CCModel model;
     private CachedGeo innerGeo, shellGeo;
     /**
-     * #425: the rings of a steady core (empty or full, so their size never changes), built once per look, ring and
-     * radius ({@link CompactCoreLogic#ringKey}); at most 5 looks (#503: Creative) x 3 rings x 2 sizes. A core that is filling or draining keeps the
-     * per-frame rings, so no new mesh is made each tick.
+     * #425: the rings of a steady core (empty or full), built once per look, ring and radius
+     * ({@link CompactCoreLogic#ringKey}). #596: also those of a filling or draining core (one per synced fill), so the
+     * table is bounded: a ring not drawn for {@link #RING_STALE_TICKS} ticks makes room (its GPU mesh freed), and with
+     * no room a ring is drawn the old way that frame.
      */
-    private final Map<Long, CachedGeo> ringGeo = new HashMap<>();
+    private final LongKeyCache<CachedGeo> ringGeo = new LongKeyCache<>(RING_CACHE, RING_STALE_TICKS, g -> SteelDraw.forget(g.frame()));
+    /** Render thread scratch for {@link #submit}: the CCL matrix and its float copy, and the rings' turn. */
+    private final Matrix4 ccl = new Matrix4();
+    private final Matrix4f placed = new Matrix4f();
+    private final Quaternionf turn = new Quaternionf();
 
     public CoreRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -128,12 +150,18 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         /** #503: the look index: the tier, or {@link CreativeLook#LOOK} on the Creative core (still Chaotic numbers). */
         int look;
         float fill, time, radius;
-        Matrix4f innerMat, shellMat;
+        /** #596: the orb's height and turn (degrees), from which {@link #submit} places the sphere and shell */
+        double y;
+        float rotation;
         int innerColour, innerLight, shellColour;
         /** false past the shell's LOD distance */
         boolean shell;
         /** #425: empty or full ({@link CompactCoreLogic#steadyLook}) */
         boolean steady;
+        /** #596: the rings come from {@link #ringGeo} (a steady core, or "Kept rings" on) */
+        boolean keepRings;
+        /** #596: the client tick, for the kept rings' last use */
+        long tick;
     }
 
     @Override
@@ -151,44 +179,52 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         s.time = ScreenClock.ticks(TimeKeeper.getClientTick()) + partialTicks;
         s.radius = 0.10F + 0.14F * s.fill;
         s.steady = CompactCoreLogic.steadyLook(s.fill);
+        s.keepRings = s.steady || LookConfig.coreKeptRings();
+        s.tick = ScreenClock.ticks(TimeKeeper.getClientTick()); // frozen in a screen export (no ring then goes stale)
         var player = Minecraft.getInstance().player;
-        double d = player == null ? 0 : player.distanceToSqr(tile.getBlockPos().getCenter());
+        double d = 0;
+        if (player != null) { // player.distanceToSqr(pos.getCenter()), without the Vec3
+            var pos = tile.getBlockPos();
+            double dx = player.getX() - (pos.getX() + 0.5), dy = player.getY() - (pos.getY() + 0.5), dz = player.getZ() - (pos.getZ() + 0.5);
+            d = dx * dx + dy * dy + dz * dz;
+        }
         extractCore(s, RenderLod.within(d, RenderLod.CORE_SHELL));
     }
 
     /**
      * The mini core (inner sphere + swirl shell) at the orb's place, like Draconic's energy core at a tiny scale.
-     * The geometry is the cached sphere; this works out where it goes and how it is lit this frame.
+     * The geometry is the cached sphere; this works out how it is lit this frame (where it goes: {@link #place}).
      */
     private void extractCore(State s, boolean shell) {
-        float rotation = CompactCoreLogic.innerSpin(s.time);
-        double y = ORB_Y + Math.sin(s.time * 0.075) * 0.02;
+        s.rotation = CompactCoreLogic.innerSpin(s.time);
+        s.y = ORB_Y + Math.sin(s.time * 0.075) * 0.02;
         boolean chaotic = s.tier >= CompactCoreLogic.CHAOTIC;
         // inner sphere: dim when empty, Draconic's pulsing brightness when it holds power
         int pulse = (int) Math.abs(Math.sin(s.time / 100F) * 100F);
         float lit = 0.25F + 0.75F * s.fill;
         boolean creative = s.look == CreativeLook.LOOK;
-        float[] inner = unpack(creative ? CreativeLook.RGB : chaotic ? 0xFF8020 : 0x30C8FF); // #503: the Creative pink
-        int rgba = Colour.packRGBA(inner[0] * lit, inner[1] * lit, inner[2] * lit, 1F);
+        int inner = creative ? CreativeLook.RGB : chaotic ? 0xFF8020 : 0x30C8FF; // #503: the Creative pink
+        int rgba = Colour.packRGBA(channel(inner, 16) * lit, channel(inner, 8) * lit, channel(inner, 0) * lit, 1F);
         s.innerColour = (rgba & 0xFF) << 24 | rgba >>> 8; // CCL's RRGGBBAA as the ARGB DEModelEmission wrote
         s.innerLight = 140 + pulse;
-        Matrix4 core = new Matrix4(new PoseStack());
-        core.translate(0.5, y, 0.5);
-        core.scale(s.radius, s.radius, s.radius); // #468: + (the mesh is placed through its centre)
-        core.rotate(rotation * MathHelper.torad, new Vector3(0F, 1F, 0.5F).normalize());
-        s.innerMat = core.toMatrix4f();
         if (innerGeo == null) innerGeo = capture(INNER, 0xFFFFFFFF);
         s.shell = shell;
         if (!shell) return;
         // swirl shell: DA's see-through swirl texture in the tier's shell colour, turning the other way
         s.shellColour = creative ? SHELL_CREATIVE : chaotic ? SHELL_CHAOTIC : SHELL;
-        Matrix4 mat = new Matrix4(new PoseStack());
-        mat.translate(0.5, y, 0.5);
-        double r = s.radius * 1.08;
-        mat.scale(r, r, r); // #468: + as the inner sphere (same places; the shell draws both sides)
-        mat.rotate(rotation * 0.5F * MathHelper.torad, new Vector3(0F, -1F, -0.5F).normalize());
-        s.shellMat = mat.toMatrix4f();
         if (shellGeo == null) shellGeo = capture(OUTER, 0xFFFFFFFF);
+    }
+
+    /**
+     * The sphere's (or shell's) matrix: the CCL maths the old extraction ran on a new {@code Matrix4(new PoseStack())}
+     * (an identity), now on this renderer's own matrices. #468: scaled by + (the mesh is placed through its centre).
+     */
+    private Matrix4f place(double y, double scale, float degrees, Vector3 axis) {
+        ccl.setIdentity();
+        ccl.translate(0.5, y, 0.5);
+        ccl.scale(scale, scale, scale);
+        ccl.rotate(degrees * MathHelper.torad, axis);
+        return CachedGeo.toMatrix4f(ccl, placed);
     }
 
     /** The sphere once, in its own space (colour and light are replaced at submit time). */
@@ -204,21 +240,22 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         });
     }
 
-    private static float[] unpack(int colour) {
-        return new float[]{((colour >> 16) & 0xFF) / 255F, ((colour >> 8) & 0xFF) / 255F, (colour & 0xFF) / 255F};
+    /** One colour channel as 0-1 (was a new array a frame). */
+    private static float channel(int colour, int shift) {
+        return ((colour >> shift) & 0xFF) / 255F;
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-        if (innerGeo != null && s.innerMat != null) {
+        if (innerGeo != null) {
             pose.pushPose();
-            pose.mulPose(s.innerMat);
+            pose.mulPose(place(s.y, s.radius, s.rotation, INNER_AXIS));
             innerGeo.submitTinted(pose, collector, s.innerColour, s.innerLight);
             pose.popPose();
         }
-        if (shellGeo != null && s.shell && s.shellMat != null) {
+        if (shellGeo != null && s.shell) {
             pose.pushPose();
-            pose.mulPose(s.shellMat);
+            pose.mulPose(place(s.y, s.radius * 1.08, s.rotation * 0.5F, SHELL_AXIS)); // the shell draws both sides
             shellGeo.submitTinted(pose, collector, s.shellColour, FULL_BRIGHT);
             pose.popPose();
         }
@@ -227,15 +264,14 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         pose.pushPose();
         pose.translate(0.5F, ORB_Y + (float) Math.sin(t * 0.075) * 0.02F, 0.5F);
         // stabilizer-style rings: flat, then leaning either way, alternate spin; silver / tier light
-        float[] leanX = {0, 0.35F, -0.2F}, leanZ = {0, 0.1F, 0.35F};
         for (int k = 0; k < CompactCoreLogic.rings(s.tier); k++) {
             float rr = r + 0.08F + k * 0.05F, spin = t * (0.05F + k * 0.025F) * (k % 2 == 0 ? 1 : -1);
             int col = k % 2 == 0 ? LookGeo.SILVER : lite;
             pose.pushPose();
-            pose.mulPose(Axis.XP.rotation(leanX[k]));
-            pose.mulPose(Axis.ZP.rotation(leanZ[k]));
-            pose.mulPose(Axis.YP.rotation(spin));
-            CachedGeo ring = s.steady ? ring(look, k, rr, col) : null;
+            pose.mulPose(turn.rotationX(LEAN_X[k])); // Axis.XP / ZP / YP.rotation, without a new quaternion each
+            pose.mulPose(turn.rotationZ(LEAN_Z[k]));
+            pose.mulPose(turn.rotationY(spin));
+            CachedGeo ring = s.keepRings ? ring(look, k, rr, col, s.tick) : null;
             if (ring != null) CachedGeo.submit(pose, collector, ring.frame(), null);
             else collector.submitCustomGeometry(pose, LookGeo.METAL, (p, vc) -> LookGeo.band(vc, p, rr, RING_W, RING_H, 0xFF000000 | col, LookGeo.FULL_BRIGHT));
             pose.popPose();
@@ -246,10 +282,18 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
     /** Ring band width and half height. */
     private static final float RING_W = 0.018F, RING_H = 0.006F;
 
-    /** The ring, captured once in its own space (the same {@link LookGeo#band} call, through no pose). */
-    private CachedGeo ring(int look, int k, float rr, int col) {
-        return ringGeo.computeIfAbsent(CompactCoreLogic.ringKey(look, k, rr), key -> CachedGeo.capture(buffers -> LookGeo.band(buffers.getBuffer(LookGeo.METAL),
-                new PoseStack().last(), rr, RING_W, RING_H, 0xFF000000 | col, LookGeo.FULL_BRIGHT)));
+    /**
+     * The ring, captured once in its own space (the same {@link LookGeo#band} call, through no pose); null when the table
+     * has no room (then the caller draws it the old way).
+     */
+    private CachedGeo ring(int look, int k, float rr, int col, long tick) {
+        long key = CompactCoreLogic.ringKey(look, k, rr);
+        CachedGeo g = ringGeo.get(key, tick);
+        if (g != null || !ringGeo.room(tick)) return g;
+        g = CachedGeo.capture(buffers -> LookGeo.band(buffers.getBuffer(LookGeo.METAL), new PoseStack().last(), rr, RING_W, RING_H,
+                0xFF000000 | col, LookGeo.FULL_BRIGHT));
+        ringGeo.put(key, g, tick);
+        return g;
     }
 
     @Override
