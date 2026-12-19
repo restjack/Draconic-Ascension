@@ -180,6 +180,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.quarry.QuarryXpGameTests.tests()); // issue #581: the XP Collector and XP tank
             list.addAll(dev.restjack.draconicascension.quarry.QuarryGhostGameTests.tests()); // issue #578: the build helper's spots
             list.addAll(dev.restjack.draconicascension.quarry.QuarryFlattenGameTests.tests()); // issue #586: the Flatten shape
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryTierGameTests.tests()); // issue #603: every part knows the tier (Jade)
             list.addAll(dev.restjack.draconicascension.chrono.ChronoGameTests.tests()); // issue #512
             list.addAll(dev.restjack.draconicascension.celestial.client.PendantPartsGameTests.tests()); // issue #426
             list.addAll(dev.restjack.draconicascension.lance.LanceCreativeGameTests.tests()); // issue #428
