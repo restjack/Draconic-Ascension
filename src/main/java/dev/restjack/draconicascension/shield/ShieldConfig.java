@@ -10,8 +10,8 @@ import java.util.List;
 
 /**
  * config/draconicascension-server.toml, section [shieldGauntlet] (#500): how long the shield stays active after a hit,
- * whether it works against other players, the block list, then per tier the radius, how much it holds and its standby
- * and active drain. Step 2 adds reflect, the knockback pulse, overload, the low-power warning and the friends defaults
+ * whether it works against other players, the block list, then per tier ({@code [shieldGauntlet.drake]} (#602), wyvern,
+ * draconic, chaotic) the radius, how much it holds and its standby and active drain. Step 2 adds reflect, the knockback pulse, overload, the low-power warning and the friends defaults
  * ({@link #combat()}). Step 3 adds the planted dome, fall and fire cover and the top-up from worn armor ({@link #utility()}).
  * #506 adds the edge damage ({@link #edge()}). #509 adds the two-way deflector: blasts, outgoing shots, trapping and the
  * planted dome's time limit ({@link #deflect()}).

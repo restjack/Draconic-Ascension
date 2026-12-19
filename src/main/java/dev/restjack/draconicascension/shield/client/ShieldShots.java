@@ -22,7 +22,10 @@ public final class ShieldShots {
                 new ScreenExport.Shot("shield_settings", () -> ShieldScreen.forExport(worn(ShieldMath.DRACONIC, ShieldOptions.DEFAULT, false,
                         ShieldRules.Friends.BOTH)), s -> {}),
                 new ScreenExport.Shot("shield_settings_custom", () -> ShieldScreen.forExport(worn(ShieldMath.CHAOTIC,
-                        new ShieldOptions(true, 5, false, false, ShieldMath.DomeLook.FAINT.ordinal(), false), true, ShieldRules.Friends.PETS)), s -> {}));
+                        new ShieldOptions(true, 5, false, false, ShieldMath.DomeLook.FAINT.ordinal(), false), true, ShieldRules.Friends.PETS)), s -> {}),
+                // #602: the Drake one, all defaults: size up to 2, reflect greyed (Draconic and Chaotic only)
+                new ScreenExport.Shot("shield_settings_drake", () -> ShieldScreen.forExport(worn(ShieldMath.DRAKE, ShieldOptions.DEFAULT, false,
+                        ShieldRules.Friends.BOTH)), s -> {}));
     }
 
     /** A worn gauntlet of {@code tier}, three quarters charged, on standby, with these settings. */

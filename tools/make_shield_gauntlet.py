@@ -1,4 +1,4 @@
-"""Shield Gauntlet (#500): the three item textures, their item models and item definitions.
+"""Shield Gauntlet (#500; Drake #602): the four item textures, their item models and item definitions.
 
 Usage: python -I tools/make_shield_gauntlet.py
 Plain Python (tools/pngio.py, no Pillow). DA's own art, drawn here pixel by pixel from the Chaos Lance's steel and the
@@ -13,7 +13,8 @@ Writes under src/main/resources/assets/draconicascension/:
   textures/misc/shield_hex.png               #506: 64x64 white energy grid for the dome (ShieldDomes): hex lines with a
                                              soft glow, brighter corners, a faint fill; alpha only, tinted in game by
                                              the tier colour. Tiles both ways (2 hexes across, 2 rows down)
-Tier colours: the house tier colours (ui/TierColours.java): Wyvern purple, Draconic orange, Chaotic red.
+Tier colours: the house tier colours (ui/TierColours.java): Wyvern purple, Draconic orange, Chaotic red; Drake (#602)
+the deco Drake blue 0x48B8FF (tools/deco_hd.py, as the Drake Repair Station, Enchanter and Disenchanter).
 """
 import json
 import math
@@ -27,7 +28,7 @@ import pngio  # noqa: E402
 ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "draconicascension")
 MOD = "draconicascension"
 
-TIERS = {"wyvern": 0x9B4DFF, "draconic": 0xFF8A2A, "chaotic": 0xD0202A}
+TIERS = {"drake": 0x48B8FF, "wyvern": 0x9B4DFF, "draconic": 0xFF8A2A, "chaotic": 0xD0202A}
 
 # the Chaos Lance's steel (tools/make_chaos_lance.py)
 METAL = (0x8E, 0x90, 0x9C)

@@ -28,7 +28,7 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Shield Gauntlet registration (#500): three items {@code <tier>_shield_gauntlet} (Wyvern, Draconic, Chaotic), the
+ * Shield Gauntlet registration (#500): four items {@code <tier>_shield_gauntlet} (Drake (#602), Wyvern, Draconic, Chaotic), the
  * {@code shield_op} charge component, the {@code shield_mode} look component (synced; only on the working gauntlet, #501), OP / FE
  * capabilities (receive only, so chargers fill it), the per-player shield state (never saved), the dome packet
  * ({@link ShieldNet}) and the server events ({@link ShieldService}). Numbers in [shieldGauntlet] of the server config;
@@ -87,11 +87,11 @@ public final class ShieldGauntlets {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<ShieldService.State>> STATE = ATTACHMENTS.register("shield_state",
             () -> AttachmentType.builder(ShieldService.State::new).build());
 
-    /** ITEM_LIST.get(tier), 0 Wyvern to 2 Chaotic. */
+    /** ITEM_LIST.get(tier), 0 Drake to 3 Chaotic ({@link ShieldMath#DRAKE} .. {@link ShieldMath#CHAOTIC}). */
     public static final List<DeferredHolder<Item, ShieldGauntletItem>> ITEM_LIST = new ArrayList<>();
 
     static {
-        Rarity[] rarity = {Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
+        Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
         for (int tier = 0; tier < ShieldMath.TIERS; tier++) {
             int t = tier;
             ITEM_LIST.add(ITEMS.register(ShieldMath.TIER_NAMES[t] + "_shield_gauntlet", id -> new ShieldGauntletItem(

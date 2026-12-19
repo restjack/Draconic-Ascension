@@ -110,7 +110,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 | Drake Gear | Pickaxe, sword, bow, chestpiece | A step between Netherite and Wyvern, with a 2x2 module grid | `drakeGear` (on) |
 | Scythe | Drake to Chaotic | A full-strength hit also hits every mob in an arc | `scythe` (on) |
 | Chaos Lance | Drake to Chaotic | A beam weapon that runs on stored energy | `chaosLance` (on) |
-| [Shield Gauntlet](shield-gauntlet.md) | Wyvern to Chaotic | An area shield worn in a Curios hands slot or the off hand: keeps mobs and projectiles out, plants as a base defence, takes falls and short lava dips | `shieldGauntlet` (on) |
+| [Shield Gauntlet](shield-gauntlet.md) | Drake to Chaotic | An area shield worn in a Curios hands slot or the off hand: keeps mobs and projectiles out, plants as a base defence, takes falls and short lava dips | `shieldGauntlet` (on) |
 | Laser Drill | Drake to Chaotic | A mining laser with a Draconic module grid | `laserDrill` (on) |
 | Looting Modules (on the scythe page) | I to IV | Looting for the scythe only; also needs `scythe` | `looting` (on) |
 | Soulbound Module | Wyvern | The piece stays with you when you die | `soulbound` (on) |

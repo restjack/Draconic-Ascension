@@ -90,6 +90,10 @@ its tier (`MigrationsTest.newLowerTierKeepsSavedInts` is the model). #116 and #1
   `CHAOTIC`); the tier is only in the block id. Config sections stay by name (a new `drake` section; the new per-tier
   keys `pullAll` and `splitLevel` default to true on the old tiers, and `drakeDamage` only touches the Drake one), so no
   config default changed and no file update is needed. `DisenchantLogicTest` and `DisenchanterGameTests` check the old ids.
+- **Shield Gauntlet (#602): way 2.** The code counts 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic (`ShieldMath.DRAKE` ..
+  `CHAOTIC`), the same as DA's colour index, so `ShieldMath.look` is the tier itself. The tier is only in the item id
+  (the dome packet's tier is never saved). Config sections stay by name (a new `drake` section), so no config default
+  changed and no file update is needed. `ShieldMathTest` and `ShieldGameTests` check the old ids.
 
 ## Release notes
 

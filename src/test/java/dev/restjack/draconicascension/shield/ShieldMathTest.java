@@ -9,11 +9,13 @@ import static org.junit.jupiter.api.Assertions.*;
 /** #500: the Shield Gauntlet's numbers, mode and drain, the no-stacking pick and the sphere's edge. */
 class ShieldMathTest {
     static final ShieldMath.Tuning U = ShieldMath.Tuning.DEFAULT;
+    /** #602: the tier numbers (0 is Drake now). */
+    static final int W = ShieldMath.WYVERN, D = ShieldMath.DRACONIC, C = ShieldMath.CHAOTIC;
 
     @Test
     void defaultsAsDecided() {
-        assertArrayEquals(new int[]{3, 5, 8}, U.radius());
-        assertEquals(3, ShieldMath.TIERS);
+        assertArrayEquals(new int[]{2, 3, 5, 8}, U.radius());
+        assertEquals(4, ShieldMath.TIERS);
         for (int t = 0; t < ShieldMath.TIERS; t++) {
             assertTrue(U.activeDrain()[t] >= 10 * U.standbyDrain()[t], "active drain is much bigger than standby");
             assertTrue(ShieldMath.capacity(U, t) / U.activeDrain()[t] >= 20 * 60, "a full gauntlet lasts at least a minute active");
@@ -21,37 +23,38 @@ class ShieldMathTest {
         }
         assertEquals(80, U.activeTicks());
         assertFalse(U.pvp(), "PvP off by default");
-        assertEquals(1, ShieldMath.look(0), "Wyvern is DA colour 1");
-        assertEquals(3, ShieldMath.look(2), "Chaotic is DA colour 3");
+        assertEquals(0, ShieldMath.look(ShieldMath.DRAKE), "Drake is DA colour 0");
+        assertEquals(1, ShieldMath.look(W), "Wyvern is DA colour 1");
+        assertEquals(3, ShieldMath.look(C), "Chaotic is DA colour 3");
     }
 
     @Test
     void standbyThenActiveThenStandby() {
-        long full = ShieldMath.capacity(U, 0);
-        ShieldMath.Step s = ShieldMath.step(U, 0, full, 100, Long.MIN_VALUE);
+        long full = ShieldMath.capacity(U, W);
+        ShieldMath.Step s = ShieldMath.step(U, W, full, 100, Long.MIN_VALUE);
         assertEquals(ShieldMath.Mode.STANDBY, s.mode());
-        assertEquals(U.standbyDrain()[0], s.cost());
+        assertEquals(U.standbyDrain()[W], s.cost());
         long until = ShieldMath.activeUntil(U, 100);
         assertEquals(180, until);
-        s = ShieldMath.step(U, 0, full, 179, until);
+        s = ShieldMath.step(U, W, full, 179, until);
         assertEquals(ShieldMath.Mode.ACTIVE, s.mode());
-        assertEquals(U.activeDrain()[0], s.cost());
-        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, 0, full, 180, until).mode(), "back to standby after the active time");
+        assertEquals(U.activeDrain()[W], s.cost());
+        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, W, full, 180, until).mode(), "back to standby after the active time");
     }
 
     @Test
     void noEnergyNoShield() {
-        assertEquals(new ShieldMath.Step(ShieldMath.Mode.OFF, 0), ShieldMath.step(U, 0, 0, 0, Long.MIN_VALUE));
-        long standby = U.standbyDrain()[1];
-        assertEquals(ShieldMath.Mode.OFF, ShieldMath.step(U, 1, standby - 1, 0, Long.MIN_VALUE).mode(), "one short of a tick");
-        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, 1, standby, 0, Long.MIN_VALUE).mode());
+        assertEquals(new ShieldMath.Step(ShieldMath.Mode.OFF, 0), ShieldMath.step(U, W, 0, 0, Long.MIN_VALUE));
+        long standby = U.standbyDrain()[D];
+        assertEquals(ShieldMath.Mode.OFF, ShieldMath.step(U, D, standby - 1, 0, Long.MIN_VALUE).mode(), "one short of a tick");
+        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, D, standby, 0, Long.MIN_VALUE).mode());
         // active with only standby energy left: off, not a quiet standby
-        assertEquals(ShieldMath.Mode.OFF, ShieldMath.step(U, 1, standby, 0, 50).mode());
+        assertEquals(ShieldMath.Mode.OFF, ShieldMath.step(U, D, standby, 0, 50).mode());
     }
 
     @Test
     void chargerRate() {
-        long cap = ShieldMath.capacity(U, 0), rate = ShieldMath.receiveRate(cap);
+        long cap = ShieldMath.capacity(U, W), rate = ShieldMath.receiveRate(cap);
         assertEquals(cap / ShieldMath.FILL_TICKS, rate);
         assertEquals(rate, ShieldMath.receive(0, cap, rate, Long.MAX_VALUE));
         assertEquals(5, ShieldMath.receive(cap - 5, cap, rate, 1000));
@@ -128,26 +131,26 @@ class ShieldMathTest {
 
     @Test
     void brokenIsOffAndFree() {
-        long full = ShieldMath.capacity(U, 0);
-        assertEquals(new ShieldMath.Step(ShieldMath.Mode.OFF, 0), ShieldMath.step(U, 0, full, 100, 200, 150), "broken until 150");
-        assertEquals(ShieldMath.Mode.ACTIVE, ShieldMath.step(U, 0, full, 150, 200, 150).mode(), "back at 150");
-        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, 0, full, 300, 200, Long.MIN_VALUE).mode());
-        assertEquals(1_000 + K.breakTicks()[1], ShieldMath.brokenUntil(K, 1, 1_000));
+        long full = ShieldMath.capacity(U, W);
+        assertEquals(new ShieldMath.Step(ShieldMath.Mode.OFF, 0), ShieldMath.step(U, W, full, 100, 200, 150), "broken until 150");
+        assertEquals(ShieldMath.Mode.ACTIVE, ShieldMath.step(U, W, full, 150, 200, 150).mode(), "back at 150");
+        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, W, full, 300, 200, Long.MIN_VALUE).mode());
+        assertEquals(1_000 + K.breakTicks()[D], ShieldMath.brokenUntil(K, D, 1_000));
     }
 
     @Test
     void overload() {
         ShieldMath.Hits h = ShieldMath.Hits.NONE;
-        for (int i = 0; i < K.maxHits()[0]; i++) h = h.add(10, K.hitWindow());
-        assertEquals(K.maxHits()[0], h.count());
-        assertFalse(ShieldMath.overloaded(K, 0, h, 0), "as many hits as it takes: holds");
-        assertTrue(ShieldMath.overloaded(K, 0, h.add(10, K.hitWindow()), 0), "one more breaks it");
+        for (int i = 0; i < K.maxHits()[W]; i++) h = h.add(10, K.hitWindow());
+        assertEquals(K.maxHits()[W], h.count());
+        assertFalse(ShieldMath.overloaded(K, W, h, 0), "as many hits as it takes: holds");
+        assertTrue(ShieldMath.overloaded(K, W, h.add(10, K.hitWindow()), 0), "one more breaks it");
         assertEquals(1, h.add(10 + K.hitWindow(), K.hitWindow()).count(), "a hit after the window starts a new count");
-        assertTrue(ShieldMath.overloaded(K, 0, ShieldMath.Hits.NONE.add(0, 40), K.heavyHit()[0]), "one heavy hit");
-        assertFalse(ShieldMath.overloaded(K, 2, ShieldMath.Hits.NONE.add(0, 40), K.heavyHit()[0]), "not heavy for a Chaotic one");
+        assertTrue(ShieldMath.overloaded(K, W, ShieldMath.Hits.NONE.add(0, 40), K.heavyHit()[W]), "one heavy hit");
+        assertFalse(ShieldMath.overloaded(K, C, ShieldMath.Hits.NONE.add(0, 40), K.heavyHit()[W]), "not heavy for a Chaotic one");
         ShieldMath.Combat never = new ShieldMath.Combat(true, K.reflectCost(), K.pulseCost(), K.pulseCooldown(), K.pulseOnHit(), K.maxHits(),
-                K.hitWindow(), new float[]{0, 0, 0}, K.breakTicks(), K.lowPowerPercent(), true, true);
-        assertFalse(ShieldMath.overloaded(never, 0, ShieldMath.Hits.NONE.add(0, 40), 1_000), "heavy hit 0: never");
+                K.hitWindow(), new float[]{0, 0, 0, 0}, K.breakTicks(), K.lowPowerPercent(), true, true);
+        assertFalse(ShieldMath.overloaded(never, W, ShieldMath.Hits.NONE.add(0, 40), 1_000), "heavy hit 0: never");
     }
 
     @Test
@@ -192,12 +195,12 @@ class ShieldMathTest {
         assertEquals(30, ShieldMath.plantedDrain(X, 20));
         assertEquals(2, ShieldMath.plantedDrain(X, 1), "rounded up");
         assertEquals(0, ShieldMath.plantedDrain(X, 0));
-        long full = ShieldMath.capacity(U, 0);
-        ShieldMath.Step s = ShieldMath.step(U, 0, full, 100, Long.MIN_VALUE, Long.MIN_VALUE, X);
+        long full = ShieldMath.capacity(U, W);
+        ShieldMath.Step s = ShieldMath.step(U, W, full, 100, Long.MIN_VALUE, Long.MIN_VALUE, X);
         assertEquals(ShieldMath.Mode.STANDBY, s.mode());
         assertEquals(30, s.cost(), "Wyvern standby 20 x 150%");
-        assertEquals(ShieldMath.Mode.OFF, ShieldMath.step(U, 0, 25, 100, Long.MIN_VALUE, Long.MIN_VALUE, X).mode(), "25 is enough unplanted, not planted");
-        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, 0, 25, 100, Long.MIN_VALUE, Long.MIN_VALUE, null).mode());
+        assertEquals(ShieldMath.Mode.OFF, ShieldMath.step(U, W, 25, 100, Long.MIN_VALUE, Long.MIN_VALUE, X).mode(), "25 is enough unplanted, not planted");
+        assertEquals(ShieldMath.Mode.STANDBY, ShieldMath.step(U, W, 25, 100, Long.MIN_VALUE, Long.MIN_VALUE, null).mode());
     }
 
     @Test
@@ -241,10 +244,10 @@ class ShieldMathTest {
     /** #506: the size picked is kept between 1 and the tier's radius; 0 is the full size. */
     @Test
     void sizeStaysInTheTier() {
-        assertEquals(5, ShieldMath.radius(U, 1, 0), "0: full size");
-        assertEquals(3, ShieldMath.radius(U, 1, 3));
-        assertEquals(5, ShieldMath.radius(U, 1, 99), "never above the tier's radius");
-        assertEquals(5, ShieldMath.radius(U, 1, -4));
+        assertEquals(5, ShieldMath.radius(U, D, 0), "0: full size");
+        assertEquals(3, ShieldMath.radius(U, D, 3));
+        assertEquals(5, ShieldMath.radius(U, D, 99), "never above the tier's radius");
+        assertEquals(5, ShieldMath.radius(U, D, -4));
     }
 
     /** #506: a smaller shield drains (size / full)^2 of the drain, rounded up, at least 1; never more than the full drain. */
@@ -255,8 +258,8 @@ class ShieldMathTest {
         assertEquals(100, ShieldMath.radiusDrain(100, 12, 10), "never more");
         assertEquals(1, ShieldMath.radiusDrain(20, 1, 8), "20 / 64 rounds up to 1");
         assertEquals(0, ShieldMath.radiusDrain(0, 1, 8));
-        ShieldMath.Step full = ShieldMath.step(U, 2, 1_000_000, 0, Long.MIN_VALUE, Long.MIN_VALUE, null);
-        ShieldMath.Step half = ShieldMath.step(U, 2, 1_000_000, 0, Long.MIN_VALUE, Long.MIN_VALUE, null, 4);
+        ShieldMath.Step full = ShieldMath.step(U, C, 1_000_000, 0, Long.MIN_VALUE, Long.MIN_VALUE, null);
+        ShieldMath.Step half = ShieldMath.step(U, C, 1_000_000, 0, Long.MIN_VALUE, Long.MIN_VALUE, null, 4);
         assertEquals(80, full.cost());
         assertEquals(20, half.cost(), "radius 4 of 8: a quarter of 80");
     }
@@ -267,7 +270,7 @@ class ShieldMathTest {
         ShieldMath.Edge e = ShieldMath.Edge.DEFAULT;
         assertTrue(e.on());
         for (int t = 1; t < ShieldMath.TIERS; t++) assertTrue(ShieldMath.edgeDamage(e, t) >= ShieldMath.edgeDamage(e, t - 1), "no less each tier");
-        assertTrue(ShieldMath.edgeDamage(e, 2) <= 4, "only a little damage");
+        assertTrue(ShieldMath.edgeDamage(e, C) <= 4, "only a little damage");
         assertFalse(ShieldMath.edgeReady(e, 10, 0));
         assertTrue(ShieldMath.edgeReady(e, 20, 0));
         assertEquals(ShieldMath.DomeLook.FAINT, ShieldMath.DomeLook.NORMAL.fainter(ShieldMath.DomeLook.FAINT));
@@ -279,16 +282,16 @@ class ShieldMathTest {
     @Test
     void deflectNumbers() {
         ShieldMath.Deflect d = ShieldMath.Deflect.DEFAULT;
-        assertEquals(100_000, ShieldMath.blastCost(d, 0, 4F), "TNT on a Wyvern gauntlet: 4 x 25,000");
-        assertEquals(75_000, ShieldMath.blastCost(d, 0, 3F), "a creeper");
-        assertEquals(0, ShieldMath.blastCost(d, 0, 0F));
-        assertFalse(ShieldMath.blastOverloads(d, 0, 6F), "a charged creeper: just held by a Wyvern gauntlet");
-        assertTrue(ShieldMath.blastOverloads(d, 0, 7F), "a wither spawning: too much");
-        assertFalse(ShieldMath.blastOverloads(d, 2, 7F), "the Chaotic one holds it");
-        ShieldMath.Deflect never = new ShieldMath.Deflect(true, new long[]{1, 1, 1}, new float[]{0, 0, 0}, true, true, true, false, new int[]{0, 0, 0}, 0);
-        assertFalse(ShieldMath.blastOverloads(never, 0, 1000F), "0: never");
-        assertEquals(1_600, ShieldMath.plantedUntil(d, 1, 1_000), "30 s");
-        assertEquals(Long.MAX_VALUE, ShieldMath.plantedUntil(never, 1, 1_000), "0: no limit");
+        assertEquals(100_000, ShieldMath.blastCost(d, W, 4F), "TNT on a Wyvern gauntlet: 4 x 25,000");
+        assertEquals(75_000, ShieldMath.blastCost(d, W, 3F), "a creeper");
+        assertEquals(0, ShieldMath.blastCost(d, W, 0F));
+        assertFalse(ShieldMath.blastOverloads(d, W, 6F), "a charged creeper: just held by a Wyvern gauntlet");
+        assertTrue(ShieldMath.blastOverloads(d, W, 7F), "a wither spawning: too much");
+        assertFalse(ShieldMath.blastOverloads(d, C, 7F), "the Chaotic one holds it");
+        ShieldMath.Deflect never = new ShieldMath.Deflect(true, new long[]{1, 1, 1, 1}, new float[]{0, 0, 0, 0}, true, true, true, false, new int[]{0, 0, 0, 0}, 0);
+        assertFalse(ShieldMath.blastOverloads(never, W, 1000F), "0: never");
+        assertEquals(1_600, ShieldMath.plantedUntil(d, D, 1_000), "30 s");
+        assertEquals(Long.MAX_VALUE, ShieldMath.plantedUntil(never, D, 1_000), "0: no limit");
         assertEquals(200, ShieldMath.plantWait(d, 1_000, 1_000));
         assertEquals(50, ShieldMath.plantWait(d, 1_150, 1_000));
         assertEquals(0, ShieldMath.plantWait(d, 1_200, 1_000));
@@ -318,5 +321,59 @@ class ShieldMathTest {
         double x = 3 + d[0], y = 1 + d[1], z = 4 + d[2];
         assertEquals(0, d[1], 1e-9, "sideways");
         assertEquals(2.5, Math.sqrt(x * x + y * y + z * z), 1e-9, "to 0.5 inside the edge");
+    }
+
+    /**
+     * #602: the Drake gauntlet below Wyvern: radius 2, 500k charge, half of Wyvern's drains, costs and hit limits, 2 s
+     * longer broken, holds a creeper (3) but not TNT (4), and a planted dome of 15 s (not 0, which means "until picked up").
+     */
+    @Test
+    void drakeNumbers() {
+        int k = ShieldMath.DRAKE;
+        assertEquals(0, k);
+        assertEquals("drake", ShieldMath.TIER_NAMES[k]);
+        assertEquals(2, ShieldMath.radius(U, k));
+        assertEquals(500_000, ShieldMath.capacity(U, k));
+        assertEquals(10, ShieldMath.drain(U, k, ShieldMath.Mode.STANDBY));
+        assertEquals(400, ShieldMath.drain(U, k, ShieldMath.Mode.ACTIVE));
+        assertEquals(ShieldMath.capacity(U, W) / 4, ShieldMath.capacity(U, k), "a quarter of Wyvern's charge");
+        assertEquals(U.standbyDrain()[W] / 2, U.standbyDrain()[k], "half of Wyvern's standby drain");
+        assertEquals(25_000, K.pulseCost()[k]);
+        assertEquals(K.pulseCost()[W] / 2, K.pulseCost()[k]);
+        assertEquals(5, K.maxHits()[k]);
+        assertEquals(K.maxHits()[W] / 2, K.maxHits()[k]);
+        assertEquals(6F, K.heavyHit()[k]);
+        assertEquals(240, K.breakTicks()[k], "12 s broken");
+        assertFalse(ShieldMath.canReflect(K, k), "no reflect");
+        ShieldMath.Edge e = ShieldMath.Edge.DEFAULT;
+        assertEquals(0.5F, ShieldMath.edgeDamage(e, k));
+        assertEquals(2_500, ShieldMath.edgeCost(e, k));
+        ShieldMath.Deflect d = ShieldMath.Deflect.DEFAULT;
+        assertEquals(37_500, ShieldMath.blastCost(d, k, 3F), "a creeper: 3 x 12,500");
+        assertFalse(ShieldMath.blastOverloads(d, k, 3F), "holds a creeper");
+        assertTrue(ShieldMath.blastOverloads(d, k, 4F), "TNT breaks it");
+        assertFalse(ShieldMath.blastOverloads(d, W, 4F), "Wyvern still holds TNT");
+        assertEquals(300, d.plantTicks()[k], "15 s planted");
+        assertEquals(1_300, ShieldMath.plantedUntil(d, k, 1_000), "a real time limit, not \"until picked up\"");
+        long standbyMinutes = ShieldMath.capacity(U, k) / U.standbyDrain()[k] / 20 / 60;
+        assertTrue(standbyMinutes >= 40, "about 40 minutes on standby");
+        assertTrue(ShieldMath.capacity(U, k) / U.activeDrain()[k] >= 20 * 60, "about a minute active");
+    }
+
+    /** #602: the old gauntlets keep their numbers after the Drake one came in below them. */
+    @Test
+    void oldTiersKeepTheirNumbers() {
+        assertEquals(3, ShieldMath.radius(U, W));
+        assertEquals(5, ShieldMath.radius(U, D));
+        assertEquals(8, ShieldMath.radius(U, C));
+        assertEquals(2_000_000, ShieldMath.capacity(U, W));
+        assertEquals(32_000_000, ShieldMath.capacity(U, C));
+        assertEquals(10, K.maxHits()[W]);
+        assertEquals(200, K.breakTicks()[W]);
+        assertEquals(25_000, K.reflectCost()[D]);
+        assertEquals(40_000, K.reflectCost()[C]);
+        assertEquals(6F, ShieldMath.Deflect.DEFAULT.maxBlast()[W]);
+        assertEquals(600, ShieldMath.Deflect.DEFAULT.plantTicks()[W]);
+        assertEquals(List.of("drake", "wyvern", "draconic", "chaotic"), List.of(ShieldMath.TIER_NAMES), "config sections stay by name");
     }
 }

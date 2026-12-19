@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 278 | 139 | 157 |
-| Items (not block items) | 109 | 22 | 5 |
+| Items (not block items) | 110 | 23 | 5 |
 
 The 276 block items share their block's row.
 
@@ -346,6 +346,7 @@ The 276 block items share their block's row.
 | `drake_pickaxe` | - | - | no (nothing to measure) |
 | `drake_rift_tablet` | - | in inventory | skipped: ticks only while a player carries it (one player in a bench); no world cost per placed block |
 | `drake_scythe` | - | - | no (nothing to measure) |
+| `drake_shield_gauntlet` | - | in inventory | skipped: ticks only while a player carries it, and then only drops a stale shield look (#501); no world cost |
 | `drake_stack_card` | - | - | no (nothing to measure) |
 | `drake_sword` | - | - | no (nothing to measure) |
 | `fluid_filter_card` | - | - | no (nothing to measure) |
