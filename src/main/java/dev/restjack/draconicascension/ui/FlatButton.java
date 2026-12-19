@@ -513,8 +513,10 @@ public final class FlatButton {
 
         @Override
         public void renderBackground(GuiRender r, double mouseX, double mouseY, float partialTicks) {
-            switchBox(r, xMin() + Math.round((xSize() - SWITCH_W) / 2.0), yMin() + Math.round((ySize() - SWITCH_H) / 2.0), b.toggleState(),
-                    !b.isDisabled() && b.isMouseOver());
+            double x = xMin() + Math.round((xSize() - SWITCH_W) / 2.0), y = yMin() + Math.round((ySize() - SWITCH_H) / 2.0);
+            switchBox(r, x, y, b.toggleState(), !b.isDisabled() && b.isMouseOver());
+            // #602: a disabled switch (e.g. Reflect on a tier that can't) is drawn faded, like a disabled tick box
+            if (b.isDisabled()) rounded(r, x, y, SWITCH_W, SWITCH_H, (panelFill() & 0x00FFFFFF) | 0x90000000, 0);
         }
     }
 }

@@ -111,6 +111,18 @@ class ShieldMathTest {
 
     static final ShieldMath.Combat K = ShieldMath.Combat.DEFAULT;
 
+    /**
+     * #602: the settings screen's Reflect switch is usable (ShieldScreen.reflectAllowed is canReflect) on Draconic and up,
+     * and greyed on Drake and Wyvern, whose tooltip names the lowest tier that can.
+     */
+    @Test
+    void reflectSwitchActiveFromDraconic() {
+        assertFalse(ShieldMath.canReflect(K, ShieldMath.DRAKE), "Drake: greyed");
+        assertFalse(ShieldMath.canReflect(K, ShieldMath.WYVERN), "Wyvern: greyed");
+        assertTrue(ShieldMath.canReflect(K, ShieldMath.DRACONIC), "Draconic: usable");
+        assertEquals(ShieldMath.DRACONIC, ShieldMath.lowestReflectTier(K), "the tooltip names Draconic by default");
+    }
+
     @Test
     void combatDefaults() {
         assertFalse(ShieldMath.canReflect(K, ShieldMath.WYVERN), "reflect is a Draconic upgrade");
@@ -119,6 +131,7 @@ class ShieldMathTest {
         ShieldMath.Combat off = new ShieldMath.Combat(false, K.reflectCost(), K.pulseCost(), K.pulseCooldown(), K.pulseOnHit(), K.maxHits(),
                 K.hitWindow(), K.heavyHit(), K.breakTicks(), K.lowPowerPercent(), K.friendsTeam(), K.friendsPets());
         assertFalse(ShieldMath.canReflect(off, ShieldMath.CHAOTIC), "the server turned it off");
+        assertEquals(-1, ShieldMath.lowestReflectTier(off), "no tier reflects when the server turned it off");
         for (int t = 0; t < ShieldMath.TIERS; t++) {
             assertTrue(K.pulseCost()[t] * 10 <= ShieldMath.capacity(U, t), "at least ten pulses in a full gauntlet");
             if (t > 0) {
