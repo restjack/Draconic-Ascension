@@ -302,6 +302,11 @@ public final class PerfPlan {
                 Work.DE, true, true));
         k.add(new Kind("de_generators_working", "the same with coal, each pushing into a Creative Compact Core under it (#518)", 0,
                 NO_TIER, List.of(), null, Work.DE, true, true));
+        k.add(new Kind("de_generator_sinks", "de_generators_working's " + DePlan.GENERATORS + " Creative Compact Cores alone, no "
+                + "generator over them: working generators cost de_generators_working minus this (#518)", 0, NO_TIER, List.of(), null,
+                Work.DE, true, true));
+        k.add(new Kind("de_generators_working_plain", "the same " + DePlan.GENERATORS + " generators with coal, each pushing into a "
+                + "Creative OP Capacitor under it (a sink with no block renderer; #518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
         k.add(new Kind("de_vs_da_crystals", DePlan.SIDE_BY_SIDE + " Draconic crystals (the de_crystals_100_working network) left of "
                 + "the view and " + DePlan.SIDE_BY_SIDE + " DA Rift Crystals on one channel (a Creative feeding, the rest Out) right of "
                 + "it, for the FPS overlay (client only, #518)", 0, NO_TIER, List.of(), null, Work.DE, true, false));

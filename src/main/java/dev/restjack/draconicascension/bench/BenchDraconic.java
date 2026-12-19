@@ -12,6 +12,7 @@ import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCor
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingInjector;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileGenerator;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.compactcore.CompactCoreTile;
 import dev.restjack.draconicascension.rift.RiftCrystalTile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -49,6 +50,8 @@ public final class BenchDraconic {
             case REACTOR -> reactor(level, origin, s.working(), refused);
             case FUSION -> fusion(level, origin, s.working(), refused);
             case GENERATORS -> generators(level, origin, s.working(), refused);
+            case GENERATOR_SINKS -> generatorSinks(level, origin, refused);
+            case GENERATORS_PLAIN -> generators(level, origin, true, refused);
             case DE_VS_DA -> crystals(level, DePlan.leftNetwork(), origin, refused) + riftCrystals(level, DePlan.rightSpots(), origin, refused);
             case DE_SIDE -> crystals(level, DePlan.leftNetwork(s.units()), origin, refused);
             case DA_SIDE -> riftCrystals(level, DePlan.rightSpots(s.units()), origin, refused);
@@ -215,6 +218,14 @@ public final class BenchDraconic {
             if (working) g.itemHandler.setStackInSlot(0, new ItemStack(Items.COAL, 64));
             ok++;
         }
+        return ok;
+    }
+
+    /** The working generators' sinks with no generator: each is ready as it stands (nothing to set up). */
+    static int generatorSinks(ServerLevel level, BlockPos origin, List<String> refused) {
+        int ok = 0;
+        for (int[] s : DePlan.generatorSpots())
+            if (tile(level, origin.offset(s[0], 0, s[1]), CompactCoreTile.class, refused) != null) ok++;
         return ok;
     }
 

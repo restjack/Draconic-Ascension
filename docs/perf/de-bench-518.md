@@ -20,7 +20,9 @@ are per tile (NBT on the placed block or calls on the block entity). No config f
 | `de_fusion` | 4 Fusion Crafting Cores, each with 7 Wyvern injectors, on a diagonal so no core reaches another core's injectors. Idle. |
 | `de_fusion_working` | The same, each core crafting (4 Draconium Blocks as the catalyst, 6 Draconium Cores and a Dragon Heart in the injectors), powered by Creative OP Capacitors. |
 | `de_generators` | 200 DE Generators, no fuel. |
-| `de_generators_working` | 200 Generators burning coal, each with a Creative Compact Energy Core next to it as a sink. |
+| `de_generators_working` | 200 Generators burning coal, each with a Creative Compact Energy Core under it as a sink. |
+| `de_generator_sinks` | The 200 Creative Compact Energy Cores of `de_generators_working` alone, in the same spots, with no generator over them (nothing feeds them; a Creative core holds itself half full either way, so it draws the same). Working generators cost `de_generators_working` minus this. |
+| `de_generators_working_plain` | The 200 working generators again, each pushing into a Creative OP Capacitor under it instead: Draconic's capacitor takes energy from any side and has no block renderer, so the frame shows the generators and not the sink. |
 | `de_vs_da_crystals` | Client only: 100 DE crystals (a working network, as above) on the left and 100 DA Rift Crystals (one Creative crystal feeding a channel, the rest Out) on the right, for an FPS check of one against the other. |
 | `de_crystals_only_200`, `da_crystals_only_200` | Client only: each side of `de_vs_da_crystals` alone, at 200 crystals with the same layout and spacing. The DE one is a working network (energy flowing); the DA one is 200 Rift Crystals on one channel, the first a Creative crystal feeding it, the rest Out. |
 
@@ -34,7 +36,13 @@ On the PC, from the DA checkout:
 ```
 python tools/run_client_bench.py --perf --only de_vs_da_crystals
 python tools/run_client_bench.py --perf --only de_crystals_200_working,de_energy_core_working,de_reactor_running,de_fusion_working,de_generators_working
-python tools/run_server_bench.py --only de_crystals_50,de_crystals_50_working,de_crystals_100,de_crystals_100_working,de_crystals_200,de_crystals_200_working,de_energy_core,de_energy_core_working,de_reactor,de_reactor_running,de_fusion,de_fusion_working,de_generators,de_generators_working
+python tools/run_server_bench.py --only de_crystals_50,de_crystals_50_working,de_crystals_100,de_crystals_100_working,de_crystals_200,de_crystals_200_working,de_energy_core,de_energy_core_working,de_reactor,de_reactor_running,de_fusion,de_fusion_working,de_generators,de_generators_working,de_generator_sinks,de_generators_working_plain
+```
+
+For the generators' own client cost (see the correction under "Client cost"):
+
+```
+python tools/run_client_bench.py --perf --only de_generators,de_generators_working,de_generator_sinks,de_generators_working_plain
 ```
 
 The first gives the FPS of DE crystals next to DA crystals. The second gives FPS and MSPT for the working scenes. The
@@ -182,6 +190,13 @@ real cost is on the client, in frame time.
 | de_fusion_working | 4 cores | 0.55 | 1298 | 0.10 ms | 25 µs a core |
 | de_generators_working | 200 generators | 12.71 (p99 16.2) | 76 | 12.26 ms | 61 µs a generator |
 
+**Correction (generators).** The `de_generators_working` row does not measure DE's generators. Each working generator
+stands on a DA Creative Compact Energy Core as its sink, and DA's Compact Core renderer draws a sphere, a shell and its
+rings for every core each frame. A Creative core is held half full, so it never uses the cached ring mesh of a steady
+(empty or full) core. Most of the 12.26 ms, and so the "61 µs a generator", is those 200 DA cores, not the generators.
+The kinds `de_generator_sinks` (the sinks alone) and `de_generators_working_plain` (a sink with no renderer) measure
+the split; until they are run, read working generators as unknown, somewhere between the idle cost and this row.
+
 For scale: 6 working DA quarries add about 0.3 ms (about 50 µs a quarry), and a quarry is a much bigger machine than
 a crystal or a generator.
 
@@ -210,11 +225,38 @@ The split run on the same desktop client (baseline 0.46 ms):
 
 - A DA Rift Crystal costs about 11 times less than a DE crystal, not 3 times as the estimate above guessed. The
   per-crystal draw (option 4 below, batching as in #260) is the main lever for DE crystals.
-- An idle generator costs about 4 µs, against about 61 µs working. So about 57 µs a generator comes from the working
-  state (the fan turning and its lighting, particles and sound), not from drawing the block. Option 7 (particles and
-  sound) and the working-state part of option 6 matter more than the idle fan.
+- An idle generator costs about 4 µs. The "about 61 µs working" this note gave before, and so "about 57 µs a
+  generator from the working state", is wrong: the working scene also holds 200 DA Compact Cores as sinks, and their
+  renderer is most of that frame (see the correction above). The working generators' own cost is
+  `de_generators_working` minus `de_generator_sinks`, or `de_generators_working_plain` directly. Until then, the
+  choice between options 6 and 7 is open.
 - The client log had no "Failed to create new sound handle" lines, so 200 generator sounds did not run out of sound
   channels. The particles-on-Minimal and sound-off variants were not run yet.
+
+### DE 1.47 (job/518-render-perf) results
+
+The same desktop client, DE 1.45 against DE 1.47 from the fork's job/518-render-perf branch (frame ms; median/p99
+where both were noted):
+
+| Kind | DE 1.45 | DE 1.47 |
+| --- | --- | --- |
+| de_crystals_only_200 | 6.94 / 13.08 | 4.24 / 5.90 |
+| de_crystals_200_working | 8.74 / 15.39 | 5.83 / 7.55 |
+| de_generators (idle) | 1.52 | 0.77 |
+| de_generators_working | 13.39 | 13.74 |
+| de_reactor_running | 1.85 | 1.96 |
+| de_energy_core_working | 1.08 / 3.10 | 1.06 / 2.11 |
+| da_crystals_only_200 | 1.47 | 1.27 (noise; DA's own crystals did not change) |
+
+No shader errors in the client log.
+
+- DE crystals: the median drops by about 40% and the p99 by more than half (fewer per-frame objects).
+- Idle generators: about half the cost (the fan).
+- Working generators: no change, because the sinks dominate that scene (see the correction under "Client cost"). With
+  the idle generators at 0.77 ms, about 13 ms of the 13.74 ms is the 200 DA Creative Compact Cores' renderer while
+  they fill, about 65 µs a core. That is a DA-side finding: DA's Compact Core renderer, not DE, is the large cost in
+  that scene. `de_generator_sinks` and `de_generators_working_plain` confirm it.
+- Reactor and energy core: about the same (the core's p99 is lower).
 
 ### Likely causes, read from the DE jar (client code)
 
@@ -302,7 +344,7 @@ DA-side options do not touch DE. Changes in the DE fork are the owner's call.
 | Option | Where | Expected gain | Risk |
 | --- | --- | --- | --- |
 | 1. Measure the splits first: run the command above (`de_crystals_only_200`, `da_crystals_only_200`, `de_generators`), and `de_generators_working` once with particles on Minimal and once with sound off | DA bench, no change | Tells which generator part to fix and confirms the DE/DA crystal ratio | None |
-| 2. Say it in the docs: DE crystal networks and DE generators cost client frame time (about 40 µs a crystal and 60 µs a generator in view); DA's Rift Crystals do the same job at about a third of the cost | DA docs (at the end of the queue, as docs go last) | Players can choose; no code | None |
+| 2. Say it in the docs: DE crystal networks cost client frame time (about 40 µs a crystal in view in DE 1.45); the generators' working cost is still to be measured (the old 60 µs was mostly DA's sink cores); DA's Rift Crystals do the same job at about a third of the cost | DA docs (at the end of the queue, as docs go last) | Players can choose; no code | None |
 | 3. A DA client renderer for DE's crystal blocks, using DA's `CrystalCache` and `AuroraBatch` (registered from DA for DE's block entity type) | DA, no DE code changed | About half the crystal cost (the per-crystal draws), so about 3 to 4 ms at 200 crystals | Medium: it changes how DE's crystals look, replaces DE's renderer from outside, and can break when DE changes; the owner's art rules apply |
 | 4. Crystal block renderer in the fork: capture the crystal geometry once and batch the shader draws, as DA did in job 21 R1 and #260 (Brandon's Core port.7 already has `ShaderDraw.capture(type, extra)` for this) | DE fork | About half the crystal cost, 3 to 4 ms at 200 | Medium: shader layout change in DE; needs the same care as #260 |
 | 5. Crystal effects in the fork: skip effects outside the view in `CrystalFXRenderer.extract`, draw fewer ring particles further away, and keep a ring's vertices for the tick instead of building them each frame | DE fork | 1 to 3 ms at 200 crystals, more when much of the network is behind the camera | Low: same look in view |
