@@ -8728,7 +8728,7 @@
   "msg.draconicascension.quarry.module.trash_on": "Trash on: junk blocks are destroyed while the Filter module is on.",
   "msg.draconicascension.quarry.module.trash_off": "Trash off.",
   "screen.draconicascension.quarry.page.modules": "Modules",
-  "screen.draconicascension.quarry.page.modules.info": "Laser Drill modules in the quarry: their slots, switches and costs.",
+  "screen.draconicascension.quarry.page.modules.info": "The modules in the quarry, its own and those it shares with the Laser Drill: their slots, switches and costs.",
   "screen.draconicascension.quarry.page.modules.short": "Mods",
   "screen.draconicascension.quarry.page.restore": "Restore",
   "screen.draconicascension.quarry.page.restore.info": "Put the land back as it digs, what it fills with, what the land needs, and the Restore button.",
