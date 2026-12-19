@@ -207,6 +207,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry Restore with Extra Heads (#593): in a Restore only job and in the fill pass at the end of a dig, every
+  head at work now fills its own piece at one head's speed, so all of them show the teal swarm. The total speed is the
+  same as before (one head no longer fills at all heads' speed); a head with no piece left waits for the others.
 - Crystal Quarry animation **Light** is now much cheaper to draw (#592): one shard and one laser for each head instead
   of three shards and their rays, a shorter arc, the chunk's outline without its corner beams, and a few break
   particles a block instead of the full burst. Full looks as before; Off still shows each head's beam only.
