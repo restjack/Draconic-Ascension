@@ -98,6 +98,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private static final int TAB_GAP = 2;
     /** Part 4a: a module row's height on the Modules page, and the most rows (Chaotic's 8 slots). */
     private static final int MOD_ROW = 13, MOD_ROWS = 8;
+    /** #599: the room of a module row's words with the server's XP off (name and cost columns together). */
+    static final int MOD_OFF_W = CW - 46;
     /** Part 4b: Creative's built-in modules, two columns of this many rows, this high. */
     private static final int CREATIVE_ROWS = 9, CREATIVE_ROW = 11;
     static final int TAB_Y = 15, PAGE_Y = 34, PREVIEW_Y = PAGE_Y + 6 * ROW, EST_Y = PREVIEW_Y + ROW + 1,
@@ -264,8 +266,12 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 continue;
             }
             int y = PAGE_Y + 13 + i * MOD_ROW;
-            place(text(row, () -> modName(ri)).setTooltip(() -> modTip(ri)), row, X, y + 2, CW - 100, 9);
-            place(text(row, () -> modCost(ri)).setTooltip(() -> modTip(ri)), row, X + CW - 98, y + 2, 52, 9);
+            GuiElement<?> words = group(row, () -> !xpOffRow(ri)), offWords = group(row, () -> xpOffRow(ri));
+            place(text(words, () -> modName(ri)).setTooltip(() -> modTip(ri)), words, X, y + 2, CW - 100, 9);
+            place(text(words, () -> modCost(ri)).setTooltip(() -> modTip(ri)), words, X + CW - 98, y + 2, 52, 9);
+            // #599: an XP Collector on a server with XP off: "XP off on this server" (grey; its tooltip names it), no OP/t
+            place(text(offWords, () -> tr("module.xp_collector.server_off").withStyle(ChatFormatting.GRAY))
+                    .setTooltip(() -> modTip(ri)), offWords, X, y + 2, MOD_OFF_W, 9);
             place(FlatButton.create(filled, () -> onOff(modOn(ri))).setTooltip(() -> modTip(ri)).onPress(() -> {
                 QuarryModules.Fit f = modFit(ri);
                 if (f != null) tile.requestSwitchModule(f.kind(), !modOn(ri));
@@ -306,11 +312,18 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private boolean modWorks(int i) {
         QuarryModules.Fit f = modFit(i);
         if (f == null || !modOn(i)) return false;
+        if (f.kind() == QuarryModules.Kind.XP_COLLECTOR) return tile.xpOn(); // #599: XP off on the server: it does nothing
         if (f.kind() != QuarryModules.Kind.EXTRA_HEAD) return true;
         List<QuarryModules.Fit> present = QuarryModules.present(tile.fitted(), tile.tier());
         int rank = 0;
         for (int k = 0; k < i && k < present.size(); k++) if (present.get(k).kind() == QuarryModules.Kind.EXTRA_HEAD) rank++;
         return rank < tile.activeModules().count(QuarryModules.Kind.EXTRA_HEAD);
+    }
+
+    /** #599: the row holds an XP Collector and this server has XP off. */
+    private boolean xpOffRow(int i) {
+        QuarryModules.Fit f = modFit(i);
+        return f != null && f.kind() == QuarryModules.Kind.XP_COLLECTOR && !tile.xpOn();
     }
 
     static Component kindName(QuarryModules.Fit f) {
@@ -323,6 +336,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private Component modName(int i) {
         QuarryModules.Fit f = modFit(i);
         if (f == null) return tr("module.empty").withStyle(ChatFormatting.DARK_GRAY);
+        if (xpOffRow(i)) return kindName(f).copy().withStyle(ChatFormatting.GRAY); // #599: does nothing on this server
         return kindName(f);
     }
 
@@ -436,7 +450,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 : pct < 0 ? tr("module.cost.less", -pct) : tr("module.cost", pct)).withStyle(ChatFormatting.GOLD));
         if (!QuarryMath.creative(tile.tier()) && f.kind() != QuarryModules.Kind.RESTORE) // #530: its power now
             l.add((modWorks(i) ? tr("module.opt", QuarryModuleGuide.signed(modOpt(f), QuarryOp::fullOpt)) : tr("module.opt.off")).withStyle(ChatFormatting.GOLD));
-        if (modOn(i) && !modWorks(i)) l.add(tr("module.extra_head.idle", tile.activeHeads()).withStyle(ChatFormatting.AQUA)); // #554
+        if (f.kind() == QuarryModules.Kind.XP_COLLECTOR && !tile.xpOn()) l.add(tr("module.xp_collector.server_off.info").withStyle(ChatFormatting.RED)); // #599
+        else if (modOn(i) && !modWorks(i)) l.add(tr("module.extra_head.idle", tile.activeHeads()).withStyle(ChatFormatting.AQUA)); // #554
         if (f.kind() == QuarryModules.Kind.FORTUNE || f.kind() == QuarryModules.Kind.SILK) l.add(tr("module.clash").withStyle(ChatFormatting.GRAY));
         if (f.kind().stacks()) l.add(tr("module.stacks", QuarryModules.count(tile.fitted(), f.kind()), f.kind().stackLimit(tile.tier())).withStyle(ChatFormatting.GRAY));
         if (f.kind() == QuarryModules.Kind.RIFT_OUTPUT) {
@@ -671,10 +686,30 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         place(text(g, () -> tr("sides.title")).setTooltip(this::sidesTip), g, kx, PAGE_Y + 1, kw, 9);
         place(text(g, this::sidesCount).setTooltip(this::sidesTip), g, kx, PAGE_Y + SIDES_COUNT_Y, kw, 9);
         place(text(g, () -> tr("sides.hint").withStyle(ChatFormatting.DARK_GRAY)), g, kx, PAGE_Y + SIDES_HINT_Y, kw, 9);
+        // #600: Out and Both sides also take liquids and liquid XP; greyed note when no mod adds liquid XP
+        place(note(g, () -> tr("sides.liquids").withStyle(ChatFormatting.GRAY)).setTooltip(this::sidesXpTip), g, kx, PAGE_Y + SIDES_NOTE_Y, kw, SIDES_NOTE_LINES * 10);
+        GuiElement<?> noXp = group(g, () -> !dev.restjack.draconicascension.ui.XpTanks.liquid());
+        place(note(noXp, () -> tr("sides.no_liquid_xp").withStyle(ChatFormatting.DARK_GRAY)).setTooltip(this::sidesXpTip), noXp,
+                kx, PAGE_Y + SIDES_NO_XP_Y, kw, SIDES_NO_XP_LINES * 10);
     }
 
     /** #564: the rows beside the Sides view, below the title: the counts and the hint (the legend has the modes). */
     static final int SIDES_COUNT_Y = 14, SIDES_HINT_Y = 26;
+    /** #600: the liquids note below the hint (at most its lines, 10 px each), and the no-liquid-XP note below it. */
+    static final int SIDES_NOTE_Y = 40, SIDES_NOTE_LINES = 3, SIDES_NO_XP_Y = SIDES_NOTE_Y + SIDES_NOTE_LINES * 10 + 2, SIDES_NO_XP_LINES = 5;
+
+    /** #600: a wrapped line of words. */
+    private static GuiText note(GuiElement<?> g, Supplier<Component> t) {
+        return new GuiText(g, t).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(false).setWrap(true);
+    }
+
+    /** #600: where the quarry's XP goes, in the order of the code (QuarryTile.addXp, xpTick). */
+    private List<Component> sidesXpTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("sides.xp_order"), tr("sides.xp_order.1").withStyle(ChatFormatting.GRAY),
+                tr("sides.xp_order.2").withStyle(ChatFormatting.GRAY), tr("sides.xp_order.3").withStyle(ChatFormatting.GRAY)));
+        if (!dev.restjack.draconicascension.ui.XpTanks.liquid()) l.add(tr("sides.no_liquid_xp").withStyle(ChatFormatting.DARK_GRAY));
+        return l;
+    }
 
     /** #564: the legend's tooltip: what each mode does on the quarry. */
     private List<Component> sidesLegendTip() {

@@ -7,7 +7,7 @@ package dev.restjack.draconicascension.quarry;
  * room is lost, as without the module. Ways out: liquid XP ({@code c:experience}, 20 mB a point) pushed into fluid stores
  * touching a casing on an Output or Both side, and the Modules page's Take button (levels into the player).
  * <p>
- * Server config {@code [crystalQuarry.xpCollector]} ({@link QuarryXpConfig}): {@code enabled} (off by default: no XP is kept) and the tank sizes.
+ * Server config {@code [crystalQuarry.xpCollector]} ({@link QuarryXpConfig}): {@code enabled} (on by default since #599; off: the module keeps no XP and costs no power) and the tank sizes.
  */
 public final class QuarryXp {
     private QuarryXp() {}
@@ -19,7 +19,7 @@ public final class QuarryXp {
     /** Ticks between two pushes of liquid XP into the touching stores. */
     public static final int PUSH_TICKS = 20;
 
-    private static volatile boolean enabled = false;
+    private static volatile boolean enabled = true; // #599: on by default
     private static volatile int[] sizes = TANK.clone();
 
     /** The server config's numbers ({@link QuarryXpConfig}); {@code tanks} by tier. */
@@ -29,7 +29,7 @@ public final class QuarryXp {
     }
 
     static void reset() {
-        set(false, TANK);
+        set(true, TANK); // #599
     }
 
     /** The server's switch (defaults until the file is loaded). */
