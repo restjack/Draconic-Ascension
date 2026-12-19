@@ -319,6 +319,15 @@ public final class SteelDraw {
         return take(pose, collector, model, mat, true, argb, light, false);
     }
 
+    /**
+     * #596 follow-up: {@link #takeTinted} for a see-through model whose renderer chose the card (the Compact Energy Core's
+     * shell with "GPU shell" on, {@link LookConfig#coreGpuShell}): taken even with "GPU glass" off, with the tint and light
+     * from the part's uniform block, so one mesh serves every core. False where {@link #takeGlass} is.
+     */
+    public static boolean takeGlassTinted(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat, int argb, int light) {
+        return take(pose, collector, model, mat, true, argb, light, true);
+    }
+
     private static boolean take(PoseStack pose, SubmitNodeCollector collector, ExtractedModel model, Matrix4fc mat, boolean tinted, int argb, int light,
                                 boolean chosen) {
         if (!open || !ready() || shaderPackMod()) return false;
@@ -507,7 +516,7 @@ public final class SteelDraw {
             }
         }
         lastCheck = String.format(java.util.Locale.ROOT, "%d parts, %d vertices: position differs %d (largest %.3g blocks), normal byte differs %d, colour/uv/overlay/light differ %d"
-                        + "; Solar glass (#431) %d parts, %d vertices, %d differ",
+                        + "; Solar glass and core shells (#431, #596) %d parts, %d vertices, %d differ",
                 parts, vertices, posDiff, worst, normalDiff, restDiff, chosenParts, chosenVertices, chosenDiff);
         DraconicAscension.LOG.info("GPU steel check (#359): {}", lastCheck);
     }

@@ -121,6 +121,16 @@ public final class CachedGeo {
     }
 
     /**
+     * #596 follow-up: as {@link #submitTinted(PoseStack, SubmitNodeCollector, int, int)}, for a see-through model whose
+     * renderer chose the GPU glass draw ({@code glassOnCard}: the Compact Energy Core's shell with "GPU shell" on). Where
+     * the card cannot take it, or with {@code glassOnCard} false, exactly the same as that method.
+     */
+    public void submitTinted(PoseStack pose, SubmitNodeCollector collector, int argb, int light, boolean glassOnCard) {
+        if (glassOnCard && !anyShader && SteelDraw.takeGlassTinted(pose, collector, still, null, argb, light)) return;
+        submitTinted(pose, collector, argb, light);
+    }
+
+    /**
      * Submits {@code model} through {@code mat} (local to block space; null = none). #359: a still part in the level
      * (a steel ring, the Rift rim, the Solar posts) goes to the frame's GPU draw instead ({@link SteelDraw}), with the
      * same pose; anything else, or with "GPU steel" off, is written vertex by vertex as before.

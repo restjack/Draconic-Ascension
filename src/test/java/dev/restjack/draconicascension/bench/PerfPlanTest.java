@@ -200,9 +200,9 @@ class PerfPlanTest {
             want.add("de_crystals_" + n + "_working");
         }
         want.addAll(List.of("de_energy_core", "de_energy_core_working", "de_reactor", "de_reactor_running", "de_fusion", "de_fusion_working",
-                "de_generators", "de_generators_working", "de_generator_sinks", "de_generators_working_plain", "de_vs_da_crystals",
-                "de_crystals_only_200", "da_crystals_only_200"));
-        Set<String> clientOnly = Set.of("de_vs_da_crystals", "de_crystals_only_200", "da_crystals_only_200");
+                "de_generators", "de_generators_working", "de_generator_sinks", "de_generator_sinks_gpushell", "de_generators_working_plain",
+                "de_vs_da_crystals", "de_crystals_only_200", "da_crystals_only_200"));
+        Set<String> clientOnly = Set.of("de_generator_sinks_gpushell", "de_vs_da_crystals", "de_crystals_only_200", "da_crystals_only_200");
         assertEquals(want, new ArrayList<>(DePlan.SCENES.keySet()), "the scenes, in run order");
         for (String n : want) {
             PerfPlan.Kind k = kind(n);

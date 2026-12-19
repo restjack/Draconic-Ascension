@@ -91,6 +91,9 @@ public final class LookConfig {
     /** #596: the default of "Kept rings" (the same look: the same vertices, kept instead of rebuilt). */
     public static final boolean CORE_KEPT_RINGS_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue CORE_KEPT_RINGS;
+    /** #596 follow-up: the default of "GPU shell" (off: the shell's see-through quads may draw in another order). */
+    public static final boolean CORE_GPU_SHELL_DEFAULT = false;
+    private static final ModConfigSpec.BooleanValue CORE_GPU_SHELL;
 
     static {
         B.comment("Celestial Manipulator: how it looks on this computer.", ConfigFiles.LIVE).push("celestialManipulator");
@@ -162,6 +165,11 @@ public final class LookConfig {
         CORE_KEPT_RINGS = B.comment("true (default): the rings are built once for each fill and kept, also while the core fills or drains",
                         "(faster with many cores in view; the same look). false: rebuilt every frame while it fills or drains, as before.")
                 .define("keptRings", CORE_KEPT_RINGS_DEFAULT);
+        CORE_GPU_SHELL = B.comment("false (default): the see-through shell round the orb is written every frame, sorted with the other see-through parts.",
+                        "true: one shell is kept on the graphics card and only moved and tinted each frame (faster with many cores in view).",
+                        "Needs gpuSteel on. Test first: where the shell overlaps glass, other core shells or Solar Crystal glass, they can draw",
+                        "in another order. It is still left out past 32 blocks.")
+                .define("gpuShell", CORE_GPU_SHELL_DEFAULT);
         B.pop();
     }
 
@@ -303,6 +311,26 @@ public final class LookConfig {
         } catch (RuntimeException e) {
             return CORE_KEPT_RINGS_DEFAULT;
         }
+    }
+
+    /** FPS bench only (#596 follow-up): "GPU shell" for this run, null to follow its rule. Never saved. */
+    public static Boolean benchCoreGpuShell;
+
+    /**
+     * "GPU shell" (#596 follow-up, off by default): the Compact Energy Core's see-through shell from GPU buffers, one
+     * mesh placed by the pose and tinted per core ({@code CachedGeo.submitTinted} with glass on the card). On only with
+     * "GPU steel" too ({@link dev.restjack.draconicascension.client.SteelMath#coreShellOnCard}), so "GPU steel" off
+     * still gives the whole old path. The default while the file is not loaded.
+     */
+    public static boolean coreGpuShell() {
+        if (benchCoreGpuShell != null) return benchCoreGpuShell;
+        boolean on;
+        try {
+            on = ConfigFiles.CLIENT.isLoaded() ? CORE_GPU_SHELL.get() : CORE_GPU_SHELL_DEFAULT;
+        } catch (RuntimeException e) {
+            on = CORE_GPU_SHELL_DEFAULT;
+        }
+        return dev.restjack.draconicascension.client.SteelMath.coreShellOnCard(on, gpuSteel());
     }
 
     /** "GPU glass" (#359); the default while the file is not loaded. */

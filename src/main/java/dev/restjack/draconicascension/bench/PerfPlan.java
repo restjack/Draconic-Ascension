@@ -189,6 +189,18 @@ public final class PerfPlan {
 
     private static final String STATUE = "[facing=north]", STATUE_ON = "[facing=north,powered=true,open=true]";
 
+    /**
+     * #596 follow-up: the end of a client kind's name that draws the Compact Energy Core's see-through shell from GPU
+     * buffers for that kind only ({@code LookConfig.benchCoreGpuShell}, the config file is never changed), to compare
+     * with the kind of the same name without it.
+     */
+    public static final String GPU_SHELL = "_gpushell";
+
+    /** #596 follow-up: true for a kind that turns the core's GPU shell on for its run ({@link #GPU_SHELL}). */
+    public static boolean gpuShell(Kind k) {
+        return k.client() && k.name().endsWith(GPU_SHELL);
+    }
+
     /** Every kind, in run order: the empty baseline first. */
     public static List<Kind> kinds() {
         List<Kind> k = new ArrayList<>();
@@ -243,6 +255,8 @@ public final class PerfPlan {
         k.add(kind("soul_spawners", "Soul Spawners with no soul", 2, TW, one(DA + "{tier}_soul_spawner"), Work.NONE));
         k.add(kind("compact_generators", "Compact Generators with no fuel", 2, T5, one(DA + "{tier}_compact_generator"), Work.NONE));
         k.add(kind("compact_cores", "Compact Energy Cores, empty", 2, T5, one(DA + "{tier}_compact_energy_core"), Work.NONE));
+        k.add(new Kind("compact_cores_gpushell", "the same cores with the Compact Energy Core's GPU shell on for this run "
+                + "(client only, #596)", 2, T5, one(DA + "{tier}_compact_energy_core"), null, Work.NONE, true, false));
         k.add(kind("portal_pedestals", "Portal Pedestals, no portal open", 2, T5, one(DA + "{tier}_dislocator_pedestal"), Work.NONE));
         k.add(kind("rift_devices", "Rift Meters, Rift Terminals and Rift Nexuses, on the bench channel", 2, NO_TIER, List.of(
                 List.of(p(0, 0, 0, DA + "rift_meter")), List.of(p(0, 0, 0, DA + "rift_terminal")), List.of(p(0, 0, 0, DA + "chaotic_rift_nexus"))),
@@ -305,6 +319,8 @@ public final class PerfPlan {
         k.add(new Kind("de_generator_sinks", "de_generators_working's " + DePlan.GENERATORS + " Creative Compact Cores alone, no "
                 + "generator over them: working generators cost de_generators_working minus this (#518)", 0, NO_TIER, List.of(), null,
                 Work.DE, true, true));
+        k.add(new Kind("de_generator_sinks_gpushell", "the same " + DePlan.GENERATORS + " Creative Compact Cores with the GPU "
+                + "shell on for this run (client only, #596)", 0, NO_TIER, List.of(), null, Work.DE, true, false));
         k.add(new Kind("de_generators_working_plain", "the same " + DePlan.GENERATORS + " generators with coal, each pushing into a "
                 + "Creative OP Capacitor under it (a sink with no block renderer; #518)", 0, NO_TIER, List.of(), null, Work.DE, true, true));
         k.add(new Kind("de_vs_da_crystals", DePlan.SIDE_BY_SIDE + " Draconic crystals (the de_crystals_100_working network) left of "

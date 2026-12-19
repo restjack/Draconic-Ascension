@@ -279,6 +279,7 @@ public final class ClientBench {
         LookConfig.benchSolarGlass = null;
         LookConfig.benchQuarryFrame = null; // #591
         LookConfig.benchNoBreakParticles = false; // #592
+        LookConfig.benchCoreGpuShell = null; // #596
         close = false;
         if (step >= steps.size()) {
             finish(mc);
@@ -324,6 +325,7 @@ public final class ClientBench {
         // #591: the working quarries' swarm look for this kind only (the config file is never changed)
         LookConfig.benchQuarryFrame = k.work().quarries() ? QuarryFrame.Look.valueOf(k.work().quarryLook()) : null;
         LookConfig.benchNoBreakParticles = !k.work().breakParticles(); // #592
+        LookConfig.benchCoreGpuShell = PerfPlan.gpuShell(k) ? Boolean.TRUE : null; // #596: the core's GPU shell for this kind only
         IntegratedServer server = mc.getSingleplayerServer();
         UUID id = mc.player.getUUID();
         server.execute(() -> {
@@ -532,6 +534,8 @@ public final class ClientBench {
         set.addProperty("quarryAnimation", LookConfig.quarryFrame().name()); // #591
         set.addProperty("quarryAnimationFrom", LookConfig.benchQuarryFrame == null ? "config" : "bench (this run only)");
         set.addProperty("quarryBreakParticles", !LookConfig.benchNoBreakParticles); // #592
+        set.addProperty("coreGpuShell", LookConfig.coreGpuShell()); // #596
+        set.addProperty("coreGpuShellFrom", LookConfig.benchCoreGpuShell == null ? "config" : "bench (this run only)");
         o.add("settings", set);
         RESULTS.add(o);
         DraconicAscension.LOG.info("FPS bench: {} avg {} FPS, 1% low {} FPS, median {} ms, p99 {} ms ({} frames)", s.name(),
@@ -597,6 +601,7 @@ public final class ClientBench {
         LookConfig.benchGpuSteel = null;
         LookConfig.benchGpuGlass = null;
         LookConfig.benchSolarGlass = null;
+        LookConfig.benchCoreGpuShell = null; // #596
         beams = List.of();
         LanceBeams.clear();
         if (shots) {
