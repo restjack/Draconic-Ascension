@@ -95,7 +95,7 @@ class BeamBoundsTest {
 
     /**
      * The batch must answer Draconic's view check itself, with every live beam's ends. Checked in the source: the test
-     * run has no Draconic classes, and DA compiles against Draconic 1.45, which has no cullBox (so no @Override).
+     * run has no Draconic classes. DA requires Draconic 1.47, so the method overrides Draconic's own cullBox.
      */
     @Test
     void batchAnswersDraconicsViewCheckWithItsBeams() throws IOException {
@@ -104,6 +104,6 @@ class BeamBoundsTest {
         assertTrue(at > 0, "RiftBeamBatch.cullBox() is missing: Draconic 1.47 culls the batch at the world's origin");
         String body = src.substring(at, src.indexOf("\n    }", at));
         assertTrue(body.contains("addEnds(bounds)"), "cullBox must take in every live beam's ends");
-        assertFalse(src.contains("@Override\n    public AABB cullBox()"), "no @Override: DA compiles against Draconic 1.45");
+        assertTrue(src.contains("@Override\n    public AABB cullBox()"), "cullBox must @Override Draconic 1.47's own method");
     }
 }
