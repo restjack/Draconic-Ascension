@@ -4959,12 +4959,50 @@
     },
     {
       "icon": {
+        "id": "draconicascension:drake_enchanter",
+        "count": 1
+      },
+      "x": 0.75,
+      "y": 33.5,
+      "dependencies": [
+        "37727E493B759EC9"
+      ],
+      "size": 1.0,
+      "id": "148272C973FCCDE3",
+      "tasks": [
+        {
+          "id": "3561E45DF7BD8C0F",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_enchanter",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "367A39BE6DA01E9E",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "6B6875B49CF344EA",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:wyvern_enchanter",
         "count": 1
       },
       "x": 5.75,
       "y": 33.5,
       "dependencies": [
+        "148272C973FCCDE3",
         "5F88B5161BE2C7DB"
       ],
       "size": 1.0,

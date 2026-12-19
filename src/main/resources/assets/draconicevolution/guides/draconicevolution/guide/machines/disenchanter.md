@@ -70,7 +70,7 @@ The filter is saved on the block.
 - **Auto** (a side button, off by default) presses by itself from each item that comes in, then moves the item on to the **Out** slot. An item with nothing it may take moves on too, so nothing blocks the input.
 - Pipes and hoppers put plain books into the book slot, and items into the item slot (only while Auto is on), and take from the Out slot and the six book outputs. The **Sides** button sets each side In, Out, Both or Off; every side is Both until you change it.
 - The **Control** tab (redstone) sets when it works: always, with a signal, without one, or never. While it is stopped nothing is taken off or moved on; it still takes in energy.
-- **Feed Enchanter** (in Settings, off by default) hands the books it makes to a [Draconic Enchanter](draconic_enchanter.md) right next to it, which learns them into its library, so it can then put those levels on items with no XP. A book that teaches the Enchanter nothing new (a curse, or a level it already knows) stays in the book outputs for pipes. Both blocks must belong to one player or team.
+- **Feed Enchanter** (in Settings, off by default) hands the books it makes to a [Draconic Enchanter](draconic_enchanter.md) right next to it, which learns them into its library, so it can then put those levels on items with no XP. A book that teaches the Enchanter nothing new (a curse, or a level it already knows) stays in the book outputs for pipes. Both blocks must belong to one player or team. The Drake Enchanter can't learn books.
 
 ## Computers
 

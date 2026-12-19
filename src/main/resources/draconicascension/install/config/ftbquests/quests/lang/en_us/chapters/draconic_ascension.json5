@@ -1009,13 +1009,19 @@
     "",
     "Guide page: &3Repair Station&r."
   ],
+  "quest.148272C973FCCDE3.title": "&aDrake Enchanter",
+  "quest.148272C973FCCDE3.quest_desc": [
+    "Pick the &aexact enchantment and level&r an item can take, and pay for it in &aenergy and XP&r: no random table, no lapis. The Drake one goes up to each enchantment's normal maximum and adds no new enchantment to an item that has &a3&r already.",
+    "",
+    "It also merges an enchanted book into an item (or another book) with no &c\"Too Expensive!\"&r limit. It can't learn books, so it has no Auto; the Wyvern one can.",
+    "",
+    "Fusion of an Enchanting Table with a Draconium Core, Draconium Ingots, Bookshelves and a Lapis Block.",
+    "",
+    "Guide page: &3Enchanter Tiers&r."
+  ],
   "quest.629850EAFB4F599B.title": "&3Wyvern Enchanter",
   "quest.629850EAFB4F599B.quest_desc": [
-    "Pick the &aexact enchantment and level&r an item can take, and pay for it in &aenergy and XP&r: no random table, no lapis. The Wyvern one goes up to each enchantment's normal maximum.",
-    "",
-    "It also merges an enchanted book into an item (or another book) with no &c\"Too Expensive!\"&r limit; two books of the same level make the next level, up to the Enchanter's cap.",
-    "",
-    "Fusion of an Enchanting Table with Wyvern Cores, Draconium Blocks, Bookshelves and Lapis Blocks.",
+    "Fusion upgrade of the Drake Enchanter (it keeps its energy) with Wyvern Cores, Draconium Blocks, Bookshelves and Lapis Blocks: no limit on how many enchantments an item has, and it &3learns books&r, so learned levels cost no XP and Auto can run a job list.",
     "",
     "Guide page: &3Enchanter Tiers&r."
   ],

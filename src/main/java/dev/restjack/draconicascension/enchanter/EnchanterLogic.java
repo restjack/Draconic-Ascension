@@ -8,7 +8,10 @@ import java.util.Locale;
  * OP and XP a step costs, the blocklist, and the level a book merge gives. The block, the screen and the server's checks
  * all use these, so the screen shows what the server will charge.
  * <p>
- * Caps: Wyvern the enchantment's vanilla max, Draconic +1, Chaotic +2 ({@link Tuning#bonus}). An enchantment on the
+ * Tier index (#602, the DA scale, MIGRATIONS.md way 2): 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic. The tier is only in
+ * the block id, never saved as a number, so old Wyvern / Draconic / Chaotic Enchanters keep their tier.
+ * <p>
+ * Caps: Drake and Wyvern the enchantment's vanilla max, Draconic +1, Chaotic +2 ({@link Tuning#bonus}). An enchantment on the
  * blocklist, a treasure enchantment while treasure is off, and (by default) a one-level enchantment stay at the
  * vanilla max. Nothing passes 255, the game's own top.
  * <p>
@@ -19,24 +22,50 @@ import java.util.Locale;
  * {@link Tuning#xpPerUnit} points, with the same work cost. A level the Enchanter has learned from a book
  * ({@link EnchanterLibrary}) costs no XP and {@link Tuning#learnedPercent} of the OP. A book merge pays
  * {@link Tuning#mergePercent} of the plain price for the levels the target gains.
+ * <p>
+ * #602, per tier: {@link Tuning#costPercent} (the OP price in percent; 100 on every tier by default),
+ * {@link Tuning#maxEnchantments} (Drake 3: it adds no new enchantment to an item that already has that many; 0 = no
+ * limit) and {@link Tuning#learnBooks} (Drake false: it learns no books, so it has no Auto or job list).
  */
 public final class EnchanterLogic {
     private EnchanterLogic() {}
 
-    public static final int TIERS = 3, WYVERN = 0, DRACONIC = 1, CHAOTIC = 2;
-    public static final String[] TIER_NAMES = {"wyvern", "draconic", "chaotic"};
+    public static final int TIERS = 4, DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
     /** The game's own top level (ItemEnchantments stores 1..255). */
     public static final int GAME_MAX = 255;
 
     /**
      * The server config's numbers. {@code bonus}, {@code buffer}, {@code input} per tier; {@code blocked} holds
-     * enchantment ids ("minecraft:fortune") or whole mods ("somemod:*").
+     * enchantment ids ("minecraft:fortune") or whole mods ("somemod:*"). #602, per tier: {@code costPercent} (the OP
+     * price in percent), {@code maxEnchantments} (0 = no limit) and {@code learnBooks}.
      */
     public record Tuning(int[] bonus, long[] buffer, long[] input, long baseOp, long xpPerUnit, int steep, int mergePercent,
-                         int workPercent, int learnedPercent, boolean allowTreasure, boolean raiseSingleLevel, List<String> blocked) {
-        public static final Tuning DEFAULT = new Tuning(new int[]{0, 1, 2}, new long[]{16_000_000L, 128_000_000L, 1_000_000_000L},
-                new long[]{64_000L, 512_000L, 4_000_000L}, 4_000_000L, 20L, 4, 50, 25, 150, false, false,
-                List.of("minecraft:fortune", "minecraft:looting", "minecraft:luck_of_the_sea", "minecraft:mending", "minecraft:quick_charge"));
+                         int workPercent, int learnedPercent, boolean allowTreasure, boolean raiseSingleLevel, List<String> blocked,
+                         int[] costPercent, int[] maxEnchantments, boolean[] learnBooks) {
+        public static final Tuning DEFAULT = new Tuning(new int[]{0, 0, 1, 2}, new long[]{4_000_000L, 16_000_000L, 128_000_000L, 1_000_000_000L},
+                new long[]{16_000L, 64_000L, 512_000L, 4_000_000L}, 4_000_000L, 20L, 4, 50, 25, 150, false, false,
+                List.of("minecraft:fortune", "minecraft:looting", "minecraft:luck_of_the_sea", "minecraft:mending", "minecraft:quick_charge"),
+                new int[]{100, 100, 100, 100}, new int[]{3, 0, 0, 0}, new boolean[]{false, true, true, true});
+
+        /** Without the #602 keys: every tier at the normal price, no limit, learns books. */
+        public Tuning(int[] bonus, long[] buffer, long[] input, long baseOp, long xpPerUnit, int steep, int mergePercent, int workPercent,
+                      int learnedPercent, boolean allowTreasure, boolean raiseSingleLevel, List<String> blocked) {
+            this(bonus, buffer, input, baseOp, xpPerUnit, steep, mergePercent, workPercent, learnedPercent, allowTreasure, raiseSingleLevel,
+                    blocked, filled(bonus.length, 100), filled(bonus.length, 0), allTrue(bonus.length));
+        }
+
+        private static int[] filled(int n, int v) {
+            int[] a = new int[n];
+            java.util.Arrays.fill(a, v);
+            return a;
+        }
+
+        private static boolean[] allTrue(int n) {
+            boolean[] a = new boolean[n];
+            java.util.Arrays.fill(a, true);
+            return a;
+        }
     }
 
     public static int clamp(int v, int lo, int hi) {
@@ -44,7 +73,45 @@ public final class EnchanterLogic {
     }
 
     public static int tierOf(int t) {
-        return clamp(t, WYVERN, CHAOTIC);
+        return clamp(t, DRAKE, CHAOTIC);
+    }
+
+    // ------------------------------------------------------------------ #602: per-tier price, limit and learning
+
+    /** A tier's OP price in percent of the normal price (at least 0; 100 when the array is shorter). */
+    public static int costPercent(Tuning u, int tier) {
+        int t = tierOf(tier);
+        int[] a = u.costPercent();
+        return a != null && t < a.length ? clamp(a[t], 0, 100_000) : 100;
+    }
+
+    /** The most enchantments this tier lets an item have before it refuses a new one; 0 = no limit. */
+    public static int maxEnchantments(Tuning u, int tier) {
+        int t = tierOf(tier);
+        int[] a = u.maxEnchantments();
+        return a != null && t < a.length ? Math.max(0, a[t]) : 0;
+    }
+
+    /** May this tier learn books (Learn book, a Disenchanter feeding it) and so run Auto and the job list? */
+    public static boolean learnsBooks(Tuning u, int tier) {
+        int t = tierOf(tier);
+        boolean[] a = u.learnBooks();
+        return a == null || t >= a.length || a[t];
+    }
+
+    /**
+     * #602: may an item that has {@code on} enchantments take one it does not have yet? Raising one already on it is
+     * always fine; a tier with a limit refuses a new one once the item has that many.
+     */
+    public static boolean roomForNew(Tuning u, int tier, int on) {
+        int max = maxEnchantments(u, tier);
+        return max <= 0 || on < max;
+    }
+
+    /** #602: a cost at the tier's price: the OP at {@link #costPercent}, the XP as it is. */
+    public static Cost atTier(Tuning u, int tier, Cost c) {
+        int p = costPercent(u, tier);
+        return p == 100 ? c : new Cost(percentOf(c.op(), p), c.xp());
     }
 
     // ------------------------------------------------------------------ blocklist and caps
@@ -70,7 +137,9 @@ public final class EnchanterLogic {
     public static int cap(Tuning u, int tier, int vanillaMax, boolean blocked, boolean treasure) {
         int max = clamp(vanillaMax, 1, GAME_MAX);
         if (blocked || (treasure && !u.allowTreasure()) || (max <= 1 && !u.raiseSingleLevel())) return max;
-        return clamp(max + Math.max(0, u.bonus()[tierOf(tier)]), 1, GAME_MAX);
+        int t = tierOf(tier);
+        int bonus = t < u.bonus().length ? u.bonus()[t] : 0;
+        return clamp(max + Math.max(0, bonus), 1, GAME_MAX);
     }
 
     /** May the screen offer this enchantment for picking at all? Curses never; treasure only when the config allows it. */

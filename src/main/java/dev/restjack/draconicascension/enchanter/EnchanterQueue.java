@@ -136,6 +136,12 @@ public final class EnchanterQueue {
      */
     public Plan plan(EnchanterLogic.Tuning u, Map<String, Integer> onItem, EnchanterLibrary library, Function<String, Info> info,
                      BiPredicate<String, String> clashes) {
+        return plan(u, -1, onItem, library, info, clashes);
+    }
+
+    /** #602: {@link #plan(EnchanterLogic.Tuning, Map, EnchanterLibrary, Function, BiPredicate)} at a tier's price (-1: the plain price). */
+    public Plan plan(EnchanterLogic.Tuning u, int tier, Map<String, Integer> onItem, EnchanterLibrary library, Function<String, Info> info,
+                     BiPredicate<String, String> clashes) {
         LinkedHashMap<String, Integer> now = new LinkedHashMap<>(onItem);
         List<Step> steps = new ArrayList<>();
         Map<String, Skip> skipped = new LinkedHashMap<>();
@@ -165,6 +171,7 @@ public final class EnchanterQueue {
             }
             int others = now.size() - (cur > 0 ? 1 : 0);
             EnchanterLogic.Cost c = EnchanterLogic.enchantCost(u, cur, to, f.vanillaMax(), f.weight(), learned, others);
+            if (tier >= 0) c = EnchanterLogic.atTier(u, tier, c); // #602
             steps.add(new Step(e.id(), cur, to, c));
             total = total.plus(c);
             now.put(e.id(), to);

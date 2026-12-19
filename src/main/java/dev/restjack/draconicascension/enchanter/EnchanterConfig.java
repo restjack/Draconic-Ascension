@@ -26,12 +26,14 @@ public final class EnchanterConfig {
     private static final ModConfigSpec.LongValue BASE_OP, XP_UNIT;
     private static final ModConfigSpec.IntValue STEEP, MERGE, WORK, LEARNED;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCKED;
-    private static final ModConfigSpec.IntValue[] BONUS = new ModConfigSpec.IntValue[TIERS];
+    private static final ModConfigSpec.IntValue[] BONUS = new ModConfigSpec.IntValue[TIERS], COST = new ModConfigSpec.IntValue[TIERS],
+            MAX_ENCH = new ModConfigSpec.IntValue[TIERS];
+    private static final ModConfigSpec.BooleanValue[] LEARN = new ModConfigSpec.BooleanValue[TIERS];
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS], INPUT = new ModConfigSpec.LongValue[TIERS];
 
     static {
         EnchanterLogic.Tuning d = EnchanterLogic.Tuning.DEFAULT;
-        B.comment("Draconic Enchanter: pick an enchantment and its level, pay OP and XP (or teach it books: no XP). Wyvern to Chaotic.", ConfigFiles.LIVE).push("enchanter");
+        B.comment("Draconic Enchanter: pick an enchantment and its level, pay OP and XP (or teach it books: no XP). Drake to Chaotic.", ConfigFiles.LIVE).push("enchanter");
         ENABLED = B.comment("Master switch: when false, the Enchanters enchant and merge nothing.").define("enabled", true);
         BASE_OP = B.comment("OP of one step: the step to level L costs baseOP x the enchantment's anvil cost (1 common to 8 rare) x L x L.",
                 "Each level above the vanilla max multiplies that by steepFactor once more. The Enchanter fills the cost over time",
@@ -56,6 +58,13 @@ public final class EnchanterConfig {
             BONUS[t] = B.comment("Levels above each enchantment's vanilla max this tier can give.").defineInRange("levelsAboveMax", d.bonus()[t], 0, 10);
             BUFFER[t] = B.comment("Energy buffer, OP.").defineInRange("bufferOP", d.buffer()[t], 1_000L, Long.MAX_VALUE / 4);
             INPUT[t] = B.comment("Most OP per tick it takes in.").defineInRange("inputPerTick", d.input()[t], 1L, Long.MAX_VALUE / 4);
+            // #602: per-tier price, enchantment limit and book learning (the Drake tier's limits)
+            COST[t] = B.comment("The OP price of an enchant or merge in percent of the normal price (125: a quarter dearer). XP is not changed.")
+                    .defineInRange("costPercent", d.costPercent()[t], 0, 100_000);
+            MAX_ENCH[t] = B.comment("It adds no new enchantment to an item that already has this many (raising one already on it still works). 0: no limit.")
+                    .defineInRange("maxEnchantments", d.maxEnchantments()[t], 0, 1000);
+            LEARN[t] = B.comment("May it learn books (Learn book, a Disenchanter feeding it)? Auto and the job list run on learned levels, so off also means no Auto.")
+                    .define("learnBooks", d.learnBooks()[t]);
             B.pop();
         }
         B.pop();
@@ -78,18 +87,22 @@ public final class EnchanterConfig {
 
     static void onConfig(ModConfigEvent e) {
         if (e.getConfig().getSpec() != ConfigFiles.SERVER || !ConfigFiles.SERVER.isLoaded()) return;
-        int[] bonus = new int[TIERS];
+        int[] bonus = new int[TIERS], cost = new int[TIERS], max = new int[TIERS];
+        boolean[] learn = new boolean[TIERS];
         long[] buf = new long[TIERS], in = new long[TIERS];
         for (int t = 0; t < TIERS; t++) {
             bonus[t] = BONUS[t].get();
+            cost[t] = COST[t].get();
+            max[t] = MAX_ENCH[t].get();
+            learn[t] = LEARN[t].get();
             buf[t] = BUFFER[t].get();
             in[t] = INPUT[t].get();
         }
         List<String> blocked = BLOCKED.get().stream().map(String::valueOf).toList();
         tuning = new EnchanterLogic.Tuning(bonus, buf, in, BASE_OP.get(), XP_UNIT.get(), STEEP.get(), MERGE.get(), WORK.get(), LEARNED.get(),
-                TREASURE.get(), SINGLE.get(), blocked);
-        DraconicAscension.LOG.info("Draconic Enchanter config: levels above max {}, buffer {} in {}, base {} OP, {} XP a unit, steep x{}, merge {}%, work +{}%, learned {}%, treasure {}, blocked {}",
-                Arrays.toString(bonus), Arrays.toString(buf), Arrays.toString(in), BASE_OP.get(), XP_UNIT.get(), STEEP.get(), MERGE.get(), WORK.get(),
+                TREASURE.get(), SINGLE.get(), blocked, cost, max, learn);
+        DraconicAscension.LOG.info("Draconic Enchanter config: levels above max {}, price {}%, most enchantments {}, learns books {}, buffer {} in {}, base {} OP, {} XP a unit, steep x{}, merge {}%, work +{}%, learned {}%, treasure {}, blocked {}",
+                Arrays.toString(bonus), Arrays.toString(cost), Arrays.toString(max), Arrays.toString(learn), Arrays.toString(buf), Arrays.toString(in), BASE_OP.get(), XP_UNIT.get(), STEEP.get(), MERGE.get(), WORK.get(),
                 LEARNED.get(), TREASURE.get(), blocked);
     }
 }

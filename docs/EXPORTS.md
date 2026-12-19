@@ -239,6 +239,8 @@ enchantments from the game's registries). Vanilla items only; the prices are the
 | `enchanter_jobs_add` | The same with the Add picker open under Add: the learned enchantments with their levels |
 | `enchanter_sides` | #465: the Draconic one's Sides window open: top In, bottom Out, the other sides Off |
 | `enchanter_auto` | #465: the Chaotic one with Auto on and working (Sharpness VII, 60% paid), a finished Diamond Pickaxe waiting in the output slot |
+| `enchanter_drake` | #602: the Drake Enchanter, 60% energy, an iron sword with Sharpness III, Unbreaking II and Looting I: its list open, the three on it to raise, Fire Aspect, Knockback and Sweeping Edge grey ("item full"), Smite and Bane clashing, Mending treasure; Learn book greyed |
+| `enchanter_drake_info` | The Drake one's Info window: up to the vanilla max, "3 at most on an item", Books "Can't learn them", 4M store, 16k input |
 
 Both themes and fonts as for the other screens, e.g. `python tools/run_client_export.py --only enchanter theme=light font=smooth`.
 

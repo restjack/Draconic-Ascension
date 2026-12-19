@@ -93,10 +93,11 @@ setblock ~4 ~ ~78 draconicascension:wyvern_soul_spawner
 setblock ~8 ~ ~78 draconicascension:draconic_soul_spawner
 setblock ~12 ~ ~78 draconicascension:chaotic_soul_spawner
 setblock ~16 ~ ~78 draconicascension:creative_soul_spawner
-# Draconic Enchanters (#422): in the free row after the Core Monitor
+# Draconic Enchanters (#422; #602: the Drake one east of the Chaotic one): in the free row after the Core Monitor
 setblock ~4 ~ ~66 draconicascension:wyvern_enchanter
 setblock ~8 ~ ~66 draconicascension:draconic_enchanter
 setblock ~12 ~ ~66 draconicascension:chaotic_enchanter
+setblock ~16 ~ ~66 draconicascension:drake_enchanter
 setblock ~0 ~ ~81 draconicascension:drake_weave_io
 setblock ~4 ~ ~81 draconicascension:wyvern_weave_io
 setblock ~8 ~ ~81 draconicascension:draconic_weave_io

@@ -196,7 +196,8 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
     /** #434: the price with the learned levels and the work cost (each other enchantment on the item). */
     private EnchanterLogic.Cost cost(EnchanterView.Pick k) {
-        return EnchanterLogic.enchantCost(tile.tuning(), k.current(), level(k), k.vanillaMax(), k.weight(), k.learned(), others(k));
+        return EnchanterLogic.atTier(tile.tuning(), tile.tier(), // #602: the tier's price
+                EnchanterLogic.enchantCost(tile.tuning(), k.current(), level(k), k.vanillaMax(), k.weight(), k.learned(), others(k)));
     }
 
     /** #434: the other enchantments on the item (the work cost). */
@@ -286,7 +287,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         place(new GuiText(root, this::capText).setTextColour(GuiToolkit.Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(true)
                 .setTooltip(this::levelTip), root, CARD_X + 114, LEVEL_Y + 4, W - 5 - CARD_X - 114, 9).setEnabled(() -> !tile.working());
         // #434: while a job runs, how much of its price is paid
-        place(FlatBar.create(root, () -> tile.job().fraction(), () -> TierColours.argb(tile.tier() + 1)).setTooltip(this::progressTip),
+        place(FlatBar.create(root, () -> tile.job().fraction(), () -> TierColours.argb(tile.tier())).setTooltip(this::progressTip),
                 root, CARD_X + 114, LEVEL_Y + 6, W - 5 - CARD_X - 114, 5).setEnabled(tile::working);
 
         // the price card
@@ -301,7 +302,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
             EnchanterView.MergeView m = source().merge();
             return tile.working() || m == null || m.changes() == 0;
         }).onPress(this::merge), root, CARD_X + third + 2, BUTTONS_Y, third, 16);
-        place(FlatButton.create(root, () -> TOOLKIT.translate("learn")).setTooltip(this::learnTip).setDisabled(() -> teaches() == 0)
+        place(FlatButton.create(root, () -> TOOLKIT.translate("learn")).setTooltip(this::learnTip).setDisabled(() -> !learns() || teaches() == 0)
                 .onPress(this::learn), root, CARD_X + 2 * third + 4, BUTTONS_Y, W - 5 - CARD_X - 2 * third - 4, 16);
 
         place(SoftStatus.create(root, this::statusRow, null).setTooltip(this::statusTip), root, CARD_X, STATUS_Y, W - 5 - CARD_X, 14);
@@ -386,6 +387,10 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
     private List<Component> autoTip() {
         List<Component> t = new ArrayList<>(tip("auto"));
+        if (!learns()) { // #602: Auto runs learned levels only, and this tier learns none
+            t.add(TOOLKIT.translate("learn.cannot").withStyle(ChatFormatting.GOLD));
+            return t;
+        }
         t.add(TOOLKIT.translate(tile.auto.get() ? "auto.on" : "auto.off").withStyle(ChatFormatting.GOLD));
         t.add(TOOLKIT.translate("auto.count", tile.queue().size()).withStyle(ChatFormatting.DARK_GRAY));
         return t;
@@ -427,7 +432,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
             public List<Component> notes() {
                 return List.of(TOOLKIT.translate("sides.info"));
             }
-        }).look(SidesPicker.Look.theme(TierColours.argb(tile.tier() + 1))).at(tile::getBlockPos, SidesNet.Flow.ITEMS);
+        }).look(SidesPicker.Look.theme(TierColours.argb(tile.tier()))).at(tile::getBlockPos, SidesNet.Flow.ITEMS);
         return sidesPicker;
     }
 
@@ -535,7 +540,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
             if (k.current() > 0) on.put(k.id(), k.current());
         }
         var level = Minecraft.getInstance().level;
-        return tile.queue().plan(tile.tuning(), on, tile.library(), id -> info.getOrDefault(id, new EnchanterQueue.Info(1, 1, 0, false)),
+        return tile.queue().plan(tile.tuning(), tile.tier(), on, tile.library(), id -> info.getOrDefault(id, new EnchanterQueue.Info(1, 1, 0, false)),
                 (a, b) -> {
                     if (level == null) return false;
                     var ha = EnchanterRules.byId(level.registryAccess(), a);
@@ -651,17 +656,19 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
             case EnchanterRules.CONFLICT -> "why.conflict";
             case EnchanterRules.AT_CAP -> "why.at_cap";
             case EnchanterRules.BLOCKED -> "why.blocked";
+            case EnchanterRules.TOO_MANY -> "why.too_many"; // #602
             default -> "why.not_offered";
         };
     }
 
     /** Why a grey row can't be raised, in full. */
-    private static MutableComponent why(EnchanterView.Pick k) {
+    private MutableComponent why(EnchanterView.Pick k) {
         String key = whyKey(k);
         return switch (key) {
             case "why.conflict" -> TOOLKIT.translate(key, k.clash() == null ? Component.literal("?") : k.clash());
             case "why.at_cap" -> TOOLKIT.translate(key, levelText(k.cap()));
             case "why.blocked" -> TOOLKIT.translate(key, levelText(k.vanillaMax()));
+            case "why.too_many" -> TOOLKIT.translate(key, EnchanterLogic.maxEnchantments(tile.tuning(), tile.tier()));
             default -> TOOLKIT.translate(key);
         };
     }
@@ -720,7 +727,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
             EnchanterLogic.Tuning u = tile.tuning();
             int last = Math.min(k.cap(), from + COST_ROWS - 1);
             for (int l = from; l <= last; l++) {
-                EnchanterLogic.Cost c = EnchanterLogic.stepCost(u, l, k.vanillaMax(), k.weight(), l <= k.learned(), others(k));
+                EnchanterLogic.Cost c = EnchanterLogic.atTier(u, tile.tier(), EnchanterLogic.stepCost(u, l, k.vanillaMax(), k.weight(), l <= k.learned(), others(k)));
                 t.add(TOOLKIT.translate("tip.cost.row", levelText(l), NumberFormat.shortNum(c.op()), NumberFormat.shortNum(c.xp()))
                         .withStyle(ChatFormatting.DARK_GRAY));
             }
@@ -844,8 +851,17 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         return lib.raisedIn(lib.learnAll(EnchanterRules.teaches(book)));
     }
 
+    /** #602: may this tier learn books (Drake can't)? */
+    private boolean learns() {
+        return EnchanterLogic.learnsBooks(tile.tuning(), tile.tier());
+    }
+
     private List<Component> learnTip() {
         List<Component> t = new ArrayList<>(tip("learn"));
+        if (!learns()) {
+            t.add(TOOLKIT.translate("learn.cannot").withStyle(ChatFormatting.GOLD));
+            return t;
+        }
         int n = teaches();
         boolean book = !tile.items.getStackInSlot(EnchanterTile.BOOK_SLOT).isEmpty();
         t.add((n > 0 ? TOOLKIT.translate("learn.what", n) : TOOLKIT.translate(book ? "learn.nothing" : "learn.no_book"))
@@ -955,12 +971,19 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         List<StatRows.Row> rows = new ArrayList<>();
         rows.add(StatRows.row(TOOLKIT.translate("info.cap"), u.bonus()[t] > 0 ? TOOLKIT.translate("info.cap.value", u.bonus()[t])
                 : TOOLKIT.translate("info.cap.vanilla")));
-        rows.add(StatRows.row(TOOLKIT.translate("info.unit"), TOOLKIT.translate("info.unit.value", NumberFormat.shortNum(u.baseOp()))));
+        rows.add(StatRows.row(TOOLKIT.translate("info.unit"), TOOLKIT.translate("info.unit.value",
+                NumberFormat.shortNum(EnchanterLogic.atTier(u, t, new EnchanterLogic.Cost(u.baseOp(), 0)).op())))); // #602: the tier's price
         rows.add(StatRows.row(TOOLKIT.translate("info.xp"), TOOLKIT.translate("info.xp.value", NumberFormat.shortNum(u.xpPerUnit()))));
         rows.add(StatRows.row(TOOLKIT.translate("info.steep"), TOOLKIT.translate("info.steep.value", u.steep())));
         rows.add(StatRows.row(TOOLKIT.translate("info.work"), TOOLKIT.translate("info.work.value", u.workPercent())));
-        rows.add(StatRows.row(TOOLKIT.translate("info.learned"), TOOLKIT.translate("info.learned.value", u.learnedPercent())));
-        rows.add(StatRows.row(TOOLKIT.translate("info.library"), TOOLKIT.translate("info.library.value", tile.library().size())));
+        if (EnchanterLogic.learnsBooks(u, t)) {
+            rows.add(StatRows.row(TOOLKIT.translate("info.learned"), TOOLKIT.translate("info.learned.value", u.learnedPercent())));
+            rows.add(StatRows.row(TOOLKIT.translate("info.library"), TOOLKIT.translate("info.library.value", tile.library().size())));
+        } else { // #602 (Drake): no learning; the enchantment limit in its place
+            int max = EnchanterLogic.maxEnchantments(u, t);
+            rows.add(StatRows.row(TOOLKIT.translate("info.most"), max > 0 ? TOOLKIT.translate("info.most.value", max) : TOOLKIT.translate("info.most.none")));
+            rows.add(StatRows.row(TOOLKIT.translate("info.learns"), TOOLKIT.translate("info.learns.no")));
+        }
         rows.add(StatRows.row(TOOLKIT.translate("info.merge"), TOOLKIT.translate("info.merge.value", u.mergePercent())));
         rows.add(StatRows.row(TOOLKIT.translate("info.treasure"), TOOLKIT.translate(u.allowTreasure() ? "info.yes" : "info.no")));
         rows.add(StatRows.row(TOOLKIT.translate("info.buffer"), Component.literal(NumberFormat.op(u.buffer()[t]))));

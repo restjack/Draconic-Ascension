@@ -10,7 +10,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "minecraft:enchanting_table",
+  "catalyst": "draconicascension:drake_enchanter",
   "ingredients": [
     {
       "consume": true,

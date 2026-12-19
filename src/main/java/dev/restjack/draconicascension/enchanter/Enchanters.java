@@ -35,9 +35,9 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Draconic Enchanter tiers (#422): Wyvern, Draconic and Chaotic, one block entity, one menu, a data component for the
+ * Draconic Enchanter tiers (#422; #602 Drake): Drake, Wyvern, Draconic and Chaotic, one block entity, one menu, a data component for the
  * stored OP on the item. Pick an enchantment and its level, pay OP and XP; merge books past the anvil's limit. The
- * Wyvern one is made by fusion from an Enchanting Table, each next tier from the one below (it keeps its OP). Behind
+ * Drake one is a draconium fusion of an Enchanting Table (#602), each next tier from the one below (it keeps its OP). Behind
  * the {@code enchanter} feature switch (recipes only; on by default). Only called with Draconic Evolution loaded.
  */
 public final class Enchanters {
@@ -53,18 +53,18 @@ public final class Enchanters {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> DATA = COMPONENTS.register("enchanter_data",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
-    /** Index = tier (0 Wyvern, 1 Draconic, 2 Chaotic). */
+    /** Index = tier (#602, the DA scale: 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic; the tier is in the id, so old ids keep theirs). */
     public static final List<DeferredHolder<Block, EnchanterBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, EnchanterItem>> ITEM_LIST = new ArrayList<>();
 
     static {
-        Rarity[] rarity = {Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
+        Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
         for (int tier = 0; tier < EnchanterLogic.TIERS; tier++) {
             int t = tier;
             String name = EnchanterLogic.TIER_NAMES[t] + "_enchanter";
             var block = BLOCKS.register(name, id -> new EnchanterBlock(BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE).sound(SoundType.METAL)
-                    .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.WYVERN + t), BreakTimes.Table.MACHINE.resistance(BreakTimes.WYVERN + t))
+                    .strength(BreakTimes.Table.MACHINE.hardness(BreakTimes.DRAKE + t), BreakTimes.Table.MACHINE.resistance(BreakTimes.DRAKE + t))
                     .requiresCorrectToolForDrops().lightLevel(s -> 7), t));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new EnchanterItem(block.get(),

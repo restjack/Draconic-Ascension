@@ -35,6 +35,7 @@
             "predicate": {
               "block": {
                 "blocks": [
+                  "draconicascension:drake_enchanter",
                   "draconicascension:wyvern_enchanter",
                   "draconicascension:draconic_enchanter",
                   "draconicascension:chaotic_enchanter"
