@@ -275,6 +275,9 @@ enchantments come from the vanilla registry lookup:
 | `disenchanter_drop` | The Chaotic one, Drop level picked, the sword in the item slot: the button says Drop, the card "XP back" and "Free" |
 | `disenchanter_split_picker` | The Wyvern one, Split level picked, a sword with Sharpness V and Looting I: the pick list open, Looting grey ("level I") |
 | `disenchanter_filter` | #499 step 3: the Draconic one's Settings: Filter (this block) with Skip curses on, Keep the picked one on (Mending picked), "Kept: Mending, Unbreaking" and Clear; Links with Feed Enchanter on. A sword with Sharpness V, Unbreaking III and Mending in the item slot |
+| `disenchanter_drake` | #602: the Drake one with the same sword, "Next one" picked, 24 plain books: "Ready (press Pull)", the card's one book and its cost |
+| `disenchanter_drake_picker` | The Drake one's pick list open: "Next one" (in place of All), then the sword's three enchantments |
+| `disenchanter_drake_info` | The Drake one's Info window: tier "One a press, wears", 250k store, Split level Off |
 | `shield_settings` | #506: the Shield Gauntlet's settings screen for a Draconic gauntlet at 75% charge, all defaults (on, full size, pulse on hit, edge damage, team and pets pass, Normal look, ground ring on) |
 | `shield_settings_custom` | #506: the same screen for a Chaotic gauntlet: size 5 of 8, reflect on, pets only, pulse on hit and edge damage off, Faint look, ground ring off |
 

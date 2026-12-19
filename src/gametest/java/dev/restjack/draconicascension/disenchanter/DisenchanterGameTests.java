@@ -85,10 +85,31 @@ public final class DisenchanterGameTests {
                 new DAGameTests.Test("disenchanter_xp_take_some", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpTakeSome),
                 new DAGameTests.Test("disenchanter_xp_take_all", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpTakeAll),
                 new DAGameTests.Test("disenchanter_xp_not_owner", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpNotOwner),
-                new DAGameTests.Test("disenchanter_xp_store_capped", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpStoreCapped));
+                new DAGameTests.Test("disenchanter_xp_store_capped", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::xpStoreCapped),
+                // #602: the Drake Disenchanter
+                new DAGameTests.Test("disenchanter_drake_one_a_press", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::drakeOneAPress),
+                new DAGameTests.Test("disenchanter_drake_no_split", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::drakeNoSplit),
+                new DAGameTests.Test("disenchanter_drake_auto", DAGameTests.AIR_5x4x5, 300, DisenchanterGameTests::drakeAuto),
+                new DAGameTests.Test("disenchanter_drake_no_power", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::drakeNoPower),
+                new DAGameTests.Test("disenchanter_drake_feeds_no_drake_enchanter", DAGameTests.AIR_5x4x5, 60, DisenchanterGameTests::drakeEnchanterNotFed),
+                new DAGameTests.Test("disenchanter_old_ids_keep_tier", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::oldIdsKeepTier),
+                new DAGameTests.Test("disenchanter_drake_config", DAGameTests.AIR_5x4x5, 20, DisenchanterGameTests::drakeConfig));
     }
 
     static final BlockPos AT = new BlockPos(2, 1, 2);
+
+    /** #602: a Drake Disenchanter on the default numbers (set on the block, never in the shared config), store full, 16 books. */
+    static DisenchanterTile drake(GameTestHelper h) {
+        DisenchanterTile t = block(h, DisenchantLogic.DRAKE);
+        t.testTuning = DisenchantLogic.Tuning.DEFAULT;
+        t.energy.setCapacity(DisenchantLogic.buffer(t.testTuning, DisenchantLogic.DRAKE));
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
+        return t;
+    }
+
+    static int enchantCount(ItemStack s) {
+        return s.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).size();
+    }
 
     /** A Disenchanter of {@code tier} with a full store and 16 plain books. */
     static DisenchanterTile block(GameTestHelper h, int tier) {
@@ -886,6 +907,151 @@ public final class DisenchanterGameTests {
         ok(h, t.xpRequest(p, dev.restjack.draconicascension.ui.XpMath.STORE, dev.restjack.draconicascension.ui.XpMath.ALL), "store all");
         h.assertValueEqual(t.xp.get(), 50L, "the tank is full at 50");
         h.assertValueEqual(points(p), 160L - 30L, "only 30 points left the player");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #602: the Drake Disenchanter
+
+    /**
+     * #602: a Drake one with "All" (its "Next one") takes one enchantment a press: one book, the energy of that one only,
+     * and a fifth of the durability worn each time. The second press takes the other; a third finds nothing.
+     */
+    static void drakeOneAPress(GameTestHelper h) {
+        DisenchanterTile t = drake(h);
+        h.assertValueEqual(t.tier(), DisenchantLogic.DRAKE, "a Drake Disenchanter");
+        h.assertValueEqual(t.target.get(), DisenchantLogic.ALL, "a new block: All (Next one)");
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        var unb = ench(h, Enchantments.UNBREAKING);
+        FakePlayer p = player(h, 0);
+        ItemStack s = sword(sharp, 4, unb, 2);
+        int max = s.getMaxDamage(), wear = (int) Math.ceil(max * 0.2);
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, s);
+        DisenchantLogic.Plan plan = t.planFor(in(t));
+        h.assertValueEqual(plan.pulled().size(), 1, "the plan takes one");
+        long start = t.energy.getOPStored(), cost = DisenchantLogic.cost(t.tuning(), plan).op();
+        ok(h, t.pull(p), "first press");
+        h.assertValueEqual(books(t).size(), 1, "one book");
+        h.assertValueEqual(enchantCount(in(t)), 1, "one enchantment left on the sword");
+        h.assertValueEqual(start - t.energy.getOPStored(), cost, "energy taken = that one's cost");
+        h.assertValueEqual(in(t).getDamageValue(), wear, "Drake: a fifth of the durability worn");
+        h.assertValueEqual(t.books(), 15, "one plain book used");
+        ok(h, t.pull(p), "second press");
+        h.assertValueEqual(books(t).size(), 2, "two books now");
+        h.assertValueEqual(enchantCount(in(t)), 0, "nothing left");
+        h.assertValueEqual(bookLevel(t, sharp), 4, "a Sharpness IV book");
+        h.assertValueEqual(bookLevel(t, unb), 2, "an Unbreaking II book");
+        h.assertValueEqual(in(t).getDamageValue(), 2 * wear, "worn twice");
+        h.assertValueEqual(t.pull(p), "nothing", "a third press: nothing on it");
+        h.succeed();
+    }
+
+    /** #602: the Drake one has no Split level: refused, its state says so, nothing taken; Drop level still works (one a press). */
+    static void drakeNoSplit(GameTestHelper h) {
+        DisenchanterTile t = drake(h);
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        var unb = ench(h, Enchantments.UNBREAKING);
+        FakePlayer p = player(h, 0);
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(sharp, 4, unb, 2));
+        ok(h, t.setMode(p, DisenchantLogic.Mode.SPLIT), "Split level can be picked (the state says why it waits)");
+        h.assertValueEqual(t.stateOf(in(t)), DisenchantLogic.State.TIER_MODE_OFF, "the state: no Split level on this tier");
+        long start = t.energy.getOPStored();
+        h.assertValueEqual(t.pull(p), "tier_mode_off", "Split level refused");
+        h.assertValueEqual(level(in(t), sharp), 4, "Sharpness untouched");
+        h.assertValueEqual(books(t).size(), 0, "no book");
+        h.assertValueEqual(t.energy.getOPStored(), start, "no energy taken");
+        ok(h, t.setMode(p, DisenchantLogic.Mode.DROP), "Drop level");
+        ok(h, t.pull(p), "Drop level works");
+        h.assertValueEqual(level(in(t), sharp) + level(in(t), unb), 4 + 2 - 1, "one level of one enchantment dropped");
+        h.succeed();
+    }
+
+    /** #602: Auto on a Drake one with power takes the sword's two enchantments one press at a time, then moves it on. */
+    static void drakeAuto(GameTestHelper h) {
+        DisenchanterTile t = drake(h);
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        var unb = ench(h, Enchantments.UNBREAKING);
+        long start = t.energy.getOPStored();
+        long cost = DisenchantLogic.cost(t.tuning(), List.of(DisenchanterTile.ench(sharp, 3), DisenchanterTile.ench(unb, 1))).op();
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(sharp, 3, unb, 1));
+        t.auto.set(true);
+        h.succeedWhen(() -> {
+            ItemStack out = t.items.getStackInSlot(DisenchanterTile.SLOT_OUT);
+            h.assertTrue(out.is(Items.DIAMOND_SWORD), "the sword went on to the output");
+            h.assertValueEqual(enchantCount(out), 0, "both pulled");
+            h.assertValueEqual(books(t).size(), 2, "two books");
+            h.assertValueEqual(start - t.energy.getOPStored(), cost, "energy used: both pulls");
+        });
+    }
+
+    /** #602: a Drake one with too little energy waits and takes nothing. */
+    static void drakeNoPower(GameTestHelper h) {
+        DisenchanterTile t = drake(h);
+        t.energy.modifyEnergyStored(-t.energy.getOPStored());
+        var sharp = ench(h, Enchantments.SHARPNESS);
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(sharp, 2));
+        h.assertValueEqual(t.stateOf(in(t)), DisenchantLogic.State.NO_POWER, "waiting for energy");
+        h.assertValueEqual(t.pull(player(h, 0)), "no_power", "refused");
+        h.assertValueEqual(level(in(t), sharp), 2, "Sharpness stays");
+        h.succeed();
+    }
+
+    /** #602 step 2: a Drake Enchanter learns no books, so Feed Enchanter leaves the books in the outputs. */
+    static void drakeEnchanterNotFed(GameTestHelper h) {
+        DisenchanterTile t = drake(h);
+        BlockPos at = AT.north();
+        h.setBlock(at, dev.restjack.draconicascension.enchanter.Enchanters.BLOCK_LIST.get(dev.restjack.draconicascension.enchanter.EnchanterLogic.DRAKE).get());
+        var e = h.getBlockEntity(at, dev.restjack.draconicascension.enchanter.EnchanterTile.class);
+        h.assertValueEqual(e.tier(), dev.restjack.draconicascension.enchanter.EnchanterLogic.DRAKE, "a Drake Enchanter");
+        FakePlayer p = player(h, 0);
+        e.owner.placed(p);
+        var mending = ench(h, Enchantments.MENDING);
+        t.items.setStackInSlot(DisenchanterTile.SLOT_IN, sword(mending, 1));
+        ok(h, t.pull(p), "pull Mending");
+        ok(h, t.setFeed(p, true), "Feed Enchanter on");
+        h.runAfterDelay(3 * DisenchanterTile.FEED_TICKS, () -> {
+            h.assertValueEqual(t.feedEnchanters(), 0, "nothing fed");
+            h.assertValueEqual(bookLevel(t, mending), 1, "the Mending book stays for pipes");
+            h.assertValueEqual(e.library().level("minecraft:mending"), 0, "the Drake Enchanter learned nothing");
+            h.succeed();
+        });
+    }
+
+    /** #602: the four ids (old ones too) keep their tier, placed and as items, with their store. */
+    static void oldIdsKeepTier(GameTestHelper h) {
+        String[] ids = {"drake_disenchanter", "wyvern_disenchanter", "draconic_disenchanter", "chaotic_disenchanter"};
+        int[] tiers = {DisenchantLogic.DRAKE, DisenchantLogic.WYVERN, DisenchantLogic.DRACONIC, DisenchantLogic.CHAOTIC};
+        for (int i = 0; i < ids.length; i++) {
+            var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("draconicascension", ids[i]));
+            h.assertTrue(block instanceof DisenchanterBlock b && b.tier == tiers[i], ids[i] + " block keeps its tier");
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("draconicascension", ids[i]));
+            h.assertTrue(item instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() == block, ids[i] + " item places its block");
+            BlockPos at = new BlockPos(i, 1, 0);
+            h.setBlock(at, block.defaultBlockState());
+            DisenchanterTile t = h.getBlockEntity(at, DisenchanterTile.class);
+            t.testTuning = DisenchantLogic.Tuning.DEFAULT;
+            h.assertValueEqual(t.tier(), tiers[i], ids[i] + " placed keeps its tier");
+            h.assertValueEqual(DisenchantLogic.TIER_NAMES[t.tier()] + "_disenchanter", ids[i], "the computer name matches the id");
+            h.assertValueEqual(DisenchantLogic.buffer(t.tuning(), t.tier()), DisenchantLogic.Tuning.DEFAULT.buffer()[tiers[i]], ids[i] + " keeps its store");
+            h.assertValueEqual(DisenchantLogic.pullsAll(t.tuning(), t.tier()), tiers[i] != DisenchantLogic.DRAKE, ids[i] + " All");
+        }
+        h.succeed();
+    }
+
+    /** #602: the [disenchanter.drake] section and the new keys are in the server config with the approved defaults. */
+    static void drakeConfig(GameTestHelper h) {
+        var spec = dev.restjack.draconicascension.ConfigFiles.SERVER;
+        Object[][] want = {{List.of("disenchanter", "drakeDamage"), 0.2}, {List.of("disenchanter", "wyvernDamage"), 0.1},
+                {List.of("disenchanter", "drake", "bufferOP"), 250_000L}, {List.of("disenchanter", "drake", "inputPerTick"), 12_500L},
+                {List.of("disenchanter", "drake", "ticksPerPull"), 80}, {List.of("disenchanter", "drake", "pullAll"), false},
+                {List.of("disenchanter", "drake", "splitLevel"), false}, {List.of("disenchanter", "wyvern", "bufferOP"), 1_000_000L},
+                {List.of("disenchanter", "wyvern", "ticksPerPull"), 40}, {List.of("disenchanter", "wyvern", "pullAll"), true},
+                {List.of("disenchanter", "wyvern", "splitLevel"), true}, {List.of("disenchanter", "chaotic", "bufferOP"), 16_000_000L}};
+        for (Object[] w : want) {
+            @SuppressWarnings("unchecked") List<String> path = (List<String>) w[0];
+            Object v = spec.getSpec().get(path);
+            h.assertTrue(v instanceof net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs && w[1].equals(vs.getDefault()),
+                    w[0] + " default " + w[1] + ": " + (v instanceof net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs2 ? vs2.getDefault() : v));
+        }
         h.succeed();
     }
 }

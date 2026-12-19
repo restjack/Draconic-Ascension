@@ -1,4 +1,4 @@
-"""Disenchanters (#499): their textures at any scale, their models, block states and item models, and a preview sheet.
+"""Disenchanters (#499; Drake #602): their textures at any scale, their models, block states and item models, and a preview sheet.
 
 python -I tools/make_disenchanters.py            16x textures into the mod, plus the models, states and item models
 python -I tools/make_disenchanters.py --scale N  the same textures at N x 16 into the HD pack source (2: src/hdpack, 4: src/hdpack64)
@@ -8,7 +8,7 @@ All DA's own art, drawn by script in the deco look (tools/deco_hd.py: the graphi
 colours of the stone set, like make_repair_stations.py, whose base and bolts it shares). No pixels from DE or any other
 pack; no Pillow.
 
-Textures (textures/block/disenchanter/), per tier t (wyvern, draconic, chaotic):
+Textures (textures/block/disenchanter/), per tier t (drake, wyvern, draconic, chaotic):
   top_<t>     the work face: an open book in a sunken bed, a glyph lifting off its pages in the tier colour, tier studs
               in the corners
   side_<t>    a steel plate with a sunken window: three glyph bars rising to a book band, lit in the tier colour
@@ -24,7 +24,7 @@ import hdkit as H  # noqa: E402
 import deco_hd as D  # noqa: E402
 
 TIER_COLOURS = dict(D.TIERS)
-TIERS = ["wyvern", "draconic", "chaotic"]
+TIERS = ["drake", "wyvern", "draconic", "chaotic"]  # #602: Drake in the deco Drake blue 0x48B8FF
 GRAPH, GBASE, EDGE, WHITE = D.GRAPH, D.GBASE, D.EDGE, D.WHITE
 C = D.C
 MOD = "draconicascension"

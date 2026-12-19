@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import java.util.List;
 
 /**
- * Disenchanter (#499), one block entity type for the three tiers. {@code active} glows for a moment after a pull.
+ * Disenchanter (#499), one block entity type for the four tiers (Drake, #602). {@code active} glows for a moment after a pull.
  */
 public class DisenchanterBlock extends EntityBlockBCore {
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");

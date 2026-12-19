@@ -30,7 +30,7 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Disenchanter registration (#499): three tiers (Wyvern, Draconic, Chaotic), one block entity, one menu. Numbers in
+ * Disenchanter registration (#499): four tiers (Drake (#602), Wyvern, Draconic, Chaotic), one block entity, one menu. Numbers in
  * [disenchanter] of the server config; recipes behind the {@code disenchanter} feature switch (on by default).
  */
 public final class Disenchanters {
@@ -44,23 +44,23 @@ public final class Disenchanters {
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
 
-    /** BLOCK_LIST.get(tier), 0 Wyvern to 2 Chaotic. */
+    /** BLOCK_LIST.get(tier), 0 Drake to 3 Chaotic (#602, the DA scale; the tier is in the id, so old ids keep theirs). */
     public static final List<DeferredHolder<Block, DisenchanterBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
 
     static {
-        Rarity[] rarity = {Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
+        Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
         for (int tier = 0; tier < DisenchantLogic.TIERS; tier++) {
             int t = tier;
             String name = DisenchantLogic.TIER_NAMES[t] + "_disenchanter";
-            var block = BLOCKS.register(name, id -> new DisenchanterBlock(props(id, t + 1), t));
+            var block = BLOCKS.register(name, id -> new DisenchanterBlock(props(id, BreakTimes.DRAKE + t), t));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
         }
     }
 
-    /** {@code breakRow}: the break-time row (BreakTimes: 1 Wyvern to 3 Chaotic). */
+    /** {@code breakRow}: the break-time row (BreakTimes: 0 Drake to 3 Chaotic). */
     private static BlockBehaviour.Properties props(Identifier id, int breakRow) {
         return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_PURPLE)
                 .sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(breakRow), BreakTimes.Table.MACHINE.resistance(breakRow))

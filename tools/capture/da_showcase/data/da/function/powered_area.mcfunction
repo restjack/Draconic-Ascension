@@ -128,7 +128,8 @@ setblock ~4 ~0 ~66 draconicascension:wyvern_enchanter
 setblock ~8 ~0 ~66 draconicascension:draconic_enchanter
 setblock ~12 ~0 ~66 draconicascension:chaotic_enchanter
 setblock ~2 ~0 ~66 draconicascension:drake_enchanter
-# #499: the Disenchanters in the row south of them, powered by the same Creative Field Crystal
+# #499: the Disenchanters in the row south of them, powered by the same Creative Field Crystal (#602: the Drake one at ~3)
+setblock ~3 ~0 ~67 draconicascension:drake_disenchanter
 setblock ~1 ~0 ~67 draconicascension:wyvern_disenchanter
 setblock ~6 ~0 ~67 draconicascension:draconic_disenchanter
 setblock ~11 ~0 ~67 draconicascension:chaotic_disenchanter

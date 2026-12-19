@@ -118,7 +118,7 @@ public final class BreakTimes {
             new Family("launch_pad", Table.MACHINE, DRAKE, CREATIVE),
             new Family("elevator_crystal", Table.MACHINE, DRAKE, CREATIVE),
             new Family("repair_station", Table.MACHINE, DRAKE, CHAOTIC), // #602: Drake
-            new Family("disenchanter", Table.MACHINE, WYVERN, CHAOTIC), // #499
+            new Family("disenchanter", Table.MACHINE, DRAKE, CHAOTIC), // #499; #602: Drake
             new Family("quarry_controller", Table.MACHINE, DRAKE, CREATIVE), // #511
             new Family("chrono_crystal", Table.CRYSTAL, DRAKE, CREATIVE)); // #512
 

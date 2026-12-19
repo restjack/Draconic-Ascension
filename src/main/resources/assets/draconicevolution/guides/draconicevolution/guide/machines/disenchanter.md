@@ -5,6 +5,7 @@ navigation:
   icon: draconicascension:draconic_disenchanter
   position: 25
 item_ids:
+  - draconicascension:drake_disenchanter
   - draconicascension:wyvern_disenchanter
   - draconicascension:draconic_disenchanter
   - draconicascension:chaotic_disenchanter
@@ -12,10 +13,11 @@ item_ids:
 
 # Disenchanter Tiers
 
-A **Disenchanter** takes enchantments off the item in its slot: the one you pick, or all of them. Each enchantment goes onto its own enchanted book, made from a plain book in its book slot. It works with any enchantment, from vanilla, datapacks or other mods. It comes in three tiers: the Wyvern, Draconic and Chaotic Disenchanter.
+A **Disenchanter** takes enchantments off the item in its slot: the one you pick, or all of them. Each enchantment goes onto its own enchanted book, made from a plain book in its book slot. It works with any enchantment, from vanilla, datapacks or other mods. It comes in four tiers: the Drake, Wyvern, Draconic and Chaotic Disenchanter.
 
 | Tier | What it does to the item | Holds | Auto: one press every |
 |---|---|---|---|
+| Drake | Takes **one enchantment a press** and has **no Split level**. Wears the item down a fifth of its durability for each enchantment it takes (never breaks it) | 250k OP | 4 seconds |
 | Wyvern | Wears it down a tenth of its durability for each enchantment it takes (never breaks it: one point is always left) | 1M OP | 2 seconds |
 | Draconic | Leaves it as it was | 4M OP | 1 second |
 | Chaotic | Leaves it as it was and sets its anvil repair cost back to 0 | 16M OP | half a second |
@@ -23,7 +25,7 @@ A **Disenchanter** takes enchantments off the item in its slot: the one you pick
 ## Using it
 
 1. Put an enchanted item or an enchanted book in the **In** slot, and plain books in the **Books** slot.
-2. Pick **All** or one enchantment in **Pull which**. The list greys the ones that stay on, with the reason.
+2. Pick **All** or one enchantment in **Pull which**. The list greys the ones that stay on, with the reason. The Drake one has **Next one** in place of All: each press takes the first enchantment it may, so Auto empties an item one book at a time.
 3. Pick a mode on the pill under the card, and press the button. The card shows the books it uses and what it costs.
 
 The pick and the mode stay for the next items.
@@ -70,7 +72,7 @@ The filter is saved on the block.
 - **Auto** (a side button, off by default) presses by itself from each item that comes in, then moves the item on to the **Out** slot. An item with nothing it may take moves on too, so nothing blocks the input.
 - Pipes and hoppers put plain books into the book slot, and items into the item slot (only while Auto is on), and take from the Out slot and the six book outputs. The **Sides** button sets each side In, Out, Both or Off; every side is Both until you change it.
 - The **Control** tab (redstone) sets when it works: always, with a signal, without one, or never. While it is stopped nothing is taken off or moved on; it still takes in energy.
-- **Feed Enchanter** (in Settings, off by default) hands the books it makes to a [Draconic Enchanter](draconic_enchanter.md) right next to it, which learns them into its library, so it can then put those levels on items with no XP. A book that teaches the Enchanter nothing new (a curse, or a level it already knows) stays in the book outputs for pipes. Both blocks must belong to one player or team. The Drake Enchanter can't learn books.
+- **Feed Enchanter** (in Settings, off by default) hands the books it makes to a [Draconic Enchanter](draconic_enchanter.md) right next to it, which learns them into its library, so it can then put those levels on items with no XP. A book that teaches the Enchanter nothing new (a curse, or a level it already knows) stays in the book outputs for pipes. Both blocks must belong to one player or team. The Drake Enchanter can't learn books, so a Disenchanter never feeds it: its books stay in the book outputs.
 
 ## Computers
 
@@ -78,14 +80,15 @@ With CC: Tweaked, a computer next to it (or on a wired modem) sees a `disenchant
 
 ## Good to know
 
-- Server owners: everything above is in `[disenchanter]` in `config/draconicascension-server.toml`: the cost type (`energy`, `xp` or `liquid_xp`) and its numbers, the XP tank, the Wyvern wear, curses, over-max levels, the allow and deny lists, the modes and books, and each tier's store, input and Auto pace. Players see the server's numbers.
+- Server owners: everything above is in `[disenchanter]` in `config/draconicascension-server.toml`: the cost type (`energy`, `xp` or `liquid_xp`) and its numbers, the XP tank, the Drake and Wyvern wear (`drakeDamage`, `wyvernDamage`), curses, over-max levels, the allow and deny lists, the modes and books, and each tier's store, input and Auto pace, and whether it takes All in one press (`pullAll`) and has Split level (`splitLevel`); both are off on the Drake one. Players see the server's numbers.
 - Only the owner, their team or an op can press its button or change its settings. Breaking it drops its items; its stored energy is lost.
 - Jade shows its state, mode, pick, plain books, its energy or its XP tank, and Feed Enchanter when it is on.
 
 ## Recipes
 
-The Wyvern Disenchanter is fused from Draconic Evolution's Disenchanter with Wyvern Cores, Draconium Blocks, bookshelves and grindstones. Each tier above is fused from the one below: Awakened Cores with Awakened Draconium Blocks and amethyst blocks, then Chaotic Cores with Large Chaos Fragments and an anvil.
+The Drake Disenchanter is crafted around Draconic Evolution's Disenchanter, with four Draconium Ingots, two Draconium Cores, a grindstone and a bookshelf. Draconic Evolution's own Disenchanter still works one enchantment at a time for XP levels; the Drake one adds energy, Auto, pipes and the modes. The Wyvern Disenchanter is fused from the Drake one with Wyvern Cores, Draconium Blocks, bookshelves and grindstones. Each tier above is fused from the one below: Awakened Cores with Awakened Draconium Blocks and amethyst blocks, then Chaotic Cores with Large Chaos Fragments and an anvil.
 
+<Recipe id="draconicascension:disenchanter/drake_disenchanter" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:disenchanter/wyvern_disenchanter" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:disenchanter/draconic_disenchanter" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:disenchanter/chaotic_disenchanter" fallbackText="This recipe is switched off on this server." />

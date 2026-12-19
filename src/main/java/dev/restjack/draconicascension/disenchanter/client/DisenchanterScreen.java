@@ -167,7 +167,7 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
         List<Supplier<Component>> words = new ArrayList<>();
         for (DisenchantLogic.Mode m : DisenchantLogic.Mode.values()) words.add(() -> TOOLKIT.translate("mode." + m.key() + ".short"));
         place(new SegmentStrip(root, words, () -> tile.modeNow().ordinal(), this::pickMode, this::modeTip)
-                .usable(k -> tuning().allows(DisenchantLogic.Mode.of(k), false)), root, IN_X, MODE_Y, W - 5 - IN_X, 14);
+                .usable(k -> tuning().allows(DisenchantLogic.Mode.of(k), false, tile.tier())), root, IN_X, MODE_Y, W - 5 - IN_X, 14);
 
         // last: the windows lie over everything
         control.attach(this::show);
@@ -275,6 +275,10 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
             show(StatusBox.paint(TOOLKIT.translate("mode.off"), StatusState.WAITING));
             return;
         }
+        if (!tuning().allows(m, false, tile.tier())) { // #602: no Split level on the Drake one
+            show(StatusBox.paint(TOOLKIT.translate("mode.tier_off"), StatusState.WAITING));
+            return;
+        }
         tile.requestMode(m);
         show(StatusBox.paint(TOOLKIT.translate("mode.now", TOOLKIT.translate("mode." + m.key())), StatusState.WORKING));
     }
@@ -285,6 +289,7 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
         t.add(TOOLKIT.translate("mode." + m.key()));
         t.add(TOOLKIT.translate("mode." + m.key() + ".info").withStyle(ChatFormatting.GRAY));
         if (!tuning().allows(m, false)) t.add(TOOLKIT.translate("mode.off").withStyle(ChatFormatting.GOLD));
+        else if (!tuning().allows(m, false, tile.tier())) t.add(TOOLKIT.translate("mode.tier_off").withStyle(ChatFormatting.GOLD)); // #602
         else if (m == mode()) t.add(TOOLKIT.translate("mode.picked").withStyle(ChatFormatting.GOLD));
         return t;
     }
@@ -327,12 +332,12 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
     }
 
     /**
-     * "All", then each enchantment on the item (a book's stored ones): its name and level, grey with the reason it stays
-     * (the server's rules, or level I in Split level).
+     * "All" ("Next one" on a tier that takes one a press, #602: Drake), then each enchantment on the item (a book's stored
+     * ones): its name and level, grey with the reason it stays (the server's rules, or level I in Split level).
      */
     private List<DropPicker.Entry> entries() {
         List<DropPicker.Entry> out = new ArrayList<>();
-        out.add(new DropPicker.Entry(ALL_ID, TOOLKIT.translate("target.all"), null, true, List.of()));
+        out.add(new DropPicker.Entry(ALL_ID, TOOLKIT.translate(allKey()), null, true, List.of()));
         ItemEnchantments e = DisenchanterTile.current(item());
         for (var entry : e.entrySet()) {
             Holder<Enchantment> h = entry.getKey();
@@ -349,15 +354,20 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
     private List<Component> entryTip(DropPicker.Entry e) {
         List<Component> t = new ArrayList<>();
         t.add(e.name());
-        if (e.id().equals(ALL_ID)) t.add(TOOLKIT.translate("target.all.info").withStyle(ChatFormatting.GRAY));
+        if (e.id().equals(ALL_ID)) t.add(TOOLKIT.translate(allKey() + ".info").withStyle(ChatFormatting.GRAY));
         else if (e.note() != null) t.add(TOOLKIT.translate("list.kept", e.note()).withStyle(ChatFormatting.GOLD));
         return t;
     }
 
-    /** The picker button: "All" or the picked enchantment's name. */
+    /** #602: "target.all", or "target.one" ("Next one") on a tier that takes one enchantment a press (Drake). */
+    private String allKey() {
+        return DisenchantLogic.pullsAll(tuning(), tile.tier()) ? "target.all" : "target.one";
+    }
+
+    /** The picker button: "All" (Drake: "Next one") or the picked enchantment's name. */
     private Component pickLabel() {
         String id = tile.target.get();
-        if (id.isEmpty()) return TOOLKIT.translate("target.all");
+        if (id.isEmpty()) return TOOLKIT.translate(allKey());
         for (DropPicker.Entry e : entries()) if (e.id().equals(id)) return e.name();
         return Component.translatable(enchantKey(id));
     }
@@ -374,7 +384,7 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
 
     private DisenchantLogic.Plan plan() {
         ItemStack s = item();
-        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), DisenchanterTile.enchants(s), tile.target.get(), mode(),
+        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), tile.tier(), DisenchanterTile.enchants(s), tile.target.get(), mode(),
                 DisenchanterTile.isBook(s), filter());
     }
 
@@ -482,7 +492,7 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
             public List<Component> notes() {
                 return List.of(TOOLKIT.translate("sides.info"));
             }
-        }).look(SidesPicker.Look.theme(TierColours.argb(tile.tier() + 1))).at(tile::getBlockPos, SidesNet.Flow.ITEMS);
+        }).look(SidesPicker.Look.theme(TierColours.argb(tile.tier()))).at(tile::getBlockPos, SidesNet.Flow.ITEMS);
         return sidesPicker;
     }
 
@@ -505,7 +515,7 @@ public class DisenchanterScreen extends ContainerGuiProvider<DisenchanterMenu> {
                 StatRows.row(TOOLKIT.translate("info.store"), Component.literal(NumberFormat.op(DisenchantLogic.buffer(u, t)))),
                 StatRows.row(TOOLKIT.translate("info.curses"), TOOLKIT.translate(u.curses() ? "yes" : "no")),
                 StatRows.row(TOOLKIT.translate("info.over_max"), TOOLKIT.translate(u.overMax() ? "yes" : "no")),
-                StatRows.row(TOOLKIT.translate("mode.split"), TOOLKIT.translate(u.split() ? "on" : "off")),
+                StatRows.row(TOOLKIT.translate("mode.split"), TOOLKIT.translate(u.split() && DisenchantLogic.splitsAt(u, t) ? "on" : "off")), // #602: off on the Drake one
                 StatRows.row(TOOLKIT.translate("mode.drop"), TOOLKIT.translate(u.drop() ? "on" : "off")),
                 StatRows.row(TOOLKIT.translate("info.drop_xp"), TOOLKIT.translate("xp.points", NumberFormat.decimal(u.dropXp()))),
                 StatRows.row(TOOLKIT.translate("info.book_split"), TOOLKIT.translate(u.books() ? "on" : "off")),

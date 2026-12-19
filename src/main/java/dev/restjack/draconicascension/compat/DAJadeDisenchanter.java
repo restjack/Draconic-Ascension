@@ -49,6 +49,7 @@ final class DAJadeDisenchanter {
             c.putInt("rs", t.getRSMode().index); // a Control stop in the Control panel's words (#497)
             c.putBoolean("on", DisenchanterConfig.enabled());
             c.putString("target", t.target.get());
+            if (!DisenchantLogic.pullsAll(t.tuning(), t.tier())) c.putBoolean("one", true); // #602: Drake, one a press
             c.putInt("mode", t.mode.get());
             c.putBoolean("auto", t.auto.get());
             c.putInt("books", t.books());
@@ -87,7 +88,8 @@ final class DAJadeDisenchanter {
                 tooltip.add(Component.translatable("screen.draconicascension.disenchanter.state." + st.key()).withStyle(colour));
             }
             String target = t.getStringOr("target", "");
-            Component what = target.isEmpty() ? Component.translatable("screen.draconicascension.disenchanter.target.all")
+            Component what = target.isEmpty() ? Component.translatable(t.getBooleanOr("one", false)
+                    ? "screen.draconicascension.disenchanter.target.one" : "screen.draconicascension.disenchanter.target.all")
                     : Component.translatable(enchantKey(target));
             DisenchantLogic.Mode mode = DisenchantLogic.Mode.of(t.getIntOr("mode", 0));
             tooltip.add(Component.translatable("screen.draconicascension.disenchanter.mode.now",
