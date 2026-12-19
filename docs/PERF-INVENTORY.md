@@ -33,7 +33,7 @@ The 273 block items share their block's row.
 | `chaotic_celestial_manipulator` | BER | block entity | yes: celestial_manipulators |
 | `chaotic_chrono_crystal` | BER | block entity | yes: chrono_crystals |
 | `chaotic_clear_crystal_glass` | - | - | yes: joined_glass |
-| `chaotic_compact_energy_core` | BER | block entity | yes: compact_cores |
+| `chaotic_compact_energy_core` | BER | block entity | yes: compact_cores, compact_cores_gpushell |
 | `chaotic_compact_generator` | - | block entity | yes: compact_generators |
 | `chaotic_crystal_door` | - | - | no (nothing to measure) |
 | `chaotic_crystal_fence` | - | - | no (nothing to measure) |
@@ -98,7 +98,7 @@ The 273 block items share their block's row.
 | `core_monitor` | BER | block entity | yes: core_monitors |
 | `creative_celestial_manipulator` | BER | block entity | yes: celestial_manipulators |
 | `creative_chrono_crystal` | BER | block entity | yes: chrono_crystals |
-| `creative_compact_energy_core` | BER | block entity | yes: compact_cores |
+| `creative_compact_energy_core` | BER | block entity | yes: compact_cores, compact_cores_gpushell |
 | `creative_compact_generator` | - | block entity | yes: compact_generators |
 | `creative_dislocator_pedestal` | BER | block entity | yes: portal_pedestals |
 | `creative_elevator_crystal` | - | - | yes: elevators |
@@ -120,7 +120,7 @@ The 273 block items share their block's row.
 | `draconic_celestial_manipulator` | BER | block entity | yes: celestial_manipulators |
 | `draconic_chrono_crystal` | BER | block entity | yes: chrono_crystals |
 | `draconic_clear_crystal_glass` | - | - | yes: joined_glass |
-| `draconic_compact_energy_core` | BER | block entity | yes: compact_cores |
+| `draconic_compact_energy_core` | BER | block entity | yes: compact_cores, compact_cores_gpushell |
 | `draconic_compact_generator` | - | block entity | yes: compact_generators |
 | `draconic_crystal_door` | - | - | no (nothing to measure) |
 | `draconic_crystal_fence` | - | - | no (nothing to measure) |
@@ -175,7 +175,7 @@ The 273 block items share their block's row.
 | `draconic_weave_tap` | BER | block entity | yes: weave |
 | `drake_chrono_crystal` | BER | block entity | yes: chrono_crystals |
 | `drake_clear_crystal_glass` | - | - | yes: joined_glass |
-| `drake_compact_energy_core` | BER | block entity | yes: compact_cores |
+| `drake_compact_energy_core` | BER | block entity | yes: compact_cores, compact_cores_gpushell |
 | `drake_compact_generator` | - | block entity | yes: compact_generators |
 | `drake_crystal_door` | - | - | no (nothing to measure) |
 | `drake_crystal_fence` | - | - | no (nothing to measure) |
@@ -249,7 +249,7 @@ The 273 block items share their block's row.
 | `wyvern_celestial_manipulator` | BER | block entity | yes: celestial_manipulators |
 | `wyvern_chrono_crystal` | BER | block entity | yes: chrono_crystals |
 | `wyvern_clear_crystal_glass` | - | - | yes: joined_glass |
-| `wyvern_compact_energy_core` | BER | block entity | yes: compact_cores |
+| `wyvern_compact_energy_core` | BER | block entity | yes: compact_cores, compact_cores_gpushell |
 | `wyvern_compact_generator` | - | block entity | yes: compact_generators |
 | `wyvern_crystal_door` | - | - | no (nothing to measure) |
 | `wyvern_crystal_fence` | - | - | no (nothing to measure) |

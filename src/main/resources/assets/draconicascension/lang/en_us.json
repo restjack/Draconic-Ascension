@@ -5491,6 +5491,8 @@
   "draconicascension.configuration.compactCore": "Compact Energy Core",
   "draconicascension.configuration.keptRings": "Kept rings",
   "draconicascension.configuration.keptRings.tooltip": "On: the Compact Energy Core's rings are built once for each fill and kept, also while the core fills or drains. Faster with many cores in view; the look is the same. Off: they are rebuilt every frame while the core fills or drains, as before. To compare.",
+  "draconicascension.configuration.gpuShell": "GPU shell",
+  "draconicascension.configuration.gpuShell.tooltip": "Off (default): the see-through shell round the Compact Energy Core's orb is written every frame, as before. On: one shell is kept on the graphics card and only moved and tinted each frame, faster with many cores in view. Needs GPU steel on. Test first: where it overlaps glass, other core shells or Solar Crystal glass, they can draw in another order.",
   "draconicascension.configuration.movingDashes": "Moving dashes",
   "draconicascension.configuration.movingDashes.tooltip": "On: the Crystal Weave strands you see while holding a Crystal Binder have dashes moving from In to Out (default). Off: they stand still.",
   "draconicascension.configuration.drakeLook": "Drake gear look",

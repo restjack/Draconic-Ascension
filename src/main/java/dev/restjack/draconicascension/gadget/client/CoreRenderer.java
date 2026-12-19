@@ -77,6 +77,13 @@ import org.joml.Quaternionf;
  * see-through shell stays as it was (written each frame): on the card its quads would no longer be sorted with the
  * other see-through quads, which is not the same look ("GPU glass" puts it there, to compare). "Kept rings"
  * ({@link LookConfig#coreKeptRings}) off gives the old rings (kept only for a steady core).
+ * <p>
+ * #596 follow-up (owner: "Yes to both"): "GPU shell" ({@link LookConfig#coreGpuShell}, off by default) puts the shell on
+ * the GPU glass draw too, as #431 did for the Solar Crystal's glass: the one captured shell mesh, placed by the same pose
+ * and drawn with the core's tint and full light from the part's uniform block ({@link CachedGeo#submitTinted} with glass
+ * on the card). Its quads then keep their order and draw after the other see-through features, farthest core first, so
+ * where it overlaps glass, other shells or Solar glass the order can differ; the owner turns it on after a look check.
+ * Past {@link RenderLod#CORE_SHELL} blocks the shell is still left out. Off, the shell is drawn exactly as before.
  */
 public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRenderer.State> {
     private static final float ORB_Y = 0.66F;
@@ -162,6 +169,8 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         boolean keepRings;
         /** #596: the client tick, for the kept rings' last use */
         long tick;
+        /** #596 follow-up: the shell from GPU buffers ("GPU shell", {@link LookConfig#coreGpuShell}) */
+        boolean shellOnCard;
     }
 
     @Override
@@ -213,6 +222,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         // swirl shell: DA's see-through swirl texture in the tier's shell colour, turning the other way
         s.shellColour = creative ? SHELL_CREATIVE : chaotic ? SHELL_CHAOTIC : SHELL;
         if (shellGeo == null) shellGeo = capture(OUTER, 0xFFFFFFFF);
+        s.shellOnCard = LookConfig.coreGpuShell();
     }
 
     /**
@@ -256,7 +266,7 @@ public class CoreRenderer implements BlockEntityRenderer<CompactCoreTile, CoreRe
         if (shellGeo != null && s.shell) {
             pose.pushPose();
             pose.mulPose(place(s.y, s.radius * 1.08, s.rotation * 0.5F, SHELL_AXIS)); // the shell draws both sides
-            shellGeo.submitTinted(pose, collector, s.shellColour, FULL_BRIGHT);
+            shellGeo.submitTinted(pose, collector, s.shellColour, FULL_BRIGHT, s.shellOnCard); // #596 follow-up: "GPU shell"
             pose.popPose();
         }
         int look = s.look, lite = LookGeo.LITE[look]; // the look index (0 Drake .. 3 Chaotic, 4 Creative #503)

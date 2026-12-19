@@ -240,6 +240,11 @@ part adds `quarryTicks` to a working-quarry kind: `markedTicks` (ticks in which 
 end-of-piece sweep), the slowest such tick and the slowest other tick (`markedMaxMspt`, `otherMaxMspt`), and the five
 slowest ticks with their `pieceChanges` and `sweeps` (`bench/TickMarks`), so a spike can be named.
 
+#596: `compact_cores_gpushell` and `de_generator_sinks_gpushell` (client only) are `compact_cores` and
+`de_generator_sinks` with the Compact Energy Core's GPU shell on for that step only (`LookConfig.benchCoreGpuShell`, the
+result's `settings.coreGpuShell`); the client setting `compactCore.gpuShell` stays off. Run each pair together to compare,
+e.g. `python tools/run_client_bench.py --perf --only compact_cores,compact_cores_gpushell,de_generator_sinks,de_generator_sinks_gpushell`.
+
 ### Server part
 
 `tools/run_server_bench.py` moves every other jar in `run/server/mods/` to `run/server/mods-off/` for the run (a dev

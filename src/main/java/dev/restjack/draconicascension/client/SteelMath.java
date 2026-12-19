@@ -121,4 +121,13 @@ public final class SteelMath {
     public static boolean glassOnCard(boolean gpuGlass, boolean chosen) {
         return gpuGlass || chosen;
     }
+
+    /**
+     * #596 follow-up: the Compact Energy Core's see-through shell on the GPU glass draw ({@code LookConfig.coreGpuShell}):
+     * only with its own switch "GPU shell" (off by default) and "GPU steel" both on, so "GPU steel" off still gives the
+     * whole old path. With "GPU shell" off the shell is drawn as before ("GPU glass" still puts it on the card, to compare).
+     */
+    public static boolean coreShellOnCard(boolean gpuShell, boolean gpuSteel) {
+        return gpuShell && gpuSteel;
+    }
 }
