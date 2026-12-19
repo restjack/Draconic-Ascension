@@ -214,7 +214,8 @@ CodeChicken Lib `port.3`.
 - The Laser Drill modules the Crystal Quarry also takes drop "Laser" from their names: Fortune, Silk Touch, Shears,
   Liquid Void, Filter and Restore Module (the item ids stay, so worlds and recipes are unchanged). Their tooltips now
   hold for both machines: the first line fits both, then a "Laser Drill: ..." and a "Crystal Quarry: ..." line where
-  they differ (#604).
+  they differ. The quarry's Modules tab tooltip now names its own modules too, and its guide page says Liquid
+  Void sends a source to the Rift Output's Rift Tank first, else a tank touching a casing (#604).
 - Showcase datapack (#601): `/function da:powered_showcase` now powers and links itself a second after it builds, in
   any game (no dev run or JVM flag). `/da devshowcase bind`, which it runs, is now there for ops (permission level 2)
   in every game; it only touches blocks inside the showcase marker's box and leaves Rift and Weave blocks another

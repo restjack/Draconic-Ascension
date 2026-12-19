@@ -96,7 +96,7 @@ It waits (never skips) at the world border, spawn protection, claimed chunks and
 
 Liquids in the area never pour into the pit. Before the quarry mines a layer, the water in it and in the layer above freezes to packed ice, lava sources turn to obsidian and flowing lava to cobblestone. Then they are mined like other blocks: packed ice gives nothing without Silk Touch, obsidian gives obsidian. A waterlogged block is drained first. Each liquid made solid costs as much power as a block.
 
-With **Liquid Void** fitted, water and lava are taken away instead, a source into a tank touching the quarry when one has room. With **Lava to Power**, lava sources become energy first. Other fluids are stepped over.
+With **Liquid Void** fitted, water and lava are taken away instead, a source goes to the Rift Output's Rift Tank, else into a tank touching a casing (side Out or Both), when one has room. With **Lava to Power**, lava sources become energy first. Other fluids are stepped over.
 
 Loose items lying in the chunk being mined (inside the frame) are picked up about once a second and go to Output with the drops; an item a player has just thrown stays a few seconds. Liquid outside the area is never touched. Where water or lava sits just outside the edge, the edge block is mined and its spot sealed with the liquid made solid. While a chunk is mined, its sides facing parts of the area not yet mined are sealed the same way. At the end, each block it made solid that no liquid touches any more is mined, so only the outer edge with liquid still outside stays sealed.
 
@@ -129,7 +129,7 @@ Use a module on the quarry to put it in. The **Modules** tab shows them, each wi
 
 From the Laser Drill: Fortune, Silk Touch, Shears, Liquid Void, Filter and Restore (their tooltip says "Fits a Laser Drill or a Crystal Quarry"). Fortune, Silk Touch and Shears work as in the drill; Fortune and Silk Touch never together. The others differ:
 
-- **Liquid Void**: water and lava in the area are cleared before mining; a source goes into a tank touching the quarry when one has room. Drain only needs it.
+- **Liquid Void**: water and lava in the area are cleared before mining; a source goes to the Rift Output's Rift Tank, else into a tank touching a casing (side Out or Both), when one has room. Drain only needs it.
 - **Filter**: drops set to Void are destroyed, the rest go to storage. Copy the boxes from a drill on the Modules tab. **Trash** (a switch beside it, off at first) destroys the usual junk with no drill needed: cobblestone, cobbled deepslate, dirt, gravel, diorite, andesite, granite, tuff and netherrack. A box that names an item still decides for it. While Restore is on, Trash keeps dirt and stone for it, and the filter line warns when a Void box destroys them. The Jobs card's tooltip counts the items trashed.
 - **Restore**: puts the land back (the Restore tab).
 
