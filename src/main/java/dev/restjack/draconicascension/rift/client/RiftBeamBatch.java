@@ -8,6 +8,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
 
 /**
  * #427: many free Rift beams drawn as one DE effect. DE's {@link CrystalFXRenderer} makes, for every effect every
@@ -73,6 +74,26 @@ public final class RiftBeamBatch<A extends BlockEntity & IENetEffectTile> extend
             RiftBeamFX<?> fx = beams.live(i);
             if (fx != null) fx.render(buffer, camera, partialTicks);
         }
+    }
+
+    /** #598: scratch for {@link #cullBox}, reused every frame. */
+    private final BeamBounds bounds = new BeamBounds();
+
+    /**
+     * #598: the box round all of this batch's beams, for Draconic's view check. Draconic 1.47 skips an effect whose
+     * {@code cullBox} is out of view; the batch's own box is a small one at its stand-in tile, at the world's origin, so
+     * without this the whole batch (Quarry swarm and crystal edges, Rift Crystal and Chaos Lance beams) vanished unless
+     * the origin was on screen. Worked out when Draconic asks, each frame, from where the beams are now. No
+     * {@code @Override}: Draconic 1.45, which DA compiles against, has no such method (it then goes unused).
+     */
+    public AABB cullBox() {
+        bounds.reset();
+        for (int i = 0; i < beams.size(); i++) {
+            RiftBeamFX<?> fx = beams.live(i);
+            if (fx != null) fx.addEnds(bounds);
+        }
+        if (bounds.empty()) return getBoundingBox();
+        return new AABB(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
     }
 
     /** Ends the batch and every beam in it. */
