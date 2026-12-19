@@ -8,10 +8,12 @@ import dev.restjack.draconicascension.quarry.QuarryInfo;
 import dev.restjack.draconicascension.quarry.QuarryInfoText;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryPartBlock;
+import dev.restjack.draconicascension.quarry.QuarryTierText;
 import dev.restjack.draconicascension.quarry.QuarryTile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -84,6 +86,8 @@ final class DAJadeQuarry {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty(KEY);
             if (t.isEmpty()) return;
             tooltip.remove(JadeIds.UNIVERSAL_ENERGY_STORAGE); // the stored line below says it
+            if (accessor.getBlock() instanceof QuarryControllerBlock b) // #603: the tier, from the block (no server data)
+                tooltip.add(Component.translatable("jade.draconicascension.quarry.controller.tier", tierWord(b.tier)).withStyle(ChatFormatting.GRAY));
             QuarryMath.State st = QuarryMath.State.of(t.getIntOr("st", 0));
             ChatFormatting colour = switch (QuarryMath.colour(st)) {
                 case 0 -> ChatFormatting.GREEN;
@@ -125,7 +129,12 @@ final class DAJadeQuarry {
         }
     }
 
-    /** A casing or the crystal: part of a formed quarry or not (the controller's synced state, read client side). */
+    /** #603: the tier word ("Draconic") in the tier's colour. */
+    static MutableComponent tierWord(int tier) {
+        return Component.translatable("jade.draconicascension.quarry.tier." + QuarryTierText.name(tier)).withColor(QuarryTierText.colour(tier));
+    }
+
+    /** A casing or the crystal: part of a formed quarry (and its tier, #603) or not (the controller's synced state, read client side). */
     enum Part implements IBlockComponentProvider {
         INSTANCE;
 
@@ -133,8 +142,9 @@ final class DAJadeQuarry {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             QuarryTile c = Quarries.controllerNear(accessor.getLevel(), accessor.getPosition());
             boolean formed = c != null && c.isFormed();
-            tooltip.add(Component.translatable(formed ? "jade.draconicascension.quarry.part.formed" : "jade.draconicascension.quarry.part.loose")
-                    .withStyle(formed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            if (formed) // #603: the tier in its colour (the controller is hidden inside the build)
+                tooltip.add(Component.translatable("jade.draconicascension.quarry.part.formed_tier", tierWord(c.tier())).withStyle(ChatFormatting.GREEN));
+            else tooltip.add(Component.translatable("jade.draconicascension.quarry.part.loose").withStyle(ChatFormatting.GRAY));
         }
 
         @Override
