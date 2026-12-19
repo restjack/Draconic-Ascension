@@ -21,6 +21,7 @@ CodeChicken Lib `port.3`.
   enchantment a press, no Split level, wears the item a fifth for each; the Wyvern one is now fused from it.
 - Drake Enchanter (#602): a new first tier below Wyvern, fused from an Enchanting Table with Draconium parts. Up to the
   vanilla max, no new enchantment past 3 on an item, no book learning (so no Auto); the Wyvern one is now fused from it.
+  Its Library, Learn book and job list Add buttons are greyed, with a tooltip naming the tier that learns books.
 - Drake Repair Station (#602): a new first tier below Wyvern, crafted from an Anvil, Iron Blocks, Draconium Ingots and
   Cores. It repairs vanilla gear below diamond, a point every 4 ticks at a quarter more energy; the Wyvern one is now
   fused from it and takes diamond gear. A server config still on the old default tier rules is updated once (logged).

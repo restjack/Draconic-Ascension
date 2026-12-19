@@ -44,6 +44,13 @@ class EnchantTextTest {
             assertTrue(lang.has("screen.draconicascension.enchanter.why." + w), w);
             assertTrue(lang.has("screen.draconicascension.enchanter.why." + w + ".short"), w + ".short");
         }
+        // #602: the greyed Library / Learn book / Add on a tier that can't learn books (EnchanterScreen.cannotLearn)
+        String p = "screen.draconicascension.enchanter.";
+        assertEquals("The Drake Enchanter can't learn books, so it has no library, Auto or job list. Wyvern and up can.",
+                String.format(lang.get(p + "books.cannot").getAsString(), "Drake", "Wyvern"));
+        assertTrue(lang.get(p + "books.cannot.none").getAsString().contains("%s"), "books.cannot.none names the tier");
+        for (String t : new String[]{"drake", "wyvern", "draconic", "chaotic"})
+            assertTrue(lang.has("tier.draconicascension.injector." + t), "tier word " + t);
         int n = 0;
         for (String k : lang.keySet()) {
             if (!k.startsWith("screen.draconicascension.enchanter.desc.minecraft.")) continue;

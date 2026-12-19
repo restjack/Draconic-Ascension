@@ -264,8 +264,10 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         slot(root, flatSlots, screenAccess, menu.book, CARD_X + 76, "book");
         label(root, CARD_X + 96, LIBRARY_X - CARD_X - 96 - 2, "book");
         // #434: the library view
-        GuiButton libButton = FlatButton.create(root, () -> TOOLKIT.translate("library")).setTooltip(this::libraryTip).onPress(() -> {
-            if (libraryPicker.isOpen()) libraryPicker.close();
+        // #602: greyed on a tier that learns no books (Drake), like Learn book; its tooltip says why
+        GuiButton libButton = FlatButton.create(root, () -> TOOLKIT.translate("library")).setTooltip(this::libraryTip)
+                .setDisabled(() -> !learns()).onPress(() -> {
+            if (libraryPicker.isOpen() || !learns()) libraryPicker.close();
             else libraryPicker.openAt(CARD_X + 15, SLOTS_Y + 18);
         });
         place(libButton, root, LIBRARY_X, SLOTS_Y + 1, LIBRARY_W, 16);
@@ -388,7 +390,7 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
     private List<Component> autoTip() {
         List<Component> t = new ArrayList<>(tip("auto"));
         if (!learns()) { // #602: Auto runs learned levels only, and this tier learns none
-            t.add(TOOLKIT.translate("learn.cannot").withStyle(ChatFormatting.GOLD));
+            t.add(cannotLearn());
             return t;
         }
         t.add(TOOLKIT.translate(tile.auto.get() ? "auto.on" : "auto.off").withStyle(ChatFormatting.GOLD));
@@ -465,11 +467,11 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         place(new GuiText(body, () -> TOOLKIT.translate("jobs.empty")).setTextColour(FlatButton::hint).setShadow(false)
                 .setAlignment(Align.LEFT).setTrim(true).setEnabled(() -> tile.queue().isEmpty()), body, 0, LIST_Y + 2, w, 9);
         int addY = LIST_Y + EnchanterQueue.MAX * LIST_ROW + 2;
-        GuiButton add = FlatButton.create(body, () -> TOOLKIT.translate("jobs.add")).setTooltip(() -> tip("jobs.add"))
-                .setDisabled(() -> tile.queue().full());
+        GuiButton add = FlatButton.create(body, () -> TOOLKIT.translate("jobs.add")).setTooltip(this::addTip)
+                .setDisabled(() -> !learns() || tile.queue().full()); // #602: nothing learned to add on a non-learning tier
         addButton = add;
         add.onPress(() -> {
-            if (addPicker.isOpen()) addPicker.close();
+            if (addPicker.isOpen() || !learns()) addPicker.close();
             else addPicker.openBelow(add);
         });
         place(add, body, 0, addY, 70, 16);
@@ -515,6 +517,13 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         EnchanterQueue.Entry e = l.get(i);
         int to = EnchanterLogic.clamp(e.level() + dir, 1, EnchanterLogic.GAME_MAX);
         if (to != e.level()) tile.requestListAdd(e.id(), to);
+    }
+
+    private List<Component> addTip() {
+        if (learns()) return tip("jobs.add");
+        List<Component> t = new ArrayList<>(tip("jobs.add"));
+        t.add(cannotLearn());
+        return t;
     }
 
     /** Add picker rows: the learned enchantments, with their learned level. */
@@ -606,6 +615,10 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
     private List<Component> libraryTip() {
         List<Component> t = new ArrayList<>(tip("library"));
+        if (!learns()) { // #602: nothing to list on a tier that learns no books
+            t.add(cannotLearn());
+            return t;
+        }
         t.add(libraryTitle().copy().withStyle(ChatFormatting.DARK_GRAY));
         return t;
     }
@@ -716,8 +729,8 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         t.add(TOOLKIT.translate("tip.max", levelText(k.vanillaMax()), levelText(k.cap())).withStyle(ChatFormatting.GRAY));
         t.add(TOOLKIT.translate("tip.rarity", TOOLKIT.translate("rarity." + EnchantText.rarity(k.weight())), k.weight())
                 .withStyle(ChatFormatting.GRAY));
-        t.add(k.learned() > 0 ? TOOLKIT.translate("tip.learned", levelText(k.learned())).withStyle(ChatFormatting.LIGHT_PURPLE)
-                : TOOLKIT.translate("tip.not_learned").withStyle(ChatFormatting.GRAY));
+        if (k.learned() > 0) t.add(TOOLKIT.translate("tip.learned", levelText(k.learned())).withStyle(ChatFormatting.LIGHT_PURPLE));
+        else if (learns()) t.add(TOOLKIT.translate("tip.not_learned").withStyle(ChatFormatting.GRAY)); // #602: no "teach it a book" on Drake
         if (others(k) > 0) t.add(TOOLKIT.translate("tip.work", others(k), EnchanterLogic.workPercent(tile.tuning(), others(k)) - 100)
                 .withStyle(ChatFormatting.GRAY));
         int from = k.current() + 1;
@@ -739,13 +752,21 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
 
     private void slot(GuiElement<?> root, FlatSlots flat, ContainerScreenAccess<EnchanterMenu> access,
                       com.brandon3055.brandonscore.client.gui.modular.lib.container.SlotGroup group, int x, String name) {
-        GuiSlots s = flat.add(GuiSlots.singleSlot(root, access, group, 0)).setTooltip(() -> tip(name));
+        GuiSlots s = flat.add(GuiSlots.singleSlot(root, access, group, 0)).setTooltip(() -> slotTip(name));
         Constraints.placeInside(s, root, Constraints.LayoutPos.TOP_LEFT, x, SLOTS_Y);
     }
 
     private void label(GuiElement<?> root, int x, int w, String name) {
         place(new GuiText(root, () -> TOOLKIT.translate(name)).setTextColour(GuiToolkit.Palette.BG::text).setShadow(false)
-                .setAlignment(Align.LEFT).setTrim(true).setTooltip(() -> tip(name)), root, x, SLOTS_Y + 5, w, 9);
+                .setAlignment(Align.LEFT).setTrim(true).setTooltip(() -> slotTip(name)), root, x, SLOTS_Y + 5, w, 9);
+    }
+
+    /** A slot's or label's tooltip; #602: the Book slot on a tier that learns no books adds why Learn book is grey. */
+    private List<Component> slotTip(String name) {
+        if (!name.equals("book") || learns()) return tip(name);
+        List<Component> t = new ArrayList<>(tip(name));
+        t.add(cannotLearn());
+        return t;
     }
 
     private static <E extends GuiElement<?>> E place(E e, GuiElement<?> root, double x, double y, double w, double h) {
@@ -856,10 +877,25 @@ public class EnchanterScreen extends ContainerGuiProvider<EnchanterMenu> {
         return EnchanterLogic.learnsBooks(tile.tuning(), tile.tier());
     }
 
+    /**
+     * #602: the gold line on Library, Learn book, the Book slot, Auto and Add when this tier learns no books: "The Drake
+     * Enchanter can't learn books ... Wyvern and up can", the lowest learning tier read from the config.
+     */
+    private Component cannotLearn() {
+        int from = EnchanterLogic.lowestLearningTier(tile.tuning());
+        Component here = tierWord(tile.tier());
+        return (from < 0 ? TOOLKIT.translate("books.cannot.none", here) : TOOLKIT.translate("books.cannot", here, tierWord(from)))
+                .withStyle(ChatFormatting.GOLD);
+    }
+
+    private static Component tierWord(int tier) {
+        return Component.translatable("tier.draconicascension.injector." + EnchanterLogic.TIER_NAMES[EnchanterLogic.tierOf(tier)]);
+    }
+
     private List<Component> learnTip() {
         List<Component> t = new ArrayList<>(tip("learn"));
         if (!learns()) {
-            t.add(TOOLKIT.translate("learn.cannot").withStyle(ChatFormatting.GOLD));
+            t.add(cannotLearn());
             return t;
         }
         int n = teaches();
