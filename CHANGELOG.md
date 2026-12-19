@@ -17,6 +17,7 @@ CodeChicken Lib `port.3`.
 
 - Drake Shield Gauntlet (#602): a new first tier below Wyvern, fused from a Shield with a Netherite Ingot and Draconium
   parts. A 2-block dome, 500k charge, holds a creeper blast but not TNT, plants for 15 s; the Wyvern one is now fused from it.
+  Its settings screen greys the Reflect switch (also on Wyvern), with a tooltip naming the lowest tier that reflects.
 - Drake Disenchanter (#602): a new first tier below Wyvern, crafted around Draconic Evolution's Disenchanter. One
   enchantment a press, no Split level, wears the item a fifth for each; the Wyvern one is now fused from it.
 - Drake Enchanter (#602): a new first tier below Wyvern, fused from an Enchanting Table with Draconium parts. Up to the

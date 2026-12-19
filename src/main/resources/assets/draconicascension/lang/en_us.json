@@ -8272,6 +8272,7 @@
   "screen.draconicascension.shield.toggle.on.info": "Off: no shield and no energy used. A planted dome goes away.",
   "screen.draconicascension.shield.toggle.reflect": "Reflect",
   "screen.draconicascension.shield.toggle.reflect.info": "Sends arrows and fireballs back at the shooter, for %s {E} each. Off: they are only stopped.",
+  "screen.draconicascension.shield.toggle.reflect.cannot": "The %s Shield Gauntlet can't reflect. %s and up can.",
   "screen.draconicascension.shield.toggle.pulse": "Pulse on hit",
   "screen.draconicascension.shield.toggle.pulse.info": "A knockback pulse goes off by itself when a hit wakes the shield. The pulse key (%s) always works.",
   "screen.draconicascension.shield.toggle.edge": "Edge damage",
