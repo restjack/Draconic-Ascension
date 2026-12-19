@@ -527,6 +527,8 @@ public final class DrillModuleGuide {
                 tip.add(kind.type().getDisplayName().copy().withStyle(ChatFormatting.WHITE));
                 String more = LaserModuleGuide.tooltipKey(kind.name());
                 if (more != null) tip.add(tr(more).withStyle(ChatFormatting.GRAY));
+                String drill = dev.restjack.draconicascension.laserdrill.LaserModuleFit.drillKey(kind.name()); // #604: the drill's own line
+                if (more != null && drill != null) tip.add(tr(drill).withStyle(ChatFormatting.GRAY));
                 if (jeiRecipes != null) tip.addAll(KeyHints.of().click("screen.draconicascension.module_guide.row.click").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)));
                 return tip;
             });
