@@ -21,11 +21,11 @@ item_ids:
 
 # Soul Spawner Tiers
 
-Three stronger versions of Draconic's Stabilized Spawner. Put in a Mob Soul (or a spawn egg) and it spawns that mob around it, in a 9x3x9 area, like Draconic's spawner. Each tier spawns more mobs, more often, and pays OP for every mob it makes. No player needs to be nearby, and the mob's own spawn rules (light, ground) are ignored: only free space counts. Upgrade cards make it faster, bigger or wider (see **Upgrade cards** below).
+Three stronger versions of Draconic Evolution's Stabilized Mob Spawner, which is the Drake step: the Wyvern Soul Spawner Kit turns it into a Wyvern Soul Spawner in place. Put in a Mob Soul (or a spawn egg) and it spawns that mob around it, in a 9x3x9 area, like Draconic's spawner. Each tier spawns more mobs, more often, and pays OP for every mob it makes. No player needs to be nearby, and the mob's own spawn rules (light, ground) are ignored: only free space counts. Upgrade cards make it faster, bigger or wider (see **Upgrade cards** below).
 
 | Tier | Wait between spawns | Mobs per spawn | Mobs a second | Waits at (its mob nearby) | OP per health point |
 |---|---|---|---|---|---|
-| Draconic's spawner, Chaotic core | 1.25 to 5 s | 12 | 3.8 | 36 | none |
+| Drake: Draconic Evolution's Stabilized Mob Spawner (Chaotic core) | 1.25 to 5 s | 12 | 3.8 | 36 | none |
 | Wyvern | 2 to 4 s | 12 | 4 | 36 | 50 |
 | Draconic | 1 to 2 s | 16 | 10.7 | 48 | 80 |
 | Chaotic | 0.5 to 1.5 s | 24 | 24 | 72 | 128 |

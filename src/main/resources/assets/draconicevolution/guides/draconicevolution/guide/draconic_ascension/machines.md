@@ -34,9 +34,9 @@ The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the 
 
 ## Changes to Draconic
 
-- Draconic's own Mob Grinder and Celestial Manipulator work as before. They are the first tier: fusion turns them into the Wyvern tier, and the grinder keeps its XP, filter and weapon.
+- Draconic's own Mob Grinder and Celestial Manipulator work as before. They are the Drake step: fusion turns them into the Wyvern tier, and the grinder keeps its XP, filter and weapon.
 - Draconic's Rain Sensor and Entity Detectors are unchanged. The Sensor is made from them.
-- Draconic's Stabilized Spawner works as before. A Soul Spawner Kit swaps it for a Soul Spawner in place and gives its core back.
+- Draconic's Stabilized Mob Spawner works as before and is the Drake step. A Soul Spawner Kit swaps it for a Soul Spawner in place and gives its core back.
 
 ## Off by default
 

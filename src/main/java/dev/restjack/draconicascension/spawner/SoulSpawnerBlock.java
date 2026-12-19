@@ -71,6 +71,8 @@ public class SoulSpawnerBlock extends EntityBlockBCore {
         } else {
             tip.detail(Component.translatable("tooltip.draconicascension.soul_spawner.power", NumberFormat.full(u.opPerHealth()[tier]),
                     cap).withStyle(ChatFormatting.DARK_GRAY));
+            // #602: Draconic Evolution's own Stabilized Mob Spawner stays the Drake step (the Wyvern kit takes it)
+            if (tier == SpawnerLogic.WYVERN) tip.detail(Component.translatable("tooltip.draconicascension.soul_spawner.drake_step").withStyle(ChatFormatting.AQUA));
         }
         if (saved != null) {
             var t = saved.copyTag();

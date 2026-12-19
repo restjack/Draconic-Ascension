@@ -73,6 +73,8 @@ public class CelestialBlock extends EntityBlockBCore {
         else tip.detail(Component.translatable(dev.restjack.draconicascension.ui.Plural.key("tooltip.draconicascension.celestial.costs", u.maxDays()[tier]), NumberFormat.shortNum(u.weatherCost()[tier]), NumberFormat.shortNum(u.opPerSkippedTick()[tier]),
                 u.maxDays()[tier]).withStyle(ChatFormatting.GOLD));
         tip.detail(Component.translatable("tooltip.draconicascension.celestial.tier." + TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
+        // #602: Draconic Evolution's own Celestial Manipulator stays the Drake step (the Wyvern fusion's catalyst)
+        if (tier == WYVERN && !creative) tip.detail(Component.translatable("tooltip.draconicascension.celestial.drake_step").withStyle(ChatFormatting.AQUA));
         tip.detail(Component.translatable("tooltip.draconicascension.celestial.rule." + RULE_NAMES[u.rule()[tier]].toLowerCase(java.util.Locale.ROOT))
                 .withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(Celestials.DATA.get());

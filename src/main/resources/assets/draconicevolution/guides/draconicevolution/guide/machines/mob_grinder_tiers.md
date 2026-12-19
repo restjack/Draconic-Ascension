@@ -13,11 +13,11 @@ item_ids:
 
 # Mob Grinder Tiers
 
-Three stronger versions of the [Mob Grinder](grinder.md). Draconic's own Mob Grinder is the Drake tier. They work the same way: the kill zone is in front of the face, the filter picks what to kill, drops go into touching inventories and XP goes into a tank. Each tier has a bigger zone, gives Looting, strikes faster and holds far more XP.
+Three stronger versions of the [Mob Grinder](grinder.md). Draconic Evolution's own Mob Grinder is the Drake step: the Wyvern tier is fused from it. They work the same way: the kill zone is in front of the face, the filter picks what to kill, drops go into touching inventories and XP goes into a tank. Each tier has a bigger zone, gives Looting, strikes faster and holds far more XP.
 
 | Tier | Largest zone | Looting | Kills a second | XP tank | OP per health point |
 |---|---|---|---|---|---|
-| Drake (DE's Mob Grinder) | 7x7x7 | weapon only | 4 | 8,192 | 80 |
+| Drake: Draconic Evolution's Mob Grinder | 7x7x7 | weapon only | 4 | 8,192 | 80 |
 | Wyvern | 11x11x11 | II | 5 | 50,000 | 100 |
 | Draconic | 15x15x15 | III | 13.3 | 250,000 | 160 |
 | Chaotic | 21x21x21 | V | 40 | 1,500,000 | 256 |

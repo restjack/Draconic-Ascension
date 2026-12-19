@@ -83,6 +83,8 @@ public class MobGrinderBlock extends EntityBlockBCore {
         if (creative) dev.restjack.draconicascension.ui.CreativeTier.tooltip(tip.details(), "mob_grinder");
         else tip.detail(Component.translatable("tooltip.draconicascension.mob_grinder.power", NumberFormat.full(u.opPerHealth()[tier]),
                 NumberFormat.full(u.xpTank()[tier])).withStyle(ChatFormatting.DARK_GRAY));
+        // #602: Draconic Evolution's own Mob Grinder stays the Drake step (the Wyvern fusion's catalyst)
+        if (tier == GrinderLogic.WYVERN && !creative) tip.detail(Component.translatable("tooltip.draconicascension.mob_grinder.drake_step").withStyle(ChatFormatting.AQUA));
         var saved = stack.get(MobGrinders.GRINDER_DATA.get());
         if (saved != null) {
             var t = saved.copyTag();
