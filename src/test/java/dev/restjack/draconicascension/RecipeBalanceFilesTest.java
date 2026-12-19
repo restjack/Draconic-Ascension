@@ -57,7 +57,8 @@ class RecipeBalanceFilesTest {
     @Test
     void drakeItemsNeedNoNetherStar() throws IOException {
         for (String p : List.of("gadgets/drake_compact_energy_core.json", "tablet/drake_dislocator_tablet.json",
-                "pedestal/drake_dislocator_pedestal.json", "crystal_catalyst.json", "crystal_quarry/drake_quarry_controller.json")) {
+                "pedestal/drake_dislocator_pedestal.json", "crystal_catalyst.json", "crystal_quarry/drake_quarry_controller.json",
+                "repair_station/drake_repair_station.json")) { // #602
             List<String> in = inputs(recipe(p));
             for (String star : NEEDS_STAR) assertFalse(in.contains(star), p + " takes " + star);
         }

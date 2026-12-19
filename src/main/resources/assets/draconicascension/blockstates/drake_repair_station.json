@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "active=false,done=false": {
+      "model": "draconicascension:block/repair_station/drake"
+    },
+    "active=false,done=true": {
+      "model": "draconicascension:block/repair_station/drake"
+    },
+    "active=true,done=false": {
+      "model": "draconicascension:block/repair_station/drake"
+    },
+    "active=true,done=true": {
+      "model": "draconicascension:block/repair_station/drake"
+    }
+  }
+}

@@ -18,10 +18,10 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
-| Blocks | 275 | 136 | 154 |
+| Blocks | 276 | 137 | 155 |
 | Items (not block items) | 109 | 22 | 5 |
 
-The 273 block items share their block's row.
+The 274 block items share their block's row.
 
 ## Blocks
 
@@ -196,6 +196,7 @@ The 273 block items share their block's row.
 | `drake_inverted_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |
 | `drake_launch_pad` | - | - | yes: launch_pads |
 | `drake_quarry_controller` | - | block entity | yes: quarries |
+| `drake_repair_station` | - | block entity | yes: repair_stations |
 | `drake_rift_charger` | BER | block entity | yes: rift_chargers |
 | `drake_rift_crystal` | BER | block entity | yes: rift_crystals |
 | `drake_rift_lamp` | - | scheduled | skipped: a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands |

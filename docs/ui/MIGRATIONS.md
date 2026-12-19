@@ -78,6 +78,10 @@ its tier (`MigrationsTest.newLowerTierKeepsSavedInts` is the model). #116 and #1
   #145: the old code 0 (Wyvern) went to `RiftApi.Access`, which reads 0 as Drake. The upkeep factor keeps its old values
   (Wyvern 1, Draconic 2, Chaotic 3; Drake 1/2). `MagnetLogicTest` and the GameTest `MagnetGameTests` check the old
   ids, placed or as items with saved data, keep their tier, settings and XP, and that each magnet draws as its own tier.
+- **Repair Station (#602): way 2.** The code counts 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic (`RepairLogic.DRAKE` ..
+  `CHAOTIC`); the tier is only in the block id. Config sections stay by name (a new `drake` section). The default tier
+  rules changed, so an old file whose `tierRules` are still exactly the old default gets the new one once
+  (`RepairRulesMigration`, `repairStation.configVersion`). `RepairLogicTest` and `RepairGameTests` check the old ids.
 
 ## Release notes
 

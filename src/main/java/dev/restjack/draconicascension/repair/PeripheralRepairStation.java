@@ -57,7 +57,7 @@ public class PeripheralRepairStation implements GenericPeripheral {
 
     /**
      * The item being repaired: {damage, maxDamage, progress (0..1, 1 = like new), nextCost, energyToFinish, rate (points
-     * last tick)}, or nil when the input is empty or has no durability.
+     * in the last repair step; #602: a step every ticksPerPoint ticks, so a Drake station does 1 point every 4 ticks)}, or nil when the input is empty or has no durability.
      */
     @LuaFunction(mainThread = true)
     public static Map<String, Object> getProgress(RepairStationTile tile) throws LuaException {

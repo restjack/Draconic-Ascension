@@ -14,14 +14,15 @@ import java.util.Set;
  * rules and the blocklist), what one point of durability costs, how many points a tick, and the state the screen, Jade
  * and the redstone output read.
  * <p>
- * Tier index: 0 Wyvern, 1 Draconic, 2 Chaotic. The station only ever lowers an item's damage value: it never adds
+ * Tier index (#602, the DA scale): 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic. The tier is only in the block id, never
+ * saved as a number, so old Wyvern / Draconic / Chaotic stations keep their tier. The station only ever lowers an item's damage value: it never adds
  * an enchantment (no Mending) and never reads or writes the anvil's repair cost.
  */
 public final class RepairLogic {
     private RepairLogic() {}
 
-    public static final String[] TIER_NAMES = {"wyvern", "draconic", "chaotic"};
-    public static final int WYVERN = 0, DRACONIC = 1, CHAOTIC = 2, TIERS = 3;
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
+    public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, TIERS = 4;
 
     // ------------------------------------------------------------------ states (lang key endings, saved as their index)
 
@@ -96,23 +97,48 @@ public final class RepairLogic {
      * @param rules         tier rules, first match wins ("pattern=tier")
      * @param otherTier     the tier an item no rule matches needs
      * @param blocklist     patterns of items never repaired
+     * @param ticksPerPoint #602: ticks between two repair steps, per tier (1: every tick; Drake 4: a quarter point a tick)
+     * @param costPercent   #602: the price of a point in percent of the normal price, per tier (Drake 125)
      */
     public record Tuning(int[] pointsPerTick, long[] buffer, long[] input, long opPerPoint, double missingScale,
                          double enchantScale, boolean worn, double wornStep, int wornMax, List<Rule> rules, int otherTier,
-                         List<String> blocklist) {
-        public static final List<String> DEFAULT_RULES = List.of(
+                         List<String> blocklist, int[] ticksPerPoint, int[] costPercent) {
+        /** The tier rules before #602 (no Drake): an old file that still holds exactly these is updated once. */
+        public static final List<String> OLD_DEFAULT_RULES = List.of(
                 "minecraft:netherite_*=draconic", "minecraft:elytra=draconic", "minecraft:mace=draconic",
                 "minecraft:trident=draconic", "minecraft:*=wyvern");
-        public static final Tuning DEFAULT = new Tuning(new int[]{1, 4, 16}, new long[]{1_000_000, 4_000_000, 16_000_000},
-                new long[]{100_000, 400_000, 1_600_000}, 2_000, 2.0, 0.1, false, 0.25, 20, parseRules(DEFAULT_RULES, null),
-                CHAOTIC, List.of());
+        /** #602: diamond gear needs Wyvern, the rest of vanilla Drake. */
+        public static final List<String> DEFAULT_RULES = List.of(
+                "minecraft:netherite_*=draconic", "minecraft:elytra=draconic", "minecraft:mace=draconic",
+                "minecraft:trident=draconic", "minecraft:diamond_*=wyvern", "minecraft:*=drake");
+        public static final Tuning DEFAULT = new Tuning(new int[]{1, 1, 4, 16}, new long[]{250_000, 1_000_000, 4_000_000, 16_000_000},
+                new long[]{25_000, 100_000, 400_000, 1_600_000}, 2_000, 2.0, 0.1, false, 0.25, 20, parseRules(DEFAULT_RULES, null),
+                CHAOTIC, List.of(), new int[]{4, 1, 1, 1}, new int[]{125, 100, 100, 100});
+
+        /** Without the #602 keys: every tier repairs each tick at the normal price. */
+        public Tuning(int[] pointsPerTick, long[] buffer, long[] input, long opPerPoint, double missingScale, double enchantScale,
+                      boolean worn, double wornStep, int wornMax, List<Rule> rules, int otherTier, List<String> blocklist) {
+            this(pointsPerTick, buffer, input, opPerPoint, missingScale, enchantScale, worn, wornStep, wornMax, rules, otherTier,
+                    blocklist, filled(pointsPerTick.length, 1), filled(pointsPerTick.length, 100));
+        }
+
+        private static int[] filled(int n, int v) {
+            int[] a = new int[n];
+            java.util.Arrays.fill(a, v);
+            return a;
+        }
     }
 
     static int tier(int tier) {
-        return Math.max(0, Math.min(CHAOTIC, tier));
+        return Math.max(DRAKE, Math.min(CHAOTIC, tier));
     }
 
-    /** A tier name ("wyvern", any case) to its index, or -1. */
+    /** Reads entry {@code tier} of a per-tier array, or {@code fallback} when the array is shorter. */
+    private static int at(int[] a, int tier, int fallback) {
+        return a != null && tier < a.length ? a[tier] : fallback;
+    }
+
+    /** A tier name ("drake", "wyvern", any case) to its index, or -1. */
     public static int tierOf(String name) {
         String n = name.trim().toLowerCase(Locale.ROOT);
         for (int t = 0; t < TIERS; t++) if (TIER_NAMES[t].equals(n)) return t;
@@ -163,7 +189,7 @@ public final class RepairLogic {
     }
 
     /**
-     * Reads "pattern=tier" lines (tier: wyvern, draconic or chaotic). A broken line is skipped and, when {@code bad} is
+     * Reads "pattern=tier" lines (tier: drake, wyvern, draconic or chaotic). A broken line is skipped and, when {@code bad} is
      * not null, added to it (the config logs them).
      */
     public static List<Rule> parseRules(List<String> lines, List<String> bad) {
@@ -221,6 +247,28 @@ public final class RepairLogic {
         return Math.max(1, Math.min(MAX_POINT_COST, Math.round(c)));
     }
 
+    /**
+     * #602: the price of a point at a tier: {@link #pointCost(Tuning, int, int, int, int)} times the tier's
+     * {@code costPercent} / 100 (Drake 125). At least 1.
+     */
+    public static long pointCost(Tuning u, int tier, int damage, int maxDamage, int enchantWeight, int worn) {
+        long base = pointCost(u, damage, maxDamage, enchantWeight, worn);
+        int pct = costPercent(u, tier);
+        if (pct == 100) return base;
+        double c = base * (pct / 100.0);
+        return Math.max(1, Math.min(MAX_POINT_COST, Math.round(c)));
+    }
+
+    /** #602: the base price of a point at a tier ({@code opPerPoint} times its costPercent), for tooltips and the screen. */
+    public static long basePrice(Tuning u, int tier) {
+        return Math.max(1, Math.round(Math.max(0, u.opPerPoint()) * (costPercent(u, tier) / 100.0)));
+    }
+
+    /** #602: a tier's price in percent of the normal price (at least 1). */
+    public static int costPercent(Tuning u, int tier) {
+        return Math.max(1, at(u.costPercent(), tier(tier), 100));
+    }
+
     /** The worn count that counts: 0 with the counter off, else capped at wornMax. */
     public static int wornCount(Tuning u, int worn) {
         return u.worn() ? Math.max(0, Math.min(u.wornMax(), worn)) : 0;
@@ -228,17 +276,45 @@ public final class RepairLogic {
 
     /** Energy to repair all {@code damage} points (each point priced at the damage it is repaired from). */
     public static long fullCost(Tuning u, int damage, int maxDamage, int enchantWeight, int worn) {
+        return fullCost(u, WYVERN, damage, maxDamage, enchantWeight, worn);
+    }
+
+    /** {@link #fullCost(Tuning, int, int, int, int)} at a tier's price (#602). */
+    public static long fullCost(Tuning u, int tier, int damage, int maxDamage, int enchantWeight, int worn) {
         long sum = 0;
         for (int d = damage; d > 0; d--) {
-            sum += pointCost(u, d, maxDamage, enchantWeight, worn);
+            sum += pointCost(u, tier, d, maxDamage, enchantWeight, worn);
             if (sum >= Long.MAX_VALUE / 4) return Long.MAX_VALUE / 4;
         }
         return sum;
     }
 
-    /** Points per tick of a tier (at least 1). */
+    /** Points per repair step of a tier (at least 1). */
     public static int speed(Tuning u, int tier) {
         return Math.max(1, u.pointsPerTick()[tier(tier)]);
+    }
+
+    /** #602: ticks between two repair steps of a tier (at least 1; Drake 4). */
+    public static int ticksPerPoint(Tuning u, int tier) {
+        return Math.max(1, at(u.ticksPerPoint(), tier(tier), 1));
+    }
+
+    /** Points a second at full speed: {@code perStep} points every {@link #ticksPerPoint} ticks, 20 ticks a second. */
+    public static double perSecond(Tuning u, int tier, int perStep) {
+        return perStep * 20.0 / ticksPerPoint(u, tier);
+    }
+
+    /** The tier's top speed in points a second (Drake 5, Wyvern 20, Draconic 80, Chaotic 320). */
+    public static double perSecond(Tuning u, int tier) {
+        return perSecond(u, tier, speed(u, tier));
+    }
+
+    /**
+     * #602: true when the station repairs on this tick: {@code wait} counts the ticks since its last step (0 on the
+     * tick right after one), so it steps when {@code wait + 1 >= ticksPerPoint}.
+     */
+    public static boolean stepDue(Tuning u, int tier, int wait) {
+        return wait + 1 >= ticksPerPoint(u, tier);
     }
 
     public static long buffer(Tuning u, int tier) {
@@ -260,7 +336,7 @@ public final class RepairLogic {
         int n = Math.min(speed(u, tier), Math.max(0, damage)), done = 0;
         long used = 0;
         for (int i = 0; i < n; i++) {
-            long c = pointCost(u, damage - i, maxDamage, enchantWeight, worn);
+            long c = pointCost(u, tier, damage - i, maxDamage, enchantWeight, worn);
             if (stored - used < c) break;
             used += c;
             done++;

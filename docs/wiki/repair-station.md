@@ -7,13 +7,14 @@ Numbers are the defaults in `[repairStation]` in `config/draconicascension-serve
 
 ## What it does
 
-One block family, the **Repair Station**, in three tiers (Wyvern, Draconic and Chaotic): an input slot, an output slot and an energy store.
+One block family, the **Repair Station**, in four tiers (Drake, Wyvern, Draconic and Chaotic): an input slot, an output slot and an energy store.
 Put a damaged tool, weapon or piece of armour in, feed it energy, and its durability goes back up a few points every
 tick. No XP and no materials.
 
 | Tier | Points a second | Buffer | Input a tick | Takes |
 |---|---|---|---|---|
-| Wyvern | 20 | 1M | 100k | vanilla gear but netherite, elytra, mace and trident |
+| Drake | 5 (a point every 4 ticks), a point costs 125% | 250k | 25k | vanilla gear but diamond, netherite, elytra, mace and trident |
+| Wyvern | 20 | 1M | 100k | also vanilla diamond gear |
 | Draconic | 80 | 4M | 400k | all vanilla gear |
 | Chaotic | 320 | 16M | 1.6M | anything with durability |
 
@@ -34,7 +35,8 @@ tick. No XP and no materials.
   gives a higher tier. A skipped item (and one whose next point costs more than the buffer) goes straight to the output
   slot, so it never blocks the input; a finished one moves there too.
 - Tier rules (`tierRules`), first match wins: `minecraft:netherite_*=draconic`, `minecraft:elytra=draconic`,
-  `minecraft:mace=draconic`, `minecraft:trident=draconic`, `minecraft:*=wyvern`; anything else needs
+  `minecraft:mace=draconic`, `minecraft:trident=draconic`, `minecraft:diamond_*=wyvern`, `minecraft:*=drake` (#602; an old
+  file still on the old default, which ended in `minecraft:*=wyvern`, is updated once); anything else needs
   `otherItemsTier` (chaotic). Patterns: an item id (`*` for any letters), a tag (`#c:tools`) or a mod (`@somemod`).
 - It never adds Mending or any enchantment and never reads or writes the anvil's repair cost.
 - Redstone: a comparator reads 15 while a fully repaired item waits (no direct signal, so hoppers next to it are not

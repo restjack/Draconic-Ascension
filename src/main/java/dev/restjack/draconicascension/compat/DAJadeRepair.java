@@ -47,7 +47,7 @@ final class DAJadeRepair {
             if (!(accessor.getBlockEntity() instanceof RepairStationTile t)) return;
             CompoundTag c = new CompoundTag();
             c.putInt("st", t.state.get());
-            c.putInt("rate", t.rate.get());
+            c.putInt("rate", (int) Math.round(RepairLogic.perSecond(t.tuning(), t.tier(), t.rate.get()))); // #602: points a second
             c.putInt("rs", t.getRSMode().index); // #497: a Control stop in the Control panel's words
             c.putBoolean("on", RepairConfig.enabled());
             c.putLong("e", t.energy.getOPStored());
@@ -77,7 +77,7 @@ final class DAJadeRepair {
                 tooltip.add(StatusBox.text(RepairLogic.offLine(t.getBooleanOr("on", true), t.getIntOr("rs", 0))));
             } else {
                 Component words = st == RepairLogic.State.REPAIRING
-                        ? Component.translatable("screen.draconicascension.repair_station.state.repairing.rate", NumberFormat.shortNum(t.getIntOr("rate", 0) * 20L))
+                        ? Component.translatable("screen.draconicascension.repair_station.state.repairing.rate", NumberFormat.shortNum(t.getIntOr("rate", 0)))
                         : Component.translatable("screen.draconicascension.repair_station.state." + st.key());
                 ChatFormatting colour = st == RepairLogic.State.REPAIRING || st == RepairLogic.State.DONE ? ChatFormatting.GREEN
                         : st == RepairLogic.State.EMPTY || st == RepairLogic.State.NO_POWER ? ChatFormatting.GOLD : ChatFormatting.RED;

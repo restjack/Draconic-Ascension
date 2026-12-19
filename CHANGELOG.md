@@ -15,6 +15,9 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Drake Repair Station (#602): a new first tier below Wyvern, crafted from an Anvil, Iron Blocks, Draconium Ingots and
+  Cores. It repairs vanilla gear below diamond, a point every 4 ticks at a quarter more energy; the Wyvern one is now
+  fused from it and takes diamond gear. A server config still on the old default tier rules is updated once (logged).
 - Crystal Quarry **Flatten** shape (#586): a flat build site at one Y. It mines everything above the level and fills
   each column below it from its own ground up (caves stay open), with dirt and stone from storage and the biome's surface
   on top. Built in (no Restore module). Waits when out of blocks; holes deeper than 32 are left open and reported; the

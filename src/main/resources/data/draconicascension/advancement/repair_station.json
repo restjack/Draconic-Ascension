@@ -35,6 +35,7 @@
             "predicate": {
               "block": {
                 "blocks": [
+                  "draconicascension:drake_repair_station",
                   "draconicascension:wyvern_repair_station",
                   "draconicascension:draconic_repair_station",
                   "draconicascension:chaotic_repair_station"

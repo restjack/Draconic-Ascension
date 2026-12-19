@@ -1,4 +1,4 @@
-"""Repair Stations (#421): their textures at any scale, their models, block states and item models, and a preview sheet.
+"""Repair Stations (#421; Drake #602): their textures at any scale, their models, block states and item models, and a preview sheet.
 
 python -I tools/make_repair_stations.py            16x textures into the mod, plus the models, states and item models
 python -I tools/make_repair_stations.py --scale N  the same textures at N x 16 into the HD pack source (2: src/hdpack, 4: src/hdpack64)
@@ -7,7 +7,7 @@ python -I tools/make_repair_stations.py --preview DIR   a preview sheet there in
 All DA's own art, drawn by script in the deco look (tools/deco_hd.py: the graphite grain, frame, bevel and tier
 colours of the stone set, like make_elevators.py). No pixels from DE or any other pack; no Pillow.
 
-Textures (textures/block/repair_station/), per tier t (wyvern, draconic, chaotic):
+Textures (textures/block/repair_station/), per tier t (drake, wyvern, draconic, chaotic):
   top_<t>     the work face: a sunken bed with an anvil in the tier colour, a spark over its horn, tier studs in the
               corners
   side_<t>    a steel plate with a sunken energy gauge across it, lit in the tier colour, bolts in the corners
@@ -23,7 +23,7 @@ import hdkit as H  # noqa: E402
 import deco_hd as D  # noqa: E402
 
 TIER_COLOURS = dict(D.TIERS)
-TIERS = ["wyvern", "draconic", "chaotic"]
+TIERS = ["drake", "wyvern", "draconic", "chaotic"]
 GRAPH, GBASE, EDGE, WHITE = D.GRAPH, D.GBASE, D.EDGE, D.WHITE
 C = D.C
 MOD = "draconicascension"

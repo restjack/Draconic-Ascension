@@ -33,7 +33,7 @@ import java.util.List;
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
 /**
- * Repair Station registration (#421): three tiers (Wyvern, Draconic, Chaotic), one block entity, one menu, and the worn
+ * Repair Station registration (#421): four tiers (#602: Drake, then Wyvern, Draconic, Chaotic), one block entity, one menu, and the worn
  * counter's item component. Numbers in [repairStation] of the server config; recipes behind the {@code repairStation}
  * feature switch. Only called with Draconic Evolution loaded.
  */
@@ -56,23 +56,23 @@ public final class RepairStations {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WORN = DATA.register("repair_worn",
             () -> DataComponentType.<Integer>builder().persistent(Codec.intRange(0, 1_000_000)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
-    /** BLOCK_LIST.get(tier), 0 Wyvern to 2 Chaotic. */
+    /** BLOCK_LIST.get(tier), 0 Drake to 3 Chaotic (#602: the DA scale; the tier is in the id, so old ids keep theirs). */
     public static final List<DeferredHolder<Block, RepairStationBlock>> BLOCK_LIST = new ArrayList<>();
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
 
     static {
-        Rarity[] rarity = {Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
+        Rarity[] rarity = {Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC};
         for (int tier = 0; tier < RepairLogic.TIERS; tier++) {
             int t = tier;
             String name = RepairLogic.TIER_NAMES[t] + "_repair_station";
-            var block = BLOCKS.register(name, id -> new RepairStationBlock(props(id, t + 1), t));
+            var block = BLOCKS.register(name, id -> new RepairStationBlock(props(id, t), t));
             BLOCK_LIST.add(block);
             ITEM_LIST.add(ITEMS.register(name, id -> new ItemBlockBCore(block.get(),
                     new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix().rarity(rarity[t]))));
         }
     }
 
-    /** {@code breakRow}: the break-time row (BreakTimes: 1 Wyvern to 3 Chaotic). */
+    /** {@code breakRow}: the break-time row (BreakTimes: 0 Drake to 3 Chaotic). */
     private static BlockBehaviour.Properties props(Identifier id, int breakRow) {
         return BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id)).mapColor(MapColor.COLOR_GRAY)
                 .sound(SoundType.METAL).strength(BreakTimes.Table.MACHINE.hardness(breakRow), BreakTimes.Table.MACHINE.resistance(breakRow))

@@ -94,6 +94,8 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
 
     /** True once a point was repaired on the item now in the slot: finishing it then counts for the worn counter. */
     private boolean repairedSome;
+    /** #602: ticks since the last repair step (a tier with ticksPerPoint above 1 waits between steps). Not saved. */
+    private int wait;
     /** The facts of the item now in the slot, kept until the item, its enchantments or the config change. */
     private RepairLogic.Item facts;
     private int weight;
@@ -182,7 +184,7 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
     public State stateOf(ItemStack s) {
         RepairLogic.Tuning u = tuning();
         RepairLogic.Item f = factsOf(s, u);
-        long next = f == null || !s.isDamageableItem() ? 0 : RepairLogic.pointCost(u, s.getDamageValue(), s.getMaxDamage(), weight, worn(s));
+        long next = f == null || !s.isDamageableItem() ? 0 : RepairLogic.pointCost(u, tier, s.getDamageValue(), s.getMaxDamage(), weight, worn(s));
         return RepairLogic.state(u, tier, f, s.isDamageableItem() ? s.getDamageValue() : 0, running(), next,
                 energy.getOPStored(), energy.getMaxOPStored());
     }
@@ -253,7 +255,12 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
         if (s.isEmpty()) repairedSome = false;
         State st = stateOf(s);
         int points = 0;
-        if (st == State.REPAIRING) {
+        boolean waiting = false;
+        if (st == State.REPAIRING && !RepairLogic.stepDue(u, tier, wait)) {
+            wait++; // #602: between two steps (Drake: a point every 4 ticks)
+            waiting = true;
+        } else if (st == State.REPAIRING) {
+            wait = 0;
             int dmg = s.getDamageValue();
             RepairLogic.Step step = RepairLogic.step(u, tier, dmg, s.getMaxDamage(), weight, worn(s), energy.getOPStored());
             if (step.points() > 0) {
@@ -281,13 +288,14 @@ public class RepairStationTile extends TileBCore implements IRSSwitchable, MenuP
             st = stateOf(s);
         }
         if (items.getStackInSlot(SLOT_OUT).isEmpty()) dev.restjack.draconicascension.ManagedBytes.set(outState, State.EMPTY.ordinal());
-        rate.set(points);
+        if (!waiting) rate.set(points); // #602: between two steps it keeps the last step's points
+        if (st != State.REPAIRING) wait = 0;
         dev.restjack.draconicascension.ManagedBytes.set(state, st.ordinal()); // #223: only on a change
         boolean damaged = facts != null && s.isDamageableItem() && s.isDamaged();
-        cost.set(damaged ? RepairLogic.pointCost(u, s.getDamageValue(), s.getMaxDamage(), weight, worn(s)) : 0);
+        cost.set(damaged ? RepairLogic.pointCost(u, tier, s.getDamageValue(), s.getMaxDamage(), weight, worn(s)) : 0);
         if (onInterval(10) || !damaged)
-            toFinish.set(damaged ? RepairLogic.fullCost(u, s.getDamageValue(), s.getMaxDamage(), weight, worn(s)) : 0);
-        setLook(points > 0, st == State.DONE || outStateNow() == State.DONE);
+            toFinish.set(damaged ? RepairLogic.fullCost(u, tier, s.getDamageValue(), s.getMaxDamage(), weight, worn(s)) : 0);
+        setLook(waiting ? rate.get() > 0 : points > 0, st == State.DONE || outStateNow() == State.DONE);
     }
 
     private void setLook(boolean active, boolean done) {

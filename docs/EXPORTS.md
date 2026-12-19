@@ -246,6 +246,7 @@ The Repair Station (#421, prefix `repair_station`), default config numbers:
 
 | Name | What |
 |---|---|
+| `repair_station_drake` | #602: repairing an iron pickaxe at 3/5 damage: a point every 4 ticks (5 a second), the Drake price (125%), the store 3/5 full |
 | `repair_station_wyvern` | Repairing a diamond pickaxe at 3/5 damage: the state with its speed, the next point and the energy to finish, the store 3/5 full |
 | `repair_station_draconic` | A netherite sword at 2/5 damage, waiting for energy (900 OP stored) |
 | `repair_station_chaotic` | An undamaged elytra waiting in the output slot (#436): "Done (take it out)", the input free, the comparator signal on |
