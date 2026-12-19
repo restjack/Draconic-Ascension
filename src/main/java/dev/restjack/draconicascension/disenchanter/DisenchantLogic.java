@@ -24,13 +24,16 @@ import java.util.Set;
  * level off and gives XP back instead of a book. One {@link Plan} covers all three, so the filters and tier rules are the
  * same for each.
  * <p>
- * Tier index: 0 Wyvern, 1 Draconic, 2 Chaotic.
+ * Tier index (#602, the DA scale, MIGRATIONS.md way 2): 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic. The tier is only in
+ * the block id, never saved as a number, so old Wyvern / Draconic / Chaotic Disenchanters keep their tier. The Drake one
+ * takes one enchantment a press ({@link Tuning#pullAll} false: no "All"), has no Split level ({@link Tuning#splitLevel}
+ * false) and wears the item twice as much as Wyvern ({@link Tuning#drakeDamage}).
  */
 public final class DisenchantLogic {
     private DisenchantLogic() {}
 
-    public static final String[] TIER_NAMES = {"wyvern", "draconic", "chaotic"};
-    public static final int WYVERN = 0, DRACONIC = 1, CHAOTIC = 2, TIERS = 3;
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
+    public static final int DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3, TIERS = 4;
 
     /** The target that pulls every enchantment it may. Any other target is one enchantment id. */
     public static final String ALL = "";
@@ -164,13 +167,31 @@ public final class DisenchantLogic {
      * @param books        enchanted books may go in (the book splitter, and Split or Drop on a book)
      * @param dropXp       XP points back for one point of a dropped level (that level times the anvil cost)
      * @param xpTank       XP points the block's own liquid XP tank holds (#499 step 3)
+     * @param drakeDamage  #602: the share of the item's max durability a Drake Disenchanter wears off for each pulled enchantment
+     * @param pullAll      #602, per tier: may it take every enchantment in one press ("All")? Off: one enchantment a press
+     * @param splitLevel   #602, per tier: may it use Split level? Off turns it off for that tier only ({@code split} stays the server switch)
      */
     public record Tuning(CostType cost, long opPerPoint, double xpPerPoint, double wyvernDamage, boolean curses,
                          List<String> allow, List<String> deny, boolean overMax, long[] buffer, long[] input, int[] ticksPerPull,
-                         boolean split, boolean drop, boolean books, double dropXp, long xpTank) {
+                         boolean split, boolean drop, boolean books, double dropXp, long xpTank, double drakeDamage,
+                         boolean[] pullAll, boolean[] splitLevel) {
         public static final Tuning DEFAULT = new Tuning(CostType.ENERGY, 20_000, 1.0, 0.1, false, List.of(), List.of(), false,
-                new long[]{1_000_000, 4_000_000, 16_000_000}, new long[]{50_000, 200_000, 800_000}, new int[]{40, 20, 10},
-                true, true, true, 5.0, 30_000);
+                new long[]{250_000, 1_000_000, 4_000_000, 16_000_000}, new long[]{12_500, 50_000, 200_000, 800_000}, new int[]{80, 40, 20, 10},
+                true, true, true, 5.0, 30_000, 0.2, new boolean[]{false, true, true, true}, new boolean[]{false, true, true, true});
+
+        /** Without the #602 keys: no Drake wear, every tier pulls All and may Split. */
+        public Tuning(CostType cost, long opPerPoint, double xpPerPoint, double wyvernDamage, boolean curses,
+                      List<String> allow, List<String> deny, boolean overMax, long[] buffer, long[] input, int[] ticksPerPull,
+                      boolean split, boolean drop, boolean books, double dropXp, long xpTank) {
+            this(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull, split, drop,
+                    books, dropXp, xpTank, 0.0, allTrue(buffer.length), allTrue(buffer.length));
+        }
+
+        private static boolean[] allTrue(int n) {
+            boolean[] a = new boolean[Math.max(n, TIERS)];
+            java.util.Arrays.fill(a, true);
+            return a;
+        }
 
         /** The same numbers before step 3 (no XP tank size given): the default tank. */
         public Tuning(CostType cost, long opPerPoint, double xpPerPoint, double wyvernDamage, boolean curses,
@@ -183,25 +204,25 @@ public final class DisenchantLogic {
         /** The same numbers with other filters (GameTests set them on one block, never in the config). */
         public Tuning withFilters(boolean curses, List<String> allow, List<String> deny, boolean overMax) {
             return new Tuning(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, List.copyOf(allow), List.copyOf(deny), overMax,
-                    buffer, input, ticksPerPull, split, drop, books, dropXp, xpTank);
+                    buffer, input, ticksPerPull, split, drop, books, dropXp, xpTank, drakeDamage, pullAll, splitLevel);
         }
 
         /** The same numbers paid another way. */
         public Tuning withCost(CostType c) {
             return new Tuning(c, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull,
-                    split, drop, books, dropXp, xpTank);
+                    split, drop, books, dropXp, xpTank, drakeDamage, pullAll, splitLevel);
         }
 
         /** The same numbers with other mode switches (GameTests, on one block). */
         public Tuning withModes(boolean split, boolean drop, boolean books) {
             return new Tuning(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull,
-                    split, drop, books, dropXp, xpTank);
+                    split, drop, books, dropXp, xpTank, drakeDamage, pullAll, splitLevel);
         }
 
         /** The same numbers with another XP tank size (GameTests, on one block). */
         public Tuning withXpTank(long points) {
             return new Tuning(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull,
-                    split, drop, books, dropXp, points);
+                    split, drop, books, dropXp, points, drakeDamage, pullAll, splitLevel);
         }
 
         /** True when the server lets this mode run (on a book: also the book switch). */
@@ -213,22 +234,52 @@ public final class DisenchantLogic {
                 case DROP -> drop;
             };
         }
+
+        /** #602: {@link #allows(Mode, boolean)} on a tier: also that tier's own Split level switch. */
+        public boolean allows(Mode m, boolean book, int tier) {
+            return allows(m, book) && (m != Mode.SPLIT || splitsAt(this, tier));
+        }
+
+        /** The same numbers with other #602 tier keys (GameTests, on one block). */
+        public Tuning withTierKeys(double drakeDamage, boolean[] pullAll, boolean[] splitLevel) {
+            return new Tuning(cost, opPerPoint, xpPerPoint, wyvernDamage, curses, allow, deny, overMax, buffer, input, ticksPerPull,
+                    split, drop, books, dropXp, xpTank, drakeDamage, pullAll.clone(), splitLevel.clone());
+        }
     }
 
     static int tier(int tier) {
         return Math.max(0, Math.min(CHAOTIC, tier));
     }
 
+    private static long at(long[] a, int tier) {
+        return a[Math.min(tier(tier), a.length - 1)];
+    }
+
     public static long buffer(Tuning u, int tier) {
-        return Math.max(1, u.buffer()[tier(tier)]);
+        return Math.max(1, at(u.buffer(), tier));
     }
 
     public static long input(Tuning u, int tier) {
-        return Math.max(1, u.input()[tier(tier)]);
+        return Math.max(1, at(u.input(), tier));
     }
 
     public static int ticksPerPull(Tuning u, int tier) {
-        return Math.max(1, u.ticksPerPull()[tier(tier)]);
+        int[] a = u.ticksPerPull();
+        return Math.max(1, a[Math.min(tier(tier), a.length - 1)]);
+    }
+
+    /** #602: may this tier take every enchantment in one press ("All")? Drake: no, one a press. True when not set. */
+    public static boolean pullsAll(Tuning u, int tier) {
+        boolean[] a = u.pullAll();
+        int t = tier(tier);
+        return a == null || t >= a.length || a[t];
+    }
+
+    /** #602: may this tier use Split level (the server's {@code splitLevels} switch aside)? Drake: no. True when not set. */
+    public static boolean splitsAt(Tuning u, int tier) {
+        boolean[] a = u.splitLevel();
+        int t = tier(tier);
+        return a == null || t >= a.length || a[t];
     }
 
     // ------------------------------------------------------------------ filters
@@ -407,6 +458,16 @@ public final class DisenchantLogic {
         return plan(u, on, target, mode, book, Filter.NONE);
     }
 
+    /**
+     * #602: the plan on a tier. A tier that may not pull All ({@link #pullsAll}; Drake) takes one enchantment a press: with
+     * the target "All" that is the first one it may take (in the item's order); the others wait for the next press.
+     */
+    public static Plan plan(Tuning u, int tier, List<Ench> on, String target, Mode mode, boolean book, Filter f) {
+        Plan p = plan(u, on, target, mode, book, f);
+        if (pullsAll(u, tier) || p.pulled().size() <= 1) return p;
+        return new Plan(p.mode(), p.book(), List.of(p.pulled().get(0)), p.refused(), p.targetMissing(), p.single());
+    }
+
     /** The plan with the block's own filter {@code f} (after the server's rules). */
     public static Plan plan(Tuning u, List<Ench> on, String target, Mode mode, boolean book, Filter f) {
         if (book && mode == Mode.PULL && on.size() == 1) return new Plan(mode, true, List.of(), List.of(), false, true);
@@ -482,9 +543,18 @@ public final class DisenchantLogic {
         return new Cost(o, Math.max(0, l));
     }
 
-    /** True for the tier that wears the item down (Wyvern). */
+    /** True for the tiers that wear the item down (Drake, #602, and Wyvern). */
     public static boolean damages(int tier) {
-        return tier(tier) == WYVERN;
+        return tier(tier) == DRAKE || tier(tier) == WYVERN;
+    }
+
+    /** #602: the share of the max durability this tier wears off for each pulled enchantment: Drake {@code drakeDamage}, Wyvern {@code wyvernDamage}, else 0. */
+    public static double wear(Tuning u, int tier) {
+        return switch (tier(tier)) {
+            case DRAKE -> u.drakeDamage();
+            case WYVERN -> u.wyvernDamage();
+            default -> 0.0;
+        };
     }
 
     /** True for the tier that also sets the anvil's repair cost back to 0 (Chaotic). */
@@ -538,7 +608,9 @@ public final class DisenchantLogic {
         /** Split level, and each picked enchantment is at level I: nothing to split off (use Pull). */
         MIN_LEVEL,
         /** Liquid XP cost (#499 step 3): not enough XP in the block's tank and the Rift Tanks next to it. */
-        NO_LIQUID;
+        NO_LIQUID,
+        /** #602: the picked mode is one this tier does not have (Split level on the Drake one). */
+        TIER_MODE_OFF;
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -546,7 +618,8 @@ public final class DisenchantLogic {
 
         /** The item will never be pulled from as things stand: Auto passes it on to the output. */
         public boolean skipped() {
-            return this == NOTHING || this == REFUSED || this == NOT_ON_ITEM || this == MODE_OFF || this == SINGLE || this == MIN_LEVEL;
+            return this == NOTHING || this == REFUSED || this == NOT_ON_ITEM || this == MODE_OFF || this == SINGLE || this == MIN_LEVEL
+                    || this == TIER_MODE_OFF;
         }
 
         public static State of(int index) {
@@ -574,9 +647,16 @@ public final class DisenchantLogic {
     /** {@code liquid}: XP points the block can reach for a liquid XP cost (its tank and the Rift Tanks next to it). */
     public static State state(Tuning u, Plan plan, boolean hasEnchantments, boolean running, int books, int freeOut,
                               long stored, long capacity, boolean auto, long liquid) {
+        return state(u, -1, plan, hasEnchantments, running, books, freeOut, stored, capacity, auto, liquid);
+    }
+
+    /** #602: the state on a tier ({@code tier} -1: no tier rules): a mode the tier lacks is {@link State#TIER_MODE_OFF}. */
+    public static State state(Tuning u, int tier, Plan plan, boolean hasEnchantments, boolean running, int books, int freeOut,
+                              long stored, long capacity, boolean auto, long liquid) {
         if (plan == null) return State.EMPTY;
         if (!hasEnchantments) return State.NOTHING;
         if (!u.allows(plan.mode(), plan.book())) return State.MODE_OFF;
+        if (tier >= 0 && !u.allows(plan.mode(), plan.book(), tier)) return State.TIER_MODE_OFF;
         if (plan.single()) return State.SINGLE;
         if (plan.targetMissing()) return State.NOT_ON_ITEM;
         if (!plan.any()) return onlyLevelOne(u, plan) ? State.MIN_LEVEL : State.REFUSED;

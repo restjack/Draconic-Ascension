@@ -241,4 +241,103 @@ class DisenchantLogicTest {
         assertNull(cleanTarget(ns + "b".repeat(TARGET_MAX - 1)), "129 is too long");
         assertNull(cleanTarget("x".repeat(32_000)), "a huge string");
     }
+
+    // ------------------------------------------------------------------ #602: the Drake tier
+
+    /** #602: the tier scale (0 Drake .. 3 Chaotic) and the Drake numbers: a quarter of Wyvern's store and input, half its pace. */
+    @Test
+    void drakeNumbers() {
+        assertEquals(4, TIERS);
+        assertArrayEquals(new String[]{"drake", "wyvern", "draconic", "chaotic"}, TIER_NAMES);
+        assertEquals(0, DRAKE);
+        assertEquals("wyvern", TIER_NAMES[WYVERN]);
+        assertEquals("chaotic", TIER_NAMES[CHAOTIC]);
+        assertEquals(250_000, buffer(D, DRAKE));
+        assertEquals(12_500, input(D, DRAKE));
+        assertEquals(80, ticksPerPull(D, DRAKE));
+        assertEquals(0.2, D.drakeDamage());
+        assertFalse(pullsAll(D, DRAKE));
+        assertFalse(splitsAt(D, DRAKE));
+        // the old tiers keep their numbers and features
+        assertEquals(1_000_000, buffer(D, WYVERN));
+        assertEquals(50_000, input(D, WYVERN));
+        assertEquals(40, ticksPerPull(D, WYVERN));
+        assertEquals(16_000_000, buffer(D, CHAOTIC));
+        assertEquals(10, ticksPerPull(D, CHAOTIC));
+        assertEquals(0.1, D.wyvernDamage());
+        for (int t = WYVERN; t <= CHAOTIC; t++) {
+            assertTrue(pullsAll(D, t), TIER_NAMES[t]);
+            assertTrue(splitsAt(D, t), TIER_NAMES[t]);
+        }
+    }
+
+    /** #602: Drake wears 0.2 a pull, Wyvern 0.1, the others nothing; Chaotic alone resets the repair cost. */
+    @Test
+    void drakeWear() {
+        assertTrue(damages(DRAKE));
+        assertTrue(damages(WYVERN));
+        assertFalse(damages(DRACONIC));
+        assertFalse(resetsRepairCost(DRAKE));
+        assertEquals(0.2, wear(D, DRAKE));
+        assertEquals(0.1, wear(D, WYVERN));
+        assertEquals(0.0, wear(D, DRACONIC));
+        assertEquals(0.0, wear(D, CHAOTIC));
+        assertEquals(10 + 313, damageAfter(10, 1561, 1, wear(D, DRAKE)), "a fifth, rounded up");
+        assertEquals(1560, damageAfter(1000, 1561, 2, wear(D, DRAKE)), "never broken");
+    }
+
+    /** #602: the Drake one takes one enchantment a press; with All that is the first one it may take. */
+    @Test
+    void drakeTakesOneAPress() {
+        Plan p = plan(D, DRAKE, List.of(CURSE, SHARP, UNB), ALL, Mode.PULL, false, Filter.NONE);
+        assertEquals(List.of(SHARP), p.pulled(), "the first one it may take (the curse stays on)");
+        assertEquals(1, p.books());
+        assertEquals(DisenchantLogic.cost(D, List.of(SHARP)), DisenchantLogic.cost(D, p), "the cost of that one only");
+        Plan wy = plan(D, WYVERN, List.of(CURSE, SHARP, UNB), ALL, Mode.PULL, false, Filter.NONE);
+        assertEquals(List.of(SHARP, UNB), wy.pulled(), "Wyvern takes all");
+        Plan one = plan(D, DRAKE, List.of(SHARP, UNB), "minecraft:unbreaking", Mode.PULL, false, Filter.NONE);
+        assertEquals(List.of(UNB), one.pulled(), "a picked one");
+        Plan book = plan(D, DRAKE, List.of(SHARP, UNB, MOD), ALL, Mode.PULL, true, Filter.NONE);
+        assertEquals(List.of(SHARP), book.pulled(), "a book: one enchantment off it a press");
+        Plan drop = plan(D, DRAKE, List.of(SHARP, UNB), ALL, Mode.DROP, false, Filter.NONE);
+        assertEquals(List.of(SHARP), drop.pulled(), "Drop level: one enchantment a press too");
+        assertEquals(State.READY, state(D, DRAKE, p, true, true, 9, 6, 1_000_000, 1_000_000, false, 0));
+    }
+
+    /** #602: the Drake one has no Split level: its state says so and Auto passes the item on. */
+    @Test
+    void drakeHasNoSplitLevel() {
+        assertFalse(D.allows(Mode.SPLIT, false, DRAKE));
+        assertTrue(D.allows(Mode.PULL, false, DRAKE));
+        assertTrue(D.allows(Mode.DROP, false, DRAKE));
+        assertTrue(D.allows(Mode.SPLIT, false, WYVERN));
+        Plan p = plan(D, DRAKE, List.of(SHARP), ALL, Mode.SPLIT, false, Filter.NONE);
+        State s = state(D, DRAKE, p, true, true, 9, 6, 1_000_000, 1_000_000, true, 0);
+        assertEquals(State.TIER_MODE_OFF, s);
+        assertTrue(s.skipped(), "Auto moves the item on");
+        assertEquals(State.PULLING, state(D, WYVERN, plan(D, WYVERN, List.of(SHARP), ALL, Mode.SPLIT, false, Filter.NONE),
+                true, true, 9, 6, 1_000_000, 1_000_000, true, 0));
+        Tuning off = D.withModes(false, true, true);
+        assertEquals(State.MODE_OFF, state(off, DRAKE, p, true, true, 9, 6, 1_000_000, 1_000_000, true, 0), "the server switch first");
+    }
+
+    /** #602: numbers made without the new keys (an old caller, a test) keep every tier as it was. */
+    @Test
+    void oldTuningsKeepEveryTier() {
+        Tuning old = new Tuning(CostType.ENERGY, 20_000, 1.0, 0.1, false, List.of(), List.of(), false,
+                new long[]{1, 2, 3}, new long[]{1, 2, 3}, new int[]{1, 2, 3}, true, true, true, 5.0, 30_000);
+        for (int t = 0; t < TIERS; t++) {
+            assertTrue(pullsAll(old, t));
+            assertTrue(splitsAt(old, t));
+        }
+        assertEquals(3, buffer(old, CHAOTIC), "a short array: its last entry");
+        assertEquals(0.0, old.drakeDamage());
+        Tuning set = D.withTierKeys(0.5, new boolean[]{true, true, true, true}, new boolean[]{true, false, true, true});
+        assertTrue(pullsAll(set, DRAKE));
+        assertFalse(splitsAt(set, WYVERN));
+        assertEquals(0.5, wear(set, DRAKE));
+        assertEquals(0.5, D.withCost(CostType.XP).withFilters(true, List.of(), List.of(), true).withModes(true, true, true)
+                .withXpTank(5).withTierKeys(0.5, new boolean[4], new boolean[4]).drakeDamage(), "the with-copies keep the keys");
+        assertFalse(splitsAt(D.withXpTank(5), DRAKE), "withXpTank keeps the Drake keys");
+    }
 }

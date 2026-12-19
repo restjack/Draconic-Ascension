@@ -70,8 +70,9 @@ import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.State;
  * Disenchanter (#499): pulls enchantments off the item in its item slot, each onto its own enchanted book (one plain
  * book from the book slot each). The target is "All" or one picked enchantment ({@link #target}); the rules are in
  * {@link DisenchantLogic}, read from the vanilla enchantments component, so datapack and modded enchantments need no
- * code of their own. Tiers: Wyvern wears the item down, Draconic leaves it as it was, Chaotic also sets the anvil's
- * repair cost back to 0.
+ * code of their own. Tiers: Drake (#602) and Wyvern wear the item down, Draconic leaves it as it was, Chaotic also sets
+ * the anvil's repair cost back to 0. The Drake one takes one enchantment a press (with "All" picked: the first one it may
+ * take) and has no Split level ({@link DisenchantLogic#pullsAll}, {@link DisenchantLogic#splitsAt}).
  * <p>
  * A pull costs energy from the block's store or XP levels from the player who pressed Pull (server config). Pull
  * ({@link #PKT_PULL}) works on the item now in the slot and leaves it there. Auto ({@link #PKT_AUTO}, off by default)
@@ -272,7 +273,7 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
 
     /** The plan for this item, the current target, the mode and the owner's filter (null for an empty slot). */
     public @Nullable DisenchantLogic.Plan planFor(ItemStack s) {
-        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), enchants(s), target.get(), modeNow(), isBook(s), filterNow());
+        return s.isEmpty() ? null : DisenchantLogic.plan(tuning(), tier, enchants(s), target.get(), modeNow(), isBook(s), filterNow());
     }
 
     /** The owner's filter (#499 step 3); on the client, the synced copy. */
@@ -301,7 +302,7 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         DisenchantLogic.Plan plan = planFor(s);
         boolean has = !s.isEmpty() && !current(s).isEmpty();
         long liquid = tuning().cost() == DisenchantLogic.CostType.LIQUID_XP && plan != null && plan.any() ? liquidReach() : 0;
-        return DisenchantLogic.state(tuning(), plan, has, running(), books(), freeBookOuts(), energy.getOPStored(),
+        return DisenchantLogic.state(tuning(), tier, plan, has, running(), books(), freeBookOuts(), energy.getOPStored(),
                 energy.getMaxOPStored(), auto.get(), liquid);
     }
 
@@ -515,6 +516,7 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
         DisenchantLogic.Plan plan = planFor(s);
         DisenchantLogic.Mode m = plan.mode();
         if (!u.allows(m, plan.book())) return reply(plan.book() && !u.books() ? "books_off" : "mode_off");
+        if (!u.allows(m, plan.book(), tier)) return reply("tier_mode_off"); // #602: no Split level on the Drake one
         if (plan.single()) return reply("single");
         if (plan.targetMissing()) return reply("not_on_item");
         if (!plan.any()) return reply(DisenchantLogic.onlyLevelOne(u, plan) ? "min_level" : "refused");
@@ -543,8 +545,8 @@ public class DisenchanterTile extends TileBCore implements IRSSwitchable, MenuPr
                 if (e != null) mut.set(h, plan.left(e)); // 0 removes it
             }
         });
-        if (DisenchantLogic.damages(tier) && c.isDamageableItem())
-            c.setDamageValue(DisenchantLogic.damageAfter(c.getDamageValue(), c.getMaxDamage(), plan.pulled().size(), u.wyvernDamage()));
+        if (DisenchantLogic.damages(tier) && c.isDamageableItem()) // #602: Drake drakeDamage, Wyvern wyvernDamage
+            c.setDamageValue(DisenchantLogic.damageAfter(c.getDamageValue(), c.getMaxDamage(), plan.pulled().size(), DisenchantLogic.wear(u, tier)));
         if (DisenchantLogic.resetsRepairCost(tier)) c.set(DataComponents.REPAIR_COST, 0);
         ItemStack bookStack = items.getStackInSlot(SLOT_BOOKS).copy();
         bookStack.shrink(plan.books());

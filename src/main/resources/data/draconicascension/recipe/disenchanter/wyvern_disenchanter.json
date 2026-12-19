@@ -10,7 +10,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "draconicevolution:disenchanter",
+  "catalyst": "draconicascension:drake_disenchanter",
   "ingredients": [
     {
       "consume": true,

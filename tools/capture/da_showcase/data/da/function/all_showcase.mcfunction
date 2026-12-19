@@ -134,7 +134,8 @@ setblock ~0 ~ ~96 draconicascension:drake_repair_station
 setblock ~4 ~ ~96 draconicascension:wyvern_repair_station
 setblock ~8 ~ ~96 draconicascension:draconic_repair_station
 setblock ~12 ~ ~96 draconicascension:chaotic_repair_station
-# Disenchanters (#499): Wyvern, Draconic, Chaotic, on the Repair Stations' row east of them
+# Disenchanters (#499; Drake #602): Drake, Wyvern, Draconic, Chaotic, on the Repair Stations' row east of them
+setblock ~16 ~ ~96 draconicascension:drake_disenchanter
 setblock ~18 ~ ~96 draconicascension:wyvern_disenchanter
 setblock ~22 ~ ~96 draconicascension:draconic_disenchanter
 setblock ~26 ~ ~96 draconicascension:chaotic_disenchanter

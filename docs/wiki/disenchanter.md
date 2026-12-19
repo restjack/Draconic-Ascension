@@ -7,13 +7,14 @@ Numbers are the defaults in `[disenchanter]` in `config/draconicascension-server
 
 ## What it does
 
-One block family, the **Disenchanter**, in three tiers (Wyvern, Draconic and Chaotic): an item slot, a plain book slot,
+One block family, the **Disenchanter**, in four tiers (Drake, Wyvern, Draconic and Chaotic): an item slot, a plain book slot,
 an item output, six book outputs and an energy store. It takes enchantments off the item, each onto its own enchanted
 book made from a plain book. It reads the item's enchantments component, so vanilla, datapack and other mods'
 enchantments all work with no code of their own.
 
 | Tier | The item | Buffer | Input a tick | Auto: a press every |
 |---|---|---|---|---|
+| Drake (#602) | worn down `drakeDamage` (0.2) of its max durability per enchantment taken; never broken. One enchantment a press (`pullAll` off: "Next one" in place of All), no Split level (`splitLevel` off) | 250k | 12.5k | 80 ticks |
 | Wyvern | worn down `wyvernDamage` (0.1) of its max durability per enchantment taken; never broken (one point left) | 1M | 50k | 40 ticks |
 | Draconic | left as it was | 4M | 200k | 20 ticks |
 | Chaotic | left as it was, anvil repair cost set back to 0 | 16M | 800k | 10 ticks |
@@ -94,7 +95,10 @@ owns. A computer never presses the button; Auto does.
 On by default. To turn them off, set `disenchanter = false` in `[features]` of `config/draconicascension-common.toml`
 (or `/da feature disenchanter off`), then `/reload`.
 
-- Wyvern: fusion from Draconic Evolution's Disenchanter with two Wyvern Cores, two Draconium Blocks, two bookshelves
+- Drake (#602): shaped craft around Draconic Evolution's Disenchanter: Draconium Ingot, Grindstone, Draconium Ingot /
+  Draconium Core, DE Disenchanter, Draconium Core / Draconium Ingot, Bookshelf, Draconium Ingot. DE's own Disenchanter
+  still works one enchantment at a time for XP levels; the Drake one adds energy, Auto, pipes and the modes.
+- Wyvern: fusion from the Drake Disenchanter with two Wyvern Cores, two Draconium Blocks, two bookshelves
   and two grindstones (16M OP).
 - Draconic: fusion from a Wyvern Disenchanter with two Awakened Cores, two Awakened Draconium Blocks and two amethyst
   blocks (128M OP).

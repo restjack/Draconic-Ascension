@@ -15,6 +15,8 @@ CodeChicken Lib `port.3`.
 
 ### Added
 
+- Drake Disenchanter (#602): a new first tier below Wyvern, crafted around Draconic Evolution's Disenchanter. One
+  enchantment a press, no Split level, wears the item a fifth for each; the Wyvern one is now fused from it.
 - Drake Enchanter (#602): a new first tier below Wyvern, fused from an Enchanting Table with Draconium parts. Up to the
   vanilla max, no new enchantment past 3 on an item, no book learning (so no Auto); the Wyvern one is now fused from it.
 - Drake Repair Station (#602): a new first tier below Wyvern, crafted from an Anvil, Iron Blocks, Draconium Ingots and

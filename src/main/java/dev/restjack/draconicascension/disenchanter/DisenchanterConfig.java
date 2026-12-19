@@ -12,8 +12,9 @@ import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.TIER_N
 
 /**
  * config/draconicascension-server.toml, section [disenchanter] (#499): the master switch, what a pull costs (energy,
- * XP levels or, step 3, liquid XP) and the XP tank's size, the Wyvern wear, the filters (curses, allow and deny lists, levels over the max), the step 2 switches
- * (Split level, Drop level and its XP, enchanted books in the input), and store, input and Auto pace per tier.
+ * XP levels or, step 3, liquid XP) and the XP tank's size, the Drake (#602) and Wyvern wear, the filters (curses, allow and deny lists, levels over the max), the step 2 switches
+ * (Split level, Drop level and its XP, enchanted books in the input), and store, input and Auto pace per tier; #602 per
+ * tier also All ({@code pullAll}) and Split level ({@code splitLevel}), both off on the Drake one.
  * <p>
  * SERVER config: NeoForge sends it to every player, so the screen shows the server's rules. The numbers are kept in
  * {@link #tuning()} and only rebuilt when the file loads, so a tick reads no config values.
@@ -25,17 +26,19 @@ public final class DisenchanterConfig {
     public static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.ConfigValue<String> COST;
     private static final ModConfigSpec.LongValue OP_PER_POINT, XP_TANK;
-    private static final ModConfigSpec.DoubleValue XP_PER_POINT, WYVERN_DAMAGE, DROP_XP;
+    private static final ModConfigSpec.DoubleValue XP_PER_POINT, WYVERN_DAMAGE, DRAKE_DAMAGE, DROP_XP;
     private static final ModConfigSpec.BooleanValue CURSES, OVER_MAX, SPLIT, DROP, BOOKS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> ALLOW, DENY;
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS], INPUT = new ModConfigSpec.LongValue[TIERS];
     private static final ModConfigSpec.IntValue[] PACE = new ModConfigSpec.IntValue[TIERS];
+    private static final ModConfigSpec.BooleanValue[] PULL_ALL = new ModConfigSpec.BooleanValue[TIERS], SPLIT_LEVEL = new ModConfigSpec.BooleanValue[TIERS];
 
     static {
         DisenchantLogic.Tuning d = DisenchantLogic.Tuning.DEFAULT;
         B.comment("Disenchanter: pulls enchantments off an item, each onto its own enchanted book (one plain book each).",
                 "Works on any enchantment in the item's enchantments, from vanilla, datapacks or other mods.",
-                "Wyvern wears the item down, Draconic leaves it as it was, Chaotic also sets the anvil's repair cost back to 0.",
+                "Drake and Wyvern wear the item down, Draconic leaves it as it was, Chaotic also sets the anvil's repair cost back to 0.",
+                "Drake takes one enchantment a press and has no Split level.",
                 ConfigFiles.LIVE).push("disenchanter");
         ENABLED = B.comment("Master switch: when false, the Disenchanters pull nothing.").define("enabled", true);
         COST = B.comment("What a pull costs: \"energy\" (from the block's store; automation works), \"xp\" (levels from the",
@@ -52,6 +55,9 @@ public final class DisenchanterConfig {
         WYVERN_DAMAGE = B.comment("Wyvern Disenchanter: the share of the item's max durability it wears off for each pulled enchantment",
                 "(0.1: a tenth). It never breaks the item: at least one point of durability is left.")
                 .defineInRange("wyvernDamage", d.wyvernDamage(), 0.0, 1.0);
+        DRAKE_DAMAGE = B.comment("Drake Disenchanter: the share of the item's max durability it wears off for each pulled enchantment",
+                "(0.2: a fifth). It never breaks the item: at least one point of durability is left.")
+                .defineInRange("drakeDamage", d.drakeDamage(), 0.0, 1.0);
         CURSES = B.comment("Curses can be pulled. Off: curses stay on the item.").define("allowCurses", d.curses());
         ALLOW = B.comment("When not empty, only these enchantments can be pulled. Patterns: an id (\"minecraft:sharpness\",",
                         "* for any letters: \"minecraft:*_protection\"), a tag (\"#minecraft:curse\") or a mod or datapack (\"@somemod\").")
@@ -74,6 +80,11 @@ public final class DisenchanterConfig {
             BUFFER[t] = B.comment("Energy buffer, OP.").defineInRange("bufferOP", d.buffer()[t], 1_000L, Long.MAX_VALUE / 4);
             INPUT[t] = B.comment("Most OP per tick it takes in.").defineInRange("inputPerTick", d.input()[t], 1L, Long.MAX_VALUE / 4);
             PACE[t] = B.comment("With Auto on: ticks between two pulls.").defineInRange("ticksPerPull", d.ticksPerPull()[t], 1, 72_000);
+            // #602: the Drake tier's limits
+            PULL_ALL[t] = B.comment("May it take every enchantment in one press (\"All\")? Off: one enchantment a press (with \"All\" picked,",
+                    "the first one it may take).").define("pullAll", d.pullAll()[t]);
+            SPLIT_LEVEL[t] = B.comment("May it use Split level? Off turns Split level off for this tier only; splitLevels above turns it off",
+                    "for all.").define("splitLevel", d.splitLevel()[t]);
             B.pop();
         }
         B.pop();
@@ -102,14 +113,17 @@ public final class DisenchanterConfig {
     private static DisenchantLogic.Tuning read() {
         long[] buffer = new long[TIERS], input = new long[TIERS];
         int[] pace = new int[TIERS];
+        boolean[] all = new boolean[TIERS], split = new boolean[TIERS];
         for (int t = 0; t < TIERS; t++) {
             buffer[t] = BUFFER[t].get();
             input[t] = INPUT[t].get();
             pace[t] = PACE[t].get();
+            all[t] = PULL_ALL[t].get();
+            split[t] = SPLIT_LEVEL[t].get();
         }
         DisenchantLogic.CostType cost = DisenchantLogic.CostType.of(COST.get());
         return new DisenchantLogic.Tuning(cost == null ? DisenchantLogic.CostType.ENERGY : cost, OP_PER_POINT.get(), XP_PER_POINT.get(),
                 WYVERN_DAMAGE.get(), CURSES.get(), List.copyOf(ALLOW.get()), List.copyOf(DENY.get()), OVER_MAX.get(), buffer, input, pace,
-                SPLIT.get(), DROP.get(), BOOKS.get(), DROP_XP.get(), XP_TANK.get());
+                SPLIT.get(), DROP.get(), BOOKS.get(), DROP_XP.get(), XP_TANK.get(), DRAKE_DAMAGE.get(), all, split);
     }
 }

@@ -280,7 +280,7 @@ public final class PerfPlan {
         k.add(kind("enchanters", "Draconic Enchanters, empty", 2, T4, one(DA + "{tier}_enchanter"), Work.NONE)); // #422; #602: Drake
         k.add(kind("repair_stations", "Repair Stations with nothing in the slot (#421)", 2, T4, // #602: Drake
                 one(DA + "{tier}_repair_station"), Work.NONE));
-        k.add(kind("disenchanters", "Disenchanters with nothing in the slot (#499)", 2, List.of("wyvern", "draconic", "chaotic"),
+        k.add(kind("disenchanters", "Disenchanters with nothing in the slot (#499)", 2, T4, // #602: Drake
                 one(DA + "{tier}_disenchanter"), Work.NONE));
         List<Part> quarry = new ArrayList<>(); // #511: a formed Crystal Quarry with no job (its tick checks the 3x3 and idles)
         for (int dx = -1; dx <= 1; dx++)

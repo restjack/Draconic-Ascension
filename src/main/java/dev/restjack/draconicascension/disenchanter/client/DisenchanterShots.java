@@ -32,7 +32,8 @@ import static dev.restjack.draconicascension.disenchanter.DisenchantLogic.State;
 
 /**
  * Dev screen export (see {@link ScreenExport}): the Disenchanter screen (#499 step 1), one shot per tier, one empty,
- * the pick list open, the Sides window, and its Settings and Info windows. Default config numbers. The enchantments
+ * the pick list open, the Sides window, and its Settings and Info windows. #602: the Drake one (one tier shot; "Next one"
+ * picked, Pull takes one book), its pick list ("Next one" first) and its Info window (Split level off). Default config numbers. The enchantments
  * come from the vanilla registry lookup (the export has no world), so curses show as plain enchantments here.
  */
 public final class DisenchanterShots {
@@ -59,6 +60,9 @@ public final class DisenchanterShots {
             list.add(new Shot("disenchanter_" + w, SidePanel.exportOpen(w, () -> screen(DisenchantLogic.CHAOTIC, true)), s -> {}));
         // #499 step 3: the block's filter and Feed Enchanter in Settings
         list.add(new Shot("disenchanter_filter", SidePanel.exportOpen("settings", DisenchanterShots::filterScreen), s -> {}));
+        // #602: the Drake one's pick list and Info window
+        list.add(new Shot("disenchanter_drake_picker", () -> screen(DisenchantLogic.DRAKE, true), s -> ((DisenchanterScreen.Screen) s).exportPicker()));
+        list.add(new Shot("disenchanter_drake_info", SidePanel.exportOpen("info", () -> screen(DisenchantLogic.DRAKE, true)), s -> {}));
         return list;
     }
 
@@ -69,7 +73,8 @@ public final class DisenchanterShots {
     }
 
     /**
-     * Wyvern: a diamond sword with Sharpness V, Unbreaking III and Looting II, All picked, ready. Draconic: the same,
+     * Drake (#602) and Wyvern: a diamond sword with Sharpness V, Unbreaking III and Looting II, All ("Next one" on the
+     * Drake) picked, ready. Draconic: the same,
      * Sharpness picked, out of plain books (some sides set, for the Sides window). Chaotic: Auto on, a pulled sword in
      * the item output and three books in the book outputs.
      */
@@ -81,8 +86,8 @@ public final class DisenchanterShots {
             m.set(ench(Enchantments.SHARPNESS), 5);
             m.set(ench(Enchantments.UNBREAKING), 3);
             m.set(ench(Enchantments.LOOTING), 2);
-            State st = t == 0 ? State.READY : t == 1 ? State.NO_BOOKS : State.EMPTY;
-            if (t == 2) {
+            State st = t <= DisenchantLogic.WYVERN ? State.READY : t == DisenchantLogic.DRACONIC ? State.NO_BOOKS : State.EMPTY;
+            if (t == DisenchantLogic.CHAOTIC) {
                 tile.items.setStackInSlot(DisenchanterTile.SLOT_OUT, s);
                 tile.outPulled.set(true);
                 tile.auto.set(true);
@@ -93,7 +98,7 @@ public final class DisenchanterShots {
                 s.set(DataComponents.ENCHANTMENTS, m.toImmutable());
                 tile.items.setStackInSlot(DisenchanterTile.SLOT_IN, s);
             }
-            if (t == 1) {
+            if (t == DisenchantLogic.DRACONIC) {
                 tile.target.set("minecraft:sharpness");
                 int sides = MachineSides.with(MachineSides.ALL_BOTH, 1, MachineSides.IN); // top In
                 sides = MachineSides.with(sides, 0, MachineSides.OUT); // bottom Out

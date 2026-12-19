@@ -1029,6 +1029,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:drake_disenchanter",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_disenchanter",
       "required": false
     },

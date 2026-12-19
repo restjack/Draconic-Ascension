@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "disenchanter"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "CDC",
+    "IBI"
+  ],
+  "key": {
+    "I": "#c:ingots/draconium",
+    "G": "minecraft:grindstone",
+    "C": "draconicevolution:draconium_core",
+    "D": "draconicevolution:disenchanter",
+    "B": "minecraft:bookshelf"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_disenchanter"
+  }
+}
