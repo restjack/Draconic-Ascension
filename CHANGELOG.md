@@ -10,579 +10,221 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ## [Unreleased]
 
-Needs Draconic Evolution `3.1.4-unofficial-1.45` (crystal effect batching, #430), Brandon's Core `port.7` and
-CodeChicken Lib `port.3`.
+Needs Draconic Evolution `3.1.4-unofficial-1.47`, Brandon's Core `port.7` and CodeChicken Lib `port.3`.
+
+## [1.11.0] - 2026-12-18
+
+**Requires Draconic Evolution 3.1.4-unofficial-1.47** (or newer), Brandon's Core `3.2.1+26.1.2-port.7` and CodeChicken
+Lib `4.7.0+26.1.2-port.3`, on the server and on every player. An older one is refused at start with a message naming
+the version needed (#455). New blocks and packets: the server and every player update together.
+
+All 14 features that were still off are now on by default, and an older config file gets them switched on once (see
+Changed).
 
 ### Added
 
-- Drake Shield Gauntlet (#602): a new first tier below Wyvern, fused from a Shield with a Netherite Ingot and Draconium
-  parts. A 2-block dome, 500k charge, holds a creeper blast but not TNT, plants for 15 s; the Wyvern one is now fused from it.
-  Its settings screen greys the Reflect switch (also on Wyvern), with a tooltip naming the lowest tier that reflects.
-- Drake Disenchanter (#602): a new first tier below Wyvern, crafted around Draconic Evolution's Disenchanter. One
-  enchantment a press, no Split level, wears the item a fifth for each; the Wyvern one is now fused from it.
-- Drake Enchanter (#602): a new first tier below Wyvern, fused from an Enchanting Table with Draconium parts. Up to the
-  vanilla max, no new enchantment past 3 on an item, no book learning (so no Auto); the Wyvern one is now fused from it.
-  Its Library, Learn book and job list Add buttons are greyed, with a tooltip naming the tier that learns books.
-- Drake Repair Station (#602): a new first tier below Wyvern, crafted from an Anvil, Iron Blocks, Draconium Ingots and
-  Cores. It repairs vanilla gear below diamond, a point every 4 ticks at a quarter more energy; the Wyvern one is now
-  fused from it and takes diamond gear. A server config still on the old default tier rules is updated once (logged).
-- Crystal Quarry **Flatten** shape (#586): a flat build site at one Y. It mines everything above the level and fills
-  each column below it from its own ground up (caves stay open), with dirt and stone from storage and the biome's surface
-  on top. Built in (no Restore module). Waits when out of blocks; holes deeper than 32 are left open and reported; the
-  level can't be above the land; kept structure parts above it go on the Finds list. Box's Quick shape Flatten now
-  switches to it. Its Setup estimate is read from the ground: the blocks above the level to cut and the gaps under it to
-  fill (shown apart in the tooltip, the fill at the Restore's cost), not every cell up to the sky.
-- Crystal Quarry on JourneyMap (#583): with JourneyMap installed, each of your and your team's quarries shows a waypoint
-  at the controller and its job area's outline on the map, coloured by state (violet mining, teal restoring, amber
-  waiting, green done, grey idle). Show on map switch on the Quarry settings window (on by default). Without JourneyMap
-  nothing changes; Xaero's maps are not supported (no public API).
-- Crystal Quarry ore report (#582): the Jobs card's tooltip lists the ores mined by type (most first) and the totals
-  (blocks mined, Filter voids, liquids cleared); a Job reports window keeps the last 5 finished jobs, and the job's
-  end in chat names its ores (Alerts on Problems + done).
-- Crystal Quarry Access on the Quarry settings window (#584): Owner only, Team (the default, as before) or Anyone, for
-  who may open the screen, change it, start and stop it and take modules out. A stranger can no longer open a Team quarry's
-  screen to look. The Info window and Jade show the owner and the access.
-- Crystal Quarry: sneak + wrench picks up the controller with its modules, settings, queue, job, held items and
-  stored power, all back when placed; its tooltip lists them (#579). Broken any other way, the modules drop as items.
-- Crystal Quarry picks up loose items lying in the chunk it works on (#588), about once a second, into Output like
-  mined drops (the Filter's Void rules apply). Built in. Items just thrown by a player, or only just dropped, are left.
-- Crystal Quarry Restore puts water back (#577): where the land had water when its chunk was mined, water sources go
-  back over the filled ground (free), and the edge ice against the water outside becomes water again. Lava stays out.
-- Chrono Crystal (#587): sped-up DA machines show their real power (measured over the last second) and Jade says
-  "Sped up 16x by Chrono Crystal"; the Quarry's Jobs card and Readout multiply speed and time left; the crystal's list
-  shows each machine's normal and current draw next to the crystal's cost, with both totals; a server switch
-  (`speedDaBlocks`) stops crystals speeding up DA blocks.
-- Chrono Crystal (#590): Growth speeds up only growing plants (crops, saplings, cane, berries, budding amethyst and
-  more), not grass, leaves or ice; storage, energy crystals, Rift and Weave blocks, wards and other unsafe blocks are
-  never sped up, and the list shows them greyed with the reason.
-- Crystal Quarry Filter module has a Trash switch (#580): junk blocks (cobblestone, dirt, gravel, andesite, tuff,
-  netherrack and the like) are destroyed instead of stored, no Laser Drill needed. Restore keeps its dirt and stone, and
-  the Jobs card counts what was trashed. Off at first.
-- Crystal Quarry XP Collector module (#581): mined ores' XP goes into the controller's XP tank (by tier) or the Rift
-  Output's Rift Tank; take it as levels on the Modules tab or as liquid XP into a tank on an Output side. On by default
-  (#599; new servers: on; existing config files keep their value); a server that switches `[crystalQuarry.xpCollector]
-  enabled` off sees "XP off on this server" on the module's row, and the module then uses no power.
-- Crystal Quarry build helper (#578): using a controller that is not formed, or holding a quarry part near it, shows an
-  outline of each casing and the crystal: green where placed, red where missing or blocked.
-- Crystal Quarry sounds and progress ring (#585): a soft hum while it mines (lower while it restores), start and stop
-  sounds, all at the quarry's Sound volume; a ring round the crystal fills with the job's progress in the state colours;
-  the floating crystal pulses faster at higher speed. The ring follows the Quarry animation setting (none with Off).
-- Chrono Crystal (#559): the screen is laid out like the Field Crystal's: Rad and Off per axis move and shape the cube
-  (Show range draws it in the world), and a list of the machines and growing blocks in range with All / Allow / Deny,
-  a tick box and a speed per row (Off up to the tier's speed) with that row's power a tick.
-- Guide: the Creative blocks are on their block's page, a Cards page lists every card, and a test checks that
-  every DA block and item is on a guide page (#551).
-- Chrono Crystal in four tiers and a Creative one (#512): speeds up machines and growing crops in a
-  cube around it, 2x to 16x, for energy for each block it speeds up.
-- Laser Drill (#375) with modules: Shears (#416), Liquid Void (#417), Muffler (#419), Undo of the last digs (#418),
-  a module wheel and guide (#404, #405), sneak lock (#406), Creative Laser Drill with every module built in (#401).
-- Chaos Lance in four tiers (#374) and a Creative Chaos Lance (#428).
-- Repair Station in three tiers (#421), with sides, redstone control, an output slot and refused items passed on (#436).
-- Enchanter in three tiers (#422) that goes past vanilla levels, with a searchable drop-down picker and enchantment
-  descriptions (#433), level-squared pricing paid over time, learned books and a library view (#434).
-- Laser Drill Restore module, part 1: refills holes only where the world seed had solid ground, ores
-  come back as their stone; structures, claims and wards are left alone, and restores can be undone (#437).
-- Soul Spawner tiers, screen and upgrades (#16, #227, #313, #314).
-- Crystal Weave: threads, energy strands, fluid threads, I/O design cards and upgrade kits (#81, #185-#192, #217,
-  #228, #285, #318-#326).
-- Network map in the guide (#10, #246, #279).
-- Decorative blocks: connecting and inner-corner pieces, HD resource packs, crystal doors and trapdoors, double doors,
-  stone walls and pillars, glyph tiles, rune circles, launch pads, elevator crystals, framed and clear crystal glass,
-  decorative pipes, dragon statues (#71, #78, #221, #224, #298, #349, #354-#358, #362-#365, #371-#373, #378).
+**New machines and tools**
+
+- **Crystal Quarry** (#511): a 3x3 multiblock (a Quarry Controller from Drake to Chaotic, plus Creative, eight Quarry
+  Casings and the Quarry Crystal on top) that mines a Lane, a Box or a Tunnel, from the top down to a Y you pick, into
+  storage or tanks touching a casing. Power goes into the controller, any casing or the Quarry Crystal (#524, #562).
+  It waits instead of dropping items when storage is full, and stops at the world border, claims and other players'
+  Ward Crystals.
+  - Setup: one layout for every shape (#538): Shape, Where (with Mark to use a linked Laser Drill), Start after, Size,
+    heights, Quick shape (Flatten, Basement, Clear sky), Mine (Everything or Liquids only), a see-through area preview
+    with every chunk border (#523, #536), and an estimate of chunks, power and time. Depth to Y has a Max button
+    (#532); a Tunnel can start further out (#537).
+  - **Flatten** shape (#586): a flat build site at one Y. It cuts everything above and fills each column below from
+    its own ground up, with the biome's surface on top.
+  - **Jobs** tab (#534): the job now (progress, time left, power, warnings), a summary when it ends, an Up next queue
+    with times, and a map. The ore report (#582): ores mined by type, a Job reports window with the last 5 jobs, and
+    the ores named in the end message.
+  - **Restore** (#527, #577, #589, #594): with the Restore module, Put land back As it digs, or a Restore button that
+    fills an area back without mining it (also land dug by hand). It fills with the saved ground, else the world seed,
+    else level ground, from dirt and stone in storage, and puts water back where there was water. The tab shows what
+    the land needs and what storage has, and the quarry waits in amber when it runs out.
+  - Modules: 2 / 4 / 6 / 8 slots by tier for the Laser Drill's Fortune, Silk Touch, Shears, Liquid Void, Filter and
+    Restore modules, and the quarry's own Speed, Efficiency, Ore Scanner, Extra Head, Auto-Smelt, Clean Cut, Mob Guard,
+    Lava to Power, Rift Output (items and liquids, #576) and **XP Collector** (#581: ore XP into the controller's tank,
+    the Rift Tank or out as liquid XP). The Filter has a **Trash** switch for junk blocks (#580). An "All modules"
+    button lists every module (#530). The Creative quarry has them all built in.
+  - Extra Heads mine their own strip of the same chunk and go down together (#520, #557); a **Heads** setting picks how
+    many to use (#554).
+  - **Quarry settings** window (#535, #584): Alerts (Off, Problems only, Problems + done), a Beacon, Keep structures and
+    geodes, the Sound volume, Show on map, and **Access** (Owner only, Team or Anyone).
+  - Redstone **Control** tab and a comparator reading of the job (#515); a **Sides** tab in 3D for each chest or tank
+    next to it (#517).
+  - A **Quarry Remote** with the quarry's state, job, time left, power and storage from anywhere, chat alerts the owner
+    can mute, and the same numbers in an overlay and in Jade (#511).
+  - Looks and sound: the "Swarm" look (#521), a big floating crystal that sends a cluster of shards per head, with an
+    energy arc back to the crystal (#558); a teal swarm while it restores (#574, #593, #595); a glowing ring round the
+    formed base (#514); a progress ring, hum and start/stop sounds (#585); a build helper outline for missing parts
+    (#578). Client setting Quarry animation: Full, Light (much cheaper, #592) or Off.
+  - It sucks up loose items in the chunk it works on (#588) and sweeps fallen sand and gravel when a chunk is done
+    (#570). Water freezes and lava turns to stone before a layer is mined, so nothing pours into the pit (#516).
+  - Sneak + wrench picks up the controller with its modules, settings, queue, job, items and power (#579).
+  - Jade names the tier on every part (#603).
+- **Chrono Crystal** in four tiers and a Creative one (#512, #559): speeds up machines and growing plants in a cube
+  around it, 2x to 16x, for energy for each block. Its screen sets the cube per axis and lists every block in range
+  with All / Allow / Deny and a speed per row. Growth speeds up only growing plants (#590); storage, energy crystals,
+  Rift and Weave blocks, wards, the Chaos Crux, the Chaos Planter Feeder and AgriTech planters are never sped up
+  (#566). Sped-up DA machines show their real power and Jade says "Sped up 16x" (#587).
+- **Laser Drill** (#375) with its own modules: Shears (#416), Liquid Void (#417), Muffler (#419), Undo of the last digs
+  (#418), Drake Range and Efficiency, an on/off for every module (#400), a sneak lock (#406), a Creative Laser Drill
+  with every module built in and a 15x15 size (#401, #412), and a drill sound setting Full / Quiet / Off (#420).
+  - Settings strip above the hotbar (#473, #474): hold V and pick Dig, Items, Restore, Modules or Sound.
+  - **Restore module** (#437, #438, #476-#479, #481): fills holes back to the ground the world had, ores as their
+    stone, with the biome's own blocks (sand in deserts, netherrack in the Nether, end stone in the End). Topsoil only,
+    Plants, Flowing water and Mine ores options by tier; a store for dirt and stone with Keep fill and Take out (#467);
+    blocks from the store, your inventory, then a linked Rift Vault; a preview line of what the next fill needs; Area
+    restore of a whole box on Chaotic and Creative drills (#469); works on superflat worlds (#472); Undo takes it back.
+- **Chaos Lance** in four tiers and a Creative one (#374, #428).
+- **Repair Station** (#421, #436), **Enchanter** (#422, #433-#435) and **Disenchanter** (#499, #504) in Drake (#602),
+  Wyvern, Draconic and Chaotic tiers.
+  - The Repair Station has sides, redstone control and an output slot.
+  - The Enchanter goes past vanilla levels, with a searchable picker, prices paid over time, learned books, a library
+    view (#465) and automation: a job list and an Auto switch (off by default) paid in energy only.
+  - The Disenchanter takes one picked enchantment or all of them onto books, with Split level, Drop level and a book
+    splitter, a liquid XP cost, a filter, Store and Take of your own XP, and Feed Enchanter.
+- **Shield Gauntlet** in Drake (#602), Wyvern, Draconic and Chaotic tiers (#500, #506, #509): worn in a Curios hands
+  slot or held in the off hand, a dome keeps hostile mobs out and stops arrows and thrown things. A knockback pulse,
+  reflect (Draconic and up), who passes, planting the dome as a 30-second base shield (Alt+P), fall and lava cover,
+  explosions kept out both ways, and a settings screen (Alt+G). The **Chrono Burst Module** speeds up the machine you
+  look at for 10 seconds (#513).
+- **Chaotic Rift Nexus** (#12): while its upkeep is paid, its owner's and team's Rift power, Vaults and Tanks work
+  across dimensions.
+- **Rift Tanks** (#11), Drake to Chaotic: tanks with the same three colours share one fluid store, like the Vault does
+  for items, with sides set in 3D, Push / Pull, Void, Remote Range, Fluid Filter and Bucket cards.
+- **Soul Spawner** tiers, screen and upgrades (#16, #227, #313, #314).
+- **Network Map** (#10, #246, #279): the Portal Tablet's Map button shows your and your team's crystal networks from
+  above, in every dimension, with a Warnings list.
+
+**Crystal Weave**
+
+- Weave Item Card and Weave Fluid Card (#69): move items and fluids (liquid XP too) between blocks over Weave links.
+- Weave I/O screen with Items, Fluids and Redstone tabs (#187), a shared Control tab (#487), and channel jewels on top
+  that light up in use (#565).
+- Link and thread strands shown while you hold a Crystal Binder (#188, #321); Jade lists a crystal's links.
+- Threads, fluid threads, I/O design cards and upgrade kits (#81, #185-#192, #217, #285, #318-#326).
+
+**Decorative blocks**
+
+- Connecting and inner-corner pieces, crystal doors and trapdoors, double doors, stone walls and pillars, glyph tiles,
+  rune circles, launch pads, elevator crystals, framed and clear crystal glass, decorative pipes and dragon statues
+  whose jaw opens on redstone (#71, #78, #221, #224, #298, #349, #354-#358, #362-#365, #371-#373, #377, #378), HD
+  resource packs, and Decorative Crystals in the real DA crystal looks, Still or Animated (#361).
+- DA's own 3D look for the Drake tools and chestpiece (#180; client option `drakeLook`).
+
+**Commands** (ops, except `/da report`)
+
+- `/da report` makes a short bug report to paste into a GitHub issue, copied to your clipboard; every player may run
+  it, and players get a short version (#453, #550).
+- `/da chunks` (#544), `/da quarry` (#545), `/da owner` (#546), `/da ward` (#547), `/da celestial` (#548) and
+  `/da retrogen` (#549) look into and fix DA blocks from anywhere.
+- `/da export` moves Rift Vault items into shulker boxes in barrels, so nothing is lost if DA leaves a world (#451).
+
+**Guide, advancements and other mods**
+
+- 39 advancements that walk you up the tiers (#444); a Getting Started guide page and JEI pages that say how to power
+  each machine (#446); Creative blocks on their block's page and a Cards page (#551).
 - Creative tabs per tier and a JEI "da" alias (#379, #380); Creative tier items (#181, #193, #215).
-- The Mods list shows links to the issue tracker and the wiki, credits, and an "update available" notice from
-  `update.json` (#442).
-- `/da chunks` (ops) lists every DA block that keeps chunks loaded (Crystal Quarries, Rift and Ward Crystals,
-  Pedestal portals) with its owner, place and chunk count, click a row to teleport there; `/da chunks release` drops
-  one block's chunk tickets (#544).
-- `/da quarry` (ops) lists the Crystal Quarries with their state, progress and power, shows one quarry's job,
-  and stops or starts one from anywhere (#545).
-- `/da owner` (ops) shows who owns a DA block and hands a machine to another player or clears its owner, for
-  machines left locked by a player who has gone (#546).
-- `/da report` (ops) makes a short bug report to paste into a GitHub issue: versions, feature switches, changed
-  config and the last DA warnings, with no personal data; it is copied to your clipboard (#453).
-- `/da export` (ops) moves your Rift Vault items into vanilla shulker boxes in barrels next to you, so nothing is
-  lost if DA is removed from a world; `/da export all` does every player's, and both ask you to confirm first (#451).
-- `/da ward` (ops): list every Ward Crystal (also ones whose chunk is not loaded), show one Ward's area and settings,
-  and switch a Ward off or back on without breaking it (#547).
-- `/da celestial` (ops): see which Celestial Manipulators lock the weather or change time speed, and clear one or
-  all of them (#548).
-- `/da retrogen` (ops): whether retrogen is working, how many chunks are done and waiting, and the last chunk's
-  dimension; `/da retrogen show` adds its place (#549).
-- Every player may now run `/da report`: players get a short version with the versions and feature switches only,
-  ops still get the full report (#550).
-- The Draconic Ascension advancement tab grows from 10 to 39 advancements that walk you up the tiers: Rift, Vault,
-  portal, Weave, every machine family, Drake and Chaotic gear; a feature that is switched off shows none (#444).
-- ComputerCraft: computers can read Repair Stations, Enchanters, Compact Generators, Mob Grinders, Solar Crystals,
-  Rift Vaults, Rift Tanks, Rift Chargers and Ward Crystals, and set the redstone mode of an owned Repair Station,
-  Compact Generator, Mob Grinder or Solar Crystal (#460).
-- With FTB Quests installed, a "Draconic Ascension Path" quest chapter that follows the advancements from Draconium
-  to the Chaotic tier, with small XP rewards; turn on `questChapter` in the startup config to add it once, and a pack can edit or delete
-  it (#445).
-- Enchanter automation: a job list and an Auto switch (off by default) that put every listed enchantment the Enchanter
-  has learned on each item that comes in, paid in energy only (no XP), with an output slot, pipe sides (all off until
-  you set them), redstone control, and items no job fits passed on (#435).
-- Laser Drill Restore module, part 2: missing ground glows faintly while you hold the drill, and a Restore options
-  page on the wheel adds Topsoil only (fill just the top layers), Plants (grass, flowers and, as an option, saplings
-  back on restored grass), and Flowing water; holes beside lava or obsidian are left open (#437).
-- Laser Restore, part 3: a Mine ores option on the Restore page (off by default) mines the ores in the grid and puts
-  dirt or stone back at once; dirt and stone the drill digs go to its own Restore store first, which filling uses before
-  your inventory; options now follow the drill's tier (Wyvern: dirt and stone, a small grid; Draconic: Original and
-  Plants; Chaotic: Flowing water), and Original costs more energy (#437).
-- Laser Restore area restore (Chaotic and Creative drills): turn on Area on the Restore page, use the drill on two
-  corners, and the whole box between them is filled back in the background, a few columns a tick, in loaded chunks
-  only; it stops when blocks or energy run out and goes on when refilled, shows its progress on the drill, sneak + use
-  cancels it, and one Undo takes the whole job back (#438).
-- Laser Restore store: Shift + click the middle of the Restore page to take the dirt and stone out of the drill's
-  store into your inventory; what doesn't fit stays in the store, and the page shows how full the store is (#467).
-- Laser Drill Restore area: the box shows in the world while you hold the drill, from the first corner to the block
-  you aim at (red when it is too big), and the running job's box (#469).
-- Bug report and feature request forms on GitHub: the bug form asks for the versions, steps, `/da report` and the log,
-  and the Mods list issue link opens the forms (#454).
-- Laser Restore takes the blocks it needs from the drill's linked Rift Vault (Rift Link module, Chest on) after its
-  store and your inventory, for hand use and area jobs, under the Vault's access rules; Undo puts them back in the
-  Vault (#476).
-- Laser Restore: a Keep fill tile on the drill's Restore tab (off by default) puts the dirt, stone and biome surface
-  blocks (sand, gravel, terracotta...) you dig into the drill's store, up to its size; with it off they drop as usual.
-  Undo of a dig also takes blocks back out of the store (#479).
-- Laser Restore preview: with Restore on, the drill's Restore tab says what the next fill puts down and whether you
-  have the blocks ("Fills 49 blocks: 30 Dirt, 15 Grass Block, 4 Stone; you have 41 (store 20, inventory 21)", red when
-  short); in Area mode it counts the marked box (#478).
-- A Getting Started page in the guide's Draconic Ascension section (what to build first, power, the Rift network, the
-  Control tab, the advancement tab), and JEI Information pages that now say how to power each machine and tool (#446).
-- Disenchanter in three tiers: pulls one picked enchantment or all of them off an item onto their own
-  books, any mod's enchantments too; Wyvern wears the item, Chaotic also resets its anvil repair cost (#499).
-- Disenchanter modes: Split level (Sharpness V becomes IV plus a Sharpness I book), Drop level (one level off for XP
-  back), and the book splitter (an enchanted book with several enchantments becomes one book each) (#499 step 2).
-- Disenchanter links: a liquid XP cost (from its own XP tank or a Rift Tank next to it; Drop level puts the XP back as
-  liquid), a filter on each block (skip curses, keep enchantments such as Mending), a ComputerCraft peripheral, Feed
-  Enchanter (its books teach a Draconic Enchanter next to it), and a full guide page and JEI page (#499 step 3).
-- Shield Gauntlet in three tiers: worn in a Curios hands slot or held in the off hand, it keeps
-  hostile mobs out of a sphere around you and stops arrows and thrown things at its edge, for stored energy; it wakes
-  up when something hits it, and a faint dome shows it (#500 step 1).
-- Shield Gauntlet combat: a knockback pulse (G, and by itself on a hit), reflect on Draconic and Chaotic (sneak + Alt+G
-  sends arrows and fireballs back at the shooter), team mates and pets pass (Alt+G picks who), and too many or too heavy
-  hits break the shield for a few seconds, with a low-power warning (#500 step 2).
-- Shield Gauntlet utility: plant the dome as a base defence (Alt+P), it takes falls and a few seconds of lava for
-  energy, tops itself up from worn Draconic armor, shows a ripple where it is hit and "broken" while broken, and the dome
-  can be made faint or hidden on your computer (#500 step 3).
-- Disenchanter: Store and Take in Settings put your own XP into its XP tank and take it back out (click 1 level,
-  Shift 10, Ctrl all; owner or team only) (#504).
-- Shield Gauntlet settings screen (Alt+G, or right-click it in your main hand): on / off, a smaller size that uses less
-  energy, reflect, who passes, pulse on hit, edge damage that zaps hostile mobs it pushes out, your own dome's look and
-  the ground ring. The dome has a new look: a drifting hex grid, brighter edges, a ground ring, and an anchor and beam
-  when planted (#506).
-- Shield Gauntlet works both ways: explosions outside it break nothing inside and blasts inside break nothing
-  outside (for energy; a huge blast breaks it), shots from inside stop at the edge unless "My shots pass" is on, and a
-  planted dome keeps mobs in until it ends. A planted dome now lasts 30 seconds, with a countdown on the dome and your
-  screen, then a short wait before the next (#509).
-- Crystal Quarry: a 3x3 multiblock (Quarry Controller in Drake to Chaotic plus Creative, eight
-  Quarry Casings, the Quarry Crystal on top) that mines a lane of chunks, one at a time, from the top down to a Y you
-  pick, into storage touching a casing. Power goes into any casing; it waits instead of dropping items when storage
-  is full, and waits at the world border, claims and other players' Ward Crystals. Keeps its chunks loaded while it
-  works (server setting) (#511).
-- Crystal Quarry part 2: Box mode (an exact width, length and height, typed or marked with two Laser Drill corners,
-  also above the quarry to cut into a hill; presets Flatten mountain, Basement and Clear to sky), Tunnel mode (3x3 to
-  9x9 at a set Y, laying a floor and torches from storage next to it), a see-through preview of the area with a chunk,
-  energy and time estimate, a job queue, and a pause for quarries whose owner has been away for days (#511).
-- Crystal Quarry part 3: a crystal frame over the chunk being mined, with pylons that fill purple to orange, glowing
-  rails, a gantry and laser, a scan light, ore flashes, a fold-and-walk to the next chunk and a beacon on finish; client
-  setting "Quarry animation" Full / Light / Off (#511).
-- Crystal Quarry part 4a: module slots (2 / 4 / 6 / 8 by tier) for the Laser Drill's own modules: Fortune or Silk
-  Touch, Shears, Liquid Void (sources into a Rift Tank next to it), Muffler, Filter and Restore (ores only, stone put
-  back), each switchable with its cost on the new Modules page; the Creative quarry has them all built in, and the
-  fusion upgrade keeps the job and modules (#511).
-- Crystal Quarry part 4b: the quarry's own modules: Speed and Efficiency (stack 1 / 2 / 3 / 4 by tier), Ore Scanner
-  (skips chunks with no ores, with a map of the job on the Job page), Extra Head (a second and third head, each mining
-  its own chunk), Auto-Smelt, Safe Edges, Clean Cut, Mob Guard, Lava to Power, Rift Output (to a Rift Vault channel)
-  and Overclock (Chaotic only, off unless the server allows it); the Creative quarry has them all built in (#511).
-- Crystal Quarry part 5: a Quarry Remote that shows a linked quarry's state, job %, time left, power and storage
-  fill from anywhere; chat alerts when it stops (no power, storage full, blocked, a find, done), which the owner can
-  mute; it stops at spawners, chests, geodes and structures until you press Continue; a beacon over the working chunk;
-  and the same numbers in an overlay while holding the remote or a Shield Gauntlet, and in Jade (#511).
-- Chrono Burst Module for the Shield Gauntlet (#513, with the Chrono Crystal): fit it into a worn
-  gauntlet, then Alt+R speeds up the machine you look at, 4x for 10 seconds with a 30 second wait, paid from the
-  gauntlet's charge; the time left shows next to the hotbar.
-- Crystal Quarry redstone Control (Always on / With signal / Without signal / Always off) on a new Control tab, read
-  from the controller or any casing. A redstone pause keeps the job, lets the mined chunk go and carries on where it
-  stopped. A comparator on a casing or the controller reads the job: 0 no job, 1 to 14 while mining, 15 done (#515).
-- Crystal Quarry Restore and Sides tabs (#517): pick what Restore puts back, when (each chunk or after the job) and
-  where it takes blocks from, and set each chest or tank next to the quarry to Out, In, Both or Off in a 3D view.
-- Crystal Quarry: Fill (Restore only) on the Setup page fills a Box or Lane back without mining it, and Restore now
-  on the Restore tab fills the last finished job back. The shape comes from the saved ground, else the seed, else level
-  ground; it fills only air and costs only the Restore cost (#519).
-- Crystal Quarry: a Restore button on the Job page fills the job's area (or the Setup area) back without mining, also
-  where it was dug by hand. The first press shows the blocks, power and missing items, a second press starts it; it
-  stops and resumes like a job (#527).
-- Crystal Quarry: a Heads setting in the Quarry settings window picks how many mining heads it uses, 1 up to what its
-  Extra Heads and tier allow; speed, power and the strips follow the heads in use (#554).
+- FTB Quests: an optional "Draconic Ascension Path" quest chapter (`questChapter` in the startup config, #445).
+- ComputerCraft: computers can read Repair Stations, Enchanters, Disenchanters, Compact Generators, Mob Grinders,
+  Solar Crystals, Rift Vaults, Rift Tanks, Rift Chargers and Ward Crystals, and set the redstone mode of some (#460).
+- JourneyMap: each of your and your team's Crystal Quarries shows a waypoint and its area outline (#583).
+- The Mods list shows links to the issue tracker and the wiki, credits, and an "update available" notice (#442).
 
 ### Changed
 
-- Draconic Evolution's own Mob Grinder, Celestial Manipulator, Stabilized Mob Spawner and Drake Fusion Crafting
-  Injector are named as the Drake step of their ladders (#602): in the Wyvern tier's tooltip, JEI and the guide tables.
-- Crystal Quarry tier on every part (#603): with Jade, a casing or the Quarry Crystal of a formed quarry now says "Part
-  of a **Draconic** Crystal Quarry", the tier in its colour, and the controller says "Draconic Crystal Quarry". Unformed
-  parts keep "Not part of a formed Crystal Quarry".
-- The Laser Drill modules the Crystal Quarry also takes drop "Laser" from their names: Fortune, Silk Touch, Shears,
-  Liquid Void, Filter and Restore Module (the item ids stay, so worlds and recipes are unchanged). Their tooltips now
-  hold for both machines: the first line fits both, then a "Laser Drill: ..." and a "Crystal Quarry: ..." line where
-  they differ. The quarry's Modules tab tooltip now names its own modules too, and its guide page says Liquid
-  Void sends a source to the Rift Output's Rift Tank first, else a tank touching a casing (#604).
-- Showcase datapack (#601): `/function da:powered_showcase` now powers and links itself a second after it builds, in
-  any game (no dev run or JVM flag). `/da devshowcase bind`, which it runs, is now there for ops (permission level 2)
-  in every game; it only touches blocks inside the showcase marker's box and leaves Rift and Weave blocks another
-  player owns alone.
-- **GPU glass** (#431) and the Compact Energy Core's **GPU shell** (#596) client options are now on by default (faster
-  with many crystals and cores in view; overlapping see-through parts can draw in another order). A client config file
-  you already have keeps its saved value.
-- Crystal Quarry Sides page (#600): says that Out and Both sides also send liquids and liquid XP, notes in grey when
-  no liquid XP mod is installed (XP then stays in the tank or goes to the Rift Tank), and its tooltip gives the XP order:
-  Rift Tank, then the controller's tank, then out of the sides.
-- Compact Energy Core (#596): better FPS with many cores in view while they fill or drain (Creative cores too): their
-  rings are now built once for each fill and kept on the graphics card, instead of every frame. The look is the same.
-  Client setting Kept rings (compactCore section, on by default) gives the old way back, to compare.
-- Compact Energy Core (#596): new client setting GPU shell (compactCore section, **off by default**): the see-through
-  shell round the orb is kept on the graphics card and only moved and tinted each frame, for better FPS with many cores
-  in view. Where it overlaps glass, other core shells or Solar Crystal glass they may draw in another order, so it stays
-  off until checked in game. Needs GPU steel on.
-- Crystal Quarry Restore with Extra Heads, As it digs and Flatten (#595): the heads mine a piece together, each its
-  strip, and now each also fills back its own strip at one head's speed, so all of them show the teal swarm. The total
-  speed is the same as before (the built-in head no longer fills the whole piece at all heads' speed).
-- Crystal Quarry Restore with Extra Heads (#593): in a Restore only job and in the fill pass at the end of a dig, every
-  head at work now fills its own piece at one head's speed, so all of them show the teal swarm. The total speed is the
-  same as before (one head no longer fills at all heads' speed); a head with no piece left waits for the others.
-- Crystal Quarry animation **Light** is now much cheaper to draw (#592): one shard and one laser for each head instead
-  of three shards and their rays, a shorter arc, the chunk's outline without its corner beams, and a few break
-  particles a block instead of the full burst. Full looks as before; Off still shows each head's beam only.
-- Screens (#569): buttons that showed a text character draw sharp HD icons: the vault list's search, sort, direction,
-  rename and remove, the Portal Tablet and Pedestal page arrows, the "no side" cross on the sides cube and the Fusion
-  Conductor's arrow; the Network Monitor's note key is a swatch; the Solar Crystal has the light flat slots; the
-  Rift Charger's and Charging page's own icons are redrawn in the flat HD style (the old art stays in the jar).
-- Screens: status icons and other icon characters (tick, hourglass, cross, stars, house, arrows) are drawn from DA's
-  own sharp glyphs at every GUI scale, in the smooth and the pixel font, instead of the game's thin fallback (#568).
-- Weave I/O (#565): the 16 channel jewels on top now show the channels: dark when nothing uses the colour, lit in
-  its colour with a soft glow when a side, thread or link uses it, pulsing while something moved on it in the last
-  second, and all grey while the I/O's Control stops it.
-- Crystal Quarry Restore looks like the quarry at work (#574): each head's shards hover over the block it puts back,
-  their beams meet on it and its arc runs to the crystal, all in teal; the place beam (Full and Light) and the block's
-  place sound come per head at the Sound volume.
-- Crystal Quarry Sides tab: the four key rows beside the view are gone, the shared legend under it shows the modes; the
-  view stays at the shared 104 px (#564).
-- Crystal Quarry: Rift Output also carries liquids (#576): sneak and use it on a Rift Tank, and water and lava
-  sources from Liquid Void and Drain only go to that channel first, then a tank touching a casing, else they are
-  voided. Its tooltip and the Modules tab show both links.
-- Crystal Quarry: the Mine row's "Liquids only" is called "Drain only" again, and its tooltip and the guide say
-  where the liquid goes: a tank touching a casing (side Out or Both), else it is voided (#575).
-- Recipe balance (#567). Easier, no Nether Star before Wyvern: the Drake Compact Energy Core takes a Wyvern Energy
-  Controller in place of Draconic's Energy Core block; the Drake Portal Tablet and Pedestal take a plain Dislocator;
-  the Wyvern Weave Relay, I/O and Tap take a Wyvern Energy Relay Crystal and a Draconium Core (4M OP; the Wyvern Kit
-  keeps its Wyvern Core); the Crystal Network Monitor is a Drake craft (a Drake relay crystal, a Draconium Core,
-  redstone). Harder: the Drake Quarry Controller takes a Drake Pickaxe and a Wyvern Energy Controller (a
-  Diamond Pickaxe and one more Draconium Core on servers with Drake gear switched off); the Field
-  Crystals fuse for 8M / 32M / 512M OP and the Draconic one takes 2 Awakened Draconium Ingots; the Wyvern Soulbound
-  Module takes a Wyvern Core. The Chaotic Injector Kit takes a Dragon Heart in place of the Dragon Egg, and the
-  Chaotic Weave crystals and Kit, Rift Tank, Elevator, Launch Pad and Sensor take 2 Large Chaos Fragments.
-- Sides: every In / Out view looks the same (#564): one size on a screen and one in the Sides window, the same
-  backdrop, floor, corner buttons and legend, with only an edge in the block's colour. The Crystal Quarry's Sides tab
-  is now the same 3D view (turned toward you, fitted, with the corner buttons and legend), and the flat drawing kept
-  for remote screens sits in the same framed square.
-- Crystal Quarry: each head's shard cluster is linked back to the big crystal by a curved energy arc (a pulse runs out
-  along it in Full, a plain arc in Light, none at Off), and the crystal is smaller and floats lower over the
-  controller (#558).
-- Crystal Quarry: clouds no longer draw over the big crystal over the controller; it now has a faint glowing body
-  that keeps clouds behind it (#555).
-- Chrono Crystal (#566): it no longer speeds up the Chaos Crux, the Chaos Planter Feeder or AgriTech planters, so a
-  planter farm can't grow Chaos Fragments past the Chaos Guardian.
-- Field Crystal screen (#563): "Links" shows once (in the tier box, no longer on the status line too), and machine
-  names stay on one line (a long one ends in "..."; the tooltip has it whole).
-- Chrono Crystal (#560): the dial ring is the tier colour and lies round the crystal's foot, clear of the crystal;
-  the Control, Settings and Info windows open one at a time; opening one keeps the real state on the status line;
-  Jade shows the stored energy once (its own FE bar is gone).
-- Chrono Crystal: the Drake crystal now takes a Dragon Heart (in place of the sugar), so it comes after the Ender
-  Dragon (#561). The Draconic one now needs 2 Awakened Cores, a Draconic Energy Core and 2 Awakened Draconium Ingots
-  (128M OP), the Chaotic one 2 Chaotic Cores, a Chaotic Energy Core and a Chaos Shard (1,000M OP) (#567).
-- Crystal Quarry is slower: 1 / 2 / 6 / 16 / 48 blocks a second by tier (was 2 / 4 / 16 / 64 / 128), and each
-  Extra Head adds half a head's speed instead of a whole one (new `extraHeadPercent`, 50). An old server file still
-  at the old speeds gets the new ones once; speeds you had changed stay (#572).
-- The jar (#552): a new Mods list description of the mod as it is now, DA's licence in `META-INF/LICENSE.md`, the
-  mod name and version in the jar manifest (shown in crash reports), and a smaller jar: the old inverted lights and
-  lamps, which become the plain block when their chunk loads, have one look each instead of every state.
-- Crystal Quarry: old wording fixed in tooltips, messages and the JEI page: the Ore Scanner's map is on the Jobs tab,
-  "Mine: Liquids only" in place of "Drain only", Cancel job in place of "Clear it", the box presets by their button
-  names, and the JEI page says a quarry mines a lane, a box or a tunnel (#542).
-- Crystal Quarry: a retired Laser Muffler now points to the Sound volume in Quarry settings (it named the Modules
-  page), and the Liquid Void tooltip reads "Needed for Mine: Liquids only" (#553).
+**Features and config**
+
 - The 14 features that were off by default are now on: Crystal Weave, Soul Spawners, Rift Nexus, Launch Pads,
   Elevator Crystals, Chaos Lances, Laser Drills and the Restore module, Enchanters, Repair Stations, Disenchanters,
-  Shield Gauntlets, Crystal Quarries and Chrono Crystals (the owner's decision). Servers can still switch any of them
-  off in the config.
-- A config file from before 1.11.0 gets those 14 features switched on once, at the first start (one line in the log
-  lists them; recipes have them at once, no /reload needed). Switching one off again afterwards sticks: the file
-  records the update in a new `configVersion` line and it never runs again. Other switches keep their value.
-- The Crystal Quarry's guide page, tooltips, JEI pages and screen info say power can go into the controller, any
-  casing or the Quarry Crystal of a formed quarry (#524).
-- Laser Drill modules the Crystal Quarry also takes (Fortune, Silk Touch, Shears, Liquid Void, Muffler, Filter, Restore)
-  say "Fits a Laser Drill or a Crystal Quarry" while Crystal Quarries are on, with a line on what Liquid Void, Muffler,
-  Filter and Restore do in a quarry; the JEI pages and both guide pages match (#529).
-- Flat look for every Rift, crystal, power, machine and portal screen (#196, #210-#214), with stats cards, info pages
-  and shared controls (#229-#281).
-- Much lower render cost: batched crystal draws (#260), steel parts and Compact Cores drawn on the GPU (#359, #425),
-  cheaper idle Celestial Manipulators, Rift Chargers, Rift and Solar Crystals (#426), Solar Crystal glass on the GPU
-  (#431), batched Chaos Lance and Rift beams (#427, #426), a simpler idle Portal Pedestal look (#429).
-- The Laser Drill with the Shears module aims at plants by their outline (#423).
-- A too-old Draconic Evolution, Brandon's Core or CodeChicken Lib now shows a clear message at start naming the
-  version needed, instead of crashing later (#455).
-- Clearer names for DA's keys in Controls ("Rift Charging: open your charging page", "Portal Tablet: open a portal
-  Back"); the default keys were checked against common mods and kept (#452).
-- Shorter item tooltips: every DA item and block item shows what it is and its key state; numbers, tier limits and
-  hints show while you hold Shift ("Hold Shift for details") (#447).
-- Smaller world saves over long play: a broken Vault Terminal's pins, pairs of removed Vault and Tank channels,
-  Rift Tank channels with no tank and nothing in them, and tablets never paired or given a point are no longer kept
-  (#449).
-- Less network traffic: a Crystal Network Monitor watching a loaded core no longer sends its "last seen" time
-  every second; it is sent once, when the core is no longer loaded (#448).
-- Pack makers: every DA recipe can be added, replaced or removed with a datapack or a KubeJS `event.custom` script,
-  listed with examples in `docs/RECIPES-SCRIPTING.md`; a Rift Vault Compacting card stops using a removed block
-  recipe after `/reload`, not only after a restart (#459).
-- Less network traffic from busy blocks: Core Monitors, Rift Crystals, Solar Crystals, Rift Tanks, Mob Grinders,
-  Field Crystals, Weaves and Compact Generators send only what changed, or only to players close enough to see it;
-  open Solar Crystal and Repair Station screens update their energy 5 times a second (#462).
-- Every push and pull request is built and tested on GitHub Actions, with Draconic Evolution, Brandon's Core and
-  CodeChicken Lib built from the public forks at pinned commits (`ci/forks.properties`) (#461).
-- Test builds are marked as dev builds: the jar, the Mods list and `/da report` show a version like
-  `1.11.0-dev+4c521a7` (`.dirty` for uncommitted changes); only official releases get the plain number (#464).
-- The Enchanter library view shows learned enchantments in plain text with their level, and missing ones greyed (#465).
-- The Compact Core's floating orb has a new nebula swirl inside (soft spiral arms, bright threads and star specks, same
-  cyan or orange) and turns at half its old speed (#441).
-- The Rift portal rim is a new graphite rail with a glowing cyan channel, and DA's crystals show a calm web of soft
-  light veins in the tier colour that drifts slowly up the crystal, with no jump once an hour (#441).
-- The Laser Drill wheel's Restore page help line says Shift + click on the middle takes the blocks out when the
-  drill's store has some (#467, #470).
-- The Laser Drill wheel shows a Restore slice whenever a Restore module is fitted (the Creative drill too): "Restore
-  off" while it is switched off, and a click turns it on and opens the Restore page (#471).
-- Laser Restore works on superflat worlds: it fills holes back from the world's layer list (never bedrock) instead of
-  saying the ground can't be read; void worlds still show the message (#472).
-- The Laser Drill's V wheel is now a settings strip just above the hotbar: hold V, pick a tab (Dig, Items, Restore,
-  Modules, Sound) with Shift + scroll or 1-5, scroll along the tiles and click to change. Depth and Range are gone: the
-  drill digs one layer a swing (hold use to keep going) at its full reach, and older drills load that way (#473).
-- The Laser Drill strip's Mode tile draws its pattern (red dug, teal ore, grey stays) and the Size tile draws the
-  square as a grid at its size; the info line wraps to a third line instead of cutting off with "..." (#474).
-- Laser Restore's Dirt & stone follows the biome: deserts get sand and sandstone back, badlands red sand and
-  terracotta, snowy slopes snow blocks, restored grass in snowy biomes gets a snow layer, and gravel, podzol or
-  mycelium come back where the world had them; each takes its own item, and superflat worlds are unchanged (#477).
-- Laser Restore's Dirt & stone puts stone back on bare peaks (no more grass and dirt there), netherrack, soul sand,
-  soul soil, nylium, basalt and blackstone in the Nether, and end stone in the End; it never puts back bedrock, and
-  Keep fill keeps these blocks too (#481).
-- Machines share one Control side tab: click it for a Control panel with the four modes (Always on, With signal,
-  Without signal, Always off), why the machine is idle and the signal it gets; right-click still steps the mode. The tab
-  turns red while the machine waits for redstone, and the status line says "Off" or "Waiting for redstone" (#482).
-- The Control tab is on the Rift Charger and the Weave I/O and Weave Tap too (Always on by default, so nothing changes
-  until you set it), and Solar, Field, Ward and Rift Crystals, the Compact Energy Core and the Rift Magnet now say "Off"
-  or "Waiting for redstone" instead of "Stopped (redstone control)" (#487).
-- The Rift screen's member list and the Draconic HUD on old Rift devices also say "Off" or "Waiting for redstone"
-  for a member stopped by its Control, instead of "Stopped (redstone control)" (#490).
-- The Laser Drill's guide page, JEI pages and tooltips now describe the settings strip instead of the old V wheel, and
-  the guide covers the whole Restore module: its store, Keep fill and Take out, the tiers, where blocks come from
-  (store, inventory, then a linked Rift Vault), the preview line, area restore, superflat worlds and Undo (#424).
-- The Enchanter's guide page explains the new prices, paying over time, learning books and automation, and Jade shows
-  "Auto: On" with the number of jobs and the Enchanter's redstone mode (#492).
-- Guide pages, JEI pages and status lines catch up with the game: the Crystal Weave page covers the Control tab,
-  protected threads and the Chaotic recipes' Small Chaos Fragments; the Rift Tank says its side rate only limits the
-  Push / Pull Card; the Rift Charger, Soul Spawner, Generator and Rift pages name the Control tab; the Soul Spawner's
-  status line and Jade now say "Waiting for redstone" like the other machines instead of "Stopped (redstone control)";
-  the longest JEI pages (Laser Drill, Laser Restore and others) are shorter, with the detail in the guide (#494).
-- Mob Grinder and Repair Station: when the Control stops them, Jade (and the screen) now says the Control panel's words,
-  "Waiting for redstone (needs a signal)" or "(needs no signal)", instead of "Stopped by its Control"; a Repair Station
-  turned off in the server config now says so (#497).
-- Shield Gauntlet: the creative tabs (Combat and DA's Items tab) now show a fully charged copy of each
-  tier next to the empty one, so testing needs no charger (#505).
-- Every Creative block now glows in one Creative colour, the Creative Rift Crystal's pink: the Rift Charger, Field
-  Crystal, Compact Energy Core, Solar Crystal, Dislocator Pedestal and its portal, Celestial Manipulator, Rift Vault
-  swirl, Mob Grinder area outline, Elevator and Launch Pad sparks, and the Laser Drill and Chaos Lance beams (were
-  white or Chaotic red). They still work on Chaotic numbers (#503).
-- Crystal Quarry Overclock module: 2x speed now costs 3x the power a tick (+50% a block), not 3x a block (#511).
-- Chrono Crystals: only a running crystal claims the blocks where cubes overlap. One with no power, switched off or
-  stopped by redstone no longer keeps a weaker powered crystal from speeding them up (#512).
-- Crystal Quarry Speed module: +50% power a block each (was +25%), the same power rule as Overclock (#511).
-- Crystal Quarry Restore module: after the job it now fills the holes back to the land's first shape (the seed's, or
-  level ground with grass or the old top block), from the dirt and stone in the storage, paid per block put back. The
-  old "ores only, stone put back" is the new Ores only switch on the Setup page, free and with no module (#511).
-- Crystal Quarry looks formed: the casings' purple stripes glow as one ring round the base, and the crystal gives light
-  and pulses (dim purple idle, brighter while mining, amber while waiting, green when done). A broken quarry goes dark,
-  so a missing part is easy to spot (#514).
-- Crystal Quarry: water and lava in the area no longer pour into the pit. Before a layer is mined, water freezes to
-  packed ice and lava turns to obsidian (sources) or cobblestone (flowing), then they are mined like blocks, for one
-  block's power each. Liquid Void and Lava to Power still take the liquid first, and a new Drain only switch (with Liquid
-  Void) just empties a lake or a lava pool (#516).
-- Crystal Quarry: its screen, tooltips, Jade and the Quarry Remote always write energy in OP, like its energy bar
-  (the status line said "0 RF stored") (#519).
+  Shield Gauntlets, Crystal Quarries and Chrono Crystals. Servers can still switch any of them off.
+- A config file from before 1.11.0 gets those 14 switched on once, at the first start (one log line lists them). It
+  then records `configVersion`, so switching one off again sticks. Other switches keep their value.
+- The **GPU glass** (#431) and Compact Energy Core **GPU shell** (#596) client options are on by default; a client
+  config you already have keeps its value.
+- Alerts start off on new blocks: a new Ward Crystal's low-power warning and a new Monitor's alert ways (#111).
 
-- Crystal Quarry Restore tab redesign (#527): two choices only. Put land back is Off (the default) or As it digs (each
-  chunk is filled before the quarry moves on). Fill with is Like before (the saved ground, else the seed, else level
-  ground) or Dirt and stone (every gap made solid, grass on top). Timing, Take from, Reserve, the buffer, the block
-  switches and the second on/off switch are gone.
-- Crystal Quarry Restore: the blocks always come from the storage. Dirt alone fills with dirt, stone alone fills with
-  stone, both put dirt on top; cobblestone counts as stone and places stone (#527).
-- Crystal Quarry Restore: the Restore tab shows what the land needs and what the storage has ("Dirt: needs ..., has
-  ...") and has its own Restore button; Fill is gone from the Setup page and the tab no longer has a Start/Stop row
-  (#527).
-- Crystal Quarry Restore: filling goes chunk by chunk at the quarry's digging speed (Speed modules and extra heads
-  count), with a beam and a place sound. The Job page shows the progress ("Filled 3,200 / 8,100 blocks (40%)") (#527).
-- Crystal Quarry Restore: out of blocks, the quarry shows "Waiting for blocks" in amber and carries on when more come
-  in (#527).
-- Crystal Quarry Restore: Put land back and the Restore button need the Restore module; without it they are grey and
-  say "Needs the Restore module". Old saves load: Restore that was on becomes As it digs when the module is fitted,
-  else Off, and blocks in the old buffer go to the quarry's held items (#527).
-- Crystal Quarry Setup page (#533): Ores only is removed (an old job with it digs, and says so once in chat); a new
-  top row Mine: Everything or Liquids only (was Drain); Shape on its own row; Show area in world on its own line; the
-  estimate says what the chunk count is ("12 chunks: 4 long, 3 wide").
-- Crystal Quarry Box setup (#536): Size is width x length with - and + on each (Shift: 16), the height comes from
-  Top Y and Depth to Y and shows as "7 high"; the presets (Flatten, Basement, Clear sky) have a full-width row; the
-  area preview's corners are thin fixed posts that no longer seem to move as you walk round them.
-- Crystal Quarry Setup (#532): Depth to Y has a Max button (straight to the bottom of the world: -64 in the
-  Overworld, 0 in the Nether and End); Turn at the end is removed (a Box does the same at any width), and old jobs and
-  queue entries with Turn load as the Box covering the same chunks.
-- Crystal Quarry Tunnel (#537): Start after (- n +, Shift: 16) begins the tunnel further out along its way, and a
-  linked Laser Drill can mark its start anywhere in range (start block, then a block along its way); the preview,
-  estimate and chunk count follow it, and the floor and lights still go in. Old tunnels start just past the casings.
-- Crystal Quarry Setup (#538): one layout for every shape: Shape, Where (one name for direction and side, with Mark
-  to link the Laser Drill in hand, and the marked spot with an x to clear it), Start after (a Box too), Size, the
-  heights with how far above or below the quarry they are, Quick shape (Flatten, Basement, Clear sky) on its own row,
-  Mine (not for a Tunnel, which always digs), then Show area and the estimate. A Tunnel shows the floor blocks and
-  torches in storage.
-- Crystal Quarry modules trimmed (#530): Overclock (Speed does the same), Safe Edges (the edge is kept safe built in:
-  a top-layer block under sand or gravel stays unless Clean Cut is on) and the Muffler (now a Sound volume setting, in
-  Quarry settings since #535) no longer go in. One already in comes out into the storage when the world loads; a Muffler that was on
-  sets the Sound volume to 20%. A new "All modules" side button lists every module, what it does, its power, how many fit
-  and whether it is in; the Modules page shows each module's power in OP/t and a base + modules = total line.
-- Crystal Quarry: Job and Queue are one **Jobs** tab (#534): a card for the job now (name, progress bar with the
-  percent and time left, chunk, power, warnings only when they apply), a summary when a job ends (chunks, blocks, time,
-  OP), the queue as **Up next** with a time for each job and a total, and a map with a legend, north arrow and the
-  controller's chunk marked. Click a queued job to edit it on Setup and Save it back. Start on the Jobs tab runs the
-  first job waiting; Clear is now Cancel job; Queue is now Add to queue, on Setup only; Restore, Modules and Sides have
-  no button row.
-- Crystal Quarry: a new **Quarry settings** side button (#535) holds Alerts, Beacon, Keep structures and geodes and the
-  Sound volume (moved from the Modules page). Alerts is Off (new quarries), Problems only or Problems + done; waiting for
-  blocks is now a problem too. The Beacon is off by default and shows violet while it works, amber while it waits, red
-  for a problem and green when done. The quarry no longer stops at finds (Stop at finds and Continue are gone):
-  spawners and storage are always left, and Keep structures and geodes (on by default) leaves structure pieces, geodes
-  and dungeon walls whole. Each find goes on the job's Finds list on the Jobs tab. A save paused at a find carries on.
-- Crystal Quarry: Extra Heads now work in the same chunk as the built-in head, each mining its own strip of it, and go
-  on to the next chunk together. Only the controller's chunk and the one being mined are loaded. A job saved with heads
-  on different chunks carries on: the extra heads hand their chunks back and join the built-in head (#520).
-- Crystal Quarry: the frame of pylons, rails and gantry is replaced by the "Swarm" look (#521): a big crystal floats over
-  the controller, turning and pulsing, and sends out a cluster of three shards for each mining head. Their beams meet on
-  the block being mined, sparks drift home (gold after an ore) and small markers show the chunk's corners. Purple while
-  mining, amber on low power, green when done: the shards fly home and a beam goes up. Quarry animation Light drops the
-  sparks; Off shows each head's beam only.
-- Crystal Quarry: the area preview also marks every chunk border inside the area, in fainter, thinner lines than the
-  outer edge, so each chunk the job covers shows (#523).
+**Balance**
+
+- Recipe balance (#567): easier before Wyvern (no Nether Star for the Drake Compact Core, Portal Tablet and Pedestal,
+  the Wyvern Weave blocks or the Network Monitor), harder for the Drake Quarry Controller, the Field Crystals, the
+  Wyvern Soulbound Module, the Chaotic Injector Kit and several Chaotic blocks.
+- The Drake Chrono Crystal takes a Dragon Heart, and the Draconic and Chaotic ones cost more (#561, #567).
+- The Wyvern Shield Gauntlet, Disenchanter, Enchanter and Repair Station are fused from the new Drake ones (#602), and
+  Draconic Evolution's Mob Grinder, Celestial Manipulator, Stabilized Mob Spawner and Drake Fusion Injector are shown
+  as the Drake step of their ladders.
+- Crystal Quarry speed: 1 / 2 / 6 / 16 / 48 blocks a second by tier, each Extra Head adds half a head (#572); Speed
+  costs +50% power a block (#511). An old server file still at the old speeds gets the new ones once.
+
+**Screens and looks**
+
+- The flat look on every Rift, crystal, power, machine and portal screen, with stats cards, info pages and shared
+  controls (#196, #210-#214, #229-#281); sharp HD icons and glyphs at every GUI scale (#568, #569).
+- One shared **Control** tab on every machine, with the four redstone modes and why it waits (#482, #487, #488, #490,
+  #497); status lines say "Off" or "Waiting for redstone".
+- **Sides** window in 3D with the real neighbouring blocks (#182, #564), with a red "!" on a side the neighbour can't
+  use; client option `sides3d` brings back the flat drawing.
+- Shorter item tooltips: hold Shift for numbers and hints (#447). Clearer key names in Controls (#452).
+- Every Creative block glows in one Creative pink (#503). New Compact Core orb, Rift portal rim and crystal veins
+  (#441). The Laser Drill modules the quarry also takes drop "Laser" from their names; item ids stay (#529, #604).
+- Ward Crystal screen and info pop-ups readable on the light theme (#111); a tidier Field Crystal screen (#563).
+
+**Performance**
+
+- Much lower render cost: batched crystal draws (#260, needs Brandon's Core `port.7`), steel parts, Compact Cores and
+  Solar glass drawn on the GPU (#359, #425, #431, #596), cheaper idle blocks (#426), batched Chaos Lance and Rift beams
+  (#427), a simpler idle Portal Pedestal (#429).
+- Less network traffic from busy blocks (#448, #462) and smaller world saves over long play (#449).
+- Holding a Laser Drill with Restore on costs the server far less (#489).
+
+**Crystal Weave**
+
+- Weave energy is local (#228): the Energy tab moves power only between one I/O's or Tap's own sides and threads.
+  Links and Relays no longer carry energy; use Draconic's crystal links or a Rift channel. Settings are kept.
+
+### Removed
+
+- Crystal Quarry modules Overclock, Safe Edges and Muffler (#530): one already in comes out into storage; a Muffler
+  that was on sets the Sound volume to 20%. They no longer show in the creative tab or JEI (#542).
+- Crystal Quarry Ores only (#533), Turn at the end (#532; old jobs load as the same Box), Stop at finds and Continue
+  (#535; finds go on the Finds list) and the pylon frame look (#521).
+- Laser Drill Depth and Range settings: it digs one layer a swing at full reach (#473).
+- JEI no longer finds blocks by the names changed in 1.10.0 (#170).
 
 ### Fixed
 
-- Crystal Quarry swarm heads, mining beams and the Quarry Crystal's edges mostly missing with Draconic Evolution 1.47,
-  only a flat see-through diamond left over the controller (#598): Draconic 1.47 skips effects out of view, and DA's
-  batched beams were checked at the world's origin instead of where they are. Each batch now gives the box round its
-  own beams, so Rift Crystal and Chaos Lance beams show again too.
-- Crystal Quarry Restore after a job dug over a pit that was already there put back nothing (#594): that job had saved
-  the pit's floor as its ground. Saved ground now counts column by column, only where it is above the ground now and
-  only when saved here by this controller; other columns use the world seed, else level ground. The Restore tab's needs
-  after a job match what the fill puts back, the Restore tooltip shows the ground source (columns saved, world seed,
-  level) before the first press too, the first press warns when almost nothing would be put back, and the server log
-  gets one line per Restore with the counts.
-- Crystal Quarry Restore of a mined area with no saved ground now uses the world seed (#589): the seed is checked
-  against the undug ground round the area, not the pit, so it no longer falls back to level ground. The ground scan
-  (quarry and Laser Drill) also counts ores, `c:` stones and gravels and other mods' natural stone, and the Restore
-  cost tooltip says where each chunk's ground comes from (saved, world seed or level).
-- Crystal Quarry: each head's beams now land on the block whose break particles and sound play: the break effect comes
-  with the head's block update, and the beam point reaches the new block before the next one (#557).
-- Crystal Quarry Restore: when it waits for dirt and stone it says why: a storage that holds some but whose side
-  only takes items in (a new Team or Personal Rift Vault) is named with that side; it also takes from the Rift
-  Output's vault; the status line says Restoring chunk, and the Jobs card says waiting instead of a time (#573).
-- Crystal Quarry: Keep structures and geodes mines fossils, like mineshafts, so none is left floating in the pit (#571).
-- Crystal Quarry: when a chunk is done it is swept once: sand or gravel that fell into the pit and stray blocks
-  are mined (not what Keep structures, the edge seals or the sand rule keep); the end message gives the count (#570).
-- Crystal Quarry: the running frame is a full outline round the chunk being mined, level on uneven ground, with
-  a beam down each corner to the layer being dug, in place of the four corner brackets (#556).
-- Crystal Quarry: with Extra Heads, a head that gets a layer ahead waits for the others, so the heads go down
-  together and the pit floor stays even (#557).
-- Crystal Quarry: a Draconic Evolution Energy I/O Crystal set to Output on the Quarry Crystal or a casing now fills
-  the quarry to the top; it gave nothing before, because the parts had no block entity (#562).
-- Crystal Quarry fixes from a code review (#540): an idle or stopped quarry lets go of its own chunk after a server
-  restart; cables placed before the quarry was built get power in once it forms; an old Turn lane too wide for the
-  tier loads as a plain Lane (it was refused or dropped from the queue); held enchanted books and other items with
-  data-pack parts survive a reload (also a Soul Spawner's card slots); a box may start at most its tier's tunnel range
-  from the quarry; Mine: Liquids only belongs to each job, so it no longer carries over to queued jobs; Save #n works
-  with a full queue; Mark and Liquids only work while editing a queued job during a running one; an old Creative
-  quarry with its Muffler on loads muffled; a Rift Output moved to the held items keeps its channel; the Ore Scanner no
-  longer skips Tunnel pieces; the dropped controller no longer carries the kept ground; another player's refused press
-  no longer shows on everyone's status line.
-- The retired quarry modules (Overclock, Safe Edges) no longer show in DA's creative tab or in JEI, where their info
-  page still said to use them on a Quarry Controller. Old ones in a world still load and come out of a quarry (#542).
-- Decorative Crystal: the look of a placed crystal can no longer be changed by a player who may not build there
-  (adventure mode, spawn protection, or a protection mod that blocks it there) (#541).
-- Disenchanter: only the owner, their team or an op can put items in or take them out; the target accepts only an
-  enchantment id of up to 128 characters (#541).
-- Core Monitor: the alert test and the pylon locate are refused for players who may not change the Monitor, so a
-  stranger is no longer told who gets the owner's alerts (#541).
-- Crystal Quarry: the server answers a player's info asks at most once every 5 ticks per kind (overlay or remote) (#541).
-- Crystal Quarry: mined blocks now break with their own sound (stone like stone, dirt like dirt) and break particles,
-  at most twice a second a head and at the quarry's Sound volume, and each head's beam ends on the block it is mining
-  (#526).
-- Crystal Quarry: the Job page's Restore button no longer covers the "Stop at finds" switch; it has its own row under
-  the map (#528).
-- Crystal Quarry: after a world reload, a resumed job's frame stands at the land's height round the area again, not
-  small down in the pit (#528), and its corner beams reach down to the layer being mined and follow it (#525).
-- Crystal Quarry: after a world reload, a stopped job names its real chunk again instead of "chunk 0, 0" (#528).
-- Crystal Quarry: power piped into the Quarry Crystal on top of a formed quarry now reaches the controller,
-  like power into a casing (#524).
-- Rift Crystals no longer all run their once-a-second work on the same tick (#426).
-- Many smaller fixes from the UI review and the perf pass (#209, #219, #234, #238, #271, #280, #383, #386, #409).
-- The Sides window (Repair Station and other machines) now stays fully on screen on small screens, and its picture
-  in the screen export is no longer cut off (#439).
-- ComputerCraft: the Fusion Conductor, Rift Magnet, Compact Energy Core and Portal Pedestal now keep ComputerCraft's
-  own item, fluid and energy methods next to DA's; every DA method name stays the same (#463).
-- A dev build no longer gets `.dirty` in its version just for untracked files; only changes to tracked files count, and
-  the Enchanter's price line says "1 job" instead of "1 jobs" (#466).
-- The Compact Energy Core's inner sphere now shows its outside (the near half was hidden, so you saw the inside of
-  the far half), and the top of the sphere is no longer flat and dark (#468).
-- Rift Vaults no longer vanish 64 blocks away (the closed vault is now part of the world's block mesh), Fusion
-  Conductors and Animated Decorative Crystals are drawn as far as your render distance, and Rift Crystals with their
-  floating disc are drawn to 128 blocks instead of 64 (#480).
-- The Rift Tank's three key jewels now sit centred on its top plate as small gems, and a tank with no key
-  colours shows a clean plate instead of grey squares (#485).
-- The Control panel's mode rows now show the same icons as the Control tab (power sign, lit and unlit torch, crossed
-  power sign), and a machine placed next to a redstone signal that was already on now sees it at once, so its status
-  line, Control panel and tab always agree instead of saying "Running" while the tab waits for redstone (#488).
-- Laser Restore in Area mode no longer shows the hand grid's faint hole glow (a use marks box corners there); the
-  box outline is the only mark, and the server skips that work (#486).
-- Holding a Laser Drill with Restore on costs the server far less: the hole glow and the strip's block count are
-  worked out a share at a time and only again when you aim somewhere new or half a second has passed, and a large
-  Area box is counted in smaller steps (the "Counting N%" line shows for a few seconds longer) (#489).
-- The site's 3D block viewer matches the game again: current slab models and textures for every block, the Drake
-  Rift Magnet, every Compact Energy Core tier with its own core sphere, Creative Field, Ward and Charger slabs, and the
-  Portal Pedestal models (#495).
-- ComputerCraft: a computer can no longer change a Compact Energy Core or Rift Magnet that no player owns, the same
-  rule as the other DA machines (#494).
-- The Laser Tank Link's JEI page says the Remote Range card only works from a loaded tank on the channel, as the
-  Bucket Card's page does (#498).
-- The Creative Rift Charger's glowing rings, sparkles and area box now use the Chaotic colours, like the Creative Field
-  Crystal, instead of Wyvern purple (#496).
-- Shield Gauntlets can be clicked and moved in any inventory again, so one fits in the Curios hands slot; the gauntlet
-  works in the off hand or a Curios hands slot, and only the working one shows a shield mode in its tooltip (#501).
-- Shield Gauntlets, Chaos Lances, Laser Drills and Portal and Vault Tablets no longer bob down and up in the hand (or
-  reset mining) each time the Rift network or a worn chestpiece charges them (#508).
-- Crystal Quarry: using any Quarry Casing or the Quarry Crystal of a built quarry now opens the controller's screen
-  (or puts a module in), since the controller is boxed in; an unbuilt controller says what is missing (#511).
-- Crystal Quarry: the Setup estimate, the Job page and the chunk limit now all count the chunks a job touches, so a
-  16 x 16 box off the chunk grid shows 4 chunks everywhere (#519).
-- Crystal Quarry: the energy bar and the Job page show the live draw in OP a tick, and a Creative quarry's bar is
-  full and says "Creative: free" instead of an empty 1,000 OP store (#519).
-- Crystal Quarry: a box over a lake ends as an empty hole. Ice made inside the area is mined at the end, and only the
-  spots on the outer edge with water or lava still outside stay sealed (#519).
-- Crystal Quarry Sides 3D view (#531): the coloured side boxes no longer flicker or show only partly as the view
-  turns; blocks in front now hide them evenly from every angle.
+- Crystal Quarry beams, Rift Crystal beams and Chaos Lance beams mostly missing with Draconic Evolution 1.47 (#598).
+- Crystal Quarry: Restore over an old pit, with no saved ground or by the seed (#589, #594); each head's beam on the
+  block it breaks, with the block's own sound and particles (#526, #557); fossils mined with Keep structures (#571);
+  Energy I/O Crystals filling it (#562); waiting for dirt and stone now says why (#573); a box over a lake ends empty
+  (#519); chunk counts, OP numbers and the Creative quarry's bar (#519); reload fixes (#528); the Sides 3D view
+  flicker (#531); many fixes from a code review (#540).
+- Protection: Decorative Crystal looks, Disenchanter items, Core Monitor alert tests and ComputerCraft on unowned
+  blocks follow the block's owner rules (#494, #541).
+- Rift Vaults no longer vanish 64 blocks away; Fusion Conductors, Animated Decorative Crystals and Rift Crystals are
+  drawn further (#480). The Compact Core's inner sphere shows its outside (#468).
+- Shield Gauntlets can be moved in any inventory and fit the Curios hands slot (#501); held tools no longer bob each
+  time the Rift network charges them (#508).
+- The Monitor on a Draconic Reactor: flows off the scale read 0, and Jade says "fuel used" (#15). The Ward Crystal map
+  no longer hangs on "Reading the map..." (#111).
+- The Sides window stays on small screens (#439); ComputerCraft keeps its own item, fluid and energy methods on four
+  DA blocks (#463); Rift Tank jewels (#485) and the Creative Rift Charger's colours (#496).
+- Many smaller fixes from the UI review and the performance pass (#209, #219, #234, #238, #271, #280, #383, #386,
+  #409).
+
+### For server owners and pack makers
+
+- Every DA recipe can be changed with a datapack or KubeJS; see `docs/RECIPES-SCRIPTING.md` (#459).
+- New server settings: `speedDaBlocks` (Chrono Crystal), `extraHeadPercent` and `[crystalQuarry.xpCollector]`; the
+  Repair Station's old default tier rules update once (logged).
+- `/da devshowcase bind` (ops) and the showcase datapack's `/function da:powered_showcase` work in any game (#601).
+- The jar carries DA's licence and its version in the manifest, with a new Mods list description (#552). Test builds
+  are named `1.11.0-dev+<commit>`; only releases get the plain number (#464, #466).
+- Bug report and feature request forms on GitHub (#454). Every push is built and tested on GitHub Actions with the
+  forks at pinned commits (`ci/forks.properties`, #461).
 
 ## [1.10.0] - 2026-12-08
 

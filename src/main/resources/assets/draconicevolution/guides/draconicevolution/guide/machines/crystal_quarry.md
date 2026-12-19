@@ -156,6 +156,7 @@ Overclock, Safe Edges and the Laser Muffler no longer go in a quarry: Speed does
 - **Keep structures and geodes** (on by default): the pieces of structures, geodes (the amethyst and the shell around it) and dungeon walls are left where they are. Mineshafts and fossils are mined. Off, all those blocks are mined.
 - **Sound volume**: 100%, 50%, 20% or off, for the quarry's sounds and the blocks it breaks.
 - **Access**: who may open the screen, change the job, setup, modules and settings, start and stop it, and take modules out. Owner only, Team (the default: the owner and the owner's team) or Anyone. Operators always can. Only the owner changes it. The Info window and Jade (with details) show the owner and the access.
+- **Show on map** (on by default): with JourneyMap installed, a waypoint at the controller and the job area's outline on the map, for you and your team: violet while it mines, teal while it restores, amber while it waits, green when done, grey when idle. Xaero's maps are not supported.
 
 ## Redstone
 

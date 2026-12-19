@@ -31,8 +31,8 @@ body:
     id: de-version
     attributes:
       label: Draconic Evolution version
-      description: From the Mods list or the jar name, e.g. `3.1.4-unofficial-1.45`.
-      placeholder: 3.1.4-unofficial-1.45
+      description: From the Mods list or the jar name, e.g. `3.1.4-unofficial-1.47`.
+      placeholder: 3.1.4-unofficial-1.47
     validations:
       required: true
   - type: input

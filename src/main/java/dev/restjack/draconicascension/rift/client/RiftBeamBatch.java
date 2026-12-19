@@ -83,9 +83,10 @@ public final class RiftBeamBatch<A extends BlockEntity & IENetEffectTile> extend
      * #598: the box round all of this batch's beams, for Draconic's view check. Draconic 1.47 skips an effect whose
      * {@code cullBox} is out of view; the batch's own box is a small one at its stand-in tile, at the world's origin, so
      * without this the whole batch (Quarry swarm and crystal edges, Rift Crystal and Chaos Lance beams) vanished unless
-     * the origin was on screen. Worked out when Draconic asks, each frame, from where the beams are now. No
-     * {@code @Override}: Draconic 1.45, which DA compiles against, has no such method (it then goes unused).
+     * the origin was on screen. Worked out when Draconic asks, each frame, from where the beams are now. DA requires
+     * Draconic 1.47 or newer, so this overrides {@code CrystalFXBase.cullBox}.
      */
+    @Override
     public AABB cullBox() {
         bounds.reset();
         for (int i = 0; i < beams.size(); i++) {
