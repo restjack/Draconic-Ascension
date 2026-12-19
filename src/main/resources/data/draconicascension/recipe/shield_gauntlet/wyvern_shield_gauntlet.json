@@ -10,7 +10,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "minecraft:shield",
+  "catalyst": "draconicascension:drake_shield_gauntlet",
   "ingredients": [
     {
       "consume": true,

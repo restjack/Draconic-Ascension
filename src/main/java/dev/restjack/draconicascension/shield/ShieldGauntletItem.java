@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Consumer;
 
 /**
- * The Shield Gauntlet (#500): an area shield, Wyvern to Chaotic. Worn in a Curios hands slot (through Brandon's Core's
+ * The Shield Gauntlet (#500): an area shield, Drake (#602) to Chaotic. Worn in a Curios hands slot (through Brandon's Core's
  * equipment manager, no Curios dependency) or held in the off hand, it keeps hostile mobs out of a sphere around the
  * wearer and stops projectiles and thrown items at its edge, for energy from the gauntlet: a small standby drain, and a
  * much bigger one for a few seconds after something lands ({@link ShieldService}). The charge is {@link ShieldEnergy}:

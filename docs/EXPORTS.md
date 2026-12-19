@@ -280,6 +280,7 @@ enchantments come from the vanilla registry lookup:
 | `disenchanter_drake_info` | The Drake one's Info window: tier "One a press, wears", 250k store, Split level Off |
 | `shield_settings` | #506: the Shield Gauntlet's settings screen for a Draconic gauntlet at 75% charge, all defaults (on, full size, pulse on hit, edge damage, team and pets pass, Normal look, ground ring on) |
 | `shield_settings_custom` | #506: the same screen for a Chaotic gauntlet: size 5 of 8, reflect on, pets only, pulse on hit and edge damage off, Faint look, ground ring off |
+| `shield_settings_drake` | #602: the same screen for a Drake gauntlet at 75% charge, all defaults: size up to 2, reflect greyed (Draconic and Chaotic only) |
 
 The Quarry Controller (#511 parts 1 and 2, prefix `quarry`), default config numbers. The export has no world, so the depth row counts from Y -64:
 

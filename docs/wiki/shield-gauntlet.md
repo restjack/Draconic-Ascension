@@ -12,6 +12,7 @@ defence, it takes falls and short lava dips for the wearer, and it charges from 
 
 | Tier | Radius | Holds | Standby | Active (4 s after a hit) |
 |---|---|---|---|---|
+| Drake | 2 blocks | 500k OP | 10 OP/t | 400 OP/t |
 | Wyvern | 3 blocks | 2M OP | 20 OP/t | 1,000 OP/t |
 | Draconic | 5 blocks | 8M OP | 40 OP/t | 2,500 OP/t |
 | Chaotic | 8 blocks | 32M OP | 80 OP/t | 6,000 OP/t |
@@ -44,8 +45,8 @@ sends them to the server (`shield_settings`), which checks them: the size is kep
 - **Size**: 1 up to the tier's radius; drain scales with (size / full size) squared, never up. Full size is kept as
   "full", so it follows the server's `radius`.
 - **Reflect**, **who passes**, **pulse on hit** (also needs the server's `pulseOnHit`).
-- **Edge damage** (server `edgeDamage` on): a hostile mob pushed out takes `edgeDamageAmount` (1 / 1.5 / 2) for
-  `edgeCost` (5k / 10k / 20k OP), at most once per `edgeCooldownTicks` (20) per mob, no knockback. Never friends,
+- **Edge damage** (server `edgeDamage` on): a hostile mob pushed out takes `edgeDamageAmount` (0.5 / 1 / 1.5 / 2) for
+  `edgeCost` (2.5k / 5k / 10k / 20k OP), at most once per `edgeCooldownTicks` (20) per mob, no knockback. Never friends,
   block-listed (bosses) or passive mobs. Death message: "was zapped by ...'s shield".
 - **Your dome**: Normal / Faint / Hidden, the wearer's own view (the fainter of this and the client `ownDome` wins).
 - **Ground ring**: off hides the bright ground ring and fades the dome out toward the ground, for every viewer.
@@ -53,7 +54,7 @@ sends them to the server (`shield_settings`), which checks them: the size is kep
 ## Combat
 
 - **Knockback pulse**: throws hostile and neutral mobs (wolves, bees, anything targeting the wearer) out past the edge,
-  for 50k / 150k / 400k OP, then 3 s cooldown. With `pulseOnHit` (on) it also goes off when a hit wakes the shield.
+  for 25k / 50k / 150k / 400k OP, then 3 s cooldown. With `pulseOnHit` (on) it also goes off when a hit wakes the shield.
 - **Reflect** (Draconic and Chaotic, per gauntlet, server `reflect` on): arrows (not a player's trident), fireballs,
   wither skulls, wind charges, snowballs and llama spit fly back at the shooter as the wearer's own, for 25k / 40k OP
   each. Potions, eggs, ender pearls, bottles o' enchanting, fireworks, fishing hooks and shulker bullets are only
@@ -61,8 +62,8 @@ sends them to the server (`shield_settings`), which checks them: the size is kep
 - **Friends**: per gauntlet, team and pets / pets only / team only / nobody (server defaults `friendsTeam`,
   `friendsPets`). A team is FTB Teams, a scoreboard team or a `/rift party`. Friends and their shots pass and wake
   nothing.
-- **Overload**: more than 10 / 20 / 40 hits within 2 s, or one hit of 12 / 24 / 48 damage or more, break the shield for
-  10 / 8 / 6 s (no drain, a faint grey dome), then it comes back by itself.
+- **Overload**: more than 5 / 10 / 20 / 40 hits within 2 s, or one hit of 6 / 12 / 24 / 48 damage or more, break the
+  shield for 12 / 10 / 8 / 6 s (no drain, a faint grey dome), then it comes back by itself.
 - **Low power**: one action-bar warning and a low note when the charge drops under 10%.
 
 ## Planted dome
@@ -73,11 +74,12 @@ The plant key leaves the sphere where the wearer stands; the key again picks it 
 - Drain: the normal standby or active drain x `plantedDrainPercent` (150%), from the worn gauntlet.
 - It comes back to the wearer by itself beyond `plantRange` (32 blocks), on a dimension change, log out, death, or when
   the gauntlet is taken off. It is never saved and places no blocks; one per player.
-- #509: it lasts `plantSeconds` (30 per tier), with a countdown ring on the dome and on the action bar, then
+- #509: it lasts `plantSeconds` (15 for Drake, 30 for the others), with a countdown ring on the dome and on the action bar, then
   `plantCooldownSeconds` (10) before the next. It keeps mobs inside until it ends (`trapMobs`; players with
   `trapPlayers` where PvP allows); the wearer and friends walk through.
 - #509, both ways (worn or planted): blasts are held at the edge (`holdExplosions`, `blastCostPerPower`,
-  `maxBlastPower`), and shots from inside stop at the edge (`stopOutgoing`) unless the gauntlet's My shots pass is on.
+  `maxBlastPower`: 12.5k / 25k / 50k / 100k OP a point, over 3 / 6 / 10 / 20 breaks it, so a Drake one
+  holds a creeper but not TNT), and shots from inside stop at the edge (`stopOutgoing`) unless the gauntlet's My shots pass is on.
 
 ## Falls and lava
 
@@ -112,7 +114,8 @@ The charge is receive only: chargers fill it, nothing can take energy out of it.
 
 | Tier | Catalyst | Ingredients |
 |---|---|---|
-| Wyvern | a vanilla Shield | a Wyvern Core, a Wyvern Energy Core, 2 Draconium Ingots |
+| Drake (#602) | a vanilla Shield | a Draconium Core, 2 Draconium Ingots, a Netherite Ingot (2M OP, draconium level) |
+| Wyvern | the Drake Shield Gauntlet | a Wyvern Core, a Wyvern Energy Core, 2 Draconium Ingots |
 | Draconic | the Wyvern Shield Gauntlet | an Awakened Core, a Draconic Energy Core, 2 Awakened Draconium Ingots |
 | Chaotic | the Draconic Shield Gauntlet | a Chaotic Core, a Chaotic Energy Core, 2 Large Chaos Fragments |
 

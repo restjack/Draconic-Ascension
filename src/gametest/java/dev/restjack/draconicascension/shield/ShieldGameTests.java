@@ -81,16 +81,23 @@ public final class ShieldGameTests {
                 new DAGameTests.Test("shield_planted_traps_mob", DAGameTests.AIR_9x5x9, 100, ShieldGameTests::plantedTrapsMob),
                 new DAGameTests.Test("shield_planted_drops_after_time", DAGameTests.AIR_9x5x9, 100, ShieldGameTests::plantedDropsAfterTime),
                 new DAGameTests.Test("shield_no_charge_all_through", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::noChargeAllThrough),
-                new DAGameTests.Test("shield_planted_in_air_full_sphere", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::plantedInAirFullSphere));
+                new DAGameTests.Test("shield_planted_in_air_full_sphere", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::plantedInAirFullSphere),
+                // #602: the Drake gauntlet
+                new DAGameTests.Test("shield_drake_dome_radius", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::drakeDomeRadius),
+                new DAGameTests.Test("shield_drake_charge_use", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::drakeChargeUse),
+                new DAGameTests.Test("shield_drake_holds_creeper_blast", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::drakeHoldsCreeper),
+                new DAGameTests.Test("shield_drake_breaks_on_tnt", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::drakeBreaksOnTnt),
+                new DAGameTests.Test("shield_drake_plant_15s", DAGameTests.AIR_9x5x9, 360, ShieldGameTests::drakePlant15s),
+                new DAGameTests.Test("shield_old_ids_keep_tier", DAGameTests.AIR_9x5x9, 20, ShieldGameTests::oldIdsKeepTier));
     }
 
     /** The room's middle block (relative). */
     static final BlockPos MID = new BlockPos(4, 1, 4);
     static final long FULL = 100_000;
 
-    /** Small, test-only numbers: radius 3 / 4 / 5, standby 10 / 20 / 30, active 100 / 200 / 300 a tick, active 10 ticks. */
+    /** Small, test-only numbers: radius 2 / 3 / 4 / 5, standby 5 / 10 / 20 / 30, active 50 / 100 / 200 / 300 a tick (Drake to Chaotic), active 10 ticks. */
     static ShieldMath.Tuning tuning() {
-        return new ShieldMath.Tuning(new int[]{3, 4, 5}, new long[]{FULL, FULL, FULL}, new long[]{10, 20, 30}, new long[]{100, 200, 300}, 10, false);
+        return new ShieldMath.Tuning(new int[]{2, 3, 4, 5}, new long[]{FULL, FULL, FULL, FULL}, new long[]{5, 10, 20, 30}, new long[]{50, 100, 200, 300}, 10, false);
     }
 
     static ItemStack gauntlet(int tier, long energy) {
@@ -122,13 +129,13 @@ public final class ShieldGameTests {
      * (0: no limit), then {@code cooldown} ticks before the next.
      */
     static ShieldMath.Deflect deflect(boolean outgoing, boolean trap, int plantTicks, int cooldown) {
-        return new ShieldMath.Deflect(true, new long[]{1_000, 2_000, 3_000}, new float[]{6, 6, 6}, outgoing, true, trap, false,
-                new int[]{plantTicks, plantTicks, plantTicks}, cooldown);
+        return new ShieldMath.Deflect(true, new long[]{500, 1_000, 2_000, 3_000}, new float[]{6, 6, 6, 6}, outgoing, true, trap, false,
+                new int[]{plantTicks, plantTicks, plantTicks, plantTicks}, cooldown);
     }
 
     /** #506 test numbers: edge damage {@code on} or off on the "server", 2 / 3 / 4 damage for 500 / 700 / 900 a hit, a 20-tick cooldown. */
     static ShieldMath.Edge edge(boolean on) {
-        return new ShieldMath.Edge(on, new float[]{2, 3, 4}, new long[]{500, 700, 900}, 20);
+        return new ShieldMath.Edge(on, new float[]{1, 2, 3, 4}, new long[]{300, 500, 700, 900}, 20);
     }
 
     /**
@@ -145,13 +152,13 @@ public final class ShieldGameTests {
      * (0: never), 10 ticks broken, the low-power line at {@code lowPercent}, friends pass.
      */
     static ShieldMath.Combat combat(boolean pulseOnHit, int lowPercent, int maxHits, float heavy) {
-        return new ShieldMath.Combat(true, new long[]{0, 5_000, 7_000}, new long[]{1_000, 2_000, 3_000}, 20, pulseOnHit,
-                new int[]{maxHits, maxHits, maxHits}, 40, new float[]{heavy, heavy, heavy}, new int[]{10, 10, 10}, lowPercent, true, true);
+        return new ShieldMath.Combat(true, new long[]{0, 0, 5_000, 7_000}, new long[]{500, 1_000, 2_000, 3_000}, 20, pulseOnHit,
+                new int[]{maxHits, maxHits, maxHits, maxHits}, 40, new float[]{heavy, heavy, heavy, heavy}, new int[]{10, 10, 10, 10}, lowPercent, true, true);
     }
 
     /** Test numbers with no drain at all, so a test sees only the step 2 costs. Radius 3 for every tier. */
     static ShieldMath.Tuning noDrain(boolean pvp) {
-        return new ShieldMath.Tuning(new int[]{3, 3, 3}, new long[]{FULL, FULL, FULL}, new long[]{0, 0, 0}, new long[]{0, 0, 0}, 10, pvp);
+        return new ShieldMath.Tuning(new int[]{3, 3, 3, 3}, new long[]{FULL, FULL, FULL, FULL}, new long[]{0, 0, 0, 0}, new long[]{0, 0, 0, 0}, 10, pvp);
     }
 
     /** An arrow from {@code owner} at the given room spot, flying sideways at {@code vx} without gravity. */
@@ -185,7 +192,7 @@ public final class ShieldGameTests {
 
     /** A zombie one block away is pushed out to the edge (radius 3) in one shield tick. */
     static void mobKeptOut(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         Zombie z = mob(h, EntityType.ZOMBIE, 5);
         h.assertTrue(flat(p, z) < 2, "the zombie starts inside");
         ShieldService.tick(p);
@@ -196,7 +203,7 @@ public final class ShieldGameTests {
 
     /** An arrow from one side and a snowball from the other stop at the edge; the shield turns active. */
     static void projectilesStopped(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         Entity arrow = h.spawn(EntityType.ARROW, new Vec3(0.2, 1.9, 4.5));
         arrow.setNoGravity(true);
         arrow.setDeltaMovement(0.6, 0, 0);
@@ -214,7 +221,7 @@ public final class ShieldGameTests {
 
     /** A stopped arrow makes it active, back to standby after the active time; a melee hit makes it active again. */
     static void activatesThenStandby(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         Entity arrow = h.spawn(EntityType.ARROW, new Vec3(0.2, 1.9, 4.5));
         arrow.setNoGravity(true);
@@ -234,7 +241,7 @@ public final class ShieldGameTests {
 
     /** Five standby ticks take 5 x 10, then three active ticks 3 x 100, from the gauntlet. */
     static void drain(GameTestHelper h) {
-        ItemStack g = gauntlet(0, FULL);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, FULL);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
         Zombie z = mob(h, EntityType.ZOMBIE, 8); // outside radius 3: never pushed
@@ -251,7 +258,7 @@ public final class ShieldGameTests {
 
     /** An empty gauntlet: no shield, the zombie stays. A charger tops it up: the shield is up and pushes it out. */
     static void noEnergyNoShield(GameTestHelper h) {
-        ItemStack g = gauntlet(0, 0);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, 0);
         FakePlayer p = wearer(h, g);
         Zombie z = mob(h, EntityType.ZOMBIE, 5);
         double before = flat(p, z);
@@ -269,7 +276,7 @@ public final class ShieldGameTests {
 
     /** Wyvern and Chaotic in two Curios slots, Draconic in the off hand: only the Chaotic one works and drains. */
     static void noStacking(GameTestHelper h) {
-        ItemStack wyvern = gauntlet(0, FULL), draconic = gauntlet(1, FULL), chaotic = gauntlet(2, FULL);
+        ItemStack wyvern = gauntlet(ShieldMath.WYVERN, FULL), draconic = gauntlet(ShieldMath.DRACONIC, FULL), chaotic = gauntlet(ShieldMath.CHAOTIC, FULL);
         FakePlayer p = wearer(h, draconic);
         ShieldService.State s = ShieldService.of(p);
         ItemStackHandler curios = new ItemStackHandler(2);
@@ -288,7 +295,7 @@ public final class ShieldGameTests {
 
     /** With zombies on the block list a zombie stays inside, while a skeleton is pushed out. */
     static void blockListPasses(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.of(p).testBlockList = ShieldRules.parse(List.of("minecraft:zombie"));
         Zombie z = mob(h, EntityType.ZOMBIE, 5);
         Mob sk = mob(h, EntityType.SKELETON, 3);
@@ -303,7 +310,7 @@ public final class ShieldGameTests {
 
     /** A Draconic gauntlet with reflect on sends a skeleton's arrow back; the arrow is the wearer's and hurts the skeleton. */
     static void reflectHitsShooter(GameTestHelper h) {
-        ItemStack g = gauntlet(1, FULL);
+        ItemStack g = gauntlet(ShieldMath.DRACONIC, FULL);
         g.set(ShieldGauntlets.REFLECT.get(), true);
         FakePlayer p = wearer(h, g);
         ShieldService.of(p).testTuning = noDrain(false);
@@ -320,7 +327,7 @@ public final class ShieldGameTests {
 
     /** Reflect takes its cost; short of it, or on a Wyvern gauntlet, or turned off, the arrow is only stopped. */
     static void reflectCostsEnergy(GameTestHelper h) {
-        ItemStack g = gauntlet(1, FULL);
+        ItemStack g = gauntlet(ShieldMath.DRACONIC, FULL);
         g.set(ShieldGauntlets.REFLECT.get(), true);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
@@ -336,14 +343,14 @@ public final class ShieldGameTests {
         ShieldService.tick(p);
         h.assertTrue(b.isRemoved(), "reflect off: stopped");
         h.assertValueEqual(s.stored(), FULL - 5_000, "no cost");
-        ItemStack wyvern = gauntlet(0, FULL);
+        ItemStack wyvern = gauntlet(ShieldMath.WYVERN, FULL);
         wyvern.set(ShieldGauntlets.REFLECT.get(), true);
         p.setItemInHand(InteractionHand.OFF_HAND, wyvern);
         Arrow c = arrow(h, sk, 7.3, -0.6);
         ShieldService.tick(p);
         h.assertTrue(s.stack() == wyvern, "the Wyvern one works now");
         h.assertTrue(c.isRemoved(), "a Wyvern gauntlet can't reflect");
-        ItemStack poor = gauntlet(2, 6_000);
+        ItemStack poor = gauntlet(ShieldMath.CHAOTIC, 6_000);
         poor.set(ShieldGauntlets.REFLECT.get(), true);
         p.setItemInHand(InteractionHand.OFF_HAND, poor);
         Arrow d = arrow(h, sk, 7.3, -0.6);
@@ -355,7 +362,7 @@ public final class ShieldGameTests {
 
     /** The pulse key throws an untamed wolf out past the edge for its cost; the wearer's tamed wolf stays; then a cooldown. */
     static void pulsePushesOut(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         Wolf wild = wolf(h, 6, 4, null), pet = wolf(h, 2, 4, p);
@@ -376,7 +383,7 @@ public final class ShieldGameTests {
 
     /** With pulseOnHit, a melee hit that wakes the shield throws the wolf out by itself. */
     static void pulseOnHit(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testCombat = combat(true, 0, 1_000, 0);
         Wolf wild = wolf(h, 6, 4, null);
@@ -390,7 +397,7 @@ public final class ShieldGameTests {
 
     /** Three hits where two are allowed break it (off, no drain); it comes back after the break time; one heavy hit breaks it again. */
     static void overloadBreaks(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testCombat = combat(false, 0, 2, 30);
         Zombie z = mob(h, EntityType.ZOMBIE, 8);
@@ -423,14 +430,14 @@ public final class ShieldGameTests {
 
     /** The charge drains under 50%: one warning, not one a tick. */
     static void lowPowerOnce(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL / 2 + 50)); // 10 a tick on standby: under the line after 6 ticks
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL / 2 + 50)); // 10 a tick on standby: under the line after 6 ticks
         ShieldService.State s = ShieldService.of(p);
         s.testCombat = combat(false, 50, 1_000, 0);
         for (int i = 0; i < 5; i++) ShieldService.tick(p);
         h.assertValueEqual(s.lowWarnings, 0, "still over 50%");
         for (int i = 0; i < 30; i++) ShieldService.tick(p);
         h.assertValueEqual(s.lowWarnings, 1, "warned once");
-        ItemStack low = gauntlet(1, 10);
+        ItemStack low = gauntlet(ShieldMath.DRACONIC, 10);
         p.setItemInHand(InteractionHand.OFF_HAND, low);
         for (int i = 0; i < 5; i++) ShieldService.tick(p);
         h.assertValueEqual(s.lowWarnings, 1, "a gauntlet put on already low doesn't warn");
@@ -443,7 +450,7 @@ public final class ShieldGameTests {
      * out. With the gauntlet's friends set to nobody, the team mate's arrow is stopped too.
      */
     static void friendsPass(GameTestHelper h) {
-        ItemStack g = gauntlet(0, FULL);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, FULL);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(true);
@@ -490,7 +497,7 @@ public final class ShieldGameTests {
      * outside it: a zombie next to the wearer is not its business, nor is a hit on the wearer. It drains x1.5.
      */
     static void plantedKeepsMobsOut(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         ShieldService.tick(p);
         ShieldService.onKey(p, ShieldNet.Key.PLANT);
@@ -516,7 +523,7 @@ public final class ShieldGameTests {
 
     /** The key plants it and picks it up again; walking past plantRange picks it up by itself; with no charge nothing is planted. */
     static void plantPickUp(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testUtility = utility(3, false);
         ShieldService.tick(p);
@@ -531,7 +538,7 @@ public final class ShieldGameTests {
         ShieldService.tick(p);
         h.assertTrue(s.planted() == null, "too far: picked up by itself");
         h.assertTrue(ShieldService.center(p, s).distanceTo(p.position()) < 2, "the sphere is around the wearer again");
-        FakePlayer empty = wearer(h, gauntlet(0, 0));
+        FakePlayer empty = wearer(h, gauntlet(ShieldMath.WYVERN, 0));
         ShieldService.tick(empty);
         ShieldService.onKey(empty, ShieldNet.Key.PLANT);
         h.assertTrue(ShieldService.of(empty).planted() == null, "no charge: nothing to plant");
@@ -540,7 +547,7 @@ public final class ShieldGameTests {
 
     /** A 10-point fall is taken for 10 x 1,000; with 4,500 left a second fall is taken in part (4.5 points). Not a hit. */
     static void fallBlocked(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         ShieldService.tick(p);
@@ -559,7 +566,7 @@ public final class ShieldGameTests {
 
     /** Lava contact is taken for 100 a tick for 5 ticks, then it runs out (one warning); 3 s out of the heat starts a new contact. */
     static void lavaCovered(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         ShieldService.tick(p);
@@ -582,7 +589,7 @@ public final class ShieldGameTests {
      * charges the off-hand gauntlet like any worn item (the server's charging tick; a fake player gets it by hand).
      */
     static void riftCharging(GameTestHelper h) {
-        ItemStack g = gauntlet(0, 0);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, 0);
         FakePlayer p = wearer(h, g);
         h.setBlock(new BlockPos(MID.getX(), 0, MID.getZ()), dev.restjack.draconicascension.riftcharge.RiftCharge.CREATIVE.get());
         h.succeedWhen(() -> {
@@ -593,7 +600,7 @@ public final class ShieldGameTests {
 
     /** A worn Draconic chestpiece tops the gauntlet up, but never below its 50% reserve; with the top-up off nothing moves. */
     static void armorTopUp(GameTestHelper h) {
-        ItemStack g = gauntlet(0, 0);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, 0);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
@@ -624,7 +631,7 @@ public final class ShieldGameTests {
 
     /** A broken shield says so: the dome packet has the broken flag and the tier's radius, the item's look the broken bit. */
     static void brokenState(GameTestHelper h) {
-        ItemStack g = gauntlet(0, FULL);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, FULL);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
         s.testCombat = combat(false, 0, 1_000, 5);
@@ -648,7 +655,7 @@ public final class ShieldGameTests {
      * Off, and the look is gone. Then a stale look on it in the inventory is dropped by its inventory tick.
      */
     static void offHandWithoutCurios(GameTestHelper h) {
-        ItemStack g = gauntlet(0, FULL);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, FULL);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
         h.assertTrue(s.testCurios == null && dev.restjack.draconicascension.riftcharge.ChargeService.curios(p) == null, "no Curios here");
@@ -674,7 +681,7 @@ public final class ShieldGameTests {
      * Taken out of the slot it lets go and the look is gone.
      */
     static void curiosSlotOnly(GameTestHelper h) {
-        ItemStack g = gauntlet(1, FULL);
+        ItemStack g = gauntlet(ShieldMath.DRACONIC, FULL);
         FakePlayer p = wearer(h, ItemStack.EMPTY);
         ShieldService.State s = ShieldService.of(p);
         ItemStackHandler curios = new ItemStackHandler(1);
@@ -697,7 +704,7 @@ public final class ShieldGameTests {
      * "active, planted" look (as from a save) loses it at the first scan, while the Chaotic one in the Curios slot works.
      */
     static void spareLookCleared(GameTestHelper h) {
-        ItemStack wyvern = gauntlet(0, FULL), chaotic = gauntlet(2, FULL);
+        ItemStack wyvern = gauntlet(ShieldMath.WYVERN, FULL), chaotic = gauntlet(ShieldMath.CHAOTIC, FULL);
         wyvern.set(ShieldGauntlets.MODE.get(), ShieldMath.Mode.ACTIVE.ordinal() | ShieldService.LOOK_PLANTED);
         FakePlayer p = wearer(h, wyvern);
         ShieldService.State s = ShieldService.of(p);
@@ -748,7 +755,7 @@ public final class ShieldGameTests {
      * same tick it is not hurt again (cooldown), but it is pushed.
      */
     static void edgeHurtsHostile(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         s.testEdge = edge(true);
@@ -776,7 +783,7 @@ public final class ShieldGameTests {
      * damage off, or the server does. Nothing paid.
      */
     static void edgeSparesFriends(GameTestHelper h) {
-        ItemStack g = gauntlet(0, FULL);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, FULL);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
@@ -813,7 +820,7 @@ public final class ShieldGameTests {
      * saved and hash like a click; the dome packet carries the look; switched off: no shield and no drain.
      */
     static void settingsPacket(GameTestHelper h) {
-        ItemStack g = gauntlet(0, FULL);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, FULL);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
         ShieldService.tick(p);
@@ -844,7 +851,7 @@ public final class ShieldGameTests {
         int mode = g.getOrDefault(ShieldGauntlets.MODE.get(), 0);
         h.assertTrue((mode & ShieldService.LOOK_SWITCHED_OFF) != 0, "the tooltip says switched off");
         p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        ItemStack held = gauntlet(2, FULL);
+        ItemStack held = gauntlet(ShieldMath.CHAOTIC, FULL);
         p.setItemInHand(InteractionHand.MAIN_HAND, held);
         h.assertTrue(ShieldService.applySettings(p, ShieldService.TARGET_MAIN_HAND, ShieldOptions.DEFAULT.withRadius(4), true, ShieldRules.Friends.BOTH),
                 "the main-hand gauntlet");
@@ -855,7 +862,7 @@ public final class ShieldGameTests {
 
     /** A Draconic gauntlet (radius 4, standby 20 a tick) set to size 2 drains 20 x (2 / 4)^2 = 5 a tick. */
     static void smallerDrainsLess(GameTestHelper h) {
-        ItemStack g = gauntlet(1, FULL);
+        ItemStack g = gauntlet(ShieldMath.DRACONIC, FULL);
         g.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT.withRadius(2));
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
@@ -895,7 +902,7 @@ public final class ShieldGameTests {
      * the block under the blast does break, and the shield pays 4 x 1,000 and turns active.
      */
     static void blastOutsideHeld(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         Mob pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 1, 4));
@@ -916,7 +923,7 @@ public final class ShieldGameTests {
 
     /** TNT inside the shield: the floor right under it breaks, no floor block outside breaks, and a zombie outside is not hurt. */
     static void blastInsideHeld(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         Zombie z = mob(h, EntityType.ZOMBIE, 8);
@@ -935,7 +942,7 @@ public final class ShieldGameTests {
 
     /** A blast over the tier's 6 power breaks the shield and goes through: the pig inside is hurt, nothing is paid. */
     static void bigBlastBreaks(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         Mob pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 1, 4));
@@ -956,7 +963,7 @@ public final class ShieldGameTests {
      * myShotsPass off stops the wearer's too; with stopOutgoing off everything goes out as before.
      */
     static void outgoingShots(GameTestHelper h) {
-        ItemStack g = gauntlet(0, FULL);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, FULL);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
@@ -978,7 +985,7 @@ public final class ShieldGameTests {
         h.assertFalse(out.isRemoved(), "My shots pass on: the wearer's arrow goes out");
         h.assertTrue(strangers.isRemoved(), "a stranger's arrow from inside stops");
         out.discard();
-        s.testDeflect = new ShieldMath.Deflect(true, new long[]{1, 1, 1}, new float[]{6, 6, 6}, true, false, false, false, new int[]{0, 0, 0}, 0);
+        s.testDeflect = new ShieldMath.Deflect(true, new long[]{1, 1, 1, 1}, new float[]{6, 6, 6, 6}, true, false, false, false, new int[]{0, 0, 0, 0}, 0);
         Arrow serverOff = arrow(h, p, 7.3, 0.6);
         ShieldService.tick(p);
         h.assertTrue(serverOff.isRemoved(), "the server's myShotsPass off: stopped");
@@ -1007,7 +1014,7 @@ public final class ShieldGameTests {
      * walks out and back freely. When the dome's time is up it can leave.
      */
     static void plantedTrapsMob(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         s.testDeflect = deflect(false, true, 40, 0);
@@ -1045,7 +1052,7 @@ public final class ShieldGameTests {
      * waits out the 30-tick cooldown.
      */
     static void plantedDropsAfterTime(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         s.testDeflect = deflect(false, false, 20, 30);
@@ -1081,7 +1088,7 @@ public final class ShieldGameTests {
 
     /** With no charge everything goes through: a blast hurts the pig inside, the wearer's arrow leaves, nothing is planted. */
     static void noChargeAllThrough(GameTestHelper h) {
-        ItemStack g = gauntlet(0, 0);
+        ItemStack g = gauntlet(ShieldMath.WYVERN, 0);
         FakePlayer p = wearer(h, g);
         ShieldService.State s = ShieldService.of(p);
         s.testDeflect = deflect(true, true, 40, 0);
@@ -1107,7 +1114,7 @@ public final class ShieldGameTests {
      * zombie standing under it out sideways and stops an arrow shot straight up from below. The dome packet has no ground.
      */
     static void plantedInAirFullSphere(GameTestHelper h) {
-        FakePlayer p = wearer(h, gauntlet(0, FULL));
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
         ShieldService.State s = ShieldService.of(p);
         s.testTuning = noDrain(false);
         put(h, p, 4.5, 4.5);
@@ -1131,6 +1138,150 @@ public final class ShieldGameTests {
         double ring = Math.sqrt(3.3 * 3.3 - dy * dy);
         h.assertTrue(flatTo(h, c, z) >= ring, "the zombie under the dome is pushed out sideways: " + flatTo(h, c, z) + " of " + ring);
         h.assertTrue(Math.abs(z.getY() - zy) < 1e-6, "at its own height");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #602: the Drake gauntlet
+
+    /** The Drake numbers as shipped, on this player only (never the shared config): radius 2, 10 / 400 a tick. */
+    static ShieldMath.Tuning drakeTuning() {
+        return ShieldMath.Tuning.DEFAULT;
+    }
+
+    /** As {@link #noDrain}, with each tier's shipped radius (Drake 2). */
+    static ShieldMath.Tuning shippedRadiusNoDrain() {
+        return new ShieldMath.Tuning(ShieldMath.Tuning.DEFAULT.radius(), new long[]{FULL, FULL, FULL, FULL}, new long[]{0, 0, 0, 0},
+                new long[]{0, 0, 0, 0}, 10, false);
+    }
+
+    /** A Drake dome is 2 blocks: a zombie one block away goes out to 2, not to Wyvern's 3; the dome packet says 2. */
+    static void drakeDomeRadius(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.DRAKE, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = drakeTuning();
+        Zombie z = mob(h, EntityType.ZOMBIE, 5);
+        h.assertTrue(flat(p, z) < 2, "the zombie starts inside");
+        ShieldService.tick(p);
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.STANDBY, "standby");
+        h.assertValueEqual(s.radius(), 2F, "radius 2");
+        h.assertValueEqual(ShieldNet.dome(p, s).radius(), 2F, "the dome packet's radius");
+        h.assertValueEqual(ShieldNet.dome(p, s).tier(), ShieldMath.DRAKE, "the dome packet's tier");
+        h.assertValueEqual(ShieldMath.look(ShieldNet.dome(p, s).tier()), 0, "drawn in DA's Drake colour");
+        double d = flat(p, z);
+        h.assertTrue(d >= 2 && d < 3, "pushed out to the Drake edge, not further: " + d);
+        h.succeed();
+    }
+
+    /** Charge use at the shipped Drake numbers: 10 a tick on standby, 400 a tick active, written back to the stack. */
+    static void drakeChargeUse(GameTestHelper h) {
+        ItemStack g = gauntlet(ShieldMath.DRAKE, FULL);
+        FakePlayer p = wearer(h, g);
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = drakeTuning();
+        Zombie z = mob(h, EntityType.ZOMBIE, 8); // outside radius 2: never pushed
+        for (int i = 0; i < 5; i++) ShieldService.tick(p);
+        h.assertValueEqual(s.stored(), FULL - 50, "standby: 10 a tick");
+        h.assertTrue(ShieldService.onMelee(p, p.damageSources().mobAttack(z), h.getLevel().getGameTime()), "active");
+        for (int i = 0; i < 3; i++) ShieldService.tick(p);
+        h.assertValueEqual(s.mode(), ShieldMath.Mode.ACTIVE, "still active");
+        h.assertValueEqual(s.stored(), FULL - 50 - 1_200, "active: 400 a tick");
+        ShieldService.commit(s);
+        h.assertValueEqual(ShieldEnergy.stored(g), FULL - 1_250, "written to the stack");
+        h.assertValueEqual(ShieldEnergy.capacity(g) > 0, true, "an energy item");
+        h.assertValueEqual(ShieldMath.capacity(drakeTuning(), ShieldMath.DRAKE), 500_000L, "it holds 500k");
+        h.succeed();
+    }
+
+    /**
+     * A creeper-sized blast (power 3) just outside a Drake dome is held at the shipped Drake price: nothing inside breaks or
+     * is hurt, and it pays 3 x 12,500.
+     */
+    static void drakeHoldsCreeper(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.DRAKE, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = shippedRadiusNoDrain();
+        s.testDeflect = ShieldMath.Deflect.DEFAULT;
+        Mob pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 1, 4));
+        float max = pig.getHealth();
+        ShieldService.tick(p);
+        h.assertValueEqual(s.radius(), 2F, "radius 2");
+        Vec3 c = mid(h, p);
+        blast(h, 1.5, 1.1, 4.5, 3F);
+        for (BlockPos f : floor(c, 2, true)) h.assertTrue(h.getBlockState(f).is(Blocks.STONE), "inside the shield: " + f + " is still stone");
+        h.assertValueEqual(pig.getHealth(), max, "the pig inside is not hurt");
+        h.assertFalse(s.broken(), "not broken");
+        h.assertValueEqual(s.blastsHeld, 1, "held");
+        h.assertValueEqual(s.stored(), FULL - 37_500, "3 power x 12,500");
+        h.succeed();
+    }
+
+    /** TNT (power 4) breaks a Drake dome and goes through: the pig inside is hurt, nothing is paid. */
+    static void drakeBreaksOnTnt(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.DRAKE, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = shippedRadiusNoDrain();
+        s.testDeflect = ShieldMath.Deflect.DEFAULT;
+        Mob pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 1, 4));
+        float max = pig.getHealth();
+        ShieldService.tick(p);
+        blast(h, 1.5, 1.1, 4.5, 4F);
+        h.assertTrue(s.broken(), "broken");
+        h.assertValueEqual(s.blastsThrough, 1, "went through");
+        h.assertValueEqual(s.blastsHeld, 0, "not held");
+        h.assertTrue(pig.isRemoved() || pig.getHealth() < max, "the pig inside is hurt");
+        h.assertValueEqual(s.stored(), FULL, "nothing paid");
+        h.succeed();
+    }
+
+    /** A planted Drake dome lasts the shipped 15 s (300 ticks), not "until picked up", then comes back by itself. */
+    static void drakePlant15s(GameTestHelper h) {
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.DRAKE, FULL));
+        ShieldService.State s = ShieldService.of(p);
+        s.testTuning = shippedRadiusNoDrain();
+        s.testDeflect = ShieldMath.Deflect.DEFAULT;
+        ShieldService.tick(p);
+        long start = h.getLevel().getGameTime();
+        ShieldService.onKey(p, ShieldNet.Key.PLANT);
+        h.assertTrue(s.planted() != null, "planted");
+        h.assertValueEqual(ShieldNet.dome(p, s).total(), 300, "15 s in the dome packet");
+        h.onEachTick(() -> ShieldService.tick(p));
+        h.startSequence()
+                .thenExecuteAfter(200, () -> h.assertTrue(s.planted() != null, "still planted after 10 s"))
+                .thenWaitUntil(() -> h.assertTrue(s.planted() == null, "dropped"))
+                .thenExecute(() -> {
+                    long took = h.getLevel().getGameTime() - start;
+                    h.assertTrue(took >= 300 && took <= 301, "after 15 s: " + took);
+                })
+                .thenSucceed();
+    }
+
+    /** The old ids keep their tier after the Drake one came in below them, as items with saved charge and settings too. */
+    static void oldIdsKeepTier(GameTestHelper h) {
+        String[] ids = {"drake_shield_gauntlet", "wyvern_shield_gauntlet", "draconic_shield_gauntlet", "chaotic_shield_gauntlet"};
+        int[] tiers = {ShieldMath.DRAKE, ShieldMath.WYVERN, ShieldMath.DRACONIC, ShieldMath.CHAOTIC};
+        int[] radius = {2, 3, 5, 8};
+        var ops = h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        for (int i = 0; i < ids.length; i++) {
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, ids[i]));
+            h.assertTrue(item instanceof ShieldGauntletItem g && g.tier == tiers[i], ids[i] + " keeps its tier");
+            h.assertTrue(item == ShieldGauntlets.ITEM_LIST.get(tiers[i]).get(), ids[i] + " is ITEM_LIST " + tiers[i]);
+            ItemStack old = new ItemStack(item);
+            old.set(ShieldGauntlets.OP.get(), 12_345L);
+            old.set(ShieldGauntlets.OPTIONS.get(), ShieldOptions.DEFAULT.withMyShots(false));
+            var saved = ItemStack.CODEC.encodeStart(ops, old).getOrThrow();
+            ItemStack back = ItemStack.CODEC.parse(ops, saved).getOrThrow();
+            h.assertTrue(back.is(item), ids[i] + " loads as itself");
+            h.assertValueEqual(ShieldEnergy.stored(back), 12_345L, ids[i] + " keeps its charge");
+            h.assertValueEqual(ShieldOptions.of(back).myShots(), false, ids[i] + " keeps its settings");
+            h.assertValueEqual(ShieldMath.radius(ShieldMath.Tuning.DEFAULT, ((ShieldGauntletItem) back.getItem()).tier), radius[i], ids[i] + " radius");
+            h.assertValueEqual(ShieldMath.look(tiers[i]), i, ids[i] + " colour");
+        }
+        // a worn old Wyvern gauntlet works as Wyvern: radius 3
+        FakePlayer p = wearer(h, gauntlet(ShieldMath.WYVERN, FULL));
+        ShieldService.of(p).testTuning = ShieldMath.Tuning.DEFAULT;
+        ShieldService.tick(p);
+        h.assertValueEqual(ShieldService.of(p).radius(), 3F, "a worn Wyvern gauntlet is still radius 3");
         h.succeed();
     }
 }

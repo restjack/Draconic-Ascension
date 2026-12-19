@@ -7,14 +7,15 @@ import java.util.List;
  * mode and drain each tick, the charge, which gauntlet works when a player wears more than one, and the sphere's edge
  * (who is inside, what crosses it, where a mob is pushed to).
  * <p>
- * Tier index here: 0 Wyvern, 1 Draconic, 2 Chaotic (there is no Drake gauntlet). {@link #look} turns it into DA's
- * colour index (0 Drake .. 3 Chaotic).
+ * Tier index here: 0 Drake, 1 Wyvern, 2 Draconic, 3 Chaotic, the same as DA's colour index ({@link #look}). #602 added
+ * the Drake gauntlet below Wyvern (docs/ui/MIGRATIONS.md way 2): the tier is only in the item id, never saved as a
+ * number, so old gauntlets keep their tier, and the config sections go by name.
  */
 public final class ShieldMath {
     private ShieldMath() {}
 
-    public static final String[] TIER_NAMES = {"wyvern", "draconic", "chaotic"};
-    public static final int TIERS = TIER_NAMES.length, WYVERN = 0, DRACONIC = 1, CHAOTIC = 2;
+    public static final String[] TIER_NAMES = {"drake", "wyvern", "draconic", "chaotic"};
+    public static final int TIERS = TIER_NAMES.length, DRAKE = 0, WYVERN = 1, DRACONIC = 2, CHAOTIC = 3;
     /** The biggest radius the config allows, in blocks. */
     public static final int MAX_RADIUS = 16;
     /** The charge fills in this many ticks at the most (the rate cap for chargers): 100 ticks = 5 s. */
@@ -46,16 +47,16 @@ public final class ShieldMath {
      * @param pvp          the shield also works against other players (where PvP and teams allow)
      */
     public record Tuning(int[] radius, long[] capacity, long[] standbyDrain, long[] activeDrain, int activeTicks, boolean pvp) {
-        public static final Tuning DEFAULT = new Tuning(new int[]{3, 5, 8},
-                new long[]{2_000_000, 8_000_000, 32_000_000}, new long[]{20, 40, 80}, new long[]{1_000, 2_500, 6_000}, 80, false);
+        public static final Tuning DEFAULT = new Tuning(new int[]{2, 3, 5, 8},
+                new long[]{500_000, 2_000_000, 8_000_000, 32_000_000}, new long[]{10, 20, 40, 80}, new long[]{400, 1_000, 2_500, 6_000}, 80, false);
     }
 
     /**
-     * Step 2 config numbers (combat); {@link #DEFAULT} until the file is loaded. Arrays are per tier (Wyvern, Draconic,
-     * Chaotic).
+     * Step 2 config numbers (combat); {@link #DEFAULT} until the file is loaded. Arrays are per tier (Drake, Wyvern,
+     * Draconic, Chaotic).
      *
      * @param reflect         reflect is allowed on this server (Draconic and Chaotic only; the wearer turns it on)
-     * @param reflectCost     energy per projectile sent back (the Wyvern entry is unused)
+     * @param reflectCost     energy per projectile sent back (the Drake and Wyvern entries are unused)
      * @param pulseCost       energy per knockback pulse
      * @param pulseCooldown   ticks between two pulses (by key or on a hit)
      * @param pulseOnHit      a pulse goes off by itself when a hit wakes the shield
@@ -69,8 +70,8 @@ public final class ShieldMath {
      */
     public record Combat(boolean reflect, long[] reflectCost, long[] pulseCost, int pulseCooldown, boolean pulseOnHit, int[] maxHits,
                          int hitWindow, float[] heavyHit, int[] breakTicks, int lowPowerPercent, boolean friendsTeam, boolean friendsPets) {
-        public static final Combat DEFAULT = new Combat(true, new long[]{0, 25_000, 40_000}, new long[]{50_000, 150_000, 400_000}, 60, true,
-                new int[]{10, 20, 40}, 40, new float[]{12, 24, 48}, new int[]{200, 160, 120}, 10, true, true);
+        public static final Combat DEFAULT = new Combat(true, new long[]{0, 0, 25_000, 40_000}, new long[]{25_000, 50_000, 150_000, 400_000}, 60, true,
+                new int[]{5, 10, 20, 40}, 40, new float[]{6, 12, 24, 48}, new int[]{240, 200, 160, 120}, 10, true, true);
     }
 
     public static boolean canReflect(Combat k, int tier) {
@@ -81,9 +82,9 @@ public final class ShieldMath {
         return Math.max(0, Math.min(TIERS - 1, tier));
     }
 
-    /** DA's colour index (0 Drake .. 3 Chaotic) of a gauntlet tier. */
+    /** DA's colour index (0 Drake .. 3 Chaotic) of a gauntlet tier: the same number since #602. */
     public static int look(int tier) {
-        return t(tier) + 1;
+        return t(tier);
     }
 
     public static int radius(Tuning u, int tier) {
@@ -301,7 +302,7 @@ public final class ShieldMath {
 
     /**
      * #506 config numbers: hostile mobs the shield pushes out also take a little damage. {@link #DEFAULT} until the file
-     * is loaded. Arrays are per tier (Wyvern, Draconic, Chaotic).
+     * is loaded. Arrays are per tier (Drake, Wyvern, Draconic, Chaotic).
      *
      * @param on       edge damage is allowed on this server (each gauntlet can still turn it off)
      * @param damage   damage per hit (2 = one heart)
@@ -309,7 +310,7 @@ public final class ShieldMath {
      * @param cooldown ticks before the same mob can be hurt by the edge again
      */
     public record Edge(boolean on, float[] damage, long[] cost, int cooldown) {
-        public static final Edge DEFAULT = new Edge(true, new float[]{1F, 1.5F, 2F}, new long[]{5_000, 10_000, 20_000}, 20);
+        public static final Edge DEFAULT = new Edge(true, new float[]{0.5F, 1F, 1.5F, 2F}, new long[]{2_500, 5_000, 10_000, 20_000}, 20);
     }
 
     public static float edgeDamage(Edge k, int tier) {
@@ -328,7 +329,8 @@ public final class ShieldMath {
     // ------------------------------------------------------------------ #509: two-way deflector, trapping, timed plant
 
     /**
-     * #509 config numbers; {@link #DEFAULT} until the file is loaded. Arrays are per tier (Wyvern, Draconic, Chaotic).
+     * #509 config numbers; {@link #DEFAULT} until the file is loaded. Arrays are per tier (Drake, Wyvern, Draconic,
+     * Chaotic). The Drake holds a creeper (3) but not TNT (4), and its planted dome lasts 15 s (#602).
      *
      * @param explosions    the shield holds blasts at its edge, both ways: a blast outside breaks nothing and hurts no
      *                      one inside, a blast inside breaks nothing and hurts no one outside
@@ -344,8 +346,8 @@ public final class ShieldMath {
      */
     public record Deflect(boolean explosions, long[] blastCost, float[] maxBlast, boolean outgoing, boolean myShots, boolean trapMobs,
                           boolean trapPlayers, int[] plantTicks, int plantCooldown) {
-        public static final Deflect DEFAULT = new Deflect(true, new long[]{25_000, 50_000, 100_000}, new float[]{6, 10, 20}, true, true, true,
-                false, new int[]{600, 600, 600}, 200);
+        public static final Deflect DEFAULT = new Deflect(true, new long[]{12_500, 25_000, 50_000, 100_000}, new float[]{3, 6, 10, 20}, true, true,
+                true, false, new int[]{300, 600, 600, 600}, 200);
     }
 
     /** Energy to hold a blast of {@code power} (rounded up; nothing for no power). */

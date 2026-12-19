@@ -151,7 +151,7 @@ One line each; the link has the details.
   Area restore of a whole box on Chaotic. [Wiki source](docs/wiki/laser-drill.md)
 - **Chaos Lance** (Drake to Chaotic, Creative): a beam weapon that runs on stored energy.
   [Wiki source](docs/wiki/chaos-lance.md)
-- **Shield Gauntlet** (Wyvern to Chaotic): worn in the Curios hands slot or the off hand; an area shield
+- **Shield Gauntlet** (Drake to Chaotic): worn in the Curios hands slot or the off hand; an area shield
   that keeps mobs out, stops or reflects projectiles, can be planted as a dome, and covers falls and lava.
   [Wiki source](docs/wiki/shield-gauntlet.md)
 - **Drake gear**: pickaxe, sword, bow and chestpiece between Netherite and Wyvern.

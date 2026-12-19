@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "shieldGauntlet"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "minecraft:shield",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:netherite_ingot"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_shield_gauntlet"
+  },
+  "techLevel": "draconium",
+  "totalEnergy": 2000000
+}

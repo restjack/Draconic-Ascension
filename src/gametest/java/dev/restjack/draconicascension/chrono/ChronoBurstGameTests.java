@@ -51,7 +51,7 @@ public final class ChronoBurstGameTests {
 
     /** A Wyvern Shield Gauntlet, full, with the module in it. */
     static ItemStack gauntlet() {
-        ItemStack s = new ItemStack(ShieldGauntlets.ITEM_LIST.get(0).get());
+        ItemStack s = new ItemStack(ShieldGauntlets.ITEM_LIST.get(dev.restjack.draconicascension.shield.ShieldMath.WYVERN).get());
         s.set(ShieldGauntlets.OP.get(), Long.MAX_VALUE / 4);
         s.set(Chronos.BURST.get(), ChronoBurstData.INSTALLED);
         return s;
