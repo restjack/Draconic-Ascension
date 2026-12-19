@@ -39,6 +39,32 @@ public final class LaserModuleFit {
         };
     }
 
+    /**
+     * #604: the line on what a shared kind does in a Laser Drill, where the first tooltip line (true for both machines)
+     * leaves it out, or null (each key written out).
+     */
+    public static @Nullable String drillKey(String kind) {
+        return switch (kind) {
+            case LaserModules.SILK -> "tooltip.draconicascension.laser_silk_drill";
+            case LaserModules.RESTORE -> "tooltip.draconicascension.laser_restore_drill";
+            case LaserModules.FILTER -> "tooltip.draconicascension.laser_filter_drill";
+            case LaserModules.LIQUID_VOID -> "tooltip.draconicascension.laser_liquid_void_drill";
+            default -> null;
+        };
+    }
+
+    /**
+     * #604: the item tooltip's Shift lines, in order: the fit line, the "Laser Drill: ..." line (always, so nothing is
+     * lost with the switch off), then the "Crystal Quarry: ..." line while the switch is on. JEI uses {@link #keys}: its
+     * page already says what the module does in the drill.
+     */
+    public static List<String> tooltipKeys(String kind, boolean quarryOn) {
+        List<String> l = new ArrayList<>(keys(kind, quarryOn));
+        String d = drillKey(kind);
+        if (d != null) l.add(1, d);
+        return l;
+    }
+
     /** The lang keys of the fit lines, in order: the fit line, then the quarry line while the switch is on and it has one. */
     public static List<String> keys(String kind, boolean quarryOn) {
         List<String> l = new ArrayList<>(2);

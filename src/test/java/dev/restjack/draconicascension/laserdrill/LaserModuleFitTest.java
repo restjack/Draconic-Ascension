@@ -20,6 +20,12 @@ class LaserModuleFitTest {
         assertEquals(List.of(LaserModuleFit.DRILL_OR_QUARRY, "tooltip.draconicascension.laser_restore_quarry"),
                 LaserModuleFit.keys(LaserModules.RESTORE, true));
         assertEquals(List.of(LaserModuleFit.DRILL_ONLY), LaserModuleFit.keys(LaserModules.RESTORE, false));
+        // #604: the item tooltip adds the drill's own line between them, with the switch off too
+        assertEquals(List.of(LaserModuleFit.DRILL_OR_QUARRY, "tooltip.draconicascension.laser_restore_drill",
+                "tooltip.draconicascension.laser_restore_quarry"), LaserModuleFit.tooltipKeys(LaserModules.RESTORE, true));
+        assertEquals(List.of(LaserModuleFit.DRILL_ONLY, "tooltip.draconicascension.laser_restore_drill"),
+                LaserModuleFit.tooltipKeys(LaserModules.RESTORE, false));
+        assertEquals(List.of(LaserModuleFit.DRILL_OR_QUARRY), LaserModuleFit.tooltipKeys(LaserModules.FORTUNE, true));
     }
 
     @Test

@@ -211,6 +211,10 @@ CodeChicken Lib `port.3`.
 - Crystal Quarry tier on every part (#603): with Jade, a casing or the Quarry Crystal of a formed quarry now says "Part
   of a **Draconic** Crystal Quarry", the tier in its colour, and the controller says "Draconic Crystal Quarry". Unformed
   parts keep "Not part of a formed Crystal Quarry".
+- The Laser Drill modules the Crystal Quarry also takes drop "Laser" from their names: Fortune, Silk Touch, Shears,
+  Liquid Void, Filter and Restore Module (the item ids stay, so worlds and recipes are unchanged). Their tooltips now
+  hold for both machines: the first line fits both, then a "Laser Drill: ..." and a "Crystal Quarry: ..." line where
+  they differ (#604).
 - **GPU glass** (#431) and the Compact Energy Core's **GPU shell** (#596) client options are now on by default (faster
   with many crystals and cores in view; overlapping see-through parts can draw in another order). A client config file
   you already have keeps its saved value.
