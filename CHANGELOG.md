@@ -208,6 +208,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- **GPU glass** (#431) and the Compact Energy Core's **GPU shell** (#596) client options are now on by default (faster
+  with many crystals and cores in view; overlapping see-through parts can draw in another order). A client config file
+  you already have keeps its saved value.
 - Crystal Quarry Sides page (#600): says that Out and Both sides also send liquids and liquid XP, notes in grey when
   no liquid XP mod is installed (XP then stays in the tank or goes to the Rift Tank), and its tooltip gives the XP order:
   Rift Tank, then the controller's tank, then out of the sides.

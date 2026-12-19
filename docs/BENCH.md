@@ -59,9 +59,9 @@ sets the system property `draconicascension.bench=true` for the client run.
    | `deco_200_still` | 200 Decorative, all Still | the client config value | the client config value |
    | `deco_200_animated` | 200 Decorative, all Animated | the client config value | the client config value |
    | `deco_200_animated_far` | 200 Decorative, all Animated | 0: the frozen static look only | the client config value |
-   | `crystals_200_steel_cpu` | 200 | the client config value | the client config value; "GPU steel" off (#359) |
-   | `crystals_200_far_steel_cpu` | 200 | 0: the far look only | the client config value; "GPU steel" off (#359) |
-   | `crystals_200_far_glass_gpu` | 200 | 0: the far look only | the client config value; "GPU steel" and "GPU glass" on (#359) |
+   | `crystals_200_steel_cpu` | 200 | the client config value | the client config value; "GPU steel" and "GPU glass" off (#359) |
+   | `crystals_200_far_steel_cpu` | 200 | 0: the far look only | the client config value; "GPU steel" and "GPU glass" off (#359) |
+   | `crystals_200_far_glass_cpu` | 200 | 0: the far look only | the client config value; "GPU steel" on, "GPU glass" off (#359, #431) |
 
    The last four (#365) split the cost of the Decorative crystals from the real ones: the same spots, filled with only
    real crystals or only Decorative crystals (style Rift, the spot's tier).
@@ -128,10 +128,13 @@ The code: `bench/BenchPlan` (steps, ring layout, camera; unit tested), `bench/Fr
 "GPU steel" (client config `gpuSteel` in `[crystals]`, on by default) keeps the crystals' still steel parts (the rings,
 the Rift rim, the Solar posts) in GPU buffers and only moves them each frame; off writes every vertex every frame, as
 before (`client/SteelDraw`). `crystals_200_steel_cpu` against `crystals_200`, and `crystals_200_far_steel_cpu` against
-`crystals_200_far`, are the before and after (the far pair is where the issue measured about 7 ms of vertex work).
-`crystals_200_far_glass_gpu` also turns on "GPU glass" (off by default): the see-through parts from GPU buffers too.
+`crystals_200_far`, are the before and after (the far pair is where the issue measured about 7 ms of vertex work); the
+`_steel_cpu` steps turn "GPU glass" off too, so they are the whole old path. "GPU glass" is on by default since
+2026-12-18 (#431, the owner's look check), so `crystals_200_far_glass_cpu` ("GPU steel" on, "GPU glass" off; it was
+`crystals_200_far_glass_gpu`, glass on, while the default was off) against `crystals_200_far` is the glass pair.
 #431: the Solar Crystal's shell and gems follow "GPU steel" (or "GPU glass"), so they are on the card in `crystals_200`
-and on the CPU in the `_steel_cpu` steps; the step settings have `solarGlass` / `solarGlassFrom`.
+and `crystals_200_far_glass_cpu` and on the CPU in the `_steel_cpu` steps; the step settings have `solarGlass` /
+`solarGlassFrom`.
 The script's table has a `steel` and a `glass` column (`gpu` or `cpu`).
 
 ## Side-by-side shots (#359)
@@ -242,7 +245,9 @@ slowest ticks with their `pieceChanges` and `sweeps` (`bench/TickMarks`), so a s
 
 #596: `compact_cores_gpushell` and `de_generator_sinks_gpushell` (client only) are `compact_cores` and
 `de_generator_sinks` with the Compact Energy Core's GPU shell on for that step only (`LookConfig.benchCoreGpuShell`, the
-result's `settings.coreGpuShell`); the client setting `compactCore.gpuShell` stays off. Run each pair together to compare,
+result's `settings.coreGpuShell`); `compactCore.gpuShell` is on by default since 2026-12-18, so `compact_cores` and
+`de_generator_sinks` turn it off for their step (`PerfPlan.benchGpuShell`); every other kind follows the client
+setting, and the config file is never changed. Run each pair together to compare,
 e.g. `python tools/run_client_bench.py --perf --only compact_cores,compact_cores_gpushell,de_generator_sinks,de_generator_sinks_gpushell`.
 
 ### Server part

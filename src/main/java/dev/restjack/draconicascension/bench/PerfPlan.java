@@ -201,6 +201,17 @@ public final class PerfPlan {
         return k.client() && k.name().endsWith(GPU_SHELL);
     }
 
+    /**
+     * #596 / the default-on switch: what a kind sets "GPU shell" to for its run ({@code LookConfig.benchCoreGpuShell}).
+     * True for a {@link #GPU_SHELL} kind; false for the kind it is compared with (the same name without the end), so the
+     * pair still compares off and on now that the setting is on by default; null (follow the setting) for every other kind.
+     */
+    public static Boolean benchGpuShell(Kind k) {
+        if (gpuShell(k)) return Boolean.TRUE;
+        String twin = k.name() + GPU_SHELL;
+        return kinds().stream().anyMatch(o -> o.name().equals(twin) && gpuShell(o)) ? Boolean.FALSE : null;
+    }
+
     /** Every kind, in run order: the empty baseline first. */
     public static List<Kind> kinds() {
         List<Kind> k = new ArrayList<>();
