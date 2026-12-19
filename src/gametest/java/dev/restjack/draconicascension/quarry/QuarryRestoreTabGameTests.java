@@ -484,7 +484,8 @@ public final class QuarryRestoreTabGameTests {
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))
                 .thenExecute(() -> {
                     h.assertValueEqual(t.restored(), 6L, "both back");
-                    // #520: the heads mine each piece together; the built-in head fills it back at both heads' speed
+                    // #520: the heads mine each piece together; #595: each fills back its own strip, but a piece one
+                    // column wide is one strip, the built-in head's, so the Extra Head waits
                     h.assertValueEqual(t.testPiecesRestored[0], 2, "the built-in head filled both");
                     h.assertValueEqual(t.testPiecesRestored[1], 0, "the Extra Head waited");
                     assertColumns(h, s);

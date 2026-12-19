@@ -23,8 +23,8 @@ import java.util.function.IntPredicate;
  *       stone only gives stone, both give dirt on top and stone below; when one runs out the other is used.
  *       Cobblestone and cobbled deepslate count as stone and go down as real stone and deepslate.</li>
  *   <li>{@link #speed}: the fill goes at the speed the quarry digs (Speed modules and Extra Heads count). #593: in a
- *       Restore only job and the pass after a dig, each head fills its own piece at one head's speed; As it digs, the
- *       heads share the piece they mined, and the built-in head fills it at all their speed.</li>
+ *       Restore only job and the pass after a dig, each head fills its own piece at one head's speed; #595: As it digs
+ *       and in a Flatten, each head fills the strip it mined of the piece they share, at one head's speed.</li>
  * </ul>
  */
 public final class QuarryFill {
@@ -147,7 +147,7 @@ public final class QuarryFill {
     /**
      * #527 redesign: the fill's speed (a budget a tick, as a head's mining speed): the speed one head digs at ({@code
      * perHead}, Speed modules counted) times the heads at work. #593: the total of the restore pass, where each head
-     * fills its own piece at {@code perHead}; As it digs, the built-in head fills the piece the heads shared at this speed.
+     * fills its own piece at {@code perHead} (#595: As it digs and Flatten, each head its strip of the shared piece).
      */
     public static double speed(double perHead, int heads) {
         return perHead * Math.max(1, heads);

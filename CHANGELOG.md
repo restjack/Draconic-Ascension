@@ -207,6 +207,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry Restore with Extra Heads, As it digs and Flatten (#595): the heads mine a piece together, each its
+  strip, and now each also fills back its own strip at one head's speed, so all of them show the teal swarm. The total
+  speed is the same as before (the built-in head no longer fills the whole piece at all heads' speed).
 - Crystal Quarry Restore with Extra Heads (#593): in a Restore only job and in the fill pass at the end of a dig, every
   head at work now fills its own piece at one head's speed, so all of them show the teal swarm. The total speed is the
   same as before (one head no longer fills at all heads' speed); a head with no piece left waits for the others.

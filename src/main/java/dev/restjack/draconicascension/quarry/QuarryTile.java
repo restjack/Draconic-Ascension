@@ -422,6 +422,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      * fills its own piece at its own speed (and holds that piece's chunk ticket) until it is filled.
      */
     private final int[] passPiece = newHeadRestore(), passY = newPassY();
+    /**
+     * #595: each head that waits for dirt or stone in a fill, and the spots it waits on: it says so while its budget
+     * builds up again, so the heads' waits line up whatever tick each ran out on (not saved).
+     */
+    private final boolean[] fillWait = new boolean[QuarryMath.HEADS[QuarryMath.CREATIVE]];
+    private final int[] fillMissing = new int[QuarryMath.HEADS[QuarryMath.CREATIVE]];
     private long restorePlaced;
     /** #586: a Flatten job's columns left open as deeper than the cap ({@link QuarryFlatten#CAP}), for the end message. */
     private long flatDeep;
@@ -2296,10 +2302,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             pickUp(sl, pl, m); // #588
         int percent = QuarryModules.percent(moduleCosts(), m);
         State out = null;
-        boolean shown = false;
+        boolean shown = false, shared = stripFill(); // #595: the heads fill the piece they shared, each its strip
+        long missing = 0;
+        boolean noBlocks = false;
         for (int h = 0; h < heads(); h++) {
             QuarryMath.Cursor c = head(h);
             if (c.index >= pl.total()) continue;
+            if (shared && stripFillWait(h)) continue; // #595: its strip is filled: it waits for the others, says nothing
             if (!shown) { // the Jobs tab shows the first head at work
                 Part p = pl.part(c.index);
                 chunkX.set(p.cx());
@@ -2308,8 +2317,15 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             }
             State s = mineHead(sl, u, pl, m, c, h, as, speed, percent);
             if (s == State.NO_POWER || s == State.OUTPUT_FULL) return s; // the whole quarry waits
-            if (out == null || s == State.RUNNING || s == State.LOADING && out != State.RUNNING) out = s;
+            if (shared && s == State.NO_BLOCKS) { // #595: that head waits for blocks, the others go on
+                missing += fillMissing[h];
+                noBlocks = true;
+            }
+            if (shared) { // #595: a head putting land back wins, as in the pass after the job
+                if (out == null || s == State.RESTORING || out != State.RESTORING && (s == State.RUNNING || s == State.LOADING && out != State.RUNNING)) out = s;
+            } else if (out == null || s == State.RUNNING || s == State.LOADING && out != State.RUNNING) out = s;
         }
+        if (noBlocks) restoreMissing = (int) Math.min(Integer.MAX_VALUE, missing); // #595: the spots all heads wait on
         return out == null ? State.RUNNING : out;
     }
 
@@ -2347,9 +2363,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
      */
     private State mineHead(ServerLevel sl, QuarryMath.Tuning u, Plan pl, QuarryModules.Active m, QuarryMath.Cursor c, int h, FakePlayer as,
                            double speed, int percent) {
-        if (headRestore[h] >= 0) // #517: chunk by chunk, the piece it mined first (#520: the built-in head, at every head's speed)
-            return restoreHead(sl, u, pl, m, c, h, as, h == 0 ? QuarryFill.speed(speed, heads()) : speed);
-        if (h > 0 && headRestore[0] >= 0 || (stripDone & 1 << h) != 0) return State.RUNNING; // #520: waits for the others
+        if (headRestore[h] >= 0) // #517: chunk by chunk, the piece it mined first (#595: shared, its own strip at its own speed)
+            return restoreHead(sl, u, pl, m, c, h, as, speed);
+        if (stripFillWait(h) || (stripDone & 1 << h) != 0) return State.RUNNING; // #520: waits for the others
         int i = c.index;
         Part part = pl.part(i);
         Part strip = headPart(part, h); // #520: its own strip of the piece the heads share
@@ -2571,6 +2587,41 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return extraHeads.isEmpty() ? h == 0 ? part : null : QuarryMath.strip(part, h, heads());
     }
 
+    /** #595: the piece each head fills back As it digs (-1: none), for the heads at work (GameTests). */
+    public int[] stripFillPieces() {
+        return Arrays.copyOf(headRestore, Math.min(heads(), headRestore.length));
+    }
+
+    /** #595: the heads share a piece (#520) and fill it back, each its own strip (As it digs, Flatten). */
+    private boolean stripFill() {
+        if (splitN == 0 || extraHeads.isEmpty()) return false;
+        for (int g = 0; g < heads() && g < headRestore.length; g++) if (headRestore[g] >= 0) return true;
+        return false;
+    }
+
+    /** #595: head {@code h} has filled its strip (or has none) while the others still fill theirs: it waits. */
+    private boolean stripFillWait(int h) {
+        return h < headRestore.length && headRestore[h] < 0 && stripFill();
+    }
+
+    /**
+     * #595: every head of the shared piece {@code i} fills back the strip it mined ({@link #headPart}), from the bottom, at
+     * its own speed with its own budget; a head with no strip waits. Only air is filled, so a strip cut again for another
+     * number of heads carries on from the bottom.
+     */
+    private void stripFillStart(Part part, int i) {
+        for (int g = 0; g < headRestore.length; g++) {
+            boolean has = g < heads() && headPart(part, g) != null;
+            headRestore[g] = has ? i : -1;
+            headRestoreY[g] = Integer.MIN_VALUE;
+            headCopy[g] = null;
+            headCopyPiece[g] = -1;
+            fillWait[g] = false;
+            if (has) budgets[g] = 0;
+        }
+        setChanged();
+    }
+
     /**
      * #557: head {@code h} (cursor {@code c}) is a layer ahead of another head of the shared piece: it waits until that
      * one has mined down to its layer, so the heads go down together and the pit floor stays even (a head whose strip
@@ -2631,6 +2682,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (cursor.index >= pl.total() && !redo.isEmpty()) claim(cursor, pl);
             followShared(); // the strips are cut again for the heads now: each finds its strip's top (what is mined is air)
             splitN = heads();
+            int fi = -1; // #595: a piece being filled back: its strips are cut again too, each filled from the bottom
+            for (int v : headRestore) if (v >= 0 && v < pl.total()) fi = v;
+            if (fi >= 0) {
+                cursor.index = fi;
+                for (int g = 1; g < heads(); g++) head(g).index = fi;
+                stripFillStart(pl.part(fi), fi);
+            }
             setChanged();
             return;
         }
@@ -2951,8 +3009,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             // #577: the edge seals left stay known until the piece is filled back (where the water was, they go then)
             c.index = i; // the cursor stepped on (Cursor.nextChunk): it stays on the piece, so its chunk stays held
             c.top = QuarryMath.Cursor.UNSET;
-            headRestore[h] = i;
-            headRestoreY[h] = Integer.MIN_VALUE;
+            if (!extraHeads.isEmpty()) stripFillStart(part, i); // #595: each head fills back the strip it mined
+            else {
+                headRestore[h] = i;
+                headRestoreY[h] = Integer.MIN_VALUE;
+            }
             setChanged();
             return;
         }
@@ -2968,15 +3029,34 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         int i = headRestore[h];
         Part part = pl.part(i);
         int[] cols = records.get(i);
+        boolean shared = stripFill();
         if (cols == null) { // nothing kept (the controller moved): on
+            if (shared) { // #595: for every head of the piece, once
+                for (int g = 0; g < headRestore.length; g++) if (headRestore[g] == i) headRestore[g] = -1;
+                c = cursor;
+            }
             headRestore[h] = -1;
             pieceDone(sl, part, c, i, pl, m);
             return State.RUNNING;
         }
+        Part mine = shared ? headPart(part, h) : part; // #595: its own strip of the piece the heads share
+        if (mine == null) mine = part;
         int[] y = {headRestoreY[h]};
-        State s = fillStep(sl, u, as, speed, part, i, cols, h, y);
+        State s = fillStep(sl, u, as, speed, mine, i, cols, h, y);
         headRestoreY[h] = y[0];
         if (s != null) return s;
+        if (shared) { // #595: its strip is filled; the piece is done once every head's is
+            headRestore[h] = -1;
+            headCopy[h] = null;
+            headCopyPiece[h] = -1;
+            setChanged();
+            for (int g = 0; g < heads() && g < headRestore.length; g++)
+                if (headRestore[g] == i) {
+                    testPiecesRestored[h]++;
+                    return State.RESTORING;
+                }
+            c = cursor; // the last strip: the built-in head carries the piece on
+        }
         putWater(sl, part, i, cols); // #577
         made.removeIf(k -> part.cx() == BlockPos.getX(k) >> 4 && part.cz() == BlockPos.getZ(k) >> 4); // the seals that stay
         records.remove(i);
@@ -3020,7 +3100,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             State s = fillStep(sl, u, as, perHead, part, i, records.get(i), h, y);
             passY[h] = y[0];
             if (s == State.NO_POWER) return s; // the whole quarry waits
-            if (s == State.NO_BLOCKS) missing += restoreMissing;
+            if (s == State.NO_BLOCKS) missing += fillMissing[h]; // #595: what this head waits on
             if (s == null) { // the piece is filled
                 putWater(sl, part, i, records.get(i)); // #577
                 records.remove(i);
@@ -3049,6 +3129,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             headCopy[h] = null;
             headCopyPiece[h] = -1;
             budgets[h] = 0;
+            fillWait[h] = false; // #595
             setChanged();
             return true;
         }
@@ -3098,11 +3179,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             y[0] = copy instanceof QuarryFlatten.Level lv ? lv.lowest() + 1 : part.bottom();
         }
         if (y[0] == Integer.MIN_VALUE) y[0] = part.bottom();
-        if (y[0] > maxTop) return null;
+        if (y[0] > maxTop) {
+            fillWait[b] = false; // #595
+            return null;
+        }
         if (copy == null) copy = restoreCopy(sl, part, piece, cols, h);
         if (copy == null) return State.LOADING; // the seed copy is being made
         budgets[b] = Math.min(budgets[b] + speed, Math.max(20, speed + 20));
-        if (budgets[b] < 20) return State.RESTORING;
+        if (budgets[b] < 20) return fillWait[b] ? State.NO_BLOCKS : State.RESTORING; // #595: still waiting for blocks
         long each = fillCost(u, part);
         if (each > 0 && energy.getOPStored() < each) {
             Arrays.fill(budgets, 0);
@@ -3137,6 +3221,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                         : dev.restjack.draconicascension.laserdrill.LaserDrillRestore.fill(sl, as, drillState, src, here, y[0], y[0], fill, filler, power,
                         blocks, null, 0, at, put);
                 restorePlaced += d.placed();
+                if (d.placed() > 0) { // #595: blocks came: no longer waiting
+                    fillWait[b] = false;
+                    fillMissing[b] = 0;
+                }
                 budgets[b] = Math.max(0, budgets[b] - d.placed() * 20.0);
                 if (d.noPower()) {
                     Arrays.fill(budgets, 0);
@@ -3145,6 +3233,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 if (d.placed() >= blocks) break; // the budget ran out in this layer: the rest of it next tick
                 if (d.missing() > 0) { // #527 redesign: out of dirt and stone: it waits on this layer for more
                     restoreMissing = d.missing();
+                    fillWait[b] = true; // #595
+                    fillMissing[b] = d.missing();
                     budgets[b] = 0;
                     sayWhyNoBlocks(sl); // #573: where it looked, or the storage whose side keeps them in
                     return State.NO_BLOCKS;
@@ -3159,7 +3249,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             held.set(pending.stream().mapToInt(ItemStack::getCount).sum());
             setChanged();
         }
-        return y[0] > maxTop ? null : State.RESTORING;
+        if (y[0] <= maxTop) return State.RESTORING;
+        fillWait[b] = false; // #595
+        return null;
     }
 
     /**
@@ -5266,7 +5358,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 hr[2 * h + 1] = headRestoreY[h];
                 any |= headRestore[h] >= 0;
             }
-            if (any && !item) t.putIntArray("rheads", hr);
+            if (any && !item) {
+                t.putIntArray("rheads", hr);
+                t.putBoolean("rstrips", true); // #595: each head fills its own strip (a save without it: the built-in head the whole piece)
+            }
         }
         if (!item && doneSpec != null && finished.get()) t.put("done_spec", QuarrySpecs.save(doneSpec)); // #527: the Jobs tab's Restore
         if (!item && !jobOn.get() && finished.get()) { // #534: the Jobs tab keeps the finished job's summary and map
@@ -5476,10 +5571,20 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 }
                 filled.set(restorePlaced); // #527 redesign
                 int[] hr = t.getIntArray("rheads").orElse(new int[0]); // #517
+                Arrays.fill(headRestore, -1);
+                Arrays.fill(headCopy, null);
+                Arrays.fill(headCopyPiece, -1);
                 for (int k = 0; k + 1 < hr.length && k / 2 < headRestore.length; k += 2) {
                     headRestore[k / 2] = hr[k];
                     headRestoreY[k / 2] = hr[k + 1];
                 }
+                // #595: a save from before, the heads sharing a piece: the built-in head filled all of it; now every head
+                // fills its own strip (only air is filled, so the others go from the bottom)
+                if (!t.contains("rstrips") && splitN != 0 && !extraHeads.isEmpty() && headRestore[0] >= 0)
+                    for (int g = 1; g <= extraHeads.size() && g < headRestore.length; g++) {
+                        headRestore[g] = headRestore[0];
+                        headRestoreY[g] = Integer.MIN_VALUE;
+                    }
             }
             jobOn.set(true);
             running.set(t.getBooleanOr("running", false));
