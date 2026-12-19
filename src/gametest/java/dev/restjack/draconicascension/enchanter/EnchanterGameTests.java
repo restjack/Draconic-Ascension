@@ -42,7 +42,14 @@ public final class EnchanterGameTests {
                 new DAGameTests.Test("enchanter_pipe_sides", DAGameTests.AIR_5x4x5, 40, EnchanterGameTests::pipeSides),
                 new DAGameTests.Test("enchanter_hoppers", DAGameTests.AIR_5x4x5, 300, EnchanterGameTests::hoppers),
                 new DAGameTests.Test("enchanter_redstone_stops", DAGameTests.AIR_5x4x5, 200, EnchanterGameTests::redstoneStops),
-                new DAGameTests.Test("enchanter_auto_old_save", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::autoOldSave));
+                new DAGameTests.Test("enchanter_auto_old_save", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::autoOldSave),
+                // #602: the Drake Enchanter
+                new DAGameTests.Test("enchanter_drake_three_at_most", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::drakeThreeAtMost),
+                new DAGameTests.Test("enchanter_drake_merge_limit", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::drakeMergeLimit),
+                new DAGameTests.Test("enchanter_drake_no_books", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::drakeNoBooks),
+                new DAGameTests.Test("enchanter_drake_uses_power", DAGameTests.AIR_5x4x5, 40, EnchanterGameTests::drakeUsesPower),
+                new DAGameTests.Test("enchanter_old_ids_keep_tier", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::oldIdsKeepTier),
+                new DAGameTests.Test("enchanter_drake_config", DAGameTests.AIR_5x4x5, 20, EnchanterGameTests::drakeConfig));
     }
 
     private static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -631,6 +638,175 @@ public final class EnchanterGameTests {
         t.items.setStackInSlot(EnchanterTile.OUTPUT_SLOT, new ItemStack(Items.IRON_SWORD));
         h.assertTrue(output(t).is(Items.IRON_SWORD), "and usable");
         h.assertTrue(!t.working(), "idle: nothing moved by itself");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #602: the Drake Enchanter
+
+    /** A Drake Enchanter at {@code at} on the default numbers (#432: set on the block, never in the shared config). */
+    static EnchanterTile drake(GameTestHelper h, BlockPos at, long energy) {
+        EnchanterTile t = enchanter(h, at, EnchanterLogic.DRAKE, 0L);
+        t.testTuning = EnchanterLogic.Tuning.DEFAULT;
+        t.opStorage.modifyEnergyStored(energy - t.opStorage.getOPStored());
+        return t;
+    }
+
+    /**
+     * #602: a Drake Enchanter puts three enchantments on a bare iron sword, then refuses a fourth new one ("too_many",
+     * nothing taken) while raising one already on it still works; the list shows the new ones grey with that reason. It
+     * stops at the vanilla max (Sharpness VI refused).
+     */
+    static void drakeThreeAtMost(GameTestHelper h) {
+        EnchanterTile t = drake(h, AT, 0L);
+        h.assertValueEqual(t.tier(), EnchanterLogic.DRAKE, "a Drake Enchanter");
+        FakePlayer p = player(h, 60);
+        t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, new ItemStack(Items.IRON_SWORD));
+        for (String id : List.of("minecraft:sharpness", "minecraft:unbreaking", "minecraft:knockback")) {
+            ok(h, t.enchant(p, id, 1), id + " I");
+            feed(h, t);
+        }
+        ItemStack sword = t.items.getStackInSlot(EnchanterTile.TARGET_SLOT).copy();
+        h.assertValueEqual(EnchanterRules.current(sword).keySet().size(), 3, "three enchantments on it");
+        long op = t.opStorage.getOPStored(), xp = EnchanterTile.points(p);
+        h.assertValueEqual(t.enchant(p, "minecraft:fire_aspect", 1), EnchanterRules.TOO_MANY, "a fourth new one is refused");
+        h.assertValueEqual(t.enchant(p, "minecraft:looting", 1), EnchanterRules.TOO_MANY, "any fourth new one");
+        h.assertTrue(!t.working(), "no job");
+        h.assertTrue(ItemStack.matches(t.items.getStackInSlot(EnchanterTile.TARGET_SLOT), sword), "the sword is unchanged");
+        h.assertValueEqual(t.opStorage.getOPStored(), op, "no OP taken");
+        h.assertValueEqual(EnchanterTile.points(p), xp, "no XP taken");
+        var rows = EnchanterRules.entries(h.getLevel().registryAccess(), sword, t.tuning(), EnchanterLogic.DRAKE);
+        for (var r : rows) {
+            boolean on = EnchanterRules.current(sword).getLevel(r.enchantment()) > 0;
+            h.assertTrue(on || r.why() != null, "a new enchantment is offered on a full item: " + EnchanterRules.id(r.enchantment()));
+        }
+        h.assertTrue(rows.stream().anyMatch(r -> EnchanterRules.TOO_MANY.equals(r.why())), "the list says why (too_many)");
+        // raising one already on it still works, up to the vanilla max
+        ok(h, t.enchant(p, "minecraft:sharpness", 3), "Sharpness I to III");
+        feed(h, t);
+        h.assertValueEqual(level(t.items.getStackInSlot(EnchanterTile.TARGET_SLOT), ench(h, "minecraft:sharpness")), 3, "Sharpness III");
+        h.assertValueEqual(t.enchant(p, "minecraft:sharpness", 6), EnchanterRules.AT_CAP, "Drake stops at the vanilla max");
+        // a Wyvern Enchanter has no such limit
+        EnchanterTile wy = enchanter(h, new BlockPos(0, 1, 0), EnchanterLogic.WYVERN, 0L);
+        wy.testTuning = EnchanterLogic.Tuning.DEFAULT;
+        wy.items.setStackInSlot(EnchanterTile.TARGET_SLOT, sword.copy());
+        ok(h, wy.enchant(p, "minecraft:fire_aspect", 1), "Wyvern adds a fourth");
+        h.succeed();
+    }
+
+    /** #602: a book merge on a Drake Enchanter raises what is on the item and leaves out new ones past 3. */
+    static void drakeMergeLimit(GameTestHelper h) {
+        EnchanterTile t = drake(h, AT, 4_000_000L);
+        FakePlayer p = player(h, 60);
+        Holder<Enchantment> sharp = ench(h, "minecraft:sharpness"), unb = ench(h, "minecraft:unbreaking"), kb = ench(h, "minecraft:knockback"),
+                fire = ench(h, "minecraft:fire_aspect");
+        ItemStack sword = EnchanterRules.enchanted(EnchanterRules.enchanted(EnchanterRules.enchanted(new ItemStack(Items.IRON_SWORD), sharp, 2), unb, 1), kb, 1);
+        ItemStack book = EnchanterRules.enchanted(EnchanterRules.enchanted(new ItemStack(Items.ENCHANTED_BOOK), sharp, 2), fire, 2);
+        t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, sword);
+        t.items.setStackInSlot(EnchanterTile.BOOK_SLOT, book);
+        EnchanterRules.Merge plan = EnchanterRules.merge(sword, book, t.tuning(), EnchanterLogic.DRAKE);
+        h.assertValueEqual(plan.steps().size(), 1, "only Sharpness is raised");
+        h.assertValueEqual(plan.skipped(), 1, "Fire Aspect is left out");
+        ok(h, t.merge(p), "the merge");
+        feed(h, t);
+        ItemStack out = t.items.getStackInSlot(EnchanterTile.TARGET_SLOT);
+        h.assertValueEqual(level(out, sharp), 3, "two Sharpness II make III");
+        h.assertValueEqual(level(out, fire), 0, "no fourth enchantment");
+        h.assertValueEqual(EnchanterRules.current(out).keySet().size(), 3, "still three");
+        h.succeed();
+    }
+
+    /**
+     * #602: a Drake Enchanter learns no books: Learn book is refused and the book stays, a Disenchanter's feed is turned
+     * down, Auto can't be switched on and pipes put nothing in; the library stays empty.
+     */
+    static void drakeNoBooks(GameTestHelper h) {
+        EnchanterTile t = drake(h, AT, 4_000_000L);
+        FakePlayer p = player(h, 60);
+        h.assertTrue(!t.learnsBooks(), "Drake learns no books");
+        ItemStack book = EnchanterRules.enchanted(new ItemStack(Items.ENCHANTED_BOOK), ench(h, "minecraft:sharpness"), 3);
+        t.items.setStackInSlot(EnchanterTile.BOOK_SLOT, book.copy());
+        h.assertValueEqual(t.learn(p), EnchanterTile.NO_LEARNING, "Learn book is refused");
+        h.assertTrue(ItemStack.matches(t.items.getStackInSlot(EnchanterTile.BOOK_SLOT), book), "the book stays");
+        h.assertTrue(!t.learnFromMachine(book.copy(), p.getUUID()), "a Disenchanter's feed is turned down");
+        h.assertTrue(t.library().isEmpty(), "nothing learned");
+        h.assertValueEqual(t.setAuto(p, true), EnchanterTile.NO_LEARNING, "no Auto");
+        h.assertTrue(!t.auto.get(), "Auto stays off");
+        h.assertTrue(t.setAuto(p, false) == null, "switching it off is fine");
+        t.setSide(net.minecraft.core.Direction.UP.get3DDataValue(), dev.restjack.draconicascension.MachineSides.IN);
+        t.auto.set(true); // forced on (as by an old setting): pipes still put nothing in
+        try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            int moved = t.itemsFor(net.minecraft.core.Direction.UP).insert(net.neoforged.neoforge.transfer.item.ItemResource.of(new ItemStack(Items.IRON_SWORD)), 1, tx);
+            h.assertValueEqual(moved, 0, "pipes put nothing in");
+        }
+        // a Wyvern Enchanter learns the same book
+        EnchanterTile wy = enchanter(h, new BlockPos(0, 1, 0), EnchanterLogic.WYVERN, 0L);
+        wy.testTuning = EnchanterLogic.Tuning.DEFAULT;
+        wy.items.setStackInSlot(EnchanterTile.BOOK_SLOT, book.copy());
+        ok(h, wy.learn(p), "Wyvern learns it");
+        h.succeed();
+    }
+
+    /**
+     * #602: a Drake Enchanter has a 4M store and takes 16k a tick. Empty, an enchant starts and waits for power; fed, it
+     * finishes and takes exactly the price in OP (100%: the plain price) and XP.
+     */
+    static void drakeUsesPower(GameTestHelper h) {
+        EnchanterTile t = drake(h, AT, 0L);
+        h.assertValueEqual(t.opStorage.getMaxOPStored(), 4_000_000L, "the Drake store");
+        h.assertValueEqual(t.opStorage.maxReceive(), 16_000L, "the Drake input");
+        FakePlayer p = player(h, 60);
+        Holder<Enchantment> sharp = ench(h, "minecraft:sharpness");
+        t.items.setStackInSlot(EnchanterTile.TARGET_SLOT, new ItemStack(Items.IRON_SWORD));
+        EnchanterLogic.Cost cost = EnchanterRules.enchantCost(new ItemStack(Items.IRON_SWORD), sharp, 2, t.tuning(), EnchanterLibrary.EMPTY,
+                EnchanterLogic.DRAKE);
+        h.assertValueEqual(cost, EnchanterLogic.enchantCost(t.tuning(), 0, 2, 5, EnchanterRules.weight(sharp)), "the plain price (100%)");
+        h.assertTrue(cost.op() > t.opStorage.getMaxOPStored(), "more than the store: paid over time");
+        long xp = EnchanterTile.points(p);
+        ok(h, t.enchant(p, "minecraft:sharpness", 2), "Sharpness II");
+        h.assertTrue(t.working() && t.job().paid() == 0, "no power: it waits");
+        h.assertValueEqual(EnchanterTile.points(p), xp - cost.xp(), "XP taken at the start");
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(t.working(), "still waiting with no power");
+            h.assertValueEqual(level(t.items.getStackInSlot(EnchanterTile.TARGET_SLOT), sharp), 0, "nothing put on yet");
+            long added = feed(h, t);
+            h.assertValueEqual(level(t.items.getStackInSlot(EnchanterTile.TARGET_SLOT), sharp), 2, "Sharpness II");
+            h.assertValueEqual(t.opStorage.getOPStored(), added - cost.op(), "OP taken: the price");
+            h.succeed();
+        });
+    }
+
+    /** #602 (MIGRATIONS.md way 2): the old ids keep their tier, placed and as items; the new id is Drake. */
+    static void oldIdsKeepTier(GameTestHelper h) {
+        String[] ids = {"drake_enchanter", "wyvern_enchanter", "draconic_enchanter", "chaotic_enchanter"};
+        int[] tiers = {EnchanterLogic.DRAKE, EnchanterLogic.WYVERN, EnchanterLogic.DRACONIC, EnchanterLogic.CHAOTIC};
+        long[] store = EnchanterLogic.Tuning.DEFAULT.buffer();
+        for (int i = 0; i < ids.length; i++) {
+            var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("draconicascension", ids[i]));
+            h.assertTrue(block instanceof EnchanterBlock b && b.tier == tiers[i], ids[i] + " block keeps its tier");
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("draconicascension", ids[i]));
+            h.assertTrue(item instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() == block, ids[i] + " item places its block");
+            BlockPos at = new BlockPos(i, 1, 0);
+            h.setBlock(at, block.defaultBlockState());
+            EnchanterTile t = h.getBlockEntity(at, EnchanterTile.class);
+            h.assertValueEqual(t.tier(), tiers[i], ids[i] + " placed keeps its tier");
+            h.assertValueEqual(EnchanterLogic.TIER_NAMES[t.tier()] + "_enchanter", ids[i], "the computer name matches the id");
+            h.assertValueEqual(t.opStorage.getMaxOPStored(), store[tiers[i]], ids[i] + " keeps its store");
+        }
+        h.succeed();
+    }
+
+    /** #602: the [enchanter.drake] section and the new keys are in the server config with the approved defaults. */
+    static void drakeConfig(GameTestHelper h) {
+        var spec = dev.restjack.draconicascension.ConfigFiles.SERVER;
+        Object[][] want = {{"drake", "levelsAboveMax", 0}, {"drake", "bufferOP", 4_000_000L}, {"drake", "inputPerTick", 16_000L},
+                {"drake", "costPercent", 100}, {"drake", "maxEnchantments", 3}, {"drake", "learnBooks", false},
+                {"wyvern", "levelsAboveMax", 0}, {"wyvern", "bufferOP", 16_000_000L}, {"wyvern", "costPercent", 100},
+                {"wyvern", "maxEnchantments", 0}, {"wyvern", "learnBooks", true}, {"chaotic", "levelsAboveMax", 2}};
+        for (Object[] w : want) {
+            Object v = spec.getSpec().get(List.of("enchanter", (String) w[0], (String) w[1]));
+            h.assertTrue(v instanceof net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs && w[2].equals(vs.getDefault()),
+                    "enchanter." + w[0] + "." + w[1] + " default " + w[2] + ": " + (v instanceof net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs2 ? vs2.getDefault() : v));
+        }
         h.succeed();
     }
 }

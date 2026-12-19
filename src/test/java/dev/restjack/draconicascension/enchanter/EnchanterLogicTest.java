@@ -23,15 +23,16 @@ class EnchanterLogicTest {
 
     @Test
     void capsByTier() {
-        // Sharpness (max 5): Wyvern V, Draconic VI, Chaotic VII
+        // Sharpness (max 5): Drake and Wyvern V, Draconic VI, Chaotic VII
+        assertEquals(5, cap(D, DRAKE, 5, false, false));
         assertEquals(5, cap(D, WYVERN, 5, false, false));
         assertEquals(6, cap(D, DRACONIC, 5, false, false));
         assertEquals(7, cap(D, CHAOTIC, 5, false, false));
-        // a bad tier index is held to Wyvern .. Chaotic
+        // a bad tier index is held to Drake .. Chaotic
         assertEquals(7, cap(D, 9, 5, false, false));
         assertEquals(5, cap(D, -1, 5, false, false));
         // the config's levels above max
-        Tuning big = new Tuning(new int[]{1, 3, 10}, D.buffer(), D.input(), 1, 1, 4, 50, 25, 150, false, false, List.of());
+        Tuning big = new Tuning(new int[]{0, 1, 3, 10}, D.buffer(), D.input(), 1, 1, 4, 50, 25, 150, false, false, List.of());
         assertEquals(6, cap(big, WYVERN, 5, false, false));
         assertEquals(15, cap(big, CHAOTIC, 5, false, false));
         // never past the game's 255
@@ -106,7 +107,7 @@ class EnchanterLogicTest {
 
     @Test
     void hugeNumbersSaturate() {
-        Tuning huge = new Tuning(new int[]{10, 10, 10}, D.buffer(), D.input(), Long.MAX_VALUE / 4, 1_000_000, 100, 1000, 1000, 10000, true, true, List.of());
+        Tuning huge = new Tuning(new int[]{10, 10, 10, 10}, D.buffer(), D.input(), Long.MAX_VALUE / 4, 1_000_000, 100, 1000, 1000, 10000, true, true, List.of());
         Cost c = enchantCost(huge, 0, 255, 245, 8, 100, 50);
         assertEquals(Long.MAX_VALUE, c.op());
         assertTrue(c.xp() > 0);
@@ -167,5 +168,79 @@ class EnchanterLogicTest {
         assertEquals((full.xp() * D.mergePercent() + 99) / 100, half.xp());
         assertEquals(Cost.NONE, mergeCost(num(D.baseOp(), D.xpPerUnit(), D.steep(), 0), 5, 6, 5, 1));
         assertEquals(new Cost(3, 1), new Cost(5, 1).percent(50), "rounded up");
+    }
+
+    // ------------------------------------------------------------------ #602: the Drake tier
+
+    /** The approved numbers: Drake vanilla max, 4M store, 16k input, price 100%, 3 enchantments at most, no books. */
+    @Test
+    void drakeNumbers() {
+        assertArrayEquals(new String[]{"drake", "wyvern", "draconic", "chaotic"}, TIER_NAMES);
+        assertEquals(0, DRAKE);
+        assertEquals(1, WYVERN);
+        assertEquals(4, TIERS);
+        assertArrayEquals(new int[]{0, 0, 1, 2}, D.bonus());
+        assertArrayEquals(new long[]{4 * M, 16 * M, 128 * M, 1_000 * M}, D.buffer());
+        assertArrayEquals(new long[]{16_000, 64_000, 512_000, 4 * M}, D.input());
+        assertArrayEquals(new int[]{100, 100, 100, 100}, D.costPercent(), "the owner kept the Drake price at 100%");
+        assertArrayEquals(new int[]{3, 0, 0, 0}, D.maxEnchantments());
+        assertArrayEquals(new boolean[]{false, true, true, true}, D.learnBooks());
+        assertEquals(4 * M, D.baseOp(), "the shared price stays");
+        assertEquals(D.buffer()[WYVERN] / 4, D.buffer()[DRAKE], "a quarter of Wyvern's store");
+        assertEquals(D.input()[WYVERN] / 4, D.input()[DRAKE], "a quarter of Wyvern's input");
+        for (int t = 0; t < TIERS; t++) assertEquals(100, costPercent(D, t));
+        assertEquals(3, maxEnchantments(D, DRAKE));
+        for (int t = WYVERN; t <= CHAOTIC; t++) {
+            assertEquals(0, maxEnchantments(D, t), TIER_NAMES[t] + ": no limit");
+            assertTrue(learnsBooks(D, t), TIER_NAMES[t] + " learns books");
+        }
+        assertFalse(learnsBooks(D, DRAKE), "Drake learns no books");
+    }
+
+    @Test
+    void drakeAddsNoFourthEnchantment() {
+        for (int on = 0; on < 3; on++) assertTrue(roomForNew(D, DRAKE, on), on + " on it: room for one more");
+        assertFalse(roomForNew(D, DRAKE, 3), "3 on it: no new one");
+        assertFalse(roomForNew(D, DRAKE, 7), "more (from elsewhere): still none");
+        for (int t = WYVERN; t <= CHAOTIC; t++) assertTrue(roomForNew(D, t, 50), TIER_NAMES[t] + ": no limit");
+        // a bad tier index is held to Drake .. Chaotic
+        assertFalse(roomForNew(D, -3, 3));
+        assertTrue(roomForNew(D, 99, 3));
+    }
+
+    @Test
+    void tierPriceIsOnTheOpOnly() {
+        Cost c = enchantCost(D, 0, 5, 5, 1);
+        for (int t = 0; t < TIERS; t++) assertEquals(c, atTier(D, t, c), "100% on every tier: the plain price");
+        Tuning dear = new Tuning(D.bonus(), D.buffer(), D.input(), D.baseOp(), D.xpPerUnit(), D.steep(), D.mergePercent(), D.workPercent(),
+                D.learnedPercent(), false, false, List.of(), new int[]{125, 100, 100, 100}, D.maxEnchantments(), D.learnBooks());
+        assertEquals(new Cost(275 * M, c.xp()), atTier(dear, DRAKE, c), "125%: a quarter more OP, the same XP");
+        assertEquals(c, atTier(dear, WYVERN, c));
+        assertEquals(new Cost(5, 3), atTier(dear, DRAKE, new Cost(4, 3)), "rounded up");
+    }
+
+    @Test
+    void oldTuningWithoutTheNewKeysActsAsBefore() {
+        Tuning old = new Tuning(new int[]{0, 1, 2}, new long[]{1, 2, 3}, new long[]{1, 2, 3}, 4 * M, 20, 4, 50, 25, 150, false, false, List.of());
+        assertArrayEquals(new int[]{100, 100, 100}, old.costPercent());
+        assertArrayEquals(new int[]{0, 0, 0}, old.maxEnchantments());
+        assertArrayEquals(new boolean[]{true, true, true}, old.learnBooks());
+        assertEquals(100, costPercent(old, CHAOTIC), "a short array reads as 100%");
+        assertEquals(0, maxEnchantments(old, CHAOTIC), "and as no limit");
+        assertTrue(learnsBooks(old, CHAOTIC), "and as learning books");
+        assertEquals(5, cap(old, CHAOTIC, 5, false, false), "a short bonus array reads as 0");
+    }
+
+    /** The config keys of the Drake section and the new per-tier keys, read from EnchanterConfig's source. */
+    @Test
+    void configKeys() throws java.io.IOException {
+        String src = java.nio.file.Files.readString(java.nio.file.Path.of(
+                "src/main/java/dev/restjack/draconicascension/enchanter/EnchanterConfig.java"));
+        int loop = src.indexOf("B.push(TIER_NAMES[t]);");
+        assertTrue(loop > 0, "one section per tier name, so an [enchanter.drake] section");
+        String perTier = src.substring(loop, src.indexOf("B.pop();", loop));
+        for (String key : new String[]{"levelsAboveMax", "bufferOP", "inputPerTick", "costPercent", "maxEnchantments", "learnBooks"})
+            assertTrue(perTier.contains("\"" + key + "\""), "[enchanter.<tier>] " + key);
+        assertTrue(src.contains("push(\"enchanter\")"));
     }
 }

@@ -1,4 +1,4 @@
-"""Draconic Enchanter (#422): its textures at any scale, its models, block states and item models.
+"""Draconic Enchanter (#422; Drake #602): its textures at any scale, its models, block states and item models.
 
 python -I tools/make_enchanter_art.py            16x textures into the mod, plus the models, states and item models
 python -I tools/make_enchanter_art.py --scale N  the same textures at N x 16 into the HD pack source (2: src/hdpack, 4: src/hdpack64)
@@ -6,7 +6,7 @@ python -I tools/make_enchanter_art.py --scale N  the same textures at N x 16 int
 All DA's own art, drawn by script in the deco look (tools/deco_hd.py: the graphite grain, frame, bevel and tier
 colours of the stone set, like the Launch Pad script). No pixels from DE or any other pack; no Pillow.
 
-Textures (textures/block/enchanter/), per tier t (wyvern, draconic, chaotic):
+Textures (textures/block/enchanter/), per tier t (drake, wyvern, draconic, chaotic):
   top_<t>    a framed graphite plate with a rune ring in the tier colour round a bright centre, tier studs in the corners
   side_<t>   graphite with a lit lip, an open book drawn in the tier colour, and the tier stripe above a dark foot
   bottom     one shared underside
@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 import hdkit as H  # noqa: E402
 import deco_hd as D  # noqa: E402
 
-TIERS = ["wyvern", "draconic", "chaotic"]
+TIERS = ["drake", "wyvern", "draconic", "chaotic"]  # #602: Drake in the deco Drake blue 0x48B8FF
 GRAPH, GBASE, EDGE, WHITE = D.GRAPH, D.GBASE, D.EDGE, D.WHITE
 C = D.C
 MOD = "draconicascension"

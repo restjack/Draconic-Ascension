@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * Draconic Enchanter tier block (#422): Wyvern, Draconic or Chaotic. DA's own model: a graphite plinth with the tier's
+ * Draconic Enchanter tier block (#422): Drake (#602), Wyvern, Draconic or Chaotic. DA's own model: a graphite plinth with the tier's
  * stripe and a glowing rune ring on top. The screen does the work; see {@link EnchanterTile}.
  */
 public class EnchanterBlock extends EntityBlockBCore {
@@ -31,6 +31,10 @@ public class EnchanterBlock extends EntityBlockBCore {
         int bonus = u.bonus()[tier];
         tip.detail((bonus > 0 ? Component.translatable("tooltip.draconicascension.enchanter.cap", bonus)
                 : Component.translatable("tooltip.draconicascension.enchanter.cap_vanilla")).withStyle(ChatFormatting.GOLD));
+        int most = EnchanterLogic.maxEnchantments(u, tier); // #602: the Drake tier's limits
+        if (most > 0) tip.detail(Component.translatable("tooltip.draconicascension.enchanter.most", most).withStyle(ChatFormatting.GOLD));
+        if (!EnchanterLogic.learnsBooks(u, tier))
+            tip.detail(Component.translatable("tooltip.draconicascension.enchanter.no_learning").withStyle(ChatFormatting.GOLD));
         tip.detail(Component.translatable("tooltip.draconicascension.enchanter.power", NumberFormat.full(u.buffer()[tier]),
                 NumberFormat.full(u.input()[tier])).withStyle(ChatFormatting.DARK_GRAY));
         var saved = stack.get(Enchanters.DATA.get());

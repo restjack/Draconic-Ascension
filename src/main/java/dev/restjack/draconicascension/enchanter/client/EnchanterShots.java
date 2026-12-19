@@ -32,7 +32,8 @@ import java.util.function.Consumer;
  * Mending is treasure), and the same with "sh" typed in its search box. #434: a job running (Sharpness VII on the
  * Chaotic one, 40% paid: the Cancel button and the progress bar), and the library view (all, then "Fits item" on with
  * the sword in). #465: the automation parts (#435): the Settings job list filled, the Add picker, the Sides window, and
- * Auto working with an item in the output slot. Default config numbers.
+ * Auto working with an item in the output slot. #602: the Drake one with a sword that has 3 enchantments (its list open:
+ * the new ones grey, "item full") and its Info window. Default config numbers.
  */
 public final class EnchanterShots {
     private EnchanterShots() {}
@@ -52,6 +53,16 @@ public final class EnchanterShots {
             SHARPNESS, pick("sweeping_edge", 0, 5, 3, 4, null), pick("unbreaking", 0, 5, 3, 2, null),
             pick("bane_of_arthropods", 0, 7, 5, 2, "conflict"), pick("mending", 0, 1, 1, 4, "not_offered"),
             pick("smite", 0, 7, 5, 2, "conflict"));
+
+    /**
+     * #602: what a Drake Enchanter offers an iron sword with Sharpness III, Unbreaking II and Looting I (3 enchantments,
+     * its limit): the three on it can still be raised; the rest are grey ("item full"), Smite and Bane still clash.
+     */
+    private static final List<EnchanterView.Pick> DRAKE_LIST = List.of(
+            pick("looting", 1, 3, 3, 4, null), pick("sharpness", 3, 5, 5, 1, null), pick("unbreaking", 2, 3, 3, 2, null),
+            pick("bane_of_arthropods", 0, 5, 5, 2, "conflict"), pick("fire_aspect", 0, 2, 2, 4, "too_many"),
+            pick("knockback", 0, 2, 2, 2, "too_many"), pick("mending", 0, 1, 1, 4, "not_offered"), pick("smite", 0, 5, 5, 2, "conflict"),
+            pick("sweeping_edge", 0, 3, 3, 4, "too_many"));
 
     /**
      * #434: the library view's rows: the vanilla enchantments (curses left out) by name, with what a Chaotic Enchanter
@@ -136,6 +147,11 @@ public final class EnchanterShots {
                     tile.outDone.set(true);
                     tile.setJob(new EnchanterJob(EnchanterJob.ENCHANT, "minecraft:sharpness", 7, vii, vii * 3 / 5, 0));
                 }), s -> {}));
+        // #602: the Drake Enchanter, its list open on a sword that has its 3 enchantments, and its Info window
+        list.add(new Shot("enchanter_drake", () -> screen(EnchanterLogic.DRAKE, new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY, 0.6,
+                EnchanterView.fixed(DRAKE_LIST, null), tile -> tile.setLibrary(EnchanterLibrary.EMPTY)), s -> ((EnchanterScreen.Screen) s).exportPicker("")));
+        list.add(new Shot("enchanter_drake_info", SidePanel.exportOpen("info", () -> screen(EnchanterLogic.DRAKE, new ItemStack(Items.IRON_SWORD),
+                ItemStack.EMPTY, 0.6, EnchanterView.fixed(DRAKE_LIST, null), tile -> tile.setLibrary(EnchanterLibrary.EMPTY))), s -> {}));
         return list;
     }
 

@@ -167,7 +167,7 @@ One line each; the link has the details.
 
 **Machines**
 
-- **Enchanter** (Wyvern to Chaotic): pick an enchantment and its level, up to two past the vanilla max; merge
+- **Enchanter** (Drake to Chaotic): pick an enchantment and its level, up to two past the vanilla max; merge
   books past the anvil's limit; automation with a job list. [Wiki source](docs/wiki/draconic-enchanter.md)
 - **Repair Station** (Drake to Chaotic): repairs an item with energy, no XP.
   [Wiki source](docs/wiki/repair-station.md)

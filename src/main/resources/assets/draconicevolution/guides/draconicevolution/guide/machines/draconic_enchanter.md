@@ -5,6 +5,7 @@ navigation:
   icon: draconicascension:draconic_enchanter
   position: 8
 item_ids:
+  - draconicascension:drake_enchanter
   - draconicascension:wyvern_enchanter
   - draconicascension:draconic_enchanter
   - draconicascension:chaotic_enchanter
@@ -12,18 +13,20 @@ item_ids:
 
 # Enchanter Tiers
 
-The **Enchanter** (Wyvern, Draconic and Chaotic) puts the exact enchantment and level you pick on an item, for energy and XP. No random table. The higher tiers go past the vanilla max level. It also merges enchanted books into an item past the anvil's limit, and never says "too expensive". It pairs with Draconic's Disenchanter, which pulls enchantments off onto books.
+The **Enchanter** (Drake, Wyvern, Draconic and Chaotic) puts the exact enchantment and level you pick on an item, for energy and XP. No random table. The higher tiers go past the vanilla max level. It also merges enchanted books into an item past the anvil's limit, and never says "too expensive". It pairs with Draconic's Disenchanter, which pulls enchantments off onto books.
 
 | Tier | Highest level | Holds | Takes in |
 |---|---|---|---|
+| Drake Enchanter | the vanilla max; at most 3 enchantments on an item; can't learn books | 4M OP | 16k OP/t |
 | Wyvern Enchanter | the vanilla max (Sharpness V) | 16M OP | 64k OP/t |
 | Draconic Enchanter | one above (Sharpness VI) | 128M OP | 512k OP/t |
 | Chaotic Enchanter | two above (Sharpness VII) | 1G OP | 4M OP/t |
 
 ## Making one
 
-Fusion: the Wyvern Enchanter from an Enchanting Table, the Draconic one from the Wyvern one, the Chaotic one from the Draconic one. It keeps its stored OP.
+Fusion: the Drake Enchanter from an Enchanting Table with a Draconium Core, two Draconium Ingots, two Bookshelves and a Lapis Block; the Wyvern one from the Drake one, the Draconic one from the Wyvern one, the Chaotic one from the Draconic one. It keeps its stored OP.
 
+<Recipe id="draconicascension:enchanter/drake_enchanter" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:enchanter/wyvern_enchanter" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:enchanter/draconic_enchanter" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:enchanter/chaotic_enchanter" fallbackText="This recipe is switched off on this server." />
@@ -32,7 +35,7 @@ Fusion: the Wyvern Enchanter from an Enchanting Table, the Draconic one from the
 
 Right-click the Enchanter to open its screen, and put the item in the **Item** slot. A plain book works too: it becomes an enchanted book.
 
-- The **Enchantment** row picks from what this item can take: the item's own enchantments list. Click **<** and **>** to step, or click the name for a list with a search box (type part of a name or a mod's name). Ones that can't be raised here are grey, with the reason: one clashes with an enchantment already on the item (Sharpness and Smite, Protection and Fire Protection ...), is at this tier's top level, is kept at its vanilla max, or is a treasure enchantment. Hold the mouse on one to see what it does, its vanilla max, its rarity, the cost of each level here and the mod it comes from.
+- The **Enchantment** row picks from what this item can take: the item's own enchantments list. Click **<** and **>** to step, or click the name for a list with a search box (type part of a name or a mod's name). Ones that can't be raised here are grey, with the reason: one clashes with an enchantment already on the item (Sharpness and Smite, Protection and Fire Protection ...), is at this tier's top level, is kept at its vanilla max, is a treasure enchantment, or (Drake) the item already has 3 enchantments. Hold the mouse on one to see what it does, its vanilla max, its rarity, the cost of each level here and the mod it comes from.
 - The **Level** row goes from one above the item's level up to the tier's cap. Click **-** and **+**.
 - The **Price** card shows the cost in OP and XP, your XP, and what merging the book would do.
 - Press **Enchant**.
@@ -50,9 +53,18 @@ Each level is paid once. The step to level L costs 4M OP times the enchantment's
 | Sharpness V to VI (Draconic) | 576M | 480 |
 | Sharpness VI to VII (Chaotic) | 3.14G | 2,240 |
 
+## The Drake Enchanter
+
+The first tier, for early power. It goes up to the vanilla max, as the Wyvern one does, but:
+
+- It adds **no new enchantment** to an item that already has **3** (curses count). Raising one already on the item still works, and a book merge leaves out the new ones past 3.
+- It **can't learn books**, so it has no learned levels, no Auto and no job list. A Disenchanter's **Feed Enchanter** does nothing next to it.
+
+The Wyvern Enchanter has neither limit.
+
 ## Learning books
 
-Put an enchanted book in the **Book** slot and press **Learn book**: the Enchanter learns every enchantment on it, up to the book's level, and the book is used up. A higher book raises what it knows; two lower books don't add up. Levels it has learned cost **no XP** and 150% of the OP. The tier's cap still applies.
+Wyvern and up. Put an enchanted book in the **Book** slot and press **Learn book**: the Enchanter learns every enchantment on it, up to the book's level, and the book is used up. A higher book raises what it knows; two lower books don't add up. Levels it has learned cost **no XP** and 150% of the OP. The tier's cap still applies.
 
 **Library** opens a list of every enchantment: learned ones lit with their level, the rest grey. **Fits item** shows only what the item in the slot can hold. Broken, the Enchanter keeps what it learned on its item ("Knows N enchantments") and the Fusion upgrade carries it over.
 
@@ -76,7 +88,7 @@ Put an enchanted book in the **Book** slot and press **Merge book**. As at the a
 - One-level enchantments (Silk Touch, Infinity ...) stay at I.
 - **Treasure** enchantments (Mending, Frost Walker, Soul Speed ...) can't be picked, and a merge keeps them at their vanilla max. Curses are never offered.
 
-Server owners: everything is in `[enchanter]` in `config/draconicascension-server.toml`: the levels above max per tier, `baseOP`, `xpPerUnit`, the factor above vanilla (`steepFactor`), `mergeCostPercent`, `workCostPercent`, `learnedOpPercent`, `allowTreasure`, `raiseSingleLevel` and `blockedEnchantments`. Players see the server's numbers.
+Server owners: everything is in `[enchanter]` in `config/draconicascension-server.toml`: per tier the levels above max, the price (`costPercent`), the most enchantments on an item (`maxEnchantments`) and book learning (`learnBooks`); `baseOP`, `xpPerUnit`, the factor above vanilla (`steepFactor`), `mergeCostPercent`, `workCostPercent`, `learnedOpPercent`, `allowTreasure`, `raiseSingleLevel` and `blockedEnchantments`. Players see the server's numbers.
 
 ## Who may use it
 

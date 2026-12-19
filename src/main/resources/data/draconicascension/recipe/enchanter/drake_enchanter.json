@@ -1,0 +1,46 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "enchanter"
+    }
+  ],
+  "type": "draconicevolution:fusion_crafting",
+  "catalyst": "minecraft:enchanting_table",
+  "ingredients": [
+    {
+      "consume": true,
+      "ingredient": "draconicevolution:draconium_core"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "#c:ingots/draconium"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:bookshelf"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:bookshelf"
+    },
+    {
+      "consume": true,
+      "ingredient": "minecraft:lapis_block"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:drake_enchanter"
+  },
+  "techLevel": "draconium",
+  "totalEnergy": 2000000
+}

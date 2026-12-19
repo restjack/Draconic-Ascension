@@ -142,7 +142,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | Launch Pads | Drake to Chaotic | Fling a player who steps on one, aimed and powered | `launchPad` (on) |
 | Elevator Crystals | Drake to Chaotic | Jump to go up to the next one, sneak to go down | `elevator` (on) |
 | Repair Stations | Drake, Wyvern, Draconic, Chaotic | Repair an item's durability with energy, no XP | `repairStation` (on) |
-| Enchanters | Wyvern, Draconic, Chaotic | Pick an enchantment and its level, up to two past the vanilla max; merge books with no "too expensive" | `enchanter` (on) |
+| Enchanters | Drake, Wyvern, Draconic, Chaotic | Pick an enchantment and its level, up to two past the vanilla max; merge books with no "too expensive" | `enchanter` (on) |
 | Disenchanters | Wyvern, Draconic, Chaotic | Take enchantments off an item onto books (one or all, or a level at a time); split books; can feed an Enchanter ([wiki source](disenchanter.md)) | `disenchanter` (on) |
 | Crystal Weave | Drake to Chaotic | Redstone on 16 colour channels between linked crystals; items, fluids and energy too | `crystalWeave` (on) |
 | Decorative Blocks | Drake to Chaotic | Building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal | `decorative` (on) |

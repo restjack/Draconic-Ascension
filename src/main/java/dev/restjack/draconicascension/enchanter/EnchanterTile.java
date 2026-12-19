@@ -57,7 +57,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * Draconic Enchanter, Wyvern / Draconic / Chaotic (#422): one block entity. Three slots: the item to enchant, an
+ * Draconic Enchanter, Drake (#602) / Wyvern / Draconic / Chaotic (#422): one block entity. The Drake one adds no new
+ * enchantment past {@code maxEnchantments} (3) and learns no books, so it has no Auto. Three slots: the item to enchant, an
  * enchanted book to merge into it, and a Battery slot (a capacitor drained into the buffer, as the Mob Grinder's).
  * The screen asks for "this enchantment at this level" ({@link #PKT_ENCHANT}) or "merge the book" ({@link #PKT_MERGE});
  * the server checks everything again ({@link EnchanterRules}) and takes the XP points from the player who pressed the
@@ -171,6 +172,14 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
         return tier;
     }
 
+    /** #602: the refusal key when this tier learns no books (Learn book, Auto). */
+    public static final String NO_LEARNING = "no_learning";
+
+    /** #602: may this tier learn books ({@code learnBooks}; Drake false)? Also gates Auto and the job list. */
+    public boolean learnsBooks() {
+        return EnchanterLogic.learnsBooks(tuning(), tier);
+    }
+
     public EnchanterLogic.Tuning tuning() {
         return testTuning != null ? testTuning : EnchanterConfig.tuning();
     }
@@ -242,6 +251,7 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
     /** Server: Auto on or off. Null when set, else the refusal's key. */
     public @Nullable String setAuto(ServerPlayer p, boolean on) {
         if (!mayEdit(p)) return "locked";
+        if (on && !learnsBooks()) return reply(NO_LEARNING); // #602: Auto runs learned levels only; Drake learns none
         auto.set(on);
         setChanged();
         setStatus(Component.translatable(on ? "msg.draconicascension.enchanter.jobs.auto_on" : "msg.draconicascension.enchanter.jobs.auto_off"), true);
@@ -275,7 +285,7 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
      * (learned levels only: no XP), or, when none fits, moves the item on to the output slot (when that is free).
      */
     void autoStep() {
-        if (!(level instanceof ServerLevel sl) || !auto.get() || !running() || working()) return;
+        if (!(level instanceof ServerLevel sl) || !auto.get() || !running() || working() || !learnsBooks()) return;
         ItemStack item = items.getStackInSlot(TARGET_SLOT);
         if (item.isEmpty()) return;
         EnchanterLogic.Tuning u = tuning();
@@ -285,7 +295,7 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
             if (h == null) continue;
             int to = EnchanterQueue.target(e.level(), EnchanterRules.current(item).getLevel(h), lib.level(e.id()), EnchanterRules.cap(u, tier, h));
             if (to == 0 || EnchanterRules.refusal(item, h, to, u, tier) != null) continue;
-            EnchanterLogic.Cost cost = EnchanterRules.enchantCost(item, h, to, u, lib);
+            EnchanterLogic.Cost cost = EnchanterRules.enchantCost(item, h, to, u, lib, tier);
             if (cost.xp() > 0) continue; // never: every level is learned; automation has no one to take XP from
             start(sl, EnchanterJob.enchant(e.id(), to, cost.op(), 0), EnchanterRules.name(h, to));
             return;
@@ -302,7 +312,7 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
 
     /** Pipes put items into the Item slot only, and only while Auto is on (else nothing would move it on). */
     private boolean pipeInsert(int slot, ItemStack stack) {
-        return slot == TARGET_SLOT && auto.get() && !stack.isEmpty();
+        return slot == TARGET_SLOT && auto.get() && learnsBooks() && !stack.isEmpty();
     }
 
     /** Pipes take from the output slot only. */
@@ -483,7 +493,7 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
         EnchanterLogic.Tuning u = tuning();
         String why = EnchanterRules.refusal(item, h, wanted, u, tier);
         if (why != null) return reply(why);
-        EnchanterLogic.Cost cost = EnchanterRules.enchantCost(item, h, wanted, u, library());
+        EnchanterLogic.Cost cost = EnchanterRules.enchantCost(item, h, wanted, u, library(), tier);
         String pay = takeXp(p, cost);
         if (pay != null) return reply(pay, NumberFormat.shortNum(cost.op()), NumberFormat.shortNum(cost.xp()));
         DraconicAscension.LOG.debug("Draconic Enchanter ({}): {} started {} {} on {} for {} OP and {} XP points", EnchanterLogic.TIER_NAMES[tier],
@@ -530,6 +540,7 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
     public @Nullable String learn(ServerPlayer p) {
         if (!(level instanceof ServerLevel sl) || !mayEdit(p)) return "locked";
         if (!EnchanterConfig.enabled()) return reply("disabled");
+        if (!learnsBooks()) return reply(NO_LEARNING); // #602: the Drake Enchanter learns no books
         if (!slotFree(BOOK_SLOT)) return reply("busy");
         ItemStack book = items.getStackInSlot(BOOK_SLOT);
         if (!book.is(Items.ENCHANTED_BOOK)) return reply(EnchanterRules.NO_BOOK);
@@ -551,7 +562,7 @@ public class EnchanterTile extends TileBCore implements IRSSwitchable, MenuProvi
      * both blocks belong to one player or team ({@code by}: the Disenchanter's owner).
      */
     public boolean learnFromMachine(ItemStack book, @Nullable UUID by) {
-        if (!(level instanceof ServerLevel sl) || !EnchanterConfig.enabled() || !book.is(Items.ENCHANTED_BOOK)) return false;
+        if (!(level instanceof ServerLevel sl) || !EnchanterConfig.enabled() || !book.is(Items.ENCHANTED_BOOK) || !learnsBooks()) return false;
         UUID own = owner.get();
         if (own == null || by == null || !dev.restjack.draconicascension.team.TeamAccess.sameTeam(sl.getServer(), own, by)) return false;
         EnchanterLibrary before = library(), after = before.learnAll(EnchanterRules.teaches(book));

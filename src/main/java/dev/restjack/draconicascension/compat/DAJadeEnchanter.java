@@ -45,6 +45,7 @@ final class DAJadeEnchanter {
             d.putLong("e", t.opStorage.getOPStored());
             d.putLong("m", t.opStorage.getMaxOPStored());
             d.putInt("bonus", t.tuning().bonus()[t.tier()]);
+            d.putInt("max", dev.restjack.draconicascension.enchanter.EnchanterLogic.maxEnchantments(t.tuning(), t.tier())); // #602
             d.putBoolean("auto", t.auto.get());
             d.putInt("jobs", t.queue().size());
             d.putInt("rs", t.getRSMode().index);
@@ -67,6 +68,8 @@ final class DAJadeEnchanter {
             int bonus = t.getIntOr("bonus", 0);
             tooltip.add((bonus > 0 ? Component.translatable("tooltip.draconicascension.enchanter.cap", bonus)
                     : Component.translatable("tooltip.draconicascension.enchanter.cap_vanilla")).withStyle(ChatFormatting.GRAY));
+            int max = t.getIntOr("max", 0); // #602: the Drake tier's limit
+            if (max > 0) tooltip.add(Component.translatable("tooltip.draconicascension.enchanter.most", max).withStyle(ChatFormatting.GRAY));
             if (t.getBooleanOr("auto", false))
                 tooltip.add(Component.translatable("jade.draconicascension.enchanter.auto", t.getIntOr("jobs", 0)).withStyle(ChatFormatting.GRAY));
             Component rs = RedstoneButton.jadeLine(RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));

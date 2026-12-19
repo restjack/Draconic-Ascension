@@ -16,7 +16,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 |---|---|---|---|
 | [Mob Grinder Tiers](../machines/mob_grinder_tiers.md) | Wyvern, Draconic, Chaotic | Bigger zone, Looting, faster kills, a bigger XP tank | `mobGrinder` (on) |
 | [Soul Spawner Tiers](../machines/soul_spawner_tiers.md) | Wyvern, Draconic, Chaotic | Draconic's spawner, faster, more mobs, OP per mob, caps | `soulSpawner` (on) |
-| [Enchanter Tiers](../machines/draconic_enchanter.md) | Wyvern, Draconic, Chaotic | Pick the enchantment and level, past the vanilla max; merge books | `enchanter` (on) |
+| [Enchanter Tiers](../machines/draconic_enchanter.md) | Drake, Wyvern, Draconic, Chaotic | Pick the enchantment and level, past the vanilla max; merge books | `enchanter` (on) |
 | [Celestial Manipulator Tiers](../machines/celestial_tiers.md) | Wyvern, Draconic, Chaotic | Redstone modes, weather lock, longer skips, time speed | `celestial` (on) |
 | [Sensor](../machines/draconic_sensor.md) | Drake to Chaotic | Redstone from weather, time, mobs, players or items | `sensor` (on) |
 | [Launch Pad](../machines/launch_pad.md) | Drake to Chaotic | Flings a player who steps on it, aimed and powered | `launchPad` (on) |

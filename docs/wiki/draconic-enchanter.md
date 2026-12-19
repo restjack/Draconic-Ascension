@@ -7,12 +7,13 @@ Numbers are the defaults in `[enchanter]` in `config/draconicascension-server.to
 
 ## What it does
 
-One block family, the **Draconic Enchanter**, in three tiers (Wyvern, Draconic and Chaotic). Put an item in, pick the
+One block family, the **Draconic Enchanter**, in four tiers (Drake, Wyvern, Draconic and Chaotic). Put an item in, pick the
 exact enchantment and level it can take, and pay energy and XP. No random table, no lapis. It also merges enchanted
 books into an item past the anvil's limit, with no "too expensive".
 
 | Tier | Highest level | Buffer | Input |
 |---|---|---|---|
+| Drake (#602) | the vanilla max; adds no new enchantment to an item that has 3; can't learn books (no Auto) | 4M OP | 16k OP/t |
 | Wyvern | the vanilla max (Sharpness V) | 16M OP | 64k OP/t |
 | Draconic | one above (Sharpness VI) | 128M OP | 512k OP/t |
 | Chaotic | two above (Sharpness VII) | 1G OP | 4M OP/t |
@@ -74,7 +75,9 @@ books into an item past the anvil's limit, with no "too expensive".
 On by default. To turn them off, set `enchanter = false` in `[features]` of `config/draconicascension-common.toml`
 (or `/da feature enchanter off`), then `/reload`.
 
-- Wyvern: fusion of an Enchanting Table with two Wyvern Cores, two Draconium Blocks, two Bookshelves and two Lapis
+- Drake (#602): fusion of an Enchanting Table with a Draconium Core, two Draconium Ingots, two Bookshelves and a
+  Lapis Block (draconium level, 2M OP).
+- Wyvern: fusion of the Drake Enchanter with two Wyvern Cores, two Draconium Blocks, two Bookshelves and two Lapis
   Blocks (16M OP).
 - Draconic: fusion from the Wyvern Enchanter with two Awakened Cores, two Awakened Draconium Blocks and a Nether Star
   (128M OP).

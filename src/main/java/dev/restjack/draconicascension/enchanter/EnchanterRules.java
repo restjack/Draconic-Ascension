@@ -32,6 +32,8 @@ public final class EnchanterRules {
     /** Refusal keys (msg.draconicascension.enchanter.*). */
     public static final String NO_ITEM = "no_item", NOT_SUPPORTED = "not_supported", CONFLICT = "conflict", AT_CAP = "at_cap",
             NOT_HIGHER = "not_higher", NOT_OFFERED = "not_offered", NO_BOOK = "no_book", NOTHING_TO_MERGE = "nothing_to_merge";
+    /** #602: the item already has the tier's most enchantments ({@link EnchanterLogic#maxEnchantments}; Drake 3). */
+    public static final String TOO_MANY = "too_many";
 
     public static String id(Holder<Enchantment> h) {
         return h.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
@@ -148,6 +150,7 @@ public final class EnchanterRules {
         if (!fits(s, h)) return NOT_SUPPORTED;
         ItemEnchantments on = current(s);
         if (!compatible(on.keySet(), h)) return CONFLICT;
+        if (on.getLevel(h) <= 0 && !EnchanterLogic.roomForNew(u, tier, on.keySet().size())) return TOO_MANY; // #602
         if (on.getLevel(h) >= cap(u, tier, h)) return AT_CAP;
         return null;
     }
@@ -172,6 +175,11 @@ public final class EnchanterRules {
      */
     public static EnchanterLogic.Cost enchantCost(ItemStack s, Holder<Enchantment> h, int level, EnchanterLogic.Tuning u, EnchanterLibrary library) {
         return EnchanterLogic.enchantCost(u, current(s).getLevel(h), level, vanillaMax(h), weight(h), library.level(id(h)), others(s, h));
+    }
+
+    /** #602: {@link #enchantCost(ItemStack, Holder, int, EnchanterLogic.Tuning, EnchanterLibrary)} at a tier's price. */
+    public static EnchanterLogic.Cost enchantCost(ItemStack s, Holder<Enchantment> h, int level, EnchanterLogic.Tuning u, EnchanterLibrary library, int tier) {
+        return EnchanterLogic.atTier(u, tier, enchantCost(s, h, level, u, library));
     }
 
     /** #434: how many enchantments other than {@code h} are on the item (the work cost counts them). */
@@ -227,7 +235,9 @@ public final class EnchanterRules {
      * What merging {@code book} (an enchanted book) into {@code target} does: the anvil's rule held to the tier's caps
      * ({@link EnchanterLogic#mergedLevel}), no "too expensive". An enchantment the target can't hold, or one that
      * clashes with the target's (or with one the book already put on), is left out, as at the anvil. Curses and
-     * treasure go across but stay at their vanilla max unless the config allows treasure.
+     * treasure go across but stay at their vanilla max unless the config allows treasure. #602: on a tier with an
+     * enchantment limit (Drake 3), an enchantment the target does not have yet is left out once it has that many; the
+     * price is at the tier's {@code costPercent}.
      */
     public static Merge merge(ItemStack target, ItemStack book, EnchanterLogic.Tuning u, int tier) {
         List<Step> steps = new ArrayList<>();
@@ -241,7 +251,7 @@ public final class EnchanterRules {
         order.sort(Comparator.comparing(EnchanterRules::id));
         for (Holder<Enchantment> h : order) {
             int a = m.getLevel(h), b = from.getLevel(h);
-            if (!fits(target, h) || !compatible(m.keySet(), h)) {
+            if (!fits(target, h) || !compatible(m.keySet(), h) || (a <= 0 && !EnchanterLogic.roomForNew(u, tier, m.keySet().size()))) {
                 skipped++;
                 continue;
             }
@@ -251,7 +261,7 @@ public final class EnchanterRules {
             steps.add(new Step(h, a, to));
             cost = cost.plus(EnchanterLogic.mergeCost(u, a, to, vanillaMax(h), weight(h)));
         }
-        return new Merge(steps, cost, skipped);
+        return new Merge(steps, EnchanterLogic.atTier(u, tier, cost), skipped);
     }
 
     /** The target after the merge (a copy). */

@@ -997,6 +997,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:drake_enchanter",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_enchanter",
       "required": false
     },

@@ -18,10 +18,10 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
-| Blocks | 276 | 137 | 155 |
+| Blocks | 277 | 138 | 156 |
 | Items (not block items) | 109 | 22 | 5 |
 
-The 274 block items share their block's row.
+The 275 block items share their block's row.
 
 ## Blocks
 
@@ -190,6 +190,7 @@ The 274 block items share their block's row.
 | `drake_dragon_bust` | - | scheduled | yes: statues, statues_powered |
 | `drake_dragon_head` | - | scheduled | yes: statues, statues_powered |
 | `drake_elevator_crystal` | - | - | yes: elevators |
+| `drake_enchanter` | - | block entity | yes: enchanters |
 | `drake_energy_trim` | - | - | no (nothing to measure) |
 | `drake_field_crystal` | BER | block entity | yes: field_crystals |
 | `drake_inverted_crystal_light` | - | - | no (nothing to measure) |

@@ -123,10 +123,11 @@ setblock ~0 ~0 ~66 draconicascension:wyvern_repair_station
 setblock ~3 ~0 ~66 draconicascension:draconic_repair_station
 setblock ~9 ~0 ~66 draconicascension:chaotic_repair_station
 setblock ~10 ~0 ~66 draconicascension:drake_repair_station
-# #422: the Draconic Enchanters between the Elevator rows, beside the Repair Stations, powered by the Creative Field Crystal there
+# #422: the Draconic Enchanters (#602: the Drake one at ~2) between the Elevator rows, beside the Repair Stations, powered by the Creative Field Crystal there
 setblock ~4 ~0 ~66 draconicascension:wyvern_enchanter
 setblock ~8 ~0 ~66 draconicascension:draconic_enchanter
 setblock ~12 ~0 ~66 draconicascension:chaotic_enchanter
+setblock ~2 ~0 ~66 draconicascension:drake_enchanter
 # #499: the Disenchanters in the row south of them, powered by the same Creative Field Crystal
 setblock ~1 ~0 ~67 draconicascension:wyvern_disenchanter
 setblock ~6 ~0 ~67 draconicascension:draconic_disenchanter
