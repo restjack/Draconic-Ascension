@@ -829,11 +829,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public QuarryModules.Active activeModules() {
         readMods();
         int hs = headsSet.get();
-        if (activeCache == null || activeFrom != modsFrom || activeHeadsSet != hs) { // worked out once per change (asked for every block)
+        boolean xp = xpOn();
+        if (activeCache == null || activeFrom != modsFrom || activeHeadsSet != hs || activeXpOn != xp) { // worked out once per change (asked for every block)
             switchedCache = QuarryModules.active(modFits, modOff, tier);
             activeCache = QuarryHeads.limit(switchedCache, QuarryHeads.use(hs, QuarryHeads.max(switchedCache, tier)));
+            if (!xp) activeCache = QuarryModules.without(activeCache, QuarryModules.Kind.XP_COLLECTOR); // #599: XP off here: no work, no cost
             activeFrom = modsFrom;
             activeHeadsSet = hs;
+            activeXpOn = xp;
         }
         return activeCache;
     }
@@ -853,6 +856,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private QuarryModules.Active switchedCache = QuarryModules.Active.NONE;
     private @Nullable CompoundTag activeFrom;
     private int activeHeadsSet;
+    private boolean activeXpOn;
 
     /** Percent the active modules add to a block's cost. */
     public int modulePercent() {

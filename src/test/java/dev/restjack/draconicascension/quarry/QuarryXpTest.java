@@ -11,7 +11,7 @@ class QuarryXpTest {
     void tanksGrowByTier() {
         assertEquals(QuarryMath.TIERS, QuarryXp.TANK.length);
         for (int t = 1; t < QuarryXp.TANK.length; t++) assertTrue(QuarryXp.TANK[t] > QuarryXp.TANK[t - 1]);
-        assertFalse(QuarryXp.enabled(), "off until the server switches it on");
+        assertTrue(QuarryXp.enabled(), "on by default (#599) until a server config says off");
         assertEquals(QuarryXp.TANK[QuarryMath.CHAOTIC], QuarryXp.tank(QuarryMath.CHAOTIC));
     }
 
@@ -34,5 +34,19 @@ class QuarryXpTest {
         assertEquals("quarry_xp_collector", k.type);
         for (int t = QuarryMath.DRAKE; t <= QuarryMath.CHAOTIC; t++) assertEquals(1, k.stackLimit(t));
         assertEquals(QuarryXp.COST_PERCENT, QuarryModules.percent(QuarryModules.Costs.DEFAULT, k, 1));
+    }
+
+    /** #599: an XP Collector taken out of the active modules (XP off on the server) adds no cost; the others stay. */
+    @Test
+    void offModuleCostsNothing() {
+        var fits = java.util.List.of(new QuarryModules.Fit(Kind.XP_COLLECTOR, 1), new QuarryModules.Fit(Kind.CLEAN_CUT, 1));
+        QuarryModules.Active on = QuarryModules.active(fits, java.util.Set.of(), QuarryMath.DRAKE);
+        assertEquals(QuarryXp.COST_PERCENT + QuarryModules.Costs.DEFAULT.cleanCut(), QuarryModules.percent(QuarryModules.Costs.DEFAULT, on));
+        QuarryModules.Active off = QuarryModules.without(on, Kind.XP_COLLECTOR);
+        assertFalse(off.has(Kind.XP_COLLECTOR));
+        assertEquals(0, off.count(Kind.XP_COLLECTOR));
+        assertTrue(off.has(Kind.CLEAN_CUT));
+        assertEquals(QuarryModules.Costs.DEFAULT.cleanCut(), QuarryModules.percent(QuarryModules.Costs.DEFAULT, off));
+        assertSame(off, QuarryModules.without(off, Kind.XP_COLLECTOR));
     }
 }

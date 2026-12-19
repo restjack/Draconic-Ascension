@@ -260,6 +260,17 @@ public final class QuarryModules {
         return new Active(fortune, on, count);
     }
 
+    /** #599: {@code a} less one kind (an XP Collector on a server with XP off does nothing and costs nothing). */
+    public static Active without(Active a, Kind k) {
+        if (!a.has(k)) return a;
+        Set<Kind> on = EnumSet.noneOf(Kind.class);
+        on.addAll(a.on());
+        on.remove(k);
+        int[] count = a.counts().clone();
+        count[k.ordinal()] = 0;
+        return new Active(k == Kind.FORTUNE ? 0 : a.fortune(), on, count);
+    }
+
     /** The active modules: Fortune's level (0 none), the kinds on and how many of each (by kind ordinal). */
     public record Active(int fortune, Set<Kind> on, int[] counts) {
         public static final Active NONE = new Active(0, Set.of(), new int[Kind.values().length]);

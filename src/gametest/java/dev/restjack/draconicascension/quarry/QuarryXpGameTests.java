@@ -26,7 +26,9 @@ public final class QuarryXpGameTests {
         return List.of(
                 new DAGameTests.Test("quarry_xp_collects", box, 200, QuarryXpGameTests::collects),
                 new DAGameTests.Test("quarry_xp_tank_full", box, 200, QuarryXpGameTests::tankFull),
-                new DAGameTests.Test("quarry_xp_needs_module_and_switch", box, 200, QuarryXpGameTests::needsModuleAndSwitch));
+                new DAGameTests.Test("quarry_xp_needs_module_and_switch", box, 200, QuarryXpGameTests::needsModuleAndSwitch),
+                new DAGameTests.Test("quarry_xp_on_by_default", box, 200, QuarryXpGameTests::onByDefault),
+                new DAGameTests.Test("quarry_xp_off_costs_nothing", box, 200, QuarryXpGameTests::offCostsNothing));
     }
 
     private static BlockPos ores(GameTestHelper h, Site s) {
@@ -61,6 +63,41 @@ public final class QuarryXpGameTests {
             h.assertTrue(t.testXpLost >= 7, "the rest lost: " + t.testXpLost);
             t.addXp((ServerLevel) t.getLevel(), 3);
             h.assertValueEqual(t.xp(), 5, "still full");
+        });
+    }
+
+    /** #599: the switch is on by default: no per-quarry override, the module keeps the ores' XP. */
+    static void onByDefault(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        QuarryTile t = QuarryModuleGameTests.ready(h, s, QuarryMath.DRAKE, ores(h, s));
+        h.assertTrue(QuarryXpConfig.enabledDefault(), "the config's default is on");
+        h.assertTrue(t.testXpOn == null && t.xpOn(), "XP on with the server's own config");
+        QuarryModuleGameTests.put(h, t, "quarry_module_xp_collector");
+        QuarryModuleGameTests.runToEnd(h, t, () -> h.assertTrue(t.xp() >= 12 && t.xp() <= 28, "XP kept: " + t.xp()));
+    }
+
+    /**
+     * #599: with XP off (this quarry only) the XP Collector, still switched on, is not active and adds no cost to a block,
+     * so the Modules page shows no OP/t for it; with XP on it adds its 5%.
+     */
+    static void offCostsNothing(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        QuarryTile t = QuarryModuleGameTests.ready(h, s, QuarryMath.DRAKE, ores(h, s));
+        t.testCosts = QuarryModules.Costs.DEFAULT;
+        t.testXpOn = false;
+        QuarryModuleGameTests.put(h, t, "quarry_module_xp_collector");
+        h.assertTrue(t.switchedModules().has(QuarryModules.Kind.XP_COLLECTOR), "still switched on");
+        h.assertTrue(!t.activeModules().has(QuarryModules.Kind.XP_COLLECTOR), "XP off: not active");
+        h.assertValueEqual(t.modulePercent(), 0, "XP off: no cost");
+        t.testXpOn = true;
+        h.assertTrue(t.activeModules().has(QuarryModules.Kind.XP_COLLECTOR), "XP on: active");
+        h.assertValueEqual(t.modulePercent(), QuarryXp.COST_PERCENT, "XP on: its 5%");
+        t.testXpOn = false;
+        QuarryModuleGameTests.runToEnd(h, t, () -> {
+            h.assertValueEqual(t.modulePercent(), 0, "still no cost");
+            h.assertValueEqual(t.xp(), 0, "no XP kept");
         });
     }
 

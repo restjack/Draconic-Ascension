@@ -13,7 +13,8 @@ final class QuarryXpConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("XP Collector module (#581): the XP of mined blocks (ores without Silk Touch) goes into the controller's XP tank",
                 "(or the Rift Output's Rift Tank). Without the module no XP is kept.").push("xpCollector");
-        enabled = b.comment("Keep XP with the XP Collector module. Off: the module does nothing.").define("enabled", false);
+        enabled = b.comment("Keep XP with the XP Collector module (on by default, #599; a config file that already has a value keeps it).",
+                "Off: the module does nothing and uses no power.").define("enabled", true);
         String tank = "XP tank size in points (20 mB of liquid XP a point).";
         SIZE[QuarryMath.DRAKE] = b.comment(tank).defineInRange("tankDrake", QuarryXp.TANK[QuarryMath.DRAKE], 0, 100_000_000);
         SIZE[QuarryMath.WYVERN] = b.comment(tank).defineInRange("tankWyvern", QuarryXp.TANK[QuarryMath.WYVERN], 0, 100_000_000);
@@ -21,6 +22,11 @@ final class QuarryXpConfig {
         SIZE[QuarryMath.CHAOTIC] = b.comment(tank).defineInRange("tankChaotic", QuarryXp.TANK[QuarryMath.CHAOTIC], 0, 100_000_000);
         SIZE[QuarryMath.CREATIVE] = b.comment(tank).defineInRange("tankCreative", QuarryXp.TANK[QuarryMath.CREATIVE], 0, 100_000_000);
         b.pop();
+    }
+
+    /** #599: the switch's default in the spec (GameTests; a written config file keeps its own value). */
+    static boolean enabledDefault() {
+        return enabled == null || enabled.getDefault();
     }
 
     static void read() {

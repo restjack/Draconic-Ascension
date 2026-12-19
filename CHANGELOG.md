@@ -48,8 +48,9 @@ CodeChicken Lib `port.3`.
   netherrack and the like) are destroyed instead of stored, no Laser Drill needed. Restore keeps its dirt and stone, and
   the Jobs card counts what was trashed. Off at first.
 - Crystal Quarry XP Collector module (#581): mined ores' XP goes into the controller's XP tank (by tier) or the Rift
-  Output's Rift Tank; take it as levels on the Modules tab or as liquid XP into a tank on an Output side. Off until the
-  server switches `[crystalQuarry.xpCollector] enabled` on.
+  Output's Rift Tank; take it as levels on the Modules tab or as liquid XP into a tank on an Output side. On by default
+  (#599; new servers: on; existing config files keep their value); a server that switches `[crystalQuarry.xpCollector]
+  enabled` off sees "XP off on this server" on the module's row, and the module then uses no power.
 - Crystal Quarry build helper (#578): using a controller that is not formed, or holding a quarry part near it, shows an
   outline of each casing and the crystal: green where placed, red where missing or blocked.
 - Crystal Quarry sounds and progress ring (#585): a soft hum while it mines (lower while it restores), start and stop
