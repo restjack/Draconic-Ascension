@@ -10,6 +10,7 @@ wiki pictures (`tools/capture_wiki.py`).
 | `da:light_shapes` | The 36 crystal light shapes per tier (all_showcase runs it, 30 east). |
 | `da:powered_showcase` | #366: every machine that takes power, powered and bound, plus deco join sections. Builds 110 east of where you stand, so it sits beside all_showcase. |
 | `da:drake_gear_showcase`, `da:reactor_test` | Drake gear on stands and frames (#180); a Draconic reactor for the Monitor check (#15). |
+| `da:quarry_showcase`, `da:chrono_showcase`, `da:core_showcase`, `da:jewel_showcase`, `da:gauntlet_showcase`, `da:kit_new`, `da:de_render_showcase` | #597: the newer blocks at work (quarries, Chrono Crystal, core fill levels, Weave jewels, Shield Gauntlets, kit chests, Draconic Evolution look checks), west of all_showcase, which runs them. Every function and its area: `da_showcase/README.md`. |
 | `da:de_screens` | #409: Draconic Evolution's 12 blocks with a screen, the Reactor, Energy Core and Fusion Crafting Core with the smallest structure that forms (the Fusion core with six Wyvern Injectors and the Wyvern Pickaxe recipe in them, ready, not started), all on the floor (the GameTest `de_screens_function_builds` runs it), for `tools/capture_de_screens.py` (docs/EXPORTS.md). |
 
 ## Install
