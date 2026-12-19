@@ -80,11 +80,24 @@ class ShowcaseCoverageTest {
         for (String f : functions) {
             for (String line : Files.readAllLines(FUNCTIONS.resolve(f + ".mcfunction"), StandardCharsets.UTF_8)) {
                 if (line.isBlank() || line.stripLeading().startsWith("#") || !PLACE.matcher(line).find()) continue;
-                Matcher m = DA_ID.matcher(line);
+                Matcher m = DA_ID.matcher(withoutData(line)); // #597: items in a chest's or a quarry's data are no placed block
                 while (m.find()) placed.add(m.group(1));
             }
         }
         return placed;
+    }
+
+    /** {@code line} with every {...} (block entity data) left out. */
+    static String withoutData(String line) {
+        StringBuilder out = new StringBuilder();
+        int depth = 0;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '{') depth++;
+            else if (c == '}') depth = Math.max(0, depth - 1);
+            else if (depth == 0) out.append(c);
+        }
+        return out.toString();
     }
 
     // ------------------------------------------------------------------ #366: the powered showcase
@@ -365,5 +378,95 @@ class ShowcaseCoverageTest {
 
     private static int num(String s) {
         return s.isEmpty() ? 0 : Integer.parseInt(s);
+    }
+
+    // ------------------------------------------------------------------ #597: every id, the newer areas, the readme
+
+    static final Path ITEMS = Path.of("src/main/resources/assets/draconicascension/items");
+    static final Path README = Path.of("tools/capture/da_showcase/README.md");
+    static final Path LIBS = Path.of("libs");
+    /** The areas #597 added; da:all_showcase runs each of them. */
+    static final List<String> NEWER = List.of("quarry_showcase", "quarry_start", "chrono_showcase", "core_showcase", "jewel_showcase",
+            "gauntlet_showcase", "kit_new", "de_render_showcase");
+    private static final Pattern DE_ID = Pattern.compile("\\bdraconicevolution:([a-z0-9_]+)");
+
+    /** Every DA item id, from the item model definitions (one per registered item, block items included). */
+    static Set<String> itemIds() throws IOException {
+        try (Stream<Path> files = Files.list(ITEMS)) {
+            Set<String> ids = new TreeSet<>();
+            files.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".json"))
+                    .forEach(n -> ids.add(n.substring(0, n.length() - ".json".length())));
+            return ids;
+        }
+    }
+
+    /** The ids {@code p} finds on the command lines (comments skipped) of every showcase function, with where. */
+    static Map<String, String> idsOnLines(Pattern p) throws IOException {
+        Map<String, String> found = new TreeMap<>();
+        try (Stream<Path> files = Files.list(FUNCTIONS)) {
+            for (Path f : files.filter(x -> x.toString().endsWith(".mcfunction")).sorted().toList()) {
+                List<String> lines = Files.readAllLines(f, StandardCharsets.UTF_8);
+                for (int i = 0; i < lines.size(); i++) {
+                    String line = lines.get(i);
+                    if (line.isBlank() || line.stripLeading().startsWith("#")) continue;
+                    Matcher m = p.matcher(line);
+                    while (m.find()) found.putIfAbsent(m.group(1), f.getFileName() + ":" + (i + 1));
+                }
+            }
+        }
+        return found;
+    }
+
+    @Test
+    void everyDaIdIsABlockOrItem() throws IOException {
+        Set<String> known = new TreeSet<>(blockIds());
+        known.addAll(itemIds());
+        assertTrue(itemIds().size() > 100, "found only " + itemIds().size() + " item files in " + ITEMS);
+        Map<String, String> ids = idsOnLines(DA_ID);
+        List<String> unknown = new ArrayList<>();
+        ids.forEach((id, where) -> { if (!known.contains(id)) unknown.add(where + ": draconicascension:" + id); });
+        assertTrue(ids.size() > 200, "only " + ids.size() + " DA ids found in the showcase");
+        assertTrue(unknown.isEmpty(), "showcase lines name DA ids that are no block and no item:\n  " + String.join("\n  ", unknown));
+    }
+
+    @Test
+    void everyDeIdIsInTheDeJar() throws IOException {
+        Path jar;
+        try (Stream<Path> files = Files.isDirectory(LIBS) ? Files.list(LIBS) : Stream.empty()) {
+            jar = files.filter(p -> p.getFileName().toString().startsWith("Draconic-Evolution-") && p.toString().endsWith(".jar")).findFirst().orElse(null);
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(jar != null, "no Draconic Evolution jar in libs/");
+        Set<String> de = new TreeSet<>();
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar.toFile())) {
+            Pattern entry = Pattern.compile("assets/draconicevolution/(?:blockstates|items)/([a-z0-9_]+)\\.json");
+            z.stream().forEach(e -> {
+                Matcher m = entry.matcher(e.getName());
+                if (m.matches()) de.add(m.group(1));
+            });
+        }
+        assertTrue(de.size() > 50, "only " + de.size() + " ids in " + jar);
+        Map<String, String> ids = idsOnLines(DE_ID);
+        List<String> unknown = new ArrayList<>();
+        ids.forEach((id, where) -> { if (!de.contains(id)) unknown.add(where + ": draconicevolution:" + id); });
+        assertTrue(ids.size() > 20, "only " + ids.size() + " DE ids found in the showcase");
+        assertTrue(unknown.isEmpty(), "showcase lines name DE ids that are not in " + jar.getFileName() + ":\n  " + String.join("\n  ", unknown));
+    }
+
+    @Test
+    void allShowcaseRunsTheNewerAreas() throws IOException {
+        List<String> reached = reachedFunctions();
+        for (String f : NEWER) assertTrue(reached.contains(f), "da:" + START + " does not run da:" + f);
+    }
+
+    @Test
+    void readmeListsEveryFunction() throws IOException {
+        String readme = Files.readString(README, StandardCharsets.UTF_8);
+        List<String> missing = new ArrayList<>();
+        try (Stream<Path> files = Files.list(FUNCTIONS)) {
+            files.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".mcfunction")).sorted()
+                    .map(n -> n.substring(0, n.length() - ".mcfunction".length()))
+                    .filter(n -> !readme.contains("`da:" + n + "`")).forEach(missing::add);
+        }
+        assertTrue(missing.isEmpty(), README + " does not list: " + missing);
     }
 }

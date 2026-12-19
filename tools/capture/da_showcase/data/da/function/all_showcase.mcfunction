@@ -168,5 +168,13 @@ setblock ~-10 ~ ~38 minecraft:furnace[facing=east]
 setblock ~-8 ~ ~42 draconicascension:creative_chrono_crystal
 setblock ~-10 ~ ~42 minecraft:furnace[facing=east]
 execute positioned ~ ~ ~96 run function da:deco_showcase
+# #597: the newer blocks at work, west of the quarry and chrono rows (each area is its own function; see the README)
+execute positioned ~-40 ~ ~2 run function da:quarry_showcase
+execute positioned ~-40 ~ ~46 run function da:chrono_showcase
+execute positioned ~-40 ~ ~62 run function da:core_showcase
+execute positioned ~-40 ~ ~78 run function da:jewel_showcase
+execute positioned ~-40 ~ ~88 run function da:gauntlet_showcase
+execute positioned ~-40 ~ ~98 run function da:kit_new
+execute positioned ~-100 ~ ~2 run function da:de_render_showcase
 execute positioned ~30 ~ ~ run function da:light_shapes
-tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The Launch Pads, the Elevator Crystal pairs and the Repair Stations close the machine rows, then the decorative rows follow; the 36 crystal light shapes are 30 blocks east.","color":"aqua"}
+tellraw @s {"text":"All DA blocks placed south of you: one row per block, tiers west to east (Drake, Wyvern, Draconic, Chaotic, Creative). The Launch Pads, the Elevator Crystal pairs and the Repair Stations close the machine rows, then the decorative rows follow; the 36 crystal light shapes are 30 blocks east. West: Crystal Quarries per tier and Chrono Crystals (4-12 west), then 40 west the quarries at work (the miner starts by itself), a Chrono Crystal at work, Compact Cores at four fill levels, Weave I/O jewels, Shield Gauntlets and three kit chests; 100 west the Draconic Evolution reactor, Energy Core with pylons, crystal network and generators.","color":"aqua"}
