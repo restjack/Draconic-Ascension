@@ -66,6 +66,7 @@ public final class DePlan {
         put(m, new Scene("de_generators", Type.GENERATORS, GENERATORS, false, false));
         put(m, new Scene("de_generators_working", Type.GENERATORS, GENERATORS, true, false));
         put(m, new Scene("de_generator_sinks", Type.GENERATOR_SINKS, GENERATORS, true, false));
+        put(m, new Scene("de_generator_sinks_gpushell", Type.GENERATOR_SINKS, GENERATORS, true, false)); // #596: GPU shell on
         put(m, new Scene("de_generators_working_plain", Type.GENERATORS_PLAIN, GENERATORS, true, false));
         put(m, new Scene("de_vs_da_crystals", Type.DE_VS_DA, 2 * SIDE_BY_SIDE, true, true));
         put(m, new Scene("de_crystals_only_200", Type.DE_SIDE, ONE_SIDE, true, false));

@@ -210,6 +210,10 @@ CodeChicken Lib `port.3`.
 - Compact Energy Core (#596): better FPS with many cores in view while they fill or drain (Creative cores too): their
   rings are now built once for each fill and kept on the graphics card, instead of every frame. The look is the same.
   Client setting Kept rings (compactCore section, on by default) gives the old way back, to compare.
+- Compact Energy Core (#596): new client setting GPU shell (compactCore section, **off by default**): the see-through
+  shell round the orb is kept on the graphics card and only moved and tinted each frame, for better FPS with many cores
+  in view. Where it overlaps glass, other core shells or Solar Crystal glass they may draw in another order, so it stays
+  off until checked in game. Needs GPU steel on.
 - Crystal Quarry Restore with Extra Heads, As it digs and Flatten (#595): the heads mine a piece together, each its
   strip, and now each also fills back its own strip at one head's speed, so all of them show the teal swarm. The total
   speed is the same as before (the built-in head no longer fills the whole piece at all heads' speed).
@@ -445,6 +449,10 @@ CodeChicken Lib `port.3`.
 
 ### Fixed
 
+- Crystal Quarry swarm heads, mining beams and the Quarry Crystal's edges mostly missing with Draconic Evolution 1.47,
+  only a flat see-through diamond left over the controller (#598): Draconic 1.47 skips effects out of view, and DA's
+  batched beams were checked at the world's origin instead of where they are. Each batch now gives the box round its
+  own beams, so Rift Crystal and Chaos Lance beams show again too.
 - Crystal Quarry Restore after a job dug over a pit that was already there put back nothing (#594): that job had saved
   the pit's floor as its ground. Saved ground now counts column by column, only where it is above the ground now and
   only when saved here by this controller; other columns use the world seed, else level ground. The Restore tab's needs
