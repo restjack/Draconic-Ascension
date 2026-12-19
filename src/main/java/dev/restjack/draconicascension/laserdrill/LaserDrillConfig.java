@@ -70,21 +70,21 @@ public final class LaserDrillConfig {
                 .defineInRange("undoDigs", LaserUndo.DEFAULT_DIGS, 0, LaserUndo.MAX_DIGS);
         UNDO_MINUTES = B.comment("Undo: minutes a dig can still be undone. 0 = until the player logs out.")
                 .defineInRange("undoMinutes", LaserUndo.DEFAULT_MINUTES, 0, LaserUndo.MAX_MINUTES);
-        RESTORE_STORE = B.comment("Laser Restore module (#437): how many blocks of dirt, stone and biome surface blocks a drill keeps in its own Restore store, all kinds together.",
+        RESTORE_STORE = B.comment("Restore module (#437): how many blocks of dirt, stone and biome surface blocks a drill keeps in its own Restore store, all kinds together.",
                         "With Keep fill on (the Restore tab, #479; off by default) the drill puts those it digs there first; filling takes from it first, then the inventory. 0 = no store.")
                 .defineInRange("restoreStore", LaserRestore.STORE_CAP, 0, LaserRestore.MAX_STORE_CAP);
-        RESTORE_ORIGINAL_PERCENT = B.comment("Laser Restore module (#437): energy of a block put back with the Original material, in percent of a Dirt & stone block (200 = twice).",
+        RESTORE_ORIGINAL_PERCENT = B.comment("Restore module (#437): energy of a block put back with the Original material, in percent of a Dirt & stone block (200 = twice).",
                         "Original still takes the real block (or its plain drop) from the store or inventory.")
                 .defineInRange("restoreOriginalPercent", LaserRestore.ORIGINAL_PERCENT, 100, LaserRestore.MAX_ORIGINAL_PERCENT);
-        AREA_MAX_SIDE = B.comment("Laser Restore area (#438, Chaotic and Creative drills): the widest box two corners may mark, in blocks across (x and z).",
+        AREA_MAX_SIDE = B.comment("Restore area (#438, Chaotic and Creative drills): the widest box two corners may mark, in blocks across (x and z).",
                         "Any height. The job works only in loaded chunks and never loads one.")
                 .defineInRange("restoreAreaMaxSide", LaserRestore.AREA_SIDE, 1, LaserRestore.MAX_AREA_SIDE);
-        AREA_COLUMNS = B.comment("Laser Restore area (#438): columns one job looks at per server tick. Lower it if the server's tick time goes up while a job runs.")
+        AREA_COLUMNS = B.comment("Restore area (#438): columns one job looks at per server tick. Lower it if the server's tick time goes up while a job runs.")
                 .defineInRange("restoreAreaColumnsPerTick", LaserRestore.AREA_COLUMNS, 1, LaserRestore.MAX_AREA_COLUMNS);
-        AREA_BLOCKS = B.comment("Laser Restore area (#438): blocks one job places per server tick, at most. Undo takes a job back " + LaserRestore.AREA_TAKE_BACK
+        AREA_BLOCKS = B.comment("Restore area (#438): blocks one job places per server tick, at most. Undo takes a job back " + LaserRestore.AREA_TAKE_BACK
                         + " times this fast. Lower it if the server's tick time goes up while a job runs.")
                 .defineInRange("restoreAreaBlocksPerTick", LaserRestore.AREA_BLOCKS, 1, LaserRestore.MAX_AREA_BLOCKS);
-        AREA_UNDO = B.comment("Laser Restore area (#438): most blocks the Undo of one area job keeps (about 40 bytes each, in memory only, gone on logout).",
+        AREA_UNDO = B.comment("Restore area (#438): most blocks the Undo of one area job keeps (about 40 bytes each, in memory only, gone on logout).",
                         "Past it the job goes on, but blocks placed after that can't be undone (the player is told). 0 = area jobs can't be undone.")
                 .defineInRange("restoreAreaUndoBlocks", LaserRestore.AREA_UNDO, 0, LaserRestore.MAX_AREA_UNDO);
         CROSS_DIMENSION_FEE = B.comment("Rift Link module: energy per item the drill pays to send drops to another dimension (Rift Vaults are free).")
@@ -113,9 +113,9 @@ public final class LaserDrillConfig {
         String[] range = {"rangeDrake", "rangeWyvern", "rangeDraconic", "rangeChaotic"}, fortune = {null, "fortuneWyvern", "fortuneDraconic", "fortuneChaotic"};
         for (int t = 0; t < LaserDrillMath.TIERS; t++) {
             COST_RANGE[t] = B.comment(tiers[t] + " Laser Range module, each.").defineInRange(range[t], c.range()[t], 0, 1000);
-            if (t > 0) COST_FORTUNE[t] = B.comment(tiers[t] + " Laser Fortune module.").defineInRange(fortune[t], c.fortune()[t], 0, 1000);
+            if (t > 0) COST_FORTUNE[t] = B.comment(tiers[t] + " Fortune module.").defineInRange(fortune[t], c.fortune()[t], 0, 1000);
         }
-        COST_SILK = B.comment("Laser Silk Touch module.").defineInRange("silkTouch", c.silk(), 0, 1000);
+        COST_SILK = B.comment("Silk Touch module.").defineInRange("silkTouch", c.silk(), 0, 1000);
         COST_SMELT = B.comment("Laser Smelt module.").defineInRange("smelt", c.smelt(), 0, 1000);
         COST_MAGNET = B.comment("Laser Magnet module (Magnet on).").defineInRange("laserMagnet", c.magnet(), 0, 1000);
         COST_XP = B.comment("Laser XP module.").defineInRange("xp", c.xp(), 0, 1000);
@@ -123,16 +123,16 @@ public final class LaserDrillConfig {
                 .defineInRange("riftLink", c.riftLink(), 0, 1000);
         COST_RIFT_LINK_OTHER = B.comment("Laser Rift Link module sending to a container in another dimension.")
                 .defineInRange("riftLinkOtherDimension", c.riftLinkOtherDimension(), 0, 1000);
-        COST_FILTER = B.comment("Laser Filter module (Filter on).").defineInRange("filter", c.filter(), 0, 1000);
-        COST_SHEARS = B.comment("Laser Shears module (#416).").defineInRange("shears", c.shears(), 0, 1000);
+        COST_FILTER = B.comment("Filter module (Filter on).").defineInRange("filter", c.filter(), 0, 1000);
+        COST_SHEARS = B.comment("Shears module (#416).").defineInRange("shears", c.shears(), 0, 1000);
         COST_SPEED = B.comment("Draconic Speed module, each.").defineInRange("speedModule", c.speed(), 0, 1000);
         COST_TANK_LINK = B.comment("Laser Tank Link module: per bucket of lava or water it moves (not per block).").defineInRange("tankLink", c.tankLink(), 0, 1000);
         COST_FREEZE = B.comment("Laser Freeze module: per block of lava or water it turns solid.").defineInRange("freeze", c.freeze(), 0, 1000);
         COST_FILL = B.comment("Laser Fill Holes module: per block it places.").defineInRange("fillHoles", c.fill(), 0, 1000);
         COST_LIGHT = B.comment("Laser Light Placer module: per torch it places.").defineInRange("lightPlacer", c.light(), 0, 1000);
-        COST_LIQUID_VOID = B.comment("Laser Liquid Void module (#417): per block of lava or water it clears away.")
+        COST_LIQUID_VOID = B.comment("Liquid Void module (#417): per block of lava or water it clears away.")
                 .defineInRange("liquidVoid", c.liquidVoid(), 0, 1000);
-        COST_RESTORE = B.comment("Laser Restore module (#437): per block it puts back (the block's item is taken too).")
+        COST_RESTORE = B.comment("Restore module (#437): per block it puts back (the block's item is taken too).")
                 .defineInRange("restore", c.restore(), 0, 1000);
         B.pop();
         B.pop();

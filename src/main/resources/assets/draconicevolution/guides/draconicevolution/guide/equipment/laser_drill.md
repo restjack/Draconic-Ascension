@@ -96,14 +96,14 @@ The strip remembers the tab and tile you used last. There is no Depth or Range s
 
 **Items tab**
 
-- **Filter:** with a Laser Filter module, turns the filter on or off. Shift + click it to open the filter screen (below).
+- **Filter:** with a Filter module, turns the filter on or off. Shift + click it to open the filter screen (below).
 - **Magnet:** with a Laser Magnet module, drops go straight into your inventory. Off, they go on as without it.
 - **Chest:** with a Laser Rift Link module, drops go to the linked container. It says "not linked" until you link one.
 - **Tank:** with a Laser Tank Link module, what goes to the linked Rift Tank: off, fluids (lava and water), or fluids and XP. It says "not linked" until you link one.
 - **Fill:** with a Laser Fill Holes module, the block that fills gaps in tunnel walls: cobblestone, cobbled deepslate, stone, deepslate, netherrack, dirt or glass, or off.
 - **Light:** with a Laser Light Placer module, torches go down where it is dark. Off, it places none.
 
-**Restore tab:** with a Laser Restore module in the drill: Restore on or off, its options, Keep fill and Take out. See Restore below. Without the module the tab says how to get one.
+**Restore tab:** with a Restore module in the drill: Restore on or off, its options, Keep fill and Take out. See Restore below. Without the module the tab says how to get one.
 
 **Modules tab:** one tile per kind of module in the drill. Click one to switch it on or off (see Switching modules off, below).
 
@@ -132,8 +132,8 @@ And its own **Laser Drill modules**. Fortune, Silk Touch, Shears, Liquid Void, F
 |---|---|---|
 | Laser Range | Drake, Wyvern, Draconic, Chaotic | The beam reaches +2, +4, +8 or +12 blocks further. Several add up, to 64 blocks. |
 | Laser Efficiency | Drake, Wyvern, Draconic, Chaotic | Each block uses 8%, 15%, 30% or 45% less energy. Several add up, to 45%. |
-| Laser Fortune | Wyvern, Draconic, Chaotic | Fortune I, II or III. Not with Silk Touch. |
-| Laser Silk Touch | one | Silk Touch: ores and glass drop as themselves. Not with Fortune or Smelt. |
+| Fortune | Wyvern, Draconic, Chaotic | Fortune I, II or III. Not with Silk Touch. |
+| Silk Touch | one | Silk Touch: ores and glass drop as themselves. Not with Fortune or Smelt. |
 | Laser Magnet | one | Drops go into your inventory; what doesn't fit lands at your feet. |
 | Laser Smelt | Draconic (fits Draconic and Chaotic drills) | Drops come out smelted, with the furnace's XP. Not with Silk Touch. |
 | Laser XP | one | The XP of what you mine goes straight to you, no orbs. |
@@ -143,11 +143,11 @@ And its own **Laser Drill modules**. Fortune, Silk Touch, Shears, Liquid Void, F
 | Laser Fill Holes | one | Tunnel mode: gaps in the walls, roof and floor are filled from your inventory. |
 | Laser Ore Locate | one | Sneak and use at the air: ores nearby show through the walls (below). |
 | Laser Tank Link | one | Lava, water and XP go to a linked Rift Tank (below). |
-| Laser Filter | one | Keep, void or send each kind of drop (below). |
-| Laser Shears | one | Like shears: leaves, vines, cobwebs, grass, ferns and seagrass drop as themselves (below). |
+| Filter | one | Keep, void or send each kind of drop (below). |
+| Shears | one | Like shears: leaves, vines, cobwebs, grass, ferns and seagrass drop as themselves (below). |
 | Laser Muffler | one | Quiet for everyone near: break sounds, fizzle and hum at 20% (below). |
-| Laser Liquid Void | one | Lava and water in the dig area are cleared away (below). |
-| Laser Restore | one (Wyvern drills and up) | Puts back ground that was dug away, only where the world seed had it (below). |
+| Liquid Void | one | Lava and water in the dig area are cleared away (below). |
+| Restore | one (Wyvern drills and up) | Puts back ground that was dug away, only where the world seed had it (below). |
 
 ### In a Crystal Quarry
 
@@ -166,10 +166,10 @@ Each module that is on adds a share of the drill's energy a block (numbers in `[
 | Module | Adds to each block |
 |---|---|
 | Laser Range | +2% Drake, +5% Wyvern, +10% Draconic, +15% Chaotic, each |
-| Laser Fortune | +10% / +20% / +30% (I / II / III) |
-| Laser Silk Touch | +10% |
+| Fortune | +10% / +20% / +30% (I / II / III) |
+| Silk Touch | +10% |
 | Laser Smelt | +25% |
-| Laser Magnet, Laser XP, Laser Filter, Laser Shears | +5% each |
+| Laser Magnet, Laser XP, Filter, Shears | +5% each |
 | Laser Rift Link | +10% while it sends drops; +20% to another dimension |
 | Draconic Speed | +10% each |
 
@@ -185,7 +185,7 @@ For shared worlds: with a Laser Muffler module in (and on), the drill's break so
 
 Sneak and use the drill on a chest, barrel, drawer controller or [Rift Vault](../machines/rift_vault.md) to link it; do it again on the same container to unlink. The tooltip and the Chest tile show the link. How far it reaches depends on the drill: Drake 64 blocks, Wyvern 256, Draconic anywhere in the same dimension, Chaotic any dimension (for a little energy per item). A Rift Vault is reached from anywhere with a Wyvern drill or better. Only a container you may use takes drops (claims and team rules count). When it is full, too far or its area isn't loaded, the drops go to your inventory, then to your feet, and the action bar says why.
 
-Where drops go, in order: the Laser Filter (below), Smelt, the Junk Filter voids what it lists, then the linked container, then Ender Collection, then your inventory (with the Magnet, or what the container didn't take), then your feet.
+Where drops go, in order: the Filter (below), Smelt, the Junk Filter voids what it lists, then the linked container, then Ender Collection, then your inventory (with the Magnet, or what the container didn't take), then your feet.
 
 ### Light, Freeze and Fill Holes
 
@@ -197,7 +197,7 @@ These place blocks as you would: claims and protected areas count, and in creati
 
 ### Liquid Void
 
-With a Laser Liquid Void module, lava and water blocks in the beam's dig area, sources and flowing, are cleared away; nothing is kept. It is the drill's answer to lava and water when you have no Rift Tank. Who gets the fluid, in order:
+With a Liquid Void module, lava and water blocks in the beam's dig area, sources and flowing, are cleared away; nothing is kept. It is the drill's answer to lava and water when you have no Rift Tank. Who gets the fluid, in order:
 
 1. A linked [Rift Tank](../machines/rift_tank.md) (Tank Link) takes the sources, while it can reach and hold them.
 2. **Freeze**, when it is on, turns what is left to stone or packed ice. Freeze wins: with both on, nothing is voided that Freeze can freeze.
@@ -207,7 +207,7 @@ Only inside the dig area: fluid right beside it stays (Freeze seals that, if it 
 
 ### Restore
 
-With a Laser Restore module (Wyvern drills and up) switched on, holding use fills holes instead of digging. In each column of the drill's grid around where you aim, lowest first, a spot gets a block back only where it is empty now and the world seed says it was solid when the world was made. It never replaces a block, never raises land or fills caves the seed had, never puts back bedrock, and ores never come back (their stone does). Structures such as villages, geode shells and spots beside lava or obsidian are left alone. Claims and protected areas count, as for any block you place. While you hold the drill, the missing ground where you aim glows faintly.
+With a Restore module (Wyvern drills and up) switched on, holding use fills holes instead of digging. In each column of the drill's grid around where you aim, lowest first, a spot gets a block back only where it is empty now and the world seed says it was solid when the world was made. It never replaces a block, never raises land or fills caves the seed had, never puts back bedrock, and ores never come back (their stone does). Structures such as villages, geode shells and spots beside lava or obsidian are left alone. Claims and protected areas count, as for any block you place. While you hold the drill, the missing ground where you aim glows faintly.
 
 The module is on once fitted. Switch it off and on with the **Restore** tile, the first on the strip's Restore tab (or on the Modules tab). Off, the drill digs again.
 
@@ -265,13 +265,13 @@ Sneak and use the drill on a [Rift Tank](../machines/rift_tank.md) to link its c
 
 ### Shears
 
-With a Laser Shears module, the drill cuts like shears: leaves drop as leaves, cobwebs as cobwebs, and vines, glow lichen, grass, ferns, dead bushes, seagrass, hanging roots and the like as themselves. Wool drops as wool anyway. Each block's own loot decides, as it does for real shears, so blocks from other mods that drop themselves to shears do too (packs can add more to the block tag `draconicascension:laser_shearable`). It works with Silk Touch, Fortune and Smelt, and the drops go the usual way: Filter, linked container, Magnet. Other blocks drop as before.
+With a Shears module, the drill cuts like shears: leaves drop as leaves, cobwebs as cobwebs, and vines, glow lichen, grass, ferns, dead bushes, seagrass, hanging roots and the like as themselves. Wool drops as wool anyway. Each block's own loot decides, as it does for real shears, so blocks from other mods that drop themselves to shears do too (packs can add more to the block tag `draconicascension:laser_shearable`). It works with Silk Touch, Fortune and Smelt, and the drops go the usual way: Filter, linked container, Magnet. Other blocks drop as before.
 
 While Shears is on, the beam stops on cobwebs, vines, grass, ferns, flowers, torches and snow layers instead of going through them, so you can aim at one plant and cut just that. Switch Shears off on the Modules tab to dig the stone behind the grass again. Water and lava are still passed through.
 
 ### Filter
 
-With a Laser Filter module, Shift + click the **Filter** tile on the settings strip's Items tab to open the filter screen. It has 9 boxes on a Drake drill, 15 on Wyvern, 21 on Draconic and 27 on Chaotic (the rest show a lock). Each box names one item, or one of its tags, and what happens to it:
+With a Filter module, Shift + click the **Filter** tile on the settings strip's Items tab to open the filter screen. It has 9 boxes on a Drake drill, 15 on Wyvern, 21 on Draconic and 27 on Chaotic (the rest show a lock). Each box names one item, or one of its tags, and what happens to it:
 
 - **Keep:** never into the linked container; on to Ender Collection, your inventory or your feet.
 - **Void:** gone for good.

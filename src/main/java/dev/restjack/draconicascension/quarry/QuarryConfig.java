@@ -74,7 +74,7 @@ public final class QuarryConfig {
                 "distance fee). The Laser Drill's module items fit the quarry too. Creative quarries stay free.").push("moduleCost");
         String[] fortune = {null, "fortuneWyvern", "fortuneDraconic", "fortuneChaotic"};
         for (int l = 1; l <= QuarryModules.MAX_FORTUNE; l++)
-            COST_FORTUNE[l] = B.comment("Fortune " + l + " (the " + fortune[l].substring(7) + " Laser Fortune module).").defineInRange(fortune[l], c.fortune()[l], 0, 1000);
+            COST_FORTUNE[l] = B.comment("Fortune " + l + " (the " + fortune[l].substring(7) + " Fortune module).").defineInRange(fortune[l], c.fortune()[l], 0, 1000);
         COST_SILK = B.comment("Silk Touch.").defineInRange("silkTouch", c.silk(), 0, 1000);
         COST_SHEARS = B.comment("Shears.").defineInRange("shears", c.shears(), 0, 1000);
         COST_LIQUID_VOID = B.comment("Liquid Void (each lava or water block cleared also costs one block).").defineInRange("liquidVoid", c.liquidVoid(), 0, 1000);
