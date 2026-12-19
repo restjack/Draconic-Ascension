@@ -816,7 +816,7 @@ public final class ShieldGameTests {
 
     /**
      * The settings packet's handler: the size is kept up to the tier's radius (99 on a Wyvern gauntlet of radius 3 is
-     * its full size), a smaller one works at once; reflect stays off on a Wyvern gauntlet; friends and the look are
+     * its full size), a smaller one works at once; reflect stays off on a Wyvern (and, #602, a Drake) gauntlet; friends and the look are
      * saved and hash like a click; the dome packet carries the look; switched off: no shield and no drain.
      */
     static void settingsPacket(GameTestHelper h) {
@@ -857,6 +857,12 @@ public final class ShieldGameTests {
                 "the main-hand gauntlet");
         h.assertValueEqual(ShieldOptions.of(held).radius(), 4, "size 4 of 5 kept on the Chaotic gauntlet in the main hand");
         h.assertTrue(Boolean.TRUE.equals(held.get(ShieldGauntlets.REFLECT.get())), "reflect on for a Chaotic gauntlet");
+        // #602: a reflect-on packet for a Drake gauntlet is ignored (its screen greys the switch)
+        ItemStack drake = gauntlet(ShieldMath.DRAKE, FULL);
+        p.setItemInHand(InteractionHand.MAIN_HAND, drake);
+        h.assertTrue(ShieldService.applySettings(p, ShieldService.TARGET_MAIN_HAND, ShieldOptions.DEFAULT, true, ShieldRules.Friends.BOTH),
+                "the main-hand Drake gauntlet");
+        h.assertFalse(Boolean.TRUE.equals(drake.get(ShieldGauntlets.REFLECT.get())), "no reflect on a Drake gauntlet");
         h.succeed();
     }
 

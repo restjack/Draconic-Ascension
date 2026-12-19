@@ -78,6 +78,15 @@ public final class ShieldMath {
         return k.reflect() && t(tier) >= DRACONIC;
     }
 
+    /**
+     * #602: the lowest tier that can reflect (Draconic by default), for the settings screen's greyed Reflect switch on a
+     * tier that can't; -1 when the server allows no tier to reflect.
+     */
+    public static int lowestReflectTier(Combat k) {
+        for (int t = DRAKE; t < TIERS; t++) if (canReflect(k, t)) return t;
+        return -1;
+    }
+
     static int t(int tier) {
         return Math.max(0, Math.min(TIERS - 1, tier));
     }

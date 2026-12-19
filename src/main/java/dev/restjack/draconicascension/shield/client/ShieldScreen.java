@@ -191,7 +191,9 @@ public final class ShieldScreen extends DaScreen {
             SidePanel.flatHeading(root, x, y, W - 12, tr("group.shield"));
             y += 13;
             SidePanel.flatToggleRow(root, x, y, o::on, this::toggleOn, tr("toggle.on"), () -> tip("on", o.on(), tr("toggle.on.info")));
-            SidePanel.flatToggleRow(root, x + COL_B, y, this::reflectShown, this::toggleReflect, tr("toggle.reflect"), this::reflectTip);
+            // #602: greyed where the server or the tier can't reflect (Drake and Wyvern by default), like the Enchanter's Library
+            SidePanel.flatToggleRow(root, x + COL_B, y, this::reflectShown, this::toggleReflect, tr("toggle.reflect"), this::reflectTip)
+                    .setDisabled(() -> !reflectAllowed());
             y += ROW;
             SidePanel.flatToggleRow(root, x, y, this::pulseShown, this::togglePulse, tr("toggle.pulse"), this::pulseTip);
             SidePanel.flatToggleRow(root, x + COL_B, y, this::edgeShown, this::toggleEdge, tr("toggle.edge"), this::edgeTip);
@@ -411,8 +413,22 @@ public final class ShieldScreen extends DaScreen {
         private List<Component> reflectTip() {
             Component info = tr("toggle.reflect.info", NumberFormat.full(ShieldConfig.combat().reflectCost()[Math.min(tier(), ShieldMath.TIERS - 1)]));
             if (!ShieldConfig.combat().reflect()) return tip("reflect", false, info, tr("msg.server_off"));
-            if (!reflectAllowed()) return tip("reflect", false, info, tr("msg.reflect.tier"));
+            if (!reflectAllowed()) return tip("reflect", false, info, cannotReflect());
             return tip("reflect", reflect, info);
+        }
+
+        /**
+         * #602: why Reflect is grey on this tier: "The Drake Shield Gauntlet can't reflect. Draconic and up can.", the
+         * lowest tier read from the config ({@link ShieldMath#lowestReflectTier}).
+         */
+        private Component cannotReflect() {
+            int from = ShieldMath.lowestReflectTier(ShieldConfig.combat());
+            if (from < 0) return tr("msg.server_off");
+            return tr("toggle.reflect.cannot", tierWord(tier()), tierWord(from));
+        }
+
+        private static Component tierWord(int tier) {
+            return Component.translatable("tier.draconicascension.injector." + ShieldMath.TIER_NAMES[Math.max(0, Math.min(tier, ShieldMath.TIERS - 1))]);
         }
 
         private List<Component> pulseTip() {
