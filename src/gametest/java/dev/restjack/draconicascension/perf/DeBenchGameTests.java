@@ -148,6 +148,8 @@ public final class DeBenchGameTests {
                         h.assertTrue(fx.entries > 0, k.name() + ": no crystal effect update in a working network (no energy flowing?)");
                     if (s.type() == DePlan.Type.REACTOR && s.working())
                         h.assertTrue(state.contains("RUNNING"), k.name() + ": the reactor stopped running: " + state);
+                    if (s.type() == DePlan.Type.GENERATORS_PLAIN) // the capacitor under each takes what it makes
+                        h.assertTrue(state.contains(s.units() + " of " + s.units() + " generators active"), k.name() + ": generators stopped: " + state);
                     PerfWorld.clear(level, k, origin[0]);
                     for (BlockPos p : BlockPos.betweenClosed(box[0], box[1]))
                         h.assertTrue(level.getBlockState(p).isAir(), k.name() + ": left after the clear at " + p.subtract(origin[0]) + ": " + level.getBlockState(p));

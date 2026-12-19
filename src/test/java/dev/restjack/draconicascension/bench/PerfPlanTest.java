@@ -8,7 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -198,7 +200,8 @@ class PerfPlanTest {
             want.add("de_crystals_" + n + "_working");
         }
         want.addAll(List.of("de_energy_core", "de_energy_core_working", "de_reactor", "de_reactor_running", "de_fusion", "de_fusion_working",
-                "de_generators", "de_generators_working", "de_vs_da_crystals", "de_crystals_only_200", "da_crystals_only_200"));
+                "de_generators", "de_generators_working", "de_generator_sinks", "de_generators_working_plain", "de_vs_da_crystals",
+                "de_crystals_only_200", "da_crystals_only_200"));
         Set<String> clientOnly = Set.of("de_vs_da_crystals", "de_crystals_only_200", "da_crystals_only_200");
         assertEquals(want, new ArrayList<>(DePlan.SCENES.keySet()), "the scenes, in run order");
         for (String n : want) {
@@ -267,6 +270,32 @@ class PerfPlanTest {
                 assertEquals(n, l.stream().filter(p -> p.block().matches("draconicevolution:wyvern_(relay|io|wireless)_crystal\\{tech_level:1b}")).count());
                 for (PerfPlan.Placed p : l) assertTrue(p.z() >= 1, "nothing behind the camera: " + p);
             }
+        }
+    }
+
+    @Test
+    void generatorScenesSplitTheSinksFromTheGenerators() {
+        // #518 follow-up: de_generators_working minus de_generator_sinks is the working generators' own cost
+        String gen = "draconicevolution:generator[facing=north]";
+        Map<String, Map<String, Long>> count = new LinkedHashMap<>();
+        for (String n : List.of("de_generators", "de_generators_working", "de_generator_sinks", "de_generators_working_plain")) {
+            Map<String, Long> c = new LinkedHashMap<>();
+            for (PerfPlan.Placed p : PerfPlan.layout(kind(n))) c.merge((p.y() == 0 ? "under " : "") + p.block(), 1L, Long::sum);
+            count.put(n, c);
+        }
+        long g = DePlan.GENERATORS;
+        assertEquals(Map.of("under " + DePlan.POST, g, gen, g), count.get("de_generators"));
+        assertEquals(Map.of("under " + DePlan.SINK, g, gen, g), count.get("de_generators_working"));
+        assertEquals(Map.of("under " + DePlan.SINK, g), count.get("de_generator_sinks"), "the same sinks, no generator");
+        assertEquals(Map.of("under " + DePlan.PLAIN_SINK, g, gen, g), count.get("de_generators_working_plain"), "a capacitor under each");
+        assertFalse(DePlan.PLAIN_SINK.startsWith(DePlan.DA), "the plain sink is Draconic's capacitor (no block renderer), not a DA core");
+        // the sinks stand where the working scene's do
+        List<PerfPlan.Placed> work = PerfPlan.layout(kind("de_generators_working")).stream().filter(p -> p.y() == 0).toList();
+        assertEquals(work, PerfPlan.layout(kind("de_generator_sinks")));
+        for (String n : List.of("de_generator_sinks", "de_generators_working_plain")) {
+            DePlan.Scene s = DePlan.scene(kind(n));
+            assertTrue(s.working(), n);
+            assertEquals(DePlan.GENERATORS, s.units(), n);
         }
     }
 

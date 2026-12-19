@@ -30,7 +30,14 @@ public final class DePlan {
     static final String SINK = DA + "creative_compact_energy_core";
 
     /** What a scene is. */
-    public enum Type { CRYSTALS, CORE, REACTOR, FUSION, GENERATORS, DE_VS_DA, DE_SIDE, DA_SIDE }
+    public enum Type {
+        CRYSTALS, CORE, REACTOR, FUSION, GENERATORS,
+        /** The working generators' sinks alone: no generator over them (#518 follow-up: the sinks' own cost). */
+        GENERATOR_SINKS,
+        /** Working generators pushing into a sink with no block renderer: a Creative OP Capacitor (#518 follow-up). */
+        GENERATORS_PLAIN,
+        DE_VS_DA, DE_SIDE, DA_SIDE
+    }
 
     /** One DE kind: {@code units} of its {@code type}, idle or {@code working}; {@code bind}: DA Rift Crystals to bind (client scene). */
     public record Scene(String name, Type type, int units, boolean working, boolean bind) {}
@@ -58,6 +65,8 @@ public final class DePlan {
         put(m, new Scene("de_fusion_working", Type.FUSION, FUSION_UNITS.size(), true, false));
         put(m, new Scene("de_generators", Type.GENERATORS, GENERATORS, false, false));
         put(m, new Scene("de_generators_working", Type.GENERATORS, GENERATORS, true, false));
+        put(m, new Scene("de_generator_sinks", Type.GENERATOR_SINKS, GENERATORS, true, false));
+        put(m, new Scene("de_generators_working_plain", Type.GENERATORS_PLAIN, GENERATORS, true, false));
         put(m, new Scene("de_vs_da_crystals", Type.DE_VS_DA, 2 * SIDE_BY_SIDE, true, true));
         put(m, new Scene("de_crystals_only_200", Type.DE_SIDE, ONE_SIDE, true, false));
         put(m, new Scene("da_crystals_only_200", Type.DA_SIDE, ONE_SIDE, true, true));
@@ -270,9 +279,22 @@ public final class DePlan {
     }
 
     private static void generators(List<PerfPlan.Placed> out, boolean working) {
+        generators(out, working ? SINK : POST, true); // a working generator pushes into the sink under it
+    }
+
+    /**
+     * A sink with no block renderer: Draconic's Creative OP Capacitor takes up to its rate from any side (and its own push
+     * goes nowhere: a generator takes no energy). Under a working generator it stands in for {@link #SINK}, whose
+     * renderer (DA's Compact Core: sphere, shell and rings each frame, never the cached mesh as the Creative core is held
+     * half full) was most of de_generators_working's frame.
+     */
+    static final String PLAIN_SINK = SOURCE;
+
+    /** {@code under} on each generator spot at y 0, and a generator over it when {@code generator} (else nothing). */
+    private static void generators(List<PerfPlan.Placed> out, String under, boolean generator) {
         for (int[] s : generatorSpots()) {
-            out.add(new PerfPlan.Placed(s[0], 0, s[1], working ? SINK : POST)); // a working generator pushes into the sink under it
-            out.add(new PerfPlan.Placed(s[0], 1, s[1], DE + "generator[facing=north]"));
+            out.add(new PerfPlan.Placed(s[0], 0, s[1], under));
+            if (generator) out.add(new PerfPlan.Placed(s[0], 1, s[1], DE + "generator[facing=north]"));
         }
     }
 
@@ -316,6 +338,8 @@ public final class DePlan {
             case REACTOR -> reactor(out);
             case FUSION -> fusion(out, s.working);
             case GENERATORS -> generators(out, s.working);
+            case GENERATOR_SINKS -> generators(out, SINK, false); // nothing feeds them: a Creative core holds itself half full anyway
+            case GENERATORS_PLAIN -> generators(out, PLAIN_SINK, true);
             case DE_VS_DA -> deVsDa(out);
             case DE_SIDE -> network(out, leftNetwork(s.units), true);
             case DA_SIDE -> riftSide(out, rightSpots(s.units));
