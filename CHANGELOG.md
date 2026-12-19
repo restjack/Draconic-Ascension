@@ -208,6 +208,10 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Showcase datapack (#601): `/function da:powered_showcase` now powers and links itself a second after it builds, in
+  any game (no dev run or JVM flag). `/da devshowcase bind`, which it runs, is now there for ops (permission level 2)
+  in every game; it only touches blocks inside the showcase marker's box and leaves Rift and Weave blocks another
+  player owns alone.
 - **GPU glass** (#431) and the Compact Energy Core's **GPU shell** (#596) client options are now on by default (faster
   with many crystals and cores in view; overlapping see-through parts can draw in another order). A client config file
   you already have keeps its saved value.

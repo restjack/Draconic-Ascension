@@ -13,8 +13,8 @@ Usage (game closed; one client at a time):
   Output: <out>/blocks/<id>.png (512 px, block alone on a plain floor), <out>/screens/<id>.png (1280x720, the
   screen right-clicking the block opens), <out>/showcase/*.png (the da:all_showcase rows from above).
   --only powered (not in the default list, #366; camera spots untested): <out>/showcase/powered_*.png, da:powered_showcase
-             (run from the all_showcase spot, so it builds 110 east of it) after /da devshowcase bind, which the dev
-             client registers (dev run only).
+             (run from the all_showcase spot, so it builds 110 east of it), which binds itself (#601); the extra
+             /da devshowcase bind after it changes nothing.
   --only gear (not in the default list, #180): <out>/gear/<look>_*.png, the Drake gear on an armour stand, in item
              frames, on the floor and in the hand (first and third person), in the look --drake-look names (default
              OWN; written into run/client/config/draconicascension-client.toml before the game starts).
@@ -116,7 +116,7 @@ POWERED = (110, 151, 0)   # #366: da:powered_showcase run at 0 151 0 builds its 
 
 
 def powered_steps():
-    """#366: the powered showcase, bound by the dev-only /da devshowcase bind, then a few views. The camera spots are
+    """#366: the powered showcase (it binds itself, #601; the extra /da devshowcase bind is harmless), then a few views. The camera spots are
     worked out from the layout in da:powered_area and not yet tried in game (untested): move them once the pictures
     are seen."""
     x, y, z = POWERED

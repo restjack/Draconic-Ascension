@@ -91,6 +91,7 @@ unless the "Who" column says otherwise.
 | `RiftItems` | Dimensional upgrade used | Bar | Done; Notice (not needed, already); Fail (not yours) | `rift.upgrade_*`, `rift.no_edit` |
 | `GuideBook` (via `GuideNet`) | a Guide button (every Info window, the Rift screens' Info page, #256 / #272) pressed without GuideME | Chat "[Guide]" | Notice | `guide_missing` |
 | `RiftCommands` | party invite / joined, to the other player | Chat | Notice | `command.draconicascension.rift.party_invite`, `.party_added` |
+| `DevShowcase` (#601) | the powered showcase bound (or none found) when da:powered_bind runs the bind from a scheduled function, whose own replies are silent | Chat "[Showcase]" | Info; Fail red | none (a capture tool's English line, as its command replies) |
 | `ChargerTile` | Link Card paired / refused / full; placed again; someone else's charger | Bar; Chat (restored) | Done; Fail | `rift_charger.*`, `rift_card.not_yours` |
 | `LinkCard` | card bound (code) / re-bound; card info; not yours | Chat "[Link Card]"; Bar | Done / Notice; Info; Fail | `rift_card.*` |
 | `ChargeService` via `AlertSender` (#167) | your charging failed over / came back / stopped; the charger owner's copy | Alert: chat + toast to you; chat to the owner | what happened Done / Notice / Fail; Notice | `rift_page.switch.*` |

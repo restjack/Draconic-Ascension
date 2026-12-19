@@ -20,15 +20,20 @@ Copy the `da_showcase` folder into `<world>/datapacks/`, then in game `/reload` 
 
 ## The powered showcase (#366)
 
-1. Start a dev game from the checkout: `bash ./gradlew runClient` (or `runServer`). The binder command below only
-   exists in a dev run. In a normal instance with the release jar, add the JVM argument
-   `-Ddraconicascension.devshowcase=true` to get it; without either it is not registered, so players never see it.
-2. Stand on a flat spot and run `/function da:powered_showcase`.
-3. Fly about 110 blocks east into the new area and run `/da devshowcase bind` (op). It works on every powered showcase
-   within 256 blocks (the function leaves a marker entity at its corner) and says what it bound. Running it again
-   changes nothing that is already bound.
+1. In any game (a normal instance with the release jar is fine, #601), as an op, stand on a flat spot and run
+   `/function da:powered_showcase`.
+2. That's all: a second later the function runs `da:powered_bind`, which runs `/da devshowcase bind` as you, from
+   where you stand, and says in chat what it bound. The bind works on every powered showcase within 256 blocks (the
+   function leaves a marker entity at its corner) and only on the blocks inside each marker's box (65 x 15 x 119 from
+   x -8, y -2, z -4 of the machine area's corner); Rift and Weave blocks another player owns are left alone. Running
+   it again changes nothing that is already bound, so `/da devshowcase bind` by hand in the area is safe too (needed
+   only when the function ran from the server console, which has no player to own the channel).
 
-Without step 3 the machines still get power (the crystal links and Field Crystals come from the datapack), but the
+`/da devshowcase bind` is registered in every game, op-only (permission level 2, as every `/da` command but help and
+report). `/da devshowcase form`, `/da devlook` and `/da devshot` stay dev-only: they exist only in a dev run
+(`bash ./gradlew runClient` / `runServer`) or with the JVM argument `-Ddraconicascension.devshowcase=true`.
+
+Without the bind the machines still get power (the crystal links and Field Crystals come from the datapack), but the
 Rift crystals have no channel, the Weave is not linked, the spawners have no soul, and the Charger, Magnet, Pedestal
 and Mob Grinder don't list their relay in their own screen.
 
@@ -67,5 +72,9 @@ are powered but only work with Mystical Agriculture's Chaos crop.
   `da:powered_showcase`; `da:all_showcase` does not run the powered functions.
 - GameTests: `showcase_commands_parse` parses every line of every function; `powered_deco_joins_hold` runs
   `da:powered_deco` on a plot and checks every join; `powered_weave_lamps_light` runs `da:powered_weave` and the binder;
-  `powered_bind_feeds_machines` checks the binder and the power on a small copy of the rows.
+  `powered_bind_feeds_machines` checks the binder and the power on a small copy of the rows;
+  `powered_showcase_binds_in_a_normal_game` (#601) registers `/da` as a release jar does and checks the bind is there
+  at permission level 2 (form, devlook, devshot are not), that the function schedules it, and that it binds that copy
+  through the command, leaves blocks just outside the box and a block another player owns alone, and changes nothing
+  the second time.
 - `python tools/capture_wiki.py ... --only powered` takes pictures of it (the camera spots are not tried yet).

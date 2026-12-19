@@ -27,7 +27,8 @@ More on the powered showcase and the checks: `tools/capture/README.md`.
 | `da:kit_new` | 40 west, z 98-100 (run by all_showcase) | #597: three chests: the quarry blocks and modules, the Laser Drill modules a quarry takes (Filter with Trash, Fill, Restore, XP and more), and the gauntlets, Chrono Crystals, Compact Cores, Weave I/Os and newer machines. |
 | `da:de_render_showcase` | 100 west, z 2-52 (run by all_showcase) | #597: Draconic Evolution look checks: the reactor of `da:reactor_test` (built, not started), a tier 1 Energy Core with Input and Output pylons, a linked crystal network from Basic to Chaotic with energy flowing, the other crystals unlinked, and three Generators. Form the core with `/da devshowcase form` (dev runs) or its Assemble button. |
 | `da:reactor_test` | 12 north, 5 up (also run by de_render_showcase) | A Draconic Reactor for the Network Monitor check (#15). |
-| `da:powered_showcase` | 110 east | #366: every machine that takes power, powered; then `/da devshowcase bind` (dev runs). Runs `da:powered_area`, `da:powered_weave` and `da:powered_deco`. |
+| `da:powered_showcase` | 110 east | #366: every machine that takes power, powered. Runs `da:powered_area`, `da:powered_weave` and `da:powered_deco`, then (#601) `da:powered_bind` a second later, so it ends powered and linked in any game. |
+| `da:powered_bind` | (scheduled) | #601: runs `/da devshowcase bind` (op-only, every game) as the player who ran powered_showcase: Rift channel, Weave links, souls, owners, only inside the showcase's box. |
 | `da:powered_area` | (run by powered_showcase) | The powered machine rows. |
 | `da:powered_weave` | (run by powered_showcase) | The Weave loops, one per tier. |
 | `da:powered_deco` | (run by powered_showcase) | The deco join sections. |
@@ -39,7 +40,7 @@ More on the powered showcase and the checks: `tools/capture/README.md`.
 
 - The Shield Gauntlet's dome shows only on a player wearing it; Restore and Flatten wait for Start.
 - The miner starts by itself only in the overworld (`/da quarry start` names the dimension); elsewhere press Start.
-- Weave jewels that pulse need something moving (the powered showcase after `/da devshowcase bind`).
+- Weave jewels that pulse need something moving (the powered showcase, which binds itself).
 
 ## Checks
 

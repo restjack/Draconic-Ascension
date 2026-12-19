@@ -5,8 +5,8 @@
 # linked_crystals offsets: this crystal minus the other, so the links work from a datapack) to the crystal-linked
 # machines of its row; DA crystals
 # (Rift, Field, Ward, Solar, Network Monitor) list the relay back, as the Crystal Binder does. The Charger, Magnet,
-# Pedestal and Mob Grinder keep their links as world positions: the relay feeds them from here, and the dev-only
-# /da devshowcase bind (docs in tools/capture/README.md) adds their side of the link and the rest:
+# Pedestal and Mob Grinder keep their links as world positions: the relay feeds them from here, and
+# /da devshowcase bind (run by da:powered_bind; docs in tools/capture/README.md) adds their side of the link and the rest:
 # the Rift channel, Weave links, souls, Vault channels.
 # Machines without crystal links take power from a Field Crystal in their group (one per tier, south of row 28).
 fill ~-6 ~-1 ~-2 ~52 ~-1 ~36 minecraft:smooth_stone

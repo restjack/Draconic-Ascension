@@ -30,6 +30,8 @@ import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RedstoneLampBlock;
@@ -74,6 +76,7 @@ public final class ShowcaseGameTests {
                 new DAGameTests.Test("powered_deco_joins_hold", DAGameTests.AIR_32x6x32, 40, ShowcaseGameTests::decoJoinsHold), // #366
                 new DAGameTests.Test("powered_weave_lamps_light", DAGameTests.AIR_32x4x32, 100, ShowcaseGameTests::weaveLampsLight), // #366
                 new DAGameTests.Test("powered_bind_feeds_machines", DAGameTests.AIR_32x4x32, 300, ShowcaseGameTests::bindFeedsMachines), // #366
+                new DAGameTests.Test("powered_showcase_binds_in_a_normal_game", DAGameTests.AIR_32x4x32, 300, ShowcaseGameTests::bindsInANormalGame), // #601
                 new DAGameTests.Test("de_screens_function_builds", DAGameTests.AIR_40x12x30, 80, ShowcaseGameTests::deScreensBuilds), // #409
                 new DAGameTests.Test("newer_showcase_areas_load", DAGameTests.AIR_40x12x30, 200, ShowcaseGameTests::newerAreasLoad)); // #597
     }
@@ -246,6 +249,24 @@ public final class ShowcaseGameTests {
     static final String SPAWNER_DATA = "{bc_managed_data:{rs_mode:{value:1b},cap:4}}";
     static final String SPAWNER_LINE = "setblock ~7 ~0 ~3 draconicascension:wyvern_soul_spawner" + SPAWNER_DATA;
 
+    /** The small copy of the powered rows that bindFeedsMachines and #601's bindsInANormalGame build. */
+    static final List<String> BIND_ROWS = List.of(
+            "fill ~-4 ~-1 ~-4 ~20 ~-1 ~20 minecraft:smooth_stone",
+            "setblock ~0 ~0 ~0 draconicevolution:creative_op_capacitor",
+            "setblock ~0 ~1 ~0 draconicevolution:chaotic_io_crystal{tech_level:3b,linked_crystals:[[I;0,1,-4]]}",
+            "setblock ~0 ~0 ~4 draconicevolution:draconic_relay_crystal{tech_level:2b,linked_crystals:[[I;0,-1,4],[I;-3,0,0],[I;-6,0,0],[I;-9,0,0]]}",
+            "setblock ~3 ~0 ~4 draconicascension:drake_rift_charger",
+            "setblock ~6 ~0 ~4 draconicascension:drake_rift_crystal{tech_level:0b,rc_set:{mode:0},linked_crystals:[[I;6,0,0]]}",
+            "setblock ~9 ~0 ~4 draconicascension:drake_field_crystal{tech_level:0b,fc_rad:[I;4,1,1],linked_crystals:[[I;9,0,0]]}",
+            "setblock ~12 ~0 ~4 draconicascension:creative_rift_crystal{tech_level:3b,rc_set:{void:1b,mode:1,vcap:1000L}}",
+            "setblock ~15 ~0 ~4 draconicascension:rift_meter",
+            "setblock ~8 ~0 ~5 draconicascension:drake_launch_pad[facing=south]",
+            "setblock ~10 ~0 ~5 draconicascension:drake_rift_tank{tank:{c:[I;14,14,11],scope:0}}",
+            "setblock ~11 ~0 ~3 draconicascension:drake_rift_vault[facing=north]{rv:{key:\"public/14.14.11\"}}",
+            SPAWNER_LINE,
+            "setblock ~7 ~0 ~2 minecraft:lever[face=floor,facing=north,powered=false]",
+            "setblock ~7 ~0 ~7 draconicascension:wyvern_mob_grinder[facing=north]");
+
     /**
      * A small copy of the powered rows, in the same command forms as da:powered_area: a Creative OP Capacitor and an I/O
      * Crystal feed a relay linked (DE's saved offsets, this crystal minus the other) to a Charger, a Drake Rift Crystal (In) and a Drake Field Crystal whose
@@ -259,24 +280,8 @@ public final class ShowcaseGameTests {
     static void bindFeedsMachines(GameTestHelper helper) {
         for (String l : function(helper, "powered_area"))
             if (l.contains("_soul_spawner")) helper.assertTrue(l.endsWith("_soul_spawner" + SPAWNER_DATA), "powered_area spawner line differs from this test's: " + l);
-        List<String> lines = List.of(
-                "fill ~-4 ~-1 ~-4 ~20 ~-1 ~20 minecraft:smooth_stone",
-                "setblock ~0 ~0 ~0 draconicevolution:creative_op_capacitor",
-                "setblock ~0 ~1 ~0 draconicevolution:chaotic_io_crystal{tech_level:3b,linked_crystals:[[I;0,1,-4]]}",
-                "setblock ~0 ~0 ~4 draconicevolution:draconic_relay_crystal{tech_level:2b,linked_crystals:[[I;0,-1,4],[I;-3,0,0],[I;-6,0,0],[I;-9,0,0]]}",
-                "setblock ~3 ~0 ~4 draconicascension:drake_rift_charger",
-                "setblock ~6 ~0 ~4 draconicascension:drake_rift_crystal{tech_level:0b,rc_set:{mode:0},linked_crystals:[[I;6,0,0]]}",
-                "setblock ~9 ~0 ~4 draconicascension:drake_field_crystal{tech_level:0b,fc_rad:[I;4,1,1],linked_crystals:[[I;9,0,0]]}",
-                "setblock ~12 ~0 ~4 draconicascension:creative_rift_crystal{tech_level:3b,rc_set:{void:1b,mode:1,vcap:1000L}}",
-                "setblock ~15 ~0 ~4 draconicascension:rift_meter",
-                "setblock ~8 ~0 ~5 draconicascension:drake_launch_pad[facing=south]",
-                "setblock ~10 ~0 ~5 draconicascension:drake_rift_tank{tank:{c:[I;14,14,11],scope:0}}",
-                "setblock ~11 ~0 ~3 draconicascension:drake_rift_vault[facing=north]{rv:{key:\"public/14.14.11\"}}",
-                SPAWNER_LINE,
-                "setblock ~7 ~0 ~2 minecraft:lever[face=floor,facing=north,powered=false]",
-                "setblock ~7 ~0 ~7 draconicascension:wyvern_mob_grinder[facing=north]");
         BlockPos min = worldMin(helper, 32, 32), o = min.offset(4, 1, 4);
-        List<String> bad = runLines(helper, lines, o);
+        List<String> bad = runLines(helper, BIND_ROWS, o);
         helper.assertTrue(bad.isEmpty(), "lines failed:\n" + String.join("\n", bad));
         FakePlayer p = player(helper, "da-test-bind");
         DevShowcase.Result r = DevShowcase.bind(helper.getLevel(), min, min.offset(31, 3, 31), p);
@@ -310,6 +315,106 @@ public final class ShowcaseGameTests {
             helper.assertTrue(!spawner.redstoneLetsRun(), "the spawner must not run without a signal");
             helper.assertValueEqual((int) spawner.status.get(), SpawnerLogic.ST_OFF, "the spawner's status (off by redstone)");
             helper.assertValueEqual(spawner.spawned.get(), 0L, "mobs made with the lever off");
+            helper.killAllEntitiesOfClass(Cow.class);
+            dropChannel(helper, p);
+        });
+    }
+
+    /** #601: how high above its plot bindsInANormalGame builds, so the marker's full-size box holds no other test's blocks. */
+    static final int SKY = 100;
+
+    /**
+     * #601: the bind in a normal game. A {@code /da} tree registered as a release jar registers it (no dev run, no
+     * system property) has {@code /da devshowcase bind}, op-only at permission level 2, and not the dev-only form,
+     * devlook and devshot. da:powered_showcase schedules da:powered_bind, which runs that bind. Then the small copy of
+     * the rows is built high above the plot with the function's marker, and the bind runs through that normal-game tree
+     * as a level 2 player: the Charger lists its relay and fills, the Rift blocks share the showcase channel and power
+     * flows, the spawner has a soul. Blocks just above and below the marker's box, and a Rift Crystal in the box that
+     * another player owns, are left alone; a second run changes nothing.
+     */
+    static void bindsInANormalGame(GameTestHelper helper) {
+        var level = helper.getLevel();
+        com.mojang.brigadier.CommandDispatcher<CommandSourceStack> normal = new com.mojang.brigadier.CommandDispatcher<>();
+        FeatureCommand.register(normal, false);
+        var da = normal.getRoot().getChild("da");
+        var dev = da.getChild("devshowcase");
+        helper.assertTrue(dev != null && dev.getChild("bind") != null, "/da devshowcase bind is registered in a normal game");
+        helper.assertTrue(dev.getChild("form") == null && da.getChild("devlook") == null && da.getChild("devshot") == null,
+                "form, devlook and devshot stay dev-only");
+        CommandSourceStack base = level.getServer().createCommandSourceStack().withLevel(level).withSuppressedOutput();
+        helper.assertTrue(!dev.canUse(base.withPermission(PermissionSet.NO_PERMISSIONS)), "a player who is not an op can't use the bind");
+        helper.assertTrue(!dev.canUse(base.withPermission(LevelBasedPermissionSet.MODERATOR)), "permission level 1 can't use the bind");
+        helper.assertTrue(dev.canUse(base.withPermission(LevelBasedPermissionSet.GAMEMASTER)), "permission level 2 can use the bind");
+
+        helper.assertTrue(function(helper, "powered_showcase").stream().anyMatch(l -> l.startsWith("schedule function da:powered_bind ")),
+                "da:powered_showcase schedules da:powered_bind");
+        helper.assertTrue(function(helper, "powered_bind").stream().anyMatch(l -> !l.startsWith("#") && l.endsWith(" run da devshowcase bind")),
+                "da:powered_bind runs /da devshowcase bind");
+        CommandSourceStack op = base.withPermission(LevelBasedPermissionSet.GAMEMASTER);
+        helper.assertTrue(Commands.getParseException(normal.parse("da devshowcase bind", op)) == null, "the bind parses on the normal-game tree");
+
+        BlockPos min = worldMin(helper, 32, 32), o = min.offset(4, 1 + SKY, 4);
+        List<String> bad = runLines(helper, BIND_ROWS, o);
+        BlockPos above = o.offset(7, DevShowcase.MAX_Y + 1, 3), below = o.offset(7, DevShowcase.MIN_Y - 1, 3), foreignAt = o.offset(14, 0, 9);
+        bad.addAll(runLines(helper, List.of(
+                "setblock ~7 ~" + (DevShowcase.MAX_Y + 1) + " ~3 draconicascension:wyvern_soul_spawner",
+                "setblock ~7 ~" + (DevShowcase.MIN_Y - 1) + " ~3 draconicascension:wyvern_soul_spawner",
+                "setblock ~7 ~" + (DevShowcase.MAX_Y + 1) + " ~6 draconicascension:drake_rift_crystal",
+                "setblock ~14 ~0 ~9 draconicascension:drake_rift_crystal",
+                "summon minecraft:marker ~ ~ ~ {Tags:[\"" + DevShowcase.MARKER_TAG + "\"]}"), o));
+        helper.assertTrue(bad.isEmpty(), "lines failed:\n" + String.join("\n", bad));
+        FakePlayer other = player(helper, "da-test-other");
+        RiftCrystalTile foreign = tile(helper, foreignAt, RiftCrystalTile.class);
+        foreign.riftClaim(other);
+        RiftCrystalTile outside = tile(helper, o.offset(7, DevShowcase.MAX_Y + 1, 6), RiftCrystalTile.class);
+
+        FakePlayer p = player(helper, "da-test-601");
+        p.setPos(Vec3.atCenterOf(o));
+        CommandSourceStack src = op.withEntity(p).withPosition(Vec3.atCenterOf(o));
+        int[] ran = new int[2];
+        try {
+            ran[0] = normal.execute("da devshowcase bind", src);
+        } catch (CommandSyntaxException e) {
+            helper.fail("the bind failed in a normal game: " + e.getMessage());
+        }
+        helper.assertValueEqual(ran[0], 1, "markers bound");
+
+        BlockPos relay = o.offset(0, 0, 4);
+        ChargerTile charger = tile(helper, o.offset(3, 0, 4), ChargerTile.class);
+        RiftCrystalTile in = tile(helper, o.offset(6, 0, 4), RiftCrystalTile.class);
+        RiftCrystalTile sink = tile(helper, o.offset(12, 0, 4), RiftCrystalTile.class);
+        RiftDeviceTile meter = tile(helper, o.offset(15, 0, 4), RiftDeviceTile.class);
+        LaunchPadTile pad = tile(helper, o.offset(8, 0, 5), LaunchPadTile.class);
+        SoulSpawnerTile spawner = tile(helper, o.offset(7, 0, 3), SoulSpawnerTile.class);
+        helper.assertTrue(charger.getLinks().contains(relay), "the Charger lists the relay");
+        var channel = in.channel();
+        helper.assertTrue(channel != null && channel.equals(sink.channel()) && channel.equals(meter.channel()), "one channel for the Rift blocks");
+        helper.assertTrue(p.getUUID().equals(in.owner()), "the player who ran the bind owns the Rift Crystal");
+        helper.assertTrue(!spawner.soul.get().isEmpty(), "the spawner in the box has a soul");
+        helper.assertTrue(tile(helper, above, SoulSpawnerTile.class).soul.get().isEmpty(), "a spawner just above the box keeps no soul");
+        helper.assertTrue(tile(helper, below, SoulSpawnerTile.class).soul.get().isEmpty(), "a spawner just below the box keeps no soul");
+        helper.assertTrue(outside.owner() == null && outside.channel() == null, "a Rift Crystal just above the box is not claimed");
+        helper.assertTrue(other.getUUID().equals(foreign.owner()) && foreign.channel() == null, "a Rift Crystal another player owns keeps its owner");
+
+        int links = charger.getLinks().size();
+        try {
+            ran[1] = normal.execute("da devshowcase bind", src);
+        } catch (CommandSyntaxException e) {
+            helper.fail("the second bind failed: " + e.getMessage());
+        }
+        helper.assertValueEqual(ran[1], 1, "markers bound the second time");
+        helper.assertValueEqual(charger.getLinks().size(), links, "the Charger's links after a second bind");
+        helper.assertTrue(channel.equals(in.channel()) && channel.equals(meter.channel()), "the same channel after a second bind");
+        long showcaseChannels = RiftData.get(level.getServer()).channels.values().stream()
+                .filter(ch -> DevShowcase.CHANNEL.equals(ch.name) && p.getUUID().equals(ch.owner)).count();
+        helper.assertValueEqual((int) showcaseChannels, 1, "showcase channels after a second bind");
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(charger.opStorage.getOPStored() > 0, "the Charger fills from the relay");
+            helper.assertTrue(sink.voidTotal() > 0, "the Void eats what the In crystal takes from the relay");
+            helper.assertTrue(pad.energy.getOPStored() > 0, "the Field Crystal powers the Launch Pad");
+            for (var m : level.getEntitiesOfClass(net.minecraft.world.entity.Marker.class, new net.minecraft.world.phys.AABB(o).inflate(2)))
+                m.discard();
             helper.killAllEntitiesOfClass(Cow.class);
             dropChannel(helper, p);
         });
