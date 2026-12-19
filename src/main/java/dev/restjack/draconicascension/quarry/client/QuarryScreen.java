@@ -686,10 +686,30 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         place(text(g, () -> tr("sides.title")).setTooltip(this::sidesTip), g, kx, PAGE_Y + 1, kw, 9);
         place(text(g, this::sidesCount).setTooltip(this::sidesTip), g, kx, PAGE_Y + SIDES_COUNT_Y, kw, 9);
         place(text(g, () -> tr("sides.hint").withStyle(ChatFormatting.DARK_GRAY)), g, kx, PAGE_Y + SIDES_HINT_Y, kw, 9);
+        // #600: Out and Both sides also take liquids and liquid XP; greyed note when no mod adds liquid XP
+        place(note(g, () -> tr("sides.liquids").withStyle(ChatFormatting.GRAY)).setTooltip(this::sidesXpTip), g, kx, PAGE_Y + SIDES_NOTE_Y, kw, SIDES_NOTE_LINES * 10);
+        GuiElement<?> noXp = group(g, () -> !dev.restjack.draconicascension.ui.XpTanks.liquid());
+        place(note(noXp, () -> tr("sides.no_liquid_xp").withStyle(ChatFormatting.DARK_GRAY)).setTooltip(this::sidesXpTip), noXp,
+                kx, PAGE_Y + SIDES_NO_XP_Y, kw, SIDES_NO_XP_LINES * 10);
     }
 
     /** #564: the rows beside the Sides view, below the title: the counts and the hint (the legend has the modes). */
     static final int SIDES_COUNT_Y = 14, SIDES_HINT_Y = 26;
+    /** #600: the liquids note below the hint (at most its lines, 10 px each), and the no-liquid-XP note below it. */
+    static final int SIDES_NOTE_Y = 40, SIDES_NOTE_LINES = 3, SIDES_NO_XP_Y = SIDES_NOTE_Y + SIDES_NOTE_LINES * 10 + 2, SIDES_NO_XP_LINES = 5;
+
+    /** #600: a wrapped line of words. */
+    private static GuiText note(GuiElement<?> g, Supplier<Component> t) {
+        return new GuiText(g, t).setTextColour(Palette.BG::text).setShadow(false).setAlignment(Align.LEFT).setTrim(false).setWrap(true);
+    }
+
+    /** #600: where the quarry's XP goes, in the order of the code (QuarryTile.addXp, xpTick). */
+    private List<Component> sidesXpTip() {
+        List<Component> l = new ArrayList<>(List.of(tr("sides.xp_order"), tr("sides.xp_order.1").withStyle(ChatFormatting.GRAY),
+                tr("sides.xp_order.2").withStyle(ChatFormatting.GRAY), tr("sides.xp_order.3").withStyle(ChatFormatting.GRAY)));
+        if (!dev.restjack.draconicascension.ui.XpTanks.liquid()) l.add(tr("sides.no_liquid_xp").withStyle(ChatFormatting.DARK_GRAY));
+        return l;
+    }
 
     /** #564: the legend's tooltip: what each mode does on the quarry. */
     private List<Component> sidesLegendTip() {

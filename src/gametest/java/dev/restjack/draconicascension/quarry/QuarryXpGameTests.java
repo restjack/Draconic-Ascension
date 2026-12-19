@@ -28,7 +28,8 @@ public final class QuarryXpGameTests {
                 new DAGameTests.Test("quarry_xp_tank_full", box, 200, QuarryXpGameTests::tankFull),
                 new DAGameTests.Test("quarry_xp_needs_module_and_switch", box, 200, QuarryXpGameTests::needsModuleAndSwitch),
                 new DAGameTests.Test("quarry_xp_on_by_default", box, 200, QuarryXpGameTests::onByDefault),
-                new DAGameTests.Test("quarry_xp_off_costs_nothing", box, 200, QuarryXpGameTests::offCostsNothing));
+                new DAGameTests.Test("quarry_xp_off_costs_nothing", box, 200, QuarryXpGameTests::offCostsNothing),
+                new DAGameTests.Test("quarry_xp_liquid_needs_mod", box, 200, QuarryXpGameTests::liquidNeedsMod));
     }
 
     private static BlockPos ores(GameTestHelper h, Site s) {
@@ -99,6 +100,33 @@ public final class QuarryXpGameTests {
             h.assertValueEqual(t.modulePercent(), 0, "still no cost");
             h.assertValueEqual(t.xp(), 0, "no XP kept");
         });
+    }
+
+    /**
+     * #600: the Sides tab's no-liquid-XP note shows when {@code XpTanks.liquid()} is false, which is so exactly when no
+     * source fluid is in {@code c:experience}; then the tank's XP stays put (nothing is pushed out of the sides).
+     */
+    static void liquidNeedsMod(GameTestHelper h) {
+        boolean any = false;
+        for (var f : net.minecraft.core.registries.BuiltInRegistries.FLUID.getTagOrEmpty(net.neoforged.neoforge.common.Tags.Fluids.EXPERIENCE))
+            any |= f.value().isSource(f.value().defaultFluidState());
+        h.assertValueEqual(dev.restjack.draconicascension.ui.XpTanks.liquid(), any, "the liquid XP check");
+        floor(h);
+        Site s = site(h);
+        QuarryTile t = QuarryModuleGameTests.ready(h, s, QuarryMath.DRAKE, ores(h, s));
+        t.testXpOn = true;
+        t.addXp((ServerLevel) t.getLevel(), 10);
+        h.assertValueEqual(t.xp(), 10, "kept in the tank");
+        boolean liquid = any;
+        h.startSequence()
+                .thenIdle(QuarryXp.PUSH_TICKS * 2 + 2)
+                .thenExecute(() -> {
+                    if (!liquid) {
+                        h.assertValueEqual(t.testXpPushed, 0, "no liquid XP mod: nothing pushed");
+                        h.assertValueEqual(t.xp(), 10, "no liquid XP mod: XP stays in the tank");
+                    }
+                })
+                .thenSucceed();
     }
 
     /** XP on but no module: nothing; the module in but XP off on the server: nothing, and no tank. */

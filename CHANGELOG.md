@@ -208,6 +208,9 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Crystal Quarry Sides page (#600): says that Out and Both sides also send liquids and liquid XP, notes in grey when
+  no liquid XP mod is installed (XP then stays in the tank or goes to the Rift Tank), and its tooltip gives the XP order:
+  Rift Tank, then the controller's tank, then out of the sides.
 - Compact Energy Core (#596): better FPS with many cores in view while they fill or drain (Creative cores too): their
   rings are now built once for each fill and kept on the graphics card, instead of every frame. The look is the same.
   Client setting Kept rings (compactCore section, on by default) gives the old way back, to compare.
