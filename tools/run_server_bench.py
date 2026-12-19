@@ -216,7 +216,7 @@ def parser():
     ap.add_argument("--root", help="DA checkout to run (default: the one holding this script)")
     ap.add_argument("--dry-run", action="store_true", help="check libs/ and print the command, start nothing")
     ap.add_argument("--restore", action="store_true", help="only put back jars a killed run left in run/server/mods-off")
-    ap.add_argument("--jvm-args", help='extra JVM arguments for the bench server, e.g. "-Xlog:gc*:file=run/server/bench/gc.log"')
+    ap.add_argument("--jvm-args", help="extra JVM arguments for the bench server; write --jvm-args=VALUE, paths relative to run/server, e.g. --jvm-args=-Xlog:gc*:file=bench/gc.log")
     ap.add_argument("--self-test", action="store_true")
     return ap
 
