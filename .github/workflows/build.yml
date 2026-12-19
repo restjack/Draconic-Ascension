@@ -130,7 +130,7 @@ jobs:
             "Automatic development build of \`main\` at ${GITHUB_SHA::7}. Not a release: it may have bugs and is not checked in game." \
             "" \
             "Needs the Draconic Evolution, Brandon's Core and CodeChicken Lib builds named in the Unreleased section of" \
-            "\`CHANGELOG.md\`. New features are off until switched on with \`/da feature\`." \
+            "\`CHANGELOG.md\`." \
             > notes.md
           gh release delete dev --cleanup-tag --yes || true
           gh release create dev "$jar#$name" --target "$GITHUB_SHA" --prerelease --latest=false \
