@@ -108,9 +108,12 @@ public final class BenchPlan {
      * off (#260), so one run gives the numbers before and after batching. (The far look has no batched path.) Then the
      * #365 split, so deco and real crystal costs are seen apart: the 200 spots with only the real crystals (150), then
      * 200 Decorative crystals all Still (chunk mesh), all Animated (block renderer), and all Animated past
-     * "Animated range" (the frozen static look). Then the #359 pair: the mixed 200, near and far, with "GPU steel" off
-     * (the steel parts written every frame, as before), against {@code crystals_200} and {@code crystals_200_far}; and the
-     * far 200 with "GPU glass" on as well (the see-through parts from GPU buffers too, off by default).
+     * "Animated range" (the frozen static look). Then the #359 pair: the mixed 200, near and far, with "GPU steel" and
+     * "GPU glass" off (the whole old path, every part written every frame), against {@code crystals_200} and
+     * {@code crystals_200_far}; and the far 200 with "GPU steel" on and "GPU glass" off (the other see-through parts
+     * written every frame again; the Solar glass follows "GPU steel"), against {@code crystals_200_far}: "GPU glass" is on
+     * by default since 2026-12-18, so this step is the glass-off side of the pair (before, {@code crystals_200_far_glass_gpu}
+     * was the glass-on side).
      */
     public static List<Step> steps() {
         return List.of(new Step("crystals_0", 0, null, null), new Step("crystals_50", 50, null, null), new Step("crystals_100", 100, null, null),
@@ -120,9 +123,9 @@ public final class BenchPlan {
                 new Step("deco_200_still", 200, null, null, Mix.DECO_STILL),
                 new Step("deco_200_animated", 200, null, null, Mix.DECO_ANIMATED),
                 new Step("deco_200_animated_far", 200, 0, null, Mix.DECO_ANIMATED),
-                new Step("crystals_200_steel_cpu", 200, null, null, Mix.MIXED, false, null),
-                new Step("crystals_200_far_steel_cpu", 200, 0, null, Mix.MIXED, false, null),
-                new Step("crystals_200_far_glass_gpu", 200, 0, null, Mix.MIXED, true, true));
+                new Step("crystals_200_steel_cpu", 200, null, null, Mix.MIXED, false, false),
+                new Step("crystals_200_far_steel_cpu", 200, 0, null, Mix.MIXED, false, false),
+                new Step("crystals_200_far_glass_cpu", 200, 0, null, Mix.MIXED, true, false));
     }
 
     /** The system property for the shot run ({@code -Pbench_shots}; tools/run_client_bench.py --shots), #359. */

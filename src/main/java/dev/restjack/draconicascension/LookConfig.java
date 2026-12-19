@@ -23,10 +23,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * old reach, the view distance). "Batched draws" (#260): many crystals in one draw (default); false gives the old draw per
  * crystal, to compare or if something looks wrong. "GPU steel" (#359): the crystals' still steel parts (rings, the Rift
  * rim, the Solar posts) sit in GPU buffers and are drawn with one matrix each (default); false writes their vertices
- * every frame, as before. "GPU glass" (#359, off by default): the same for the see-through parts (Rift tint, the
- * far-look crystals); not the same look in every case (draw order), so only to compare. #431: the Solar Crystal's shell
- * and gems go on the card with "GPU steel" (owner's pick: the draw order of overlapping glass may differ), see
- * {@link #solarGpuGlass}.
+ * every frame, as before. "GPU glass" (#359, on by default since the owner's look check, 2026-12-18): the same for the
+ * see-through parts (Rift tint, the far-look crystals); where they overlap, the draw order can differ (owner accepted);
+ * false writes them every frame, as before. #431: the Solar Crystal's shell and gems go on the card with "GPU steel" or
+ * "GPU glass", see {@link #solarGpuGlass}.
  * <p>
  * "Moving dashes" (#188): the Crystal Weave strands seen with a Crystal Binder move from In to Out (default); false
  * keeps them still.
@@ -50,6 +50,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * <p>
  * "Kept rings" (#596): the Compact Energy Core's rings are built once per fill and kept, also while the core fills or
  * drains (default); false builds them every frame while it fills or drains, as before. The same look either way.
+ * "GPU shell" (#596 follow-up, on by default since the owner's look check, 2026-12-18): the core's see-through shell on
+ * the card, see {@link #coreGpuShell}.
+ * <p>
+ * A changed default only reaches a new client config file: NeoForge keeps the value a file already has.
  */
 public final class LookConfig {
     private LookConfig() {}
@@ -71,8 +75,11 @@ public final class LookConfig {
     /** #359: the default of "GPU steel" (the same look: the same maths on the graphics card). */
     public static final boolean GPU_STEEL_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue GPU_STEEL;
-    /** #359: the default of "GPU glass" (off: the draw order of see-through parts differs, see client/SteelDraw). */
-    public static final boolean GPU_GLASS_DEFAULT = false;
+    /**
+     * #359 / #431: the default of "GPU glass" (on since the owner's look check, 2026-12-18; the draw order of overlapping
+     * see-through parts can differ, see client/SteelDraw).
+     */
+    public static final boolean GPU_GLASS_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue GPU_GLASS;
     /** #188: the default of "Moving dashes". */
     public static final boolean MOVING_DASHES_DEFAULT = true;
@@ -91,8 +98,11 @@ public final class LookConfig {
     /** #596: the default of "Kept rings" (the same look: the same vertices, kept instead of rebuilt). */
     public static final boolean CORE_KEPT_RINGS_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue CORE_KEPT_RINGS;
-    /** #596 follow-up: the default of "GPU shell" (off: the shell's see-through quads may draw in another order). */
-    public static final boolean CORE_GPU_SHELL_DEFAULT = false;
+    /**
+     * #596 follow-up: the default of "GPU shell" (on since the owner's look check, 2026-12-18; the shell may draw in
+     * another order against other glass).
+     */
+    public static final boolean CORE_GPU_SHELL_DEFAULT = true;
     private static final ModConfigSpec.BooleanValue CORE_GPU_SHELL;
 
     static {
@@ -120,8 +130,10 @@ public final class LookConfig {
                         "only moved each frame (faster with many crystals; the same look), and the Solar Crystal's shell and gems (#431).",
                         "false: rebuilt every frame, as before.")
                 .define("gpuSteel", GPU_STEEL_DEFAULT);
-        GPU_GLASS = B.comment("false (default): the see-through parts (Rift tint, far crystals) are rebuilt every frame. The Solar Crystal's shell and gems follow gpuSteel (#431).",
-                        "true: kept on the graphics card too. Test only: where see-through parts overlap, they can draw in another order.")
+        GPU_GLASS = B.comment("true (default): the see-through parts (Rift tint, far crystals, the Solar Crystal's shell and gems) are kept on the",
+                        "graphics card too (faster with many crystals). Where see-through parts overlap, they can draw in another order.",
+                        "false: rebuilt every frame, as before (the Solar Crystal's shell and gems then follow gpuSteel, #431).",
+                        "An existing config file keeps the value it has; only a new file gets this default.")
                 .define("gpuGlass", GPU_GLASS_DEFAULT);
         B.pop();
         B.comment("Crystal Weave: the link strands you see while holding a Crystal Binder.", ConfigFiles.LIVE).push("weave");
@@ -165,10 +177,11 @@ public final class LookConfig {
         CORE_KEPT_RINGS = B.comment("true (default): the rings are built once for each fill and kept, also while the core fills or drains",
                         "(faster with many cores in view; the same look). false: rebuilt every frame while it fills or drains, as before.")
                 .define("keptRings", CORE_KEPT_RINGS_DEFAULT);
-        CORE_GPU_SHELL = B.comment("false (default): the see-through shell round the orb is written every frame, sorted with the other see-through parts.",
-                        "true: one shell is kept on the graphics card and only moved and tinted each frame (faster with many cores in view).",
-                        "Needs gpuSteel on. Test first: where the shell overlaps glass, other core shells or Solar Crystal glass, they can draw",
-                        "in another order. It is still left out past 32 blocks.")
+        CORE_GPU_SHELL = B.comment("true (default): one see-through shell round the orb is kept on the graphics card and only moved and tinted",
+                        "each frame (faster with many cores in view). Needs gpuSteel on. Where the shell overlaps glass, other core shells or",
+                        "Solar Crystal glass, they can draw in another order. It is still left out past 32 blocks.",
+                        "false: written every frame, sorted with the other see-through parts, as before.",
+                        "An existing config file keeps the value it has; only a new file gets this default.")
                 .define("gpuShell", CORE_GPU_SHELL_DEFAULT);
         B.pop();
     }
@@ -292,7 +305,7 @@ public final class LookConfig {
     /**
      * #431 (owner: "go on GPU glass for Solar Crystals"): the Solar Crystal's see-through shell and gems are drawn from
      * GPU buffers ({@code CachedGeo.submit} with glass on the card) whenever "GPU steel" or "GPU glass" is on. "GPU glass"
-     * keeps its default and its meaning for every other part. With both off the Solar glass is written every frame, as
+     * keeps its meaning for every other part. With both off the Solar glass is written every frame, as
      * before, so "GPU steel" off still gives the whole old path to compare.
      */
     public static boolean solarGpuGlass() {
@@ -317,7 +330,7 @@ public final class LookConfig {
     public static Boolean benchCoreGpuShell;
 
     /**
-     * "GPU shell" (#596 follow-up, off by default): the Compact Energy Core's see-through shell from GPU buffers, one
+     * "GPU shell" (#596 follow-up, on by default): the Compact Energy Core's see-through shell from GPU buffers, one
      * mesh placed by the pose and tinted per core ({@code CachedGeo.submitTinted} with glass on the card). On only with
      * "GPU steel" too ({@link dev.restjack.draconicascension.client.SteelMath#coreShellOnCard}), so "GPU steel" off
      * still gives the whole old path. The default while the file is not loaded.

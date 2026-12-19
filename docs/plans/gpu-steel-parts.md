@@ -5,7 +5,8 @@ at 200 crystals, and that cost was CPU vertex work: each frame the still steel p
 vertex, through the pose (a Rift Crystal about 3,300 vertices: two steel rings and the rim at about 1,024 each).
 
 Owner's look decision (2026-12-11): an exact match of today's look. Anything that cannot match stays behind a switch
-that is off by default, with what differs written down here.
+that is off by default, with what differs written down here. Owner's look check (2026-12-18, "They look fine"): "GPU
+glass" (#431) and the Compact Energy Core's "GPU shell" (#596) are on by default too; see "Default on" below.
 
 ## What it does
 
@@ -46,7 +47,8 @@ crystal, one pass with `drawMultipleIndexed`), the lighting is not.
 | Field ring | `gpuSteel` (on) | Yes |
 | Ward rings (2), the Decorative Crystal's rings and posts (Rift, Field, Ward, Solar styles) | `gpuSteel` (on) | Yes |
 | Solar shell and gems (see-through, #431) | `gpuSteel` or `gpuGlass` (on) | No: draw order (owner accepted) |
-| Rift tint, far-look crystals (the Solar core's too), Catalyst flats (see-through) | `gpuGlass` (off) | No: draw order |
+| Rift tint, far-look crystals (the Solar core's too), Catalyst flats (see-through) | `gpuGlass` (on since 2026-12-18) | No: draw order (owner accepted) |
+| Compact Energy Core shell (see-through, #596) | `compactCore.gpuShell` and `gpuSteel` (on since 2026-12-18) | No: draw order (owner accepted) |
 
 Float rounding: the card may add the matrix terms in another order than JOML does on the CPU (or fuse them), so a
 position can differ in its last bit (about 1e-7 of a block, far under a pixel) and, at an exact rounding edge, a normal
@@ -55,7 +57,7 @@ byte by one step (a light change under half a percent on that vertex). The GL dr
 light the old path's normals a hair differently. The shot run below decides: the GPU and CPU shots should compare SAME.
 If they do not, set `LookConfig.GPU_STEEL_DEFAULT` to false before merging and look at the diff image.
 
-What differs with "GPU glass" on (why it stays off):
+What differs with "GPU glass" on (why it was off until the owner's look check):
 
 - The old path wrote every see-through quad of the frame into one buffer per render type and sorted the quads back to
   front (`sortOnUpload`), across all crystals. The GPU path sorts whole parts back to front; a part's own quads keep their
@@ -65,6 +67,15 @@ What differs with "GPU glass" on (why it stays off):
   path draws them right after that pass (still before translucent terrain such as water), so over other see-through
   features rather than mixed with them.
 
+## Default on (2026-12-18)
+
+The owner turned on "GPU glass" (`crystals.gpuGlass`, #431) and "GPU shell" (`compactCore.gpuShell`, #596) in a test
+client and checked the see-through sorting in game: "They look fine". Both defaults are now true
+(`LookConfig.GPU_GLASS_DEFAULT`, `LookConfig.CORE_GPU_SHELL_DEFAULT`). A client config file that already exists keeps
+the value it has (NeoForge only writes a default into a new file or a missing key), so a player who had them off keeps
+them off. The bench still compares off and on: the `_steel_cpu` steps and `crystals_200_far_glass_cpu` set "GPU glass"
+off for their step, and `compact_cores` / `de_generator_sinks` set "GPU shell" off against their `_gpushell` twins.
+
 ## Proof
 
 - `SteelMathTest` (unit): the shader's twin (`client/SteelMath`) against the old path's maths: normal bytes against
@@ -73,7 +84,8 @@ What differs with "GPU glass" on (why it stays off):
 - In game (`tools/run_client_bench.py --shots`, docs/BENCH.md): every listed part's vertices written both ways (the old
   way through Minecraft's own `BufferBuilder` with the old pose) and compared byte for byte; the shots with the switch
   on and off, compared pixel by pixel.
-- FPS: the bench steps `crystals_200_steel_cpu`, `crystals_200_far_steel_cpu` and `crystals_200_far_glass_gpu`.
+- FPS: the bench steps `crystals_200_steel_cpu`, `crystals_200_far_steel_cpu` and `crystals_200_far_glass_cpu` (it was
+  `crystals_200_far_glass_gpu` while "GPU glass" was off by default).
 
 ## Fix after the first PC run (2026-12-11)
 
@@ -110,7 +122,7 @@ see-through shell and corner gems, written and sorted on the CPU every frame (th
 
 - The Solar renderer hands the shell and the gems to `CachedGeo.submit(..., glassOnCard)`, which lists them with
   `SteelDraw.takeGlass`: the GPU glass draw whatever "GPU glass" says. Nothing else uses it: "GPU glass" keeps its
-  default (off) and its meaning for every other see-through part, the Solar core included (the far look's plain crystal;
+  meaning for every other see-through part (on by default since 2026-12-18), the Solar core included (the far look's plain crystal;
   near, the aurora batch of #260).
 - On with "GPU steel" (on by default) or "GPU glass" (`LookConfig.solarGpuGlass`, rule `SteelMath.solarGlassOnCard`).
   With "GPU steel" off the whole Solar Crystal is the old path again, so one switch still compares old and new.

@@ -22,8 +22,8 @@ class SolarGpuGlassTest {
 
     @Test
     void solarGlassFollowsGpuSteelOrGpuGlass() {
-        assertTrue(SteelMath.solarGlassOnCard(true, false), "default (GPU steel on, GPU glass off): Solar glass on the card");
-        assertTrue(SteelMath.solarGlassOnCard(true, true));
+        assertTrue(SteelMath.solarGlassOnCard(true, false), "GPU steel on, GPU glass off: Solar glass on the card");
+        assertTrue(SteelMath.solarGlassOnCard(true, true), "default (both on)");
         assertTrue(SteelMath.solarGlassOnCard(false, true));
         assertFalse(SteelMath.solarGlassOnCard(false, false), "both off: the whole old path, to compare");
     }
@@ -33,7 +33,7 @@ class SolarGpuGlassTest {
         // a part not chosen: the two switches as before
         assertTrue(SteelMath.steelOnCard(true, false));
         assertFalse(SteelMath.steelOnCard(false, false));
-        assertFalse(SteelMath.glassOnCard(false, false), "other glass keeps \"GPU glass\" (off by default)");
+        assertFalse(SteelMath.glassOnCard(false, false), "other glass keeps \"GPU glass\" (on by default since 2026-12-18)");
         assertTrue(SteelMath.glassOnCard(true, false));
         // chosen (the Solar glass): glass always, steel never
         assertTrue(SteelMath.glassOnCard(false, true));
@@ -43,7 +43,7 @@ class SolarGpuGlassTest {
     @Test
     void theDefaultsStay() throws IOException {
         String look = Files.readString(MAIN.resolve("LookConfig.java"));
-        assertTrue(look.contains("GPU_GLASS_DEFAULT = false;"), "\"GPU glass\" stays off by default");
+        assertTrue(look.contains("GPU_GLASS_DEFAULT = true;"), "\"GPU glass\" is on by default (owner's look check, #431)");
         assertTrue(look.contains("GPU_STEEL_DEFAULT = true;"));
         assertTrue(look.contains("SteelMath.solarGlassOnCard(gpuSteel(), gpuGlass())"), "solarGpuGlass uses the tested rule");
         assertTrue(look.contains("if (benchSolarGlass != null) return benchSolarGlass;"));

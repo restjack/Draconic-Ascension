@@ -44,9 +44,10 @@ class BenchPlanTest {
             assertNull(steps.get(i).gpuSteel(), steps.get(i).name());
             assertNull(steps.get(i).gpuGlass(), steps.get(i).name());
         }
-        assertEquals(new BenchPlan.Step("crystals_200_steel_cpu", 200, null, null, BenchPlan.Mix.MIXED, false, null), steps.get(10));
-        assertEquals(new BenchPlan.Step("crystals_200_far_steel_cpu", 200, 0, null, BenchPlan.Mix.MIXED, false, null), steps.get(11));
-        assertEquals(new BenchPlan.Step("crystals_200_far_glass_gpu", 200, 0, null, BenchPlan.Mix.MIXED, true, true), steps.get(12));
+        // "GPU glass" is on by default (#431, 2026-12-18): the steps set it off, so each still compares against the default
+        assertEquals(new BenchPlan.Step("crystals_200_steel_cpu", 200, null, null, BenchPlan.Mix.MIXED, false, false), steps.get(10));
+        assertEquals(new BenchPlan.Step("crystals_200_far_steel_cpu", 200, 0, null, BenchPlan.Mix.MIXED, false, false), steps.get(11));
+        assertEquals(new BenchPlan.Step("crystals_200_far_glass_cpu", 200, 0, null, BenchPlan.Mix.MIXED, true, false), steps.get(12));
         // the shot run: the far 200, steel on, off, glass on; #431: steel on with the Solar glass on the card
         List<BenchPlan.Step> shots = BenchPlan.shotSteps();
         assertEquals(List.of("shot_steel_gpu", "shot_steel_cpu", "shot_glass_gpu", "shot_solar_glass_gpu"), shots.stream().map(BenchPlan.Step::name).toList());

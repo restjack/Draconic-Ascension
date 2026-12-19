@@ -325,7 +325,7 @@ public final class ClientBench {
         // #591: the working quarries' swarm look for this kind only (the config file is never changed)
         LookConfig.benchQuarryFrame = k.work().quarries() ? QuarryFrame.Look.valueOf(k.work().quarryLook()) : null;
         LookConfig.benchNoBreakParticles = !k.work().breakParticles(); // #592
-        LookConfig.benchCoreGpuShell = PerfPlan.gpuShell(k) ? Boolean.TRUE : null; // #596: the core's GPU shell for this kind only
+        LookConfig.benchCoreGpuShell = PerfPlan.benchGpuShell(k); // #596: on for a _gpushell kind, off for its plain twin
         IntegratedServer server = mc.getSingleplayerServer();
         UUID id = mc.player.getUUID();
         server.execute(() -> {
