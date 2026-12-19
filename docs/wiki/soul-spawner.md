@@ -7,14 +7,14 @@ default (issue #16). The full in-game page is
 
 ## What it does
 
-Three stronger versions of Draconic Evolution's **Stabilized Spawner**: the Wyvern, Draconic and Chaotic **Soul
-Spawner**. Put in a Mob Soul or a spawn egg and it spawns that mob around it (9x3x9, as Draconic's), more often and
+Three stronger versions of Draconic Evolution's **Stabilized Mob Spawner**, which is the Drake step: the Wyvern,
+Draconic and Chaotic **Soul Spawner**. Put in a Mob Soul or a spawn egg and it spawns that mob around it (9x3x9, as Draconic's), more often and
 more at a time, and pays OP for every mob by its health. No player needs to be near, and the mob's own spawn rules
 (light, ground) are ignored; free space is always needed.
 
 | Tier | Wait | Mobs per spawn | Mobs a second | Waits at (its mob near) | OP per health point | Buffer | Input |
 |---|---|---|---|---|---|---|---|
-| Draconic's spawner, Chaotic core | 1.25 to 5 s | 12 | 3.8 | 36 | none | - | - |
+| Drake: Draconic Evolution's Stabilized Mob Spawner (Chaotic core) | 1.25 to 5 s | 12 | 3.8 | 36 | none | - | - |
 | Wyvern | 2 to 4 s | 12 | 4 | 36 | 50 | 2M | 128k OP/t |
 | Draconic | 1 to 2 s | 16 | 10.7 | 48 | 80 | 8M | 512k OP/t |
 | Chaotic | 0.5 to 1.5 s | 24 | 24 | 72 | 128 | 32M | 2M OP/t |

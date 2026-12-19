@@ -19,6 +19,9 @@ One kit per step, named by the tier it makes:
 | Draconic | Wyvern injector | Draconic | Wyvern Core | Wyvern | 256k |
 | Chaotic | Draconic injector | Chaotic | Awakened Core | Draconic | 8M |
 
+The Drake step is Draconic Evolution's own **Drake Fusion Crafting Injector**, crafted as normal; there is no kit below
+the Wyvern one.
+
 Each kit costs the parts of Draconic's own injector upgrade recipe for that step, plus the core as the catalyst.
 
 - **Wrong tier:** a kit only takes the tier just below it. On any other injector it does nothing and is not used up;

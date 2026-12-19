@@ -13,14 +13,14 @@ item_ids:
 
 # Celestial Manipulator Tiers
 
-Draconic's own [Celestial Manipulator](celestial_manipulator.md) is the Drake tier. Fusion turns it into a Wyvern,
+Draconic Evolution's own [Celestial Manipulator](celestial_manipulator.md) is the Drake step. Fusion turns it into a Wyvern,
 then a Draconic, then a Chaotic one. Each tier does everything the one below does, cheaper, and adds something.
 
 Time and weather are shared by every dimension on the server, so every tier changes them for everyone.
 
 | Tier | Buffer | Clear / rain | Storm | Per tick of time skipped (a day) | Longest skip |
 |---|---|---|---|---|---|
-| Drake (Draconic's) | 8M | 256k | 384k | 320 OP (7.7M) | 1 day |
+| Drake: Draconic Evolution's Celestial Manipulator | 8M | 256k | 384k | 320 OP (7.7M) | 1 day |
 | Wyvern | 16M | 128k | 192k | 160 OP (3.8M) | 1 day |
 | Draconic | 64M | 64k | 96k | 80 OP (1.9M) | 7 days |
 | Chaotic | 256M | 32k | 48k | 40 OP (0.96M) | 30 days |

@@ -138,6 +138,8 @@ public final class InjectorKits {
             var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
             tips.add(Component.translatable("tooltip.draconicascension.injector_kit", tierName(tier - 1), tierName(tier)).withStyle(ChatFormatting.GRAY));
             tips.detail(Component.translatable("tooltip.draconicascension.injector_kit.keeps").withStyle(ChatFormatting.DARK_GRAY));
+            // #602: Draconic Evolution's own Drake Fusion Crafting Injector is the Drake step (the Wyvern kit takes it)
+            if (tier == 1) tips.detail(Component.translatable("tooltip.draconicascension.injector_kit.drake_step").withStyle(ChatFormatting.AQUA));
             KeyHints.of().rightClick("tooltip.draconicascension.injector_kit.use").lines((k, a) -> Component.translatable(k, a).withStyle(ChatFormatting.GRAY)).forEach(tips::detail);
             tips.into(tip);
         }

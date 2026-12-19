@@ -70,14 +70,14 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `machines` | `machines/`, `crystal_catalyst.json`: Crystal Network Monitor, Fusion Conductor, Monitor (cores, Rift channels, reactors) | on | 90 | ? | ? | ? | ? | ? | ? | ? | Y | ? | ? | Y |
 | `solarCrystal` | `solar_crystal/`: Solar Crystals | on | 90 | ? | Y | ? | ? | ? | ? | ? | ? | ? | ? | Y |
 | `crusherOreRecipes` | `compat/`: Draconium ore in other mods' crushers (in `[features]`; at the top level before #165) | on | 90 | ? | ? | ? | ? | ? | ? | ? | - | ? | ? | Y |
-| `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
+| `injectorKits` | `injector_kit/`: Injector Upgrade Kits (Wyvern to Chaotic; Draconic Evolution's Drake Fusion Crafting Injector is the Drake step, #602) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `soulbound` | `modules/item_wyvern_soulbound.json`: Wyvern Soulbound Module | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `looting` | `modules/item_*_looting.json`: Looting Modules (also need `scythe`) | on | 80 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `compactGenerator` | `generator/`: Compact Generators (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `chaosCrop` | `chaos_crop/`: Chaos Seeds, Chaos Crux, Chaos Planter Feeder, fragments from essence, AgriTech planter | on | 90 | ? | Y | Y | ? | Y | Y | Y | Y | Y | ? | Y |
 | `guardianRespawn` | `guardian/`: Chaos Summoning Crystal (point 3: Draconic's Chaos Crystal texture, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
-| `celestial` | `celestial/`: Celestial Manipulator tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
-| `mobGrinder` | `grinder/`: Mob Grinder tiers (point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
+| `celestial` | `celestial/`: Celestial Manipulator tiers (Draconic Evolution's Celestial Manipulator is the Drake step, #602; point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
+| `mobGrinder` | `grinder/`: Mob Grinder tiers (Draconic Evolution's Mob Grinder is the Drake step, #602; point 3: Draconic's model, own art in #70; point 5: code checked in #4, server test left) | on | 90 | ? | ? | N | ? | ? | Y | Y | Y | Y | ? | Y |
 | `sensor` | `sensor/`: Sensors (Drake to Chaotic) | on | 80 | ? | ? | ? | ? | ? | Y | Y | Y | Y | ? | Y |
 | `pedestal` | `pedestal/`: Portal Pedestals | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
 | `tablet` | `tablet/`: Portal Tablets | on | 85 | ? | ? | Y | ? | ? | Y | ? | Y | Y | ? | Y |
@@ -87,7 +87,7 @@ Issue #8 (2026-12-06, branch `job/issue-8-looting`, `docs/jobs/issue-8-looting.m
 | `decorative` | `deco/`: decorative blocks (Drake to Chaotic): building set (with walls, pillars, capitals, bases and glyph floor tiles that join into rune squares), crystal walls, fences, gates, doors and trapdoors, rune stone, energy trim, crystal lights, Rift lamps, crystal lanterns, trophy pedestals, the Decorative Crystal (#224) | on | 60 | ? | ? | Y | Y | ? | Y | ? | - | Y | ? | Y |
 | `crystalWeave` | `crystal_weave/`: Weave Relays, Weave I/Os and Weave Taps (Drake to Chaotic), Weave Threads | on | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `riftTank` | `rift_tank/`: Rift Tanks (Drake to Chaotic), Fluid Filter Card, Bucket Card | on | 40 | ? | ? | ? | ? | ? | Y | ? | Y | Y | ? | Y |
-| `soulSpawner` | `soul_spawner/`: Soul Spawner Kits (Wyvern to Chaotic); a kit swaps Draconic's Stabilized Spawner for a Soul Spawner in place | on | 50 | ? | ? | N | ? | ? | Y | ? | Y | Y | ? | Y |
+| `soulSpawner` | `soul_spawner/`: Soul Spawner Kits (Wyvern to Chaotic); a kit swaps Draconic's Stabilized Spawner for a Soul Spawner in place (Draconic Evolution's Stabilized Mob Spawner is the Drake step, #602) | on | 50 | ? | ? | N | ? | ? | Y | ? | Y | Y | ? | Y |
 | `riftNexus` | `rift_nexus/`: Chaotic Rift Nexus (links its owner's Rift power, Vaults and Tanks across dimensions for an OP upkeep) | on | 40 | ? | ? | N | ? | ? | Y | ? | Y | Y | Y | Y |
 | `launchPad` | `launch_pad/`: Launch Pads (Drake to Chaotic; a Creative one in the Blocks creative tab): fling a player who steps on one, aimed by facing and angle, strength by click or redstone, a little energy a launch | on | 50 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |
 | `elevator` | `elevator/`: Elevator Crystals (Drake to Chaotic; a Creative one in the Blocks creative tab): jump to go up to the next one straight above, sneak to go down, a little energy a trip | on | 50 | ? | ? | ? | ? | ? | Y | ? | Y | Y | Y | Y |

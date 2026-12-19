@@ -219,6 +219,8 @@ CodeChicken Lib `port.3`.
 
 ### Changed
 
+- Draconic Evolution's own Mob Grinder, Celestial Manipulator, Stabilized Mob Spawner and Drake Fusion Crafting
+  Injector are named as the Drake step of their ladders (#602): in the Wyvern tier's tooltip, JEI and the guide tables.
 - Crystal Quarry tier on every part (#603): with Jade, a casing or the Quarry Crystal of a formed quarry now says "Part
   of a **Draconic** Crystal Quarry", the tier in its colour, and the controller says "Draconic Crystal Quarry". Unformed
   parts keep "Not part of a formed Crystal Quarry".

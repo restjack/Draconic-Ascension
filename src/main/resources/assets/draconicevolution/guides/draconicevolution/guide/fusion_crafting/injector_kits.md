@@ -16,9 +16,12 @@ An **Injector Upgrade Kit** raises a placed Fusion Crafting Injector one tier wi
 
 There is one kit per step, named by the tier it makes:
 
-- **Wyvern kit**: Drake injector to Wyvern
-- **Draconic kit**: Wyvern injector to Draconic
-- **Chaotic kit**: Draconic injector to Chaotic
+| Tier | Injector | How you get it |
+|---|---|---|
+| Drake | Draconic Evolution's Drake Fusion Crafting Injector | Crafted as normal (the Drake step) |
+| Wyvern | Wyvern Fusion Crafting Injector | **Wyvern kit** on a Drake injector |
+| Draconic | Draconic Fusion Crafting Injector | **Draconic kit** on a Wyvern injector |
+| Chaotic | Chaotic Fusion Crafting Injector | **Chaotic kit** on a Draconic injector |
 
 A kit only takes the tier just below it, like Draconic Evolution's own upgrade recipes, and it costs the same parts as that recipe plus a core as the catalyst. It can't be used while the injector's core is crafting. Claim protection applies: you can only use a kit where you could use the injector.
 
