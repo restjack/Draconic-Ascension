@@ -5,6 +5,7 @@ navigation:
   icon: draconicascension:draconic_repair_station
   position: 24
 item_ids:
+  - draconicascension:drake_repair_station
   - draconicascension:wyvern_repair_station
   - draconicascension:draconic_repair_station
   - draconicascension:chaotic_repair_station
@@ -12,11 +13,12 @@ item_ids:
 
 # Repair Station
 
-A **Repair Station** repairs the item in its input slot with energy. No XP, no materials: put in a damaged tool, weapon or piece of armour, feed it energy, and its durability goes back up a few points every tick. It comes in three tiers: the Wyvern, Draconic and Chaotic Repair Station. Higher tiers repair faster and take harder items.
+A **Repair Station** repairs the item in its input slot with energy. No XP, no materials: put in a damaged tool, weapon or piece of armour, feed it energy, and its durability goes back up a few points every tick. It comes in four tiers: the Drake, Wyvern, Draconic and Chaotic Repair Station. Higher tiers repair faster and take harder items.
 
 | Tier | Points a second | Holds | Takes |
 |---|---|---|---|
-| Wyvern | 20 | 1M OP | Vanilla iron, gold and diamond gear (all vanilla items but the ones below) |
+| Drake | 5 (a point every 4 ticks) | 250k OP | Vanilla gear below diamond: iron, gold, chain, leather, stone, bows, shears and the like. A point costs a quarter more |
+| Wyvern | 20 | 1M OP | Also vanilla diamond gear |
 | Draconic | 80 | 4M OP | Also netherite gear, elytras, maces and tridents |
 | Chaotic | 320 | 16M OP | Anything with durability, other mods' gear too |
 
@@ -56,14 +58,15 @@ The **Sides** button on the screen sets each side: **In** (pipes put items in), 
 
 ## Good to know
 
-- Server owners: the base price, the extras, the tier rules, the blocklist, speed, store and input are in `[repairStation]` in `config/draconicascension-server.toml`; players see the server's numbers. The tier rules are lines like `minecraft:netherite_*=draconic`, first match wins.
+- Server owners: the base price, the extras, the tier rules, the blocklist, speed (`pointsPerTick`, `ticksPerPoint`), price per tier (`costPercent`), store and input are in `[repairStation]` in `config/draconicascension-server.toml`; players see the server's numbers. The tier rules are lines like `minecraft:netherite_*=draconic`, first match wins.
 - The **worn counter**, off by default: when a server switches it on (`wornCounter`), each finished repair of the same item makes its next one cost more (a quarter more each time). The count stays on the item.
 - Energy goes in from cables, crystals and Rift Crystals (OP or RF). Breaking the station drops its item; its stored energy is lost.
 
 ## Recipes
 
-The Wyvern Repair Station is fused from an anvil with Wyvern Cores, Draconium Blocks and diamond blocks. Each tier above is fused from the one below: Awakened Cores with Awakened Draconium Blocks and netherite ingots, then Chaotic Cores with Large Chaos Fragments and a Nether Star.
+The Drake Repair Station is crafted from an anvil with Draconium Ingots, Draconium Cores and iron blocks. The Wyvern Repair Station is fused from a Drake Repair Station with Wyvern Cores, Draconium Blocks and diamond blocks. Each tier above is fused from the one below: Awakened Cores with Awakened Draconium Blocks and netherite ingots, then Chaotic Cores with Large Chaos Fragments and a Nether Star.
 
+<Recipe id="draconicascension:repair_station/drake_repair_station" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:repair_station/wyvern_repair_station" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:repair_station/draconic_repair_station" fallbackText="This recipe is switched off on this server." />
 <Recipe id="draconicascension:repair_station/chaotic_repair_station" fallbackText="This recipe is switched off on this server." />

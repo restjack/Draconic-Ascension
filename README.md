@@ -169,7 +169,7 @@ One line each; the link has the details.
 
 - **Enchanter** (Wyvern to Chaotic): pick an enchantment and its level, up to two past the vanilla max; merge
   books past the anvil's limit; automation with a job list. [Wiki source](docs/wiki/draconic-enchanter.md)
-- **Repair Station** (Wyvern to Chaotic): repairs an item with energy, no XP.
+- **Repair Station** (Drake to Chaotic): repairs an item with energy, no XP.
   [Wiki source](docs/wiki/repair-station.md)
 - **Disenchanter** (Wyvern to Chaotic): takes enchantments off an item onto books, one, all or a level at a
   time; splits enchanted books; can feed an Enchanter. [Wiki source](docs/wiki/disenchanter.md)

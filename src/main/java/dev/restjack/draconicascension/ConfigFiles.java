@@ -130,6 +130,7 @@ public final class ConfigFiles {
         if (e.getConfig().getSpec() != SERVER) return;
         serverConfig = e.getConfig();
         migrateServer(e.getConfig());
+        migrateRepair(e.getConfig()); // #602
         var server = ServerLifecycleHooks.getCurrentServer();
         var loaded = e.getConfig().getLoadedConfig();
         if (server == null || loaded == null) return;
@@ -188,6 +189,37 @@ public final class ConfigFiles {
         } catch (RuntimeException ex) {
             DraconicAscension.LOG.error("Config: could not update the Crystal Quarry speeds in {}; they stay as they are", mc.getFileName(), ex);
         }
+    }
+
+    /**
+     * #602: the server file's Repair Station tier rules ({@link dev.restjack.draconicascension.repair.RepairRulesMigration}):
+     * rules still exactly at the old default (no Drake) move to the new default once, and the section's version is saved.
+     * This listener runs before the station's own, so it reads the new rules straight away.
+     */
+    private static void migrateRepair(ModConfig mc) {
+        var loaded = mc.getLoadedConfig();
+        if (loaded == null) return;
+        try {
+            var r = migrateRepairFile(loaded.config());
+            if (r == null) return;
+            SERVER.afterReload();
+            loaded.save();
+            if (r.changed()) DraconicAscension.LOG.info(dev.restjack.draconicascension.repair.RepairRulesMigration.logLine());
+        } catch (RuntimeException ex) {
+            DraconicAscension.LOG.error("Config: could not update the Repair Station tier rules in {}; they stay as they are", mc.getFileName(), ex);
+        }
+    }
+
+    /** #602: runs the tier rule update on a loaded server file. Null when it was already current (nothing written). */
+    public static dev.restjack.draconicascension.repair.RepairRulesMigration.Result migrateRepairFile(CommentedConfig file) {
+        String sec = "repairStation";
+        int version = dev.restjack.draconicascension.repair.RepairRulesMigration.version(
+                file.get(List.of(sec, dev.restjack.draconicascension.repair.RepairRulesMigration.VERSION_KEY)));
+        if (version >= dev.restjack.draconicascension.repair.RepairRulesMigration.CURRENT) return null;
+        var r = dev.restjack.draconicascension.repair.RepairRulesMigration.migrate(version, file.get(List.of(sec, "tierRules")));
+        if (r.changed()) file.set(List.of(sec, "tierRules"), new ArrayList<>(r.newRules()));
+        file.set(List.of(sec, dev.restjack.draconicascension.repair.RepairRulesMigration.VERSION_KEY), r.version());
+        return r;
     }
 
     /** #572: runs the speed update on a loaded server file. Null when it was already current (nothing written). */

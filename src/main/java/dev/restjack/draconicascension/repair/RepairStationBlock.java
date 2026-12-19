@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import java.util.List;
 
 /**
- * Repair Station (#421), one block entity type for the three tiers. {@code active} glows while it repairs; {@code done}:
+ * Repair Station (#421), one block entity type for the four tiers (#602: Drake to Chaotic). {@code active} glows while it repairs; {@code done}:
  * a comparator reads 15 while a fully repaired item waits.
  * <p>
  * #436: comparator only, no direct signal any more: a direct signal on every side locked the hoppers next to it, so a
@@ -60,8 +60,8 @@ public class RepairStationBlock extends EntityBlockBCore {
         var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
         RepairLogic.Tuning u = RepairConfig.tuning();
         tip.add(Component.translatable("tooltip.draconicascension.repair_station.what").withStyle(ChatFormatting.GRAY));
-        tip.detail(Component.translatable("tooltip.draconicascension.repair_station.stats", RepairLogic.speed(u, tier) * 20,
-                NumberFormat.shortNum(u.opPerPoint())).withStyle(ChatFormatting.GOLD));
+        tip.detail(Component.translatable("tooltip.draconicascension.repair_station.stats", Math.round(RepairLogic.perSecond(u, tier)),
+                NumberFormat.shortNum(RepairLogic.basePrice(u, tier))).withStyle(ChatFormatting.GOLD));
         tip.detail(Component.translatable("tooltip.draconicascension.repair_station.takes." + RepairLogic.TIER_NAMES[tier]).withStyle(ChatFormatting.AQUA));
         tip.detail(Component.translatable("tooltip.draconicascension.repair_station.skips").withStyle(ChatFormatting.DARK_GRAY));
         tip.detail(Component.translatable("tooltip.draconicascension.repair_station.redstone").withStyle(ChatFormatting.DARK_GRAY));

@@ -47,33 +47,36 @@ public final class RepairShots {
     }
 
     /**
-     * Wyvern repairing a diamond pickaxe, Draconic waiting for power on netherite (some sides set, for the Sides button and
-     * window), Chaotic done with an elytra (#436: waiting in the output, the input free).
+     * #602: Drake repairing an iron pickaxe; Wyvern repairing a diamond pickaxe, Draconic waiting for power on netherite
+     * (some sides set, for the Sides button and window), Chaotic done with an elytra (#436: waiting in the output, the
+     * input free).
      */
     private static Screen screen(int t, boolean item) {
         RepairStationTile tile = tile(t);
         RepairLogic.Tuning u = tile.tuning();
         if (item) {
-            ItemStack s = new ItemStack(t == 0 ? Items.DIAMOND_PICKAXE : t == 1 ? Items.NETHERITE_SWORD : Items.ELYTRA);
-            int dmg = t == 2 ? 0 : s.getMaxDamage() * (t == 0 ? 3 : 2) / 5;
+            boolean drake = t == RepairLogic.DRAKE, wyvern = t == RepairLogic.WYVERN, draconic = t == RepairLogic.DRACONIC;
+            boolean chaotic = t == RepairLogic.CHAOTIC;
+            ItemStack s = new ItemStack(drake ? Items.IRON_PICKAXE : wyvern ? Items.DIAMOND_PICKAXE : draconic ? Items.NETHERITE_SWORD : Items.ELYTRA);
+            int dmg = chaotic ? 0 : s.getMaxDamage() * (draconic ? 2 : 3) / 5;
             s.setDamageValue(dmg);
-            State st = t == 0 ? State.REPAIRING : t == 1 ? State.NO_POWER : State.EMPTY;
-            if (t == 2) {
+            State st = draconic ? State.NO_POWER : chaotic ? State.EMPTY : State.REPAIRING;
+            if (chaotic) {
                 tile.items.setStackInSlot(RepairStationTile.SLOT_OUT, s);
                 tile.outState.set((byte) State.DONE.ordinal());
             } else tile.items.setStackInSlot(RepairStationTile.SLOT_IN, s);
-            if (t == 1) {
+            if (draconic) {
                 int sides = MachineSides.with(MachineSides.ALL_BOTH, 1, MachineSides.IN); // top In
                 sides = MachineSides.with(sides, 0, MachineSides.OUT); // bottom Out
                 tile.sides.set(MachineSides.with(sides, 2, MachineSides.OFF)); // north Off
             }
             tile.state.set((byte) st.ordinal());
             if (dmg > 0) {
-                tile.cost.set(RepairLogic.pointCost(u, dmg, s.getMaxDamage(), 0, 0));
-                tile.toFinish.set(RepairLogic.fullCost(u, dmg, s.getMaxDamage(), 0, 0));
+                tile.cost.set(RepairLogic.pointCost(u, t, dmg, s.getMaxDamage(), 0, 0));
+                tile.toFinish.set(RepairLogic.fullCost(u, t, dmg, s.getMaxDamage(), 0, 0));
             }
             if (st == State.REPAIRING) tile.rate.set(RepairLogic.speed(u, t));
-            tile.energy.modifyEnergyStored(t == 1 ? 900 : tile.energy.getMaxOPStored() * 3 / 5);
+            tile.energy.modifyEnergyStored(draconic ? 900 : tile.energy.getMaxOPStored() * 3 / 5);
         }
         return open(tile);
     }

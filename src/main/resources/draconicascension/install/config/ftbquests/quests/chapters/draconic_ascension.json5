@@ -4808,12 +4808,50 @@
     },
     {
       "icon": {
+        "id": "draconicascension:drake_repair_station",
+        "count": 1
+      },
+      "x": 0.75,
+      "y": 32.0,
+      "dependencies": [
+        "37727E493B759EC9"
+      ],
+      "size": 1.0,
+      "id": "2CF3C7DB689D0EC9",
+      "tasks": [
+        {
+          "id": "5803BBABD16CEFED",
+          "type": "item",
+          "item": {
+            "id": "draconicascension:drake_repair_station",
+            "count": 1
+          }
+        }
+      ],
+      "rewards": [
+        {
+          "id": "737E67FE69360A1E",
+          "type": "currency",
+          "team_reward": false,
+          "amount": 2
+        },
+        {
+          "id": "11BC34F74D0BF012",
+          "type": "xp",
+          "team_reward": false,
+          "xp": 15
+        }
+      ]
+    },
+    {
+      "icon": {
         "id": "draconicascension:wyvern_repair_station",
         "count": 1
       },
       "x": 5.75,
       "y": 32.0,
       "dependencies": [
+        "2CF3C7DB689D0EC9",
         "494EBDC380E5A70C"
       ],
       "size": 1.0,

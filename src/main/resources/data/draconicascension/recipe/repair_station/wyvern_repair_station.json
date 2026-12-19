@@ -10,7 +10,7 @@
     }
   ],
   "type": "draconicevolution:fusion_crafting",
-  "catalyst": "minecraft:anvil",
+  "catalyst": "draconicascension:drake_repair_station",
   "ingredients": [
     {
       "consume": true,

@@ -115,8 +115,8 @@ class QuestFilesTest {
             feature.put("draconicascension:" + tier + "_elevator_crystal", "elevator"); // issue #358, invisible while the switch is off
             feature.put("draconicascension:" + tier + "_chaos_lance", "chaosLance"); // issue #374, invisible while the switch is off
             feature.put("draconicascension:" + tier + "_laser_drill", "laserDrill"); // issue #375 part 5, invisible while the switch is off
+            feature.put("draconicascension:" + tier + "_repair_station", "repairStation"); // issue #421 (#602: Drake too), invisible while the switch is off
             if (tier.equals("drake")) continue; // Draconic's own Celestial Manipulator and Mob Grinder are the Drake tier
-            feature.put("draconicascension:" + tier + "_repair_station", "repairStation"); // issue #421, invisible while the switch is off
             feature.put("draconicascension:" + tier + "_celestial_manipulator", "celestial");
             feature.put("draconicascension:" + tier + "_mob_grinder", "mobGrinder");
             feature.put("draconicascension:" + tier + "_soul_spawner", "soulSpawner"); // issue #16, invisible while the switch is off
@@ -149,7 +149,7 @@ class QuestFilesTest {
                 checked++;
             }
         }
-        assertEquals(98, checked, "the feature-switch quests");
+        assertEquals(99, checked, "the feature-switch quests"); // #602: the Drake Repair Station
     }
 
     /**

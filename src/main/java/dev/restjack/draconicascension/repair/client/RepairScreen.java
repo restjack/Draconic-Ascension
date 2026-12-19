@@ -128,7 +128,7 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         GuiSlots slot = flatSlots.add(new GuiSlots(root, screenAccess, menu.input, 1))
                 .setTooltip(() -> List.of(TOOLKIT.translate("slot"), TOOLKIT.translate("slot.info").withStyle(ChatFormatting.GRAY)));
         Constraints.placeInside(slot, root, Constraints.LayoutPos.TOP_LEFT, IN_X, 26);
-        place(FlatBar.create(root, this::durabilityShare, () -> TierColours.argb(tile.tier() + 1)).setTooltip(this::durabilityTip), root, IN_X - 2, 48, 22, 4);
+        place(FlatBar.create(root, this::durabilityShare, () -> TierColours.argb(tile.tier())).setTooltip(this::durabilityTip), root, IN_X - 2, 48, 22, 4);
         place(new GuiText(root, () -> TOOLKIT.translate("slot.label")).setTextColour(GuiToolkit.Palette.BG::text)
                 .setShadow(false).setAlignment(Align.CENTER).setTrim(true), root, IN_X - 3, 56, 24, 9);
         GuiSlots out = flatSlots.add(new GuiSlots(root, screenAccess, menu.output, 1)).setTooltip(this::outputTip);
@@ -213,7 +213,7 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
             public List<Component> notes() {
                 return List.of(TOOLKIT.translate("sides.info"));
             }
-        }).look(SidesPicker.Look.theme(TierColours.argb(tile.tier() + 1))).at(tile::getBlockPos, SidesNet.Flow.ITEMS);
+        }).look(SidesPicker.Look.theme(TierColours.argb(tile.tier()))).at(tile::getBlockPos, SidesNet.Flow.ITEMS);
         return sidesPicker;
     }
 
@@ -246,8 +246,8 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         RepairLogic.Tuning u = tile.tuning();
         int t = tile.tier();
         return List.of(
-                StatRows.row(TOOLKIT.translate("info.speed"), TOOLKIT.translate("speed.value", NumberFormat.full(RepairLogic.speed(u, t) * 20L))),
-                StatRows.row(TOOLKIT.translate("info.base"), Component.literal(NumberFormat.op(u.opPerPoint()))),
+                StatRows.row(TOOLKIT.translate("info.speed"), TOOLKIT.translate("speed.value", NumberFormat.full(Math.round(RepairLogic.perSecond(u, t))))),
+                StatRows.row(TOOLKIT.translate("info.base"), Component.literal(NumberFormat.op(RepairLogic.basePrice(u, t)))),
                 StatRows.row(TOOLKIT.translate("info.store"), Component.literal(NumberFormat.op(RepairLogic.buffer(u, t)))),
                 StatRows.row(TOOLKIT.translate("info.takes"), TOOLKIT.translate("takes." + RepairLogic.TIER_NAMES[t])));
     }
@@ -277,7 +277,7 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         if (idle != null) return idle;
         // #497: off with the Control letting it run: the master switch (or a signal the server has not seen yet)
         if (s == State.OFF) return StatusBox.text(RepairLogic.offLine(RepairConfig.enabled(), tile.getRSMode().index));
-        Component words = s == State.REPAIRING ? TOOLKIT.translate("state.repairing.rate", NumberFormat.full(tile.rate.get() * 20L))
+        Component words = s == State.REPAIRING ? TOOLKIT.translate("state.repairing.rate", NumberFormat.full(Math.round(RepairLogic.perSecond(tile.tuning(), tile.tier(), tile.rate.get()))))
                 : TOOLKIT.translate("state." + s.key());
         return StatusBox.paint(words, colour(s));
     }
@@ -302,7 +302,7 @@ public class RepairScreen extends ContainerGuiProvider<RepairMenu> {
         rows.add(StatRows.row(TOOLKIT.translate("row.point"), tile.cost.get() > 0 ? Component.literal(NumberFormat.op(tile.cost.get())) : none));
         rows.add(StatRows.row(TOOLKIT.translate("row.finish"), tile.toFinish.get() > 0 ? Component.literal(NumberFormat.op(tile.toFinish.get())) : none,
                 ListColours.value()));
-        rows.add(StatRows.row(TOOLKIT.translate("row.speed"), TOOLKIT.translate("speed.value", NumberFormat.full(RepairLogic.speed(u, tile.tier()) * 20L))));
+        rows.add(StatRows.row(TOOLKIT.translate("row.speed"), TOOLKIT.translate("speed.value", NumberFormat.full(Math.round(RepairLogic.perSecond(u, tile.tier()))))));
         rows.add(StatRows.row(TOOLKIT.translate("row.worn"), !u.worn() ? TOOLKIT.translate("worn.off")
                 : Component.literal(Integer.toString(has ? RepairLogic.wornCount(u, RepairStationTile.worn(s)) : 0))));
         return rows;

@@ -983,11 +983,17 @@
     "",
     "Guide page: &3Crystal Weave&r."
   ],
+  "quest.2CF3C7DB689D0EC9.title": "&aDrake Repair Station",
+  "quest.2CF3C7DB689D0EC9.quest_desc": [
+    "A machine that &arepairs gear with energy&r: no XP, no materials. Put a damaged tool, weapon or piece of armour in its slot and feed it OP; &a5&r points of durability a second, and a point costs a quarter more than on the tiers above.",
+    "",
+    "Crafted from an Anvil with Draconium Ingots, two Draconium Cores and Iron Blocks. Takes vanilla gear below diamond: iron, gold, chain, leather, stone, bows and shears. Skips items without durability and items that run on energy.",
+    "",
+    "Guide page: &3Repair Station&r."
+  ],
   "quest.5D212743A7895E33.title": "&3Wyvern Repair Station",
   "quest.5D212743A7895E33.quest_desc": [
-    "A machine that &3repairs gear with energy&r: no XP, no materials. Put a damaged tool, weapon or piece of armour in its slot and feed it OP; &320&r points of durability a second.",
-    "",
-    "Fusion of an Anvil with Wyvern Cores, Draconium Blocks and Diamond Blocks. Takes vanilla iron, gold and diamond gear. Skips items without durability and items that run on energy.",
+    "Fusion upgrade with Wyvern Cores, Draconium Blocks and Diamond Blocks: &320&r points of durability a second, and it also takes vanilla diamond gear.",
     "",
     "Guide page: &3Repair Station&r."
   ],

@@ -1009,6 +1009,10 @@
       "required": false
     },
     {
+      "id": "draconicascension:drake_repair_station",
+      "required": false
+    },
+    {
       "id": "draconicascension:wyvern_repair_station",
       "required": false
     },

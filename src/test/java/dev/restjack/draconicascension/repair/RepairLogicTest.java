@@ -60,9 +60,15 @@ class RepairLogicTest {
 
     @Test
     void defaultTiers() {
-        assertEquals(WYVERN, needTier(U, item("minecraft:iron_sword")));
+        assertEquals(DRAKE, needTier(U, item("minecraft:iron_sword")), "#602: vanilla below diamond is Drake");
+        assertEquals(DRAKE, needTier(U, item("minecraft:golden_helmet")));
+        assertEquals(DRAKE, needTier(U, item("minecraft:chainmail_boots")));
+        assertEquals(DRAKE, needTier(U, item("minecraft:leather_chestplate")));
+        assertEquals(DRAKE, needTier(U, item("minecraft:stone_axe")));
+        assertEquals(DRAKE, needTier(U, item("minecraft:shears")));
+        assertEquals(DRAKE, needTier(U, item("minecraft:bow")));
         assertEquals(WYVERN, needTier(U, item("minecraft:diamond_chestplate")));
-        assertEquals(WYVERN, needTier(U, item("minecraft:bow")));
+        assertEquals(WYVERN, needTier(U, item("minecraft:diamond_pickaxe")));
         assertEquals(DRACONIC, needTier(U, item("minecraft:netherite_pickaxe")));
         assertEquals(DRACONIC, needTier(U, item("minecraft:netherite_boots")));
         assertEquals(DRACONIC, needTier(U, item("minecraft:elytra")));
@@ -73,7 +79,13 @@ class RepairLogicTest {
 
     @Test
     void higherTiersTakeWhatLowerOnesTake() {
-        Item diamond = item("minecraft:diamond_axe"), netherite = item("minecraft:netherite_axe"), modded = item("othermod:saw");
+        Item iron = item("minecraft:iron_axe"), diamond = item("minecraft:diamond_axe"), netherite = item("minecraft:netherite_axe"),
+                modded = item("othermod:saw");
+        assertTrue(accepts(U, DRAKE, iron));
+        assertFalse(accepts(U, DRAKE, diamond), "#602: Drake refuses diamond");
+        assertFalse(accepts(U, DRAKE, netherite));
+        assertFalse(accepts(U, DRAKE, modded));
+        assertTrue(accepts(U, WYVERN, iron));
         assertTrue(accepts(U, WYVERN, diamond));
         assertFalse(accepts(U, WYVERN, netherite));
         assertFalse(accepts(U, WYVERN, modded));
@@ -96,10 +108,10 @@ class RepairLogicTest {
     @Test
     void parseRulesSkipsBrokenLines() {
         List<String> bad = new ArrayList<>();
-        List<Rule> rules = parseRules(List.of("minecraft:elytra=Draconic", "=wyvern", "minecraft:bow", "minecraft:bow=drake",
-                "#c:tools = chaotic"), bad);
-        assertEquals(List.of(new Rule("minecraft:elytra", DRACONIC), new Rule("#c:tools", CHAOTIC)), rules);
-        assertEquals(List.of("=wyvern", "minecraft:bow", "minecraft:bow=drake"), bad);
+        List<Rule> rules = parseRules(List.of("minecraft:elytra=Draconic", "=wyvern", "minecraft:bow", "minecraft:bow=creative",
+                "#c:tools = chaotic", "minecraft:shears=Drake"), bad);
+        assertEquals(List.of(new Rule("minecraft:elytra", DRACONIC), new Rule("#c:tools", CHAOTIC), new Rule("minecraft:shears", DRAKE)), rules);
+        assertEquals(List.of("=wyvern", "minecraft:bow", "minecraft:bow=creative"), bad);
         assertEquals(-1, tierOf("creative"));
         assertEquals(CHAOTIC, tierOf(" CHAOTIC "));
     }
@@ -198,6 +210,7 @@ class RepairLogicTest {
     @Test
     void stepRepairsUpToTheTierSpeed() {
         long plenty = 1_000_000_000L;
+        assertEquals(1, step(U, DRAKE, 500, 1000, 0, 0, plenty).points());
         assertEquals(1, step(U, WYVERN, 500, 1000, 0, 0, plenty).points());
         assertEquals(4, step(U, DRACONIC, 500, 1000, 0, 0, plenty).points());
         assertEquals(16, step(U, CHAOTIC, 500, 1000, 0, 0, plenty).points());
@@ -248,11 +261,11 @@ class RepairLogicTest {
     void defaultsCanAlwaysPayAPlainItem() {
         // the dearest point of an unenchanted, never repaired item (all missing) fits the store, and a full tick of them
         // fits the input, on every tier
-        long worst = pointCost(U, 100, 100, 0, 0);
         for (int t = 0; t < TIERS; t++) {
-            assertTrue(buffer(U, t) >= worst * speed(U, t) * 20, TIER_NAMES[t] + ": a second of work fits the store");
-            assertTrue(input(U, t) >= worst * speed(U, t), TIER_NAMES[t] + ": the input keeps up");
-            if (t > 0) assertTrue(speed(U, t) > speed(U, t - 1), "higher tiers repair faster");
+            long worst = pointCost(U, t, 100, 100, 0, 0);
+            assertTrue(buffer(U, t) >= worst * perSecond(U, t), TIER_NAMES[t] + ": a second of work fits the store");
+            assertTrue(input(U, t) * ticksPerPoint(U, t) >= worst * speed(U, t), TIER_NAMES[t] + ": the input keeps up");
+            if (t > 0) assertTrue(perSecond(U, t) > perSecond(U, t - 1), "higher tiers repair faster");
         }
     }
 
@@ -290,5 +303,87 @@ class RepairLogicTest {
         assertEquals(StatusState.STOPPED, offLine(true, alwaysOff).state());
         assertEquals("screen.draconicascension.repair_station.state.off", offLine(false, withSignal).key());
         assertEquals(StatusState.STOPPED, offLine(false, withSignal).state());
+    }
+
+    // ------------------------------------------------------------------ #602: the Drake tier
+
+    /** The approved numbers: Drake a point every 4 ticks at 125%, 250k store, 25k input; the old tiers unchanged. */
+    @Test
+    void drakeNumbers() {
+        assertArrayEquals(new String[]{"drake", "wyvern", "draconic", "chaotic"}, TIER_NAMES);
+        assertEquals(0, DRAKE);
+        assertEquals(4, TIERS);
+        assertArrayEquals(new int[]{1, 1, 4, 16}, U.pointsPerTick());
+        assertArrayEquals(new int[]{4, 1, 1, 1}, U.ticksPerPoint());
+        assertArrayEquals(new int[]{125, 100, 100, 100}, U.costPercent());
+        assertArrayEquals(new long[]{250_000, 1_000_000, 4_000_000, 16_000_000}, U.buffer());
+        assertArrayEquals(new long[]{25_000, 100_000, 400_000, 1_600_000}, U.input());
+        assertEquals(2_000, U.opPerPoint(), "the shared price stays");
+        assertEquals(CHAOTIC, U.otherTier(), "otherItemsTier stays chaotic");
+        assertEquals(5.0, perSecond(U, DRAKE));
+        assertEquals(20.0, perSecond(U, WYVERN));
+        assertEquals(80.0, perSecond(U, DRACONIC));
+        assertEquals(320.0, perSecond(U, CHAOTIC));
+        assertEquals(2_500, basePrice(U, DRAKE));
+        assertEquals(2_000, basePrice(U, WYVERN));
+    }
+
+    @Test
+    void drakePaysAQuarterMore() {
+        for (int dmg : new int[]{1, 50, 100}) {
+            long plain = pointCost(U, dmg, 100, 3, 0);
+            assertEquals(plain, pointCost(U, WYVERN, dmg, 100, 3, 0), "Wyvern pays the plain price");
+            assertEquals(plain, pointCost(U, CHAOTIC, dmg, 100, 3, 0));
+            assertEquals(Math.round(plain * 1.25), pointCost(U, DRAKE, dmg, 100, 3, 0), "Drake pays 125%");
+        }
+        long sum = 0;
+        for (int d = 40; d > 0; d--) sum += pointCost(U, DRAKE, d, 100, 0, 0);
+        assertEquals(sum, fullCost(U, DRAKE, 40, 100, 0, 0));
+        assertEquals(fullCost(U, 40, 100, 0, 0), fullCost(U, WYVERN, 40, 100, 0, 0), "the untiered sum is the Wyvern price");
+        long p = pointCost(U, DRAKE, 50, 100, 0, 0);
+        assertEquals(new Step(1, p), step(U, DRAKE, 50, 100, 0, 0, p), "a Drake step pays the Drake price");
+        assertEquals(new Step(0, 0), step(U, DRAKE, 50, 100, 0, 0, p - 1));
+    }
+
+    @Test
+    void drakeStepsEveryFourthTick() {
+        int steps = 0, wait = 0;
+        for (int tick = 0; tick < 80; tick++) {
+            if (stepDue(U, DRAKE, wait)) {
+                steps++;
+                wait = 0;
+            } else wait++;
+        }
+        assertEquals(20, steps, "80 ticks: 20 steps of one point (5 a second)");
+        for (int w = 0; w < 5; w++) assertTrue(stepDue(U, WYVERN, w), "the old tiers step every tick");
+        assertFalse(stepDue(U, DRAKE, 0));
+        assertFalse(stepDue(U, DRAKE, 2));
+        assertTrue(stepDue(U, DRAKE, 3));
+        // the proposal's example: an iron pickaxe (250 points) from broken takes about 50 s
+        assertEquals(50.0, 250 / perSecond(U, DRAKE), 1e-9);
+    }
+
+    @Test
+    void oldTuningWithoutTheNewKeysActsAsBefore() {
+        Tuning old = new Tuning(new int[]{1, 4, 16}, new long[]{1, 2, 3}, new long[]{1, 2, 3}, 2_000, 2.0, 0.1, false, 0.25, 20, U.rules(),
+                CHAOTIC, List.of());
+        assertArrayEquals(new int[]{1, 1, 1}, old.ticksPerPoint());
+        assertArrayEquals(new int[]{100, 100, 100}, old.costPercent());
+        assertEquals(1, ticksPerPoint(old, CHAOTIC), "a short array reads as 1");
+        assertEquals(100, costPercent(old, CHAOTIC), "and as 100%");
+    }
+
+    /** The config keys of the Drake section and the new per-tier keys, read from RepairConfig's source. */
+    @Test
+    void configKeys() throws java.io.IOException {
+        String src = java.nio.file.Files.readString(java.nio.file.Path.of(
+                "src/main/java/dev/restjack/draconicascension/repair/RepairConfig.java"));
+        int loop = src.indexOf("B.push(TIER_NAMES[t]);");
+        assertTrue(loop > 0, "one section per tier name, so a [repairStation.drake] section");
+        String perTier = src.substring(loop, src.indexOf("B.pop();", loop));
+        for (String key : new String[]{"pointsPerTick", "ticksPerPoint", "costPercent", "bufferOP", "inputPerTick"})
+            assertTrue(perTier.contains("\"" + key + "\""), "[repairStation.<tier>] " + key);
+        assertTrue(src.contains("defineInRange(RepairRulesMigration.VERSION_KEY"), "[repairStation] configVersion");
+        assertTrue(src.contains("push(\"repairStation\")"));
     }
 }

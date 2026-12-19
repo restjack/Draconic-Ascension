@@ -48,7 +48,11 @@ public final class RepairGameTests {
                 new DAGameTests.Test("repair_station_hoppers", DAGameTests.AIR_5x4x5, 200, RepairGameTests::hoppers),
                 new DAGameTests.Test("repair_station_sides", DAGameTests.AIR_5x4x5, 60, RepairGameTests::sides),
                 new DAGameTests.Test("repair_station_redstone", DAGameTests.AIR_5x4x5, 100, RepairGameTests::redstone),
-                new DAGameTests.Test("repair_station_old_save", DAGameTests.AIR_5x4x5, 20, RepairGameTests::oldSave));
+                new DAGameTests.Test("repair_station_old_save", DAGameTests.AIR_5x4x5, 20, RepairGameTests::oldSave),
+                new DAGameTests.Test("repair_station_drake_repairs", DAGameTests.AIR_5x4x5, 300, RepairGameTests::drakeRepairs), // #602
+                new DAGameTests.Test("repair_station_drake_refuses", DAGameTests.AIR_5x4x5, 60, RepairGameTests::drakeRefuses),
+                new DAGameTests.Test("repair_station_old_ids_keep_tier", DAGameTests.AIR_5x4x5, 20, RepairGameTests::oldIdsKeepTier),
+                new DAGameTests.Test("repair_station_drake_config", DAGameTests.AIR_5x4x5, 20, RepairGameTests::drakeConfig));
     }
 
     static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -357,6 +361,139 @@ public final class RepairGameTests {
         tag.getCompoundOrEmpty("repair").remove("sides");
         t.readExtraNBT(tag);
         h.assertValueEqual(t.sides.get(), dev.restjack.draconicascension.MachineSides.ALL_BOTH, "an old station: every side Both");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #602: the Drake Repair Station
+
+    /** A Drake station at {@code at} on the default numbers (#432: set on the station, never in the shared config). */
+    static RepairStationTile drake(GameTestHelper h, BlockPos at, boolean full) {
+        h.setBlock(at, RepairStations.BLOCK_LIST.get(RepairLogic.DRAKE).get().defaultBlockState());
+        RepairStationTile t = h.getBlockEntity(at, RepairStationTile.class);
+        t.testTuning = RepairLogic.Tuning.DEFAULT;
+        if (full) t.energy.modifyEnergyStored(t.energy.getMaxOPStored() - t.energy.getOPStored());
+        return t;
+    }
+
+    /**
+     * A Drake station with no energy waits (NO_POWER) and repairs nothing; filled, it repairs an iron pickaxe a point
+     * every 4 ticks (slow: not done after 40 ticks for 20 points), pays exactly the Drake price (125%) and finishes.
+     * A golden sword, leather helmet, chainmail boots, a stone axe, shears and a bow are all taken.
+     */
+    static void drakeRepairs(GameTestHelper h) {
+        RepairStationTile t = drake(h, AT, false);
+        RepairLogic.Tuning u = RepairLogic.Tuning.DEFAULT;
+        h.assertValueEqual(t.tier(), RepairLogic.DRAKE, "a Drake station");
+        h.assertValueEqual(t.energy.getMaxOPStored(), 250_000L, "the Drake store");
+        for (var item : List.of(Items.GOLDEN_SWORD, Items.LEATHER_HELMET, Items.CHAINMAIL_BOOTS, Items.STONE_AXE, Items.SHEARS, Items.BOW,
+                Items.IRON_CHESTPLATE)) {
+            ItemStack s = damaged(new ItemStack(item), 5);
+            h.assertTrue(RepairLogic.skip(u, RepairLogic.DRAKE, RepairStationTile.facts(s)) == null, "Drake takes " + item);
+        }
+        ItemStack pick = damaged(new ItemStack(Items.IRON_PICKAXE), 20);
+        int max = pick.getMaxDamage();
+        long need = RepairLogic.fullCost(u, RepairLogic.DRAKE, 20, max, 0, 0);
+        h.assertTrue(need > RepairLogic.fullCost(u, RepairLogic.WYVERN, 20, max, 0, 0), "Drake pays more than Wyvern");
+        t.items.setStackInSlot(RepairStationTile.SLOT_IN, pick);
+        h.runAfterDelay(10, () -> {
+            h.assertValueEqual(t.stateNow(), RepairLogic.State.NO_POWER, "no energy: waits");
+            h.assertValueEqual(in(t).getDamageValue(), 20, "no energy: nothing repaired");
+            t.energy.modifyEnergyStored(t.energy.getMaxOPStored());
+            long start = t.energy.getOPStored();
+            h.runAfterDelay(40, () -> {
+                int left = in(t).getDamageValue();
+                h.assertTrue(!in(t).isEmpty() && left > 0 && left < 20, "40 ticks at a point every 4: part done, " + left + " left");
+                h.assertTrue(20 - left <= 11, "no faster than a point every 4 ticks: " + (20 - left));
+                h.assertTrue(t.energy.getOPStored() < start, "it uses power");
+                h.succeedWhen(() -> {
+                    h.assertValueEqual(out(t).getDamageValue(), 0, "repaired and passed on");
+                    h.assertValueEqual(start - t.energy.getOPStored(), need, "energy taken = the Drake fullCost");
+                });
+            });
+        });
+    }
+
+    /**
+     * A Drake station refuses diamond gear and the Draconic-only items (netherite, elytra, mace, trident) as "needs a
+     * higher tier", and DA's Drake Pickaxe (runs on energy): each goes straight on to the output with no energy used.
+     */
+    static void drakeRefuses(GameTestHelper h) {
+        RepairStationTile diamond = drake(h, AT, true), netherite = drake(h, AT.west(2), true), elytra = drake(h, AT.east(2), true);
+        RepairStationTile energy = drake(h, AT.north(2), true);
+        RepairLogic.Tuning u = RepairLogic.Tuning.DEFAULT;
+        for (var item : List.of(Items.MACE, Items.TRIDENT, Items.NETHERITE_HELMET, Items.DIAMOND_BOOTS))
+            h.assertValueEqual(RepairLogic.skip(u, RepairLogic.DRAKE, RepairStationTile.facts(damaged(new ItemStack(item), 5))),
+                    RepairLogic.State.TOO_HARD, "Drake refuses " + item);
+        diamond.items.setStackInSlot(0, damaged(new ItemStack(Items.DIAMOND_PICKAXE), 100));
+        netherite.items.setStackInSlot(0, damaged(new ItemStack(Items.NETHERITE_SWORD), 100));
+        elytra.items.setStackInSlot(0, damaged(new ItemStack(Items.ELYTRA), 100));
+        var drakePick = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("draconicascension", "drake_pickaxe"));
+        ItemStack forced = new ItemStack(drakePick);
+        forced.set(DataComponents.MAX_DAMAGE, 500);
+        forced.set(DataComponents.DAMAGE, 250);
+        forced.remove(DataComponents.UNBREAKABLE);
+        energy.items.setStackInSlot(0, forced);
+        long full = diamond.energy.getMaxOPStored();
+        h.runAfterDelay(20, () -> {
+            for (RepairStationTile t : List.of(diamond, netherite, elytra)) {
+                h.assertValueEqual(t.outStateNow(), RepairLogic.State.TOO_HARD, "needs a higher tier: " + out(t).getItem());
+                h.assertValueEqual(out(t).getDamageValue(), 100, "not repaired: " + out(t).getItem());
+                h.assertValueEqual(t.energy.getOPStored(), full, "no energy used: " + out(t).getItem());
+            }
+            h.assertValueEqual(energy.outStateNow(), RepairLogic.State.ENERGY, "the Drake Pickaxe runs on energy");
+            h.assertValueEqual(out(energy).getDamageValue(), 250, "not repaired");
+            h.succeed();
+        });
+    }
+
+    /** #602 (MIGRATIONS.md way 2): the old ids keep their tier, placed and as items; the new id is Drake. */
+    static void oldIdsKeepTier(GameTestHelper h) {
+        String[] ids = {"drake_repair_station", "wyvern_repair_station", "draconic_repair_station", "chaotic_repair_station"};
+        int[] tiers = {RepairLogic.DRAKE, RepairLogic.WYVERN, RepairLogic.DRACONIC, RepairLogic.CHAOTIC};
+        for (int i = 0; i < ids.length; i++) {
+            var block = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("draconicascension", ids[i]));
+            h.assertTrue(block instanceof RepairStationBlock b && b.tier == tiers[i], ids[i] + " block keeps its tier");
+            var item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("draconicascension", ids[i]));
+            h.assertTrue(item instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() == block, ids[i] + " item places its block");
+            BlockPos at = new BlockPos(i, 1, 0);
+            h.setBlock(at, block.defaultBlockState());
+            RepairStationTile t = h.getBlockEntity(at, RepairStationTile.class);
+            h.assertValueEqual(t.tier(), tiers[i], ids[i] + " placed keeps its tier");
+            h.assertValueEqual(RepairLogic.TIER_NAMES[t.tier()] + "_repair_station", ids[i], "the computer name matches the id");
+        }
+        RepairStationTile wyvern = h.getBlockEntity(new BlockPos(1, 1, 0), RepairStationTile.class);
+        h.assertValueEqual(wyvern.energy.getMaxOPStored(), RepairLogic.buffer(wyvern.tuning(), RepairLogic.WYVERN), "Wyvern keeps its store");
+        h.succeed();
+    }
+
+    /**
+     * #602: the [repairStation.drake] section and the new keys are in the server config with the approved defaults, and
+     * the one-time tier rule update runs on an old file (on an in-memory file, never the real config): the old default
+     * moves to the new one, a changed list stays, and the second run does nothing.
+     */
+    static void drakeConfig(GameTestHelper h) {
+        var spec = dev.restjack.draconicascension.ConfigFiles.SERVER;
+        Object[][] want = {{"drake", "ticksPerPoint", 4}, {"drake", "costPercent", 125}, {"drake", "pointsPerTick", 1},
+                {"drake", "bufferOP", 250_000L}, {"drake", "inputPerTick", 25_000L}, {"wyvern", "ticksPerPoint", 1},
+                {"wyvern", "costPercent", 100}, {"wyvern", "bufferOP", 1_000_000L}};
+        for (Object[] w : want) {
+            Object v = spec.getSpec().get(List.of("repairStation", (String) w[0], (String) w[1]));
+            h.assertTrue(v instanceof net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs && w[2].equals(vs.getDefault()),
+                    "repairStation." + w[0] + "." + w[1] + " default " + w[2] + ": " + (v instanceof net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs2 ? vs2.getDefault() : v));
+        }
+        var old = com.electronwill.nightconfig.core.CommentedConfig.inMemory();
+        old.set(List.of("repairStation", "tierRules"), new java.util.ArrayList<>(RepairLogic.Tuning.OLD_DEFAULT_RULES));
+        var r = dev.restjack.draconicascension.ConfigFiles.migrateRepairFile(old);
+        h.assertTrue(r != null && r.changed(), "the old default migrates");
+        h.assertValueEqual(old.get(List.of("repairStation", "tierRules")), RepairLogic.Tuning.DEFAULT_RULES, "the new default written");
+        h.assertValueEqual(((Number) old.get(List.of("repairStation", RepairRulesMigration.VERSION_KEY))).intValue(), 1, "version saved");
+        h.assertTrue(dev.restjack.draconicascension.ConfigFiles.migrateRepairFile(old) == null, "a second run is a no-op");
+        var custom = com.electronwill.nightconfig.core.CommentedConfig.inMemory();
+        List<String> own = List.of("minecraft:bow=chaotic", "minecraft:*=wyvern");
+        custom.set(List.of("repairStation", "tierRules"), new java.util.ArrayList<>(own));
+        var c = dev.restjack.draconicascension.ConfigFiles.migrateRepairFile(custom);
+        h.assertTrue(c != null && !c.changed(), "a changed list is not migrated");
+        h.assertValueEqual(custom.get(List.of("repairStation", "tierRules")), own, "the owner's rules stay");
         h.succeed();
     }
 }

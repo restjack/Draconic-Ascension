@@ -128,7 +128,8 @@ setblock ~12 ~ ~93 draconicascension:chaotic_elevator_crystal
 setblock ~12 ~4 ~93 draconicascension:chaotic_elevator_crystal
 setblock ~16 ~ ~93 draconicascension:creative_elevator_crystal
 setblock ~16 ~4 ~93 draconicascension:creative_elevator_crystal
-# Repair Stations (#421): Wyvern, Draconic, Chaotic (no Drake or Creative one); the deco floor starts two rows on
+# Repair Stations (#421; Drake #602): Drake, Wyvern, Draconic, Chaotic (no Creative one); the deco floor starts two rows on
+setblock ~0 ~ ~96 draconicascension:drake_repair_station
 setblock ~4 ~ ~96 draconicascension:wyvern_repair_station
 setblock ~8 ~ ~96 draconicascension:draconic_repair_station
 setblock ~12 ~ ~96 draconicascension:chaotic_repair_station
