@@ -70,9 +70,10 @@ public class TabletItem extends Item implements IFusionDataTransfer, IDEEquipmen
         return InteractionResult.SUCCESS;
     }
 
+    /** #607: only held (a hand slot) gets an id; one lying in the inventory stays plain, so AE2 can still match it as a catalyst. */
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
-        if (id(stack) == null && owner instanceof ServerPlayer) ensureId(stack);
+        if (id(stack) == null && slot != null && owner instanceof ServerPlayer) ensureId(stack);
     }
 
     @Override
