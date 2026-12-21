@@ -37,7 +37,7 @@ On the server **and** on every player's game:
 | Mod | Version |
 |---|---|
 | Minecraft / NeoForge | 26.1.2 / 26.1.2.126 or newer |
-| Draconic Evolution (our 26.1.2 fork) | `3.1.4-unofficial-1.47` or newer |
+| Draconic Evolution (our 26.1.2 fork) | `3.1.4-unofficial-1.48` or newer |
 | Brandon's Core | `3.2.1+26.1.2-port.7` or newer |
 | CodeChicken Lib | `4.7.0+26.1.2-port.3` or newer |
 
@@ -79,7 +79,7 @@ Brandon's Core's) publicly, so build them from the public forks. The exact commi
 pinned in [ci/forks.properties](ci/forks.properties):
 
 - [restjack/Draconic-Evolution](https://github.com/restjack/Draconic-Evolution) (branch `release/1.8.0`,
-  `3.1.4-unofficial-1.47`)
+  `3.1.4-unofficial-1.48`)
 - [restjack/BrandonsCore](https://github.com/restjack/BrandonsCore) (`port.7`)
 - [restjack/CodeChickenLib](https://github.com/restjack/CodeChickenLib/tree/port/26.1.2-restjack) (`port.3`)
 
