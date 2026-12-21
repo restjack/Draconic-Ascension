@@ -103,9 +103,16 @@ public class DAJei implements IModPlugin {
                 (stack, ctx) -> dev.restjack.draconicascension.vault.ColourKeyItem.colourOf(stack));
     }
 
+    /** #612: the reset recipe (a modular item alone in a crafting grid) shows in the crafting category. */
+    @Override
+    public void registerVanillaCategoryExtensions(mezz.jei.api.registration.IVanillaCategoryExtensionRegistration registration) {
+        registration.getCraftingCategory().addExtension(dev.restjack.draconicascension.reset.ModularResetRecipe.class, new DAJeiReset());
+    }
+
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addIngredientInfo(DAContent.FUSION_CONDUCTOR.get(), FusionConductor.JEI_INFO);
+        registration.addItemStackInfo(DAJeiReset.examples(), DAJeiReset.lines()); // #612: the reset recipe
         // one Information page per item family (all tiers share it), text from the lang file
         for (Item item : BuiltInRegistries.ITEM) {
             Identifier id = BuiltInRegistries.ITEM.getKey(item);

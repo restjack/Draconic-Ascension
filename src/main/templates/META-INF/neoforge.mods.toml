@@ -60,3 +60,8 @@ side="BOTH"
 # @Pseudo and the config is not required, so DA still loads without AgriTech.
 [[mixins]]
 config="draconicascension.agritech.mixins.json"
+
+# Issue #612: the reset recipe (a modular item alone in a crafting grid) needs to know when a player's grid works out
+# its result, so it only hands modules back where a player can take them.
+[[mixins]]
+config="draconicascension.mixins.json"

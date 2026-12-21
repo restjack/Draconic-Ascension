@@ -67,6 +67,6 @@ Injectors:
 
 Wyvern injectors, 8M OP
 
-AE2 autocrafting: a freshly made Drake piece carries no data, so AE2 can use it as the catalyst (for example a Drake Pickaxe for the Drake Laser Drill). A piece that was used, charged or given modules keeps that data, and AE2 won't take it: do that fusion by hand.
+AE2 autocrafting: a freshly made Drake piece carries no data, so AE2 can use it as the catalyst (for example a Drake Pickaxe for the Drake Laser Drill). A piece that was used, charged or given modules keeps that data, and AE2 won't take it: do that fusion by hand. Or clean it first: alone in a crafting grid it gives a clean copy, its modules go back to your inventory and its energy is lost.
 
 Server owners: the stats and built-in OP are in `[drakeGear]` in `config/draconicascension-server.toml`.
