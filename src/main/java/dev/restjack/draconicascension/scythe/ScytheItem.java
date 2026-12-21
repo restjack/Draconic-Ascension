@@ -92,7 +92,7 @@ public class ScytheItem extends ModularSword {
         TechLevel level = getTechLevel();
         int w = tier == 0 ? ScytheMath.DRAKE_GRID : ModuleCfg.toolWidth(level);
         int h = tier == 0 ? ScytheMath.DRAKE_GRID : ModuleCfg.toolHeight(level);
-        ModuleHostImpl host = new ModuleHostImpl(level, w, h, "da_scythe", ModuleCfg.removeInvalidModules);
+        ModuleHostImpl host = new dev.restjack.draconicascension.LazyModuleHost(level, w, h, "da_scythe", ModuleCfg.removeInvalidModules); // #607: nothing saved on a fresh scythe
         host.addCategories(Scythes.SCYTHE_CATEGORY);
         host.blackListType(ModuleTypes.AOE);
         host.addPropertyBuilder(props -> {

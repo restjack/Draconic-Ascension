@@ -134,7 +134,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
     public @NotNull ModuleHostImpl instantiateHost(ItemStack stack) {
         int g = everything ? LaserDrillMath.CREATIVE_GRID : LaserDrillMath.GRID[tier];
         ModuleHostImpl host = everything ? new LaserDrillBuiltIn.Host(level, g, "da_laser_drill", ModuleCfg.removeInvalidModules)
-                : new ModuleHostImpl(level, g, g, "da_laser_drill", ModuleCfg.removeInvalidModules);
+                : new dev.restjack.draconicascension.LazyModuleHost(level, g, g, "da_laser_drill", ModuleCfg.removeInvalidModules); // #607: nothing saved on a fresh drill
         host.addCategories(ModuleCategory.MINING_TOOL, LaserModules.CATEGORY);
         host.addPropertyBuilder(props -> {
             AOEData aoe = host.getModuleData(ModuleTypes.AOE);
