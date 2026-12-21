@@ -288,6 +288,13 @@ public final class DrakeGear {
             super(p);
         }
 
+        /** #606: Draconic's Curios rule, but the chestpiece no longer counts itself, so a join keeps it in its slot. */
+        @Override
+        public boolean canEquip(ItemStack stack, LivingEntity entity, String slotID) {
+            boolean other = !EquipmentManager.findItem(BodyCurioRule.<ItemStack>otherThan(stack, e -> e.getItem() instanceof ModularChestpiece), entity).isEmpty();
+            return BodyCurioRule.canWear(slotID, other, entity.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ModularChestpiece);
+        }
+
         @Override
         public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
             int armor = DrakeConfig.get(DrakeConfig.CHESTPIECE_ARMOR);

@@ -16,6 +16,7 @@ Needs Draconic Evolution `3.1.4-unofficial-1.47`, Brandon's Core `port.7` and Co
 
 - The Enchanter guide page didn't open ("Unexpected character"): a bold "<" read as a tag. A test now checks every
   guide page for it (#605).
+- A Drake Chestpiece worn in the Curios body slot no longer drops into the inventory when the player joins (#606).
 
 ## [1.11.1] - 2026-12-20
 
