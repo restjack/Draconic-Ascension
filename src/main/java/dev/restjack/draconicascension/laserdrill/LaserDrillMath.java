@@ -769,9 +769,18 @@ public final class LaserDrillMath {
      * @param hurtsMobs         the beam hurts the first mob in its way
      * @param pingRange         part 3b: Ore Ping reach per drill tier, in blocks
      * @param pingCost          part 3b: OP one Ore Ping takes
+     * @param vaultAnywhere     #608: per drill tier, a linked Rift Vault is reached from anywhere (any dimension, no fee)
+     *                          instead of within {@code linkRange}; on for every tier by default (Drake too since #608)
      */
-    public record Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs, int[] pingRange, long pingCost) {
+    public record Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs, int[] pingRange, long pingCost, boolean[] vaultAnywhere) {
+        /** #608: every tier reaches a linked Rift Vault from anywhere (Drake was limited to its 64 blocks before). */
+        public static final boolean[] VAULT_ANYWHERE = {true, true, true, true};
         public static final Extras DEFAULT = new Extras(new int[]{64, 256, 0, -1}, 50, false, new int[]{8, 16, 24, 32}, 10_000);
+
+        /** The numbers before #608; every tier reaches a Rift Vault from anywhere ({@link #VAULT_ANYWHERE}). */
+        public Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs, int[] pingRange, long pingCost) {
+            this(linkRange, crossDimensionFee, hurtsMobs, pingRange, pingCost, VAULT_ANYWHERE.clone());
+        }
 
         /** Part 3a's numbers; the Ore Ping's at their defaults. */
         public Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs) {
@@ -783,17 +792,24 @@ public final class LaserDrillMath {
     public enum Reach { OK, TOO_FAR, OTHER_DIMENSION }
 
     /**
-     * Can a drill of {@code tier} send drops to its linked container? {@code vault}: a Rift Vault, which a Wyvern drill or
-     * better reaches anywhere. Otherwise the tier's link range: blocks in the same dimension, 0 the whole dimension,
-     * below 0 any dimension.
+     * Can a drill of {@code tier} send drops to its linked container? {@code vault}: a Rift Vault, which a drill reaches
+     * anywhere when its tier's {@code vaultAnywhere} is on (#608: every tier by default; Wyvern and up only before).
+     * Otherwise the tier's link range: blocks in the same dimension, 0 the whole dimension, below 0 any dimension.
      */
     public static Reach reach(Extras x, int tier, boolean vault, boolean sameDimension, double distanceSq) {
-        if (vault && tier(tier) >= 1) return Reach.OK;
+        if (vault && vaultAnywhere(x, tier)) return Reach.OK;
         int r = x.linkRange()[tier(tier)];
         if (r < 0) return Reach.OK;
         if (!sameDimension) return Reach.OTHER_DIMENSION;
         if (r == 0) return Reach.OK;
         return distanceSq <= (double) r * r ? Reach.OK : Reach.TOO_FAR;
+    }
+
+    /** #608: does a drill of {@code tier} reach a linked Rift Vault from anywhere (config {@code linkVaultAnywhere})? */
+    public static boolean vaultAnywhere(Extras x, int tier) {
+        boolean[] v = x.vaultAnywhere();
+        int t = tier(tier);
+        return v == null || t >= v.length || v[t];
     }
 
     /** OP a Rift Link takes to send {@code items} items: the fee per item only to another dimension, never to a Rift Vault. */

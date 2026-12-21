@@ -92,6 +92,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
     static final int FAIL_GAP = 20;
     /** Part 2: the settings key's name as bound (set by the client; null on a server). */
     public static Supplier<Component> wheelKey = () -> null;
+    /** #608: the client's player, for the tooltip's Rift Link reach line (null on a server or the title screen). */
+    public static Supplier<Player> tooltipPlayer = () -> null;
     /** Part 2: the mode names in the tooltip, by mode number. */
     private static final String[] TIP_MODES = {"tooltip.draconicascension.laser_drill.mode.area", "tooltip.draconicascension.laser_drill.mode.ore",
             "tooltip.draconicascension.laser_drill.mode.vein", "tooltip.draconicascension.laser_drill.mode.tunnel"};
@@ -132,7 +134,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
     public @NotNull ModuleHostImpl instantiateHost(ItemStack stack) {
         int g = everything ? LaserDrillMath.CREATIVE_GRID : LaserDrillMath.GRID[tier];
         ModuleHostImpl host = everything ? new LaserDrillBuiltIn.Host(level, g, "da_laser_drill", ModuleCfg.removeInvalidModules)
-                : new ModuleHostImpl(level, g, g, "da_laser_drill", ModuleCfg.removeInvalidModules);
+                : new dev.restjack.draconicascension.LazyModuleHost(level, g, g, "da_laser_drill", ModuleCfg.removeInvalidModules); // #607: nothing saved on a fresh drill
         host.addCategories(ModuleCategory.MINING_TOOL, LaserModules.CATEGORY);
         host.addPropertyBuilder(props -> {
             AOEData aoe = host.getModuleData(ModuleTypes.AOE);
@@ -499,8 +501,13 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
             if (host != null) routed = LaserDrillDrops.route(p, stack, drill.tier, host, drill.everything ? LaserDrillBuiltIn.endless() : EnergyUtils.getStorage(stack), fitted, set,
                     drops.getStacks(), xp, free, junk, ender);
         }
-        if (routed != null && routed.link() != null && routed.link() != LaserDrillLink.Status.SENT)
-            note(level, p, s, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.link." + routed.link().name().toLowerCase(Locale.ROOT));
+        // #608: why drops fell back from the Rift Link, each reason at most once every LaserLinkInfo.REASON_GAP ticks
+        LaserDrillLink.Link link = LaserDrillLink.link(stack);
+        String why = routed == null ? null : LaserLinkInfo.reasonKey(routed.link(), link != null && link.isVault());
+        if (why != null && noteOpen(level, s) && LaserLinkInfo.due(s.linkReasons, routed.link(), level.getGameTime())) {
+            s.lastLinkReason = routed.link();
+            note(level, p, s, Feedback.Kind.NOTICE, why);
+        }
         if (routed != null && routed.tank() != null && routed.tank() != LaserDrillTank.Status.OK)
             note(level, p, s, Feedback.Kind.NOTICE, LaserDrillWorld.tankNote(routed.tank()));
     }
@@ -1055,6 +1062,12 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
         return state.hasBlockEntity() || state.getMenuProvider(level, pos) != null;
     }
 
+    /** #608: may a note go on the bar now ({@link #note} says nothing within {@link #FAIL_GAP} of the last one)? */
+    static boolean noteOpen(ServerLevel level, LaserDrills.State s) {
+        long now = level.getGameTime();
+        return s.lastNote == Long.MIN_VALUE || now - s.lastNote >= FAIL_GAP || now < s.lastNote;
+    }
+
     /** A gold or red note on the action bar, at most once a second; the mining bar waits for it. */
     static void note(ServerLevel level, ServerPlayer p, LaserDrills.State s, Feedback.Kind kind, String key, Object... args) {
         long now = level.getGameTime();
@@ -1142,6 +1155,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
         LaserDrillLink.Link link = LaserDrillLink.link(stack);
         if (link != null) tips.add(Component.translatable(k + "link", link.describe(context.level() == null ? null
                 : context.level().dimension().identifier().toString())).withStyle(ChatFormatting.DARK_AQUA));
+        if (link != null) tips.add(LaserLinkLine.line(LaserDrillConfig.extras(), tier, link, tooltipPlayer.get()).copy().withStyle(ChatFormatting.DARK_AQUA)); // #608
         LaserDrillTank.TankLink tank = LaserDrillTank.link(stack);
         if (tank != null) tips.add(Component.translatable(k + "tank", tank.describe()).withStyle(ChatFormatting.DARK_AQUA));
         // #437 (437c): the Restore store, when it holds anything

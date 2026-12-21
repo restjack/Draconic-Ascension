@@ -42,7 +42,8 @@ public class FusionConductor extends EntityBlockBCore {
             net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.1"),
             net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.2"),
             net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.3"),
-            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.4")
+            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.4"),
+            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.5") // #607: AE2 and used catalysts
     };
 
     @Override

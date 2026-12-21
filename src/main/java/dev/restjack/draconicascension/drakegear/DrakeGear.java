@@ -174,7 +174,7 @@ public final class DrakeGear {
     // ------------------------------------------------------------------ items
 
     private static ModuleHostImpl grid(String provider) {
-        return new ModuleHostImpl(TechLevel.DRACONIUM, DrakeStats.GRID, DrakeStats.GRID, provider, ModuleCfg.removeInvalidModules);
+        return new dev.restjack.draconicascension.LazyModuleHost(TechLevel.DRACONIUM, DrakeStats.GRID, DrakeStats.GRID, provider, ModuleCfg.removeInvalidModules); // #607
     }
 
     private static ModularOPStorage toolEnergy(Supplier<ModuleHost> host) {
