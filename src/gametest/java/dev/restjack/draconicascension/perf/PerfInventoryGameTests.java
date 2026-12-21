@@ -1,7 +1,9 @@
 package dev.restjack.draconicascension.perf;
 
 import dev.restjack.draconicascension.DAGameTests;
+import dev.restjack.draconicascension.bench.BenchQuarries;
 import dev.restjack.draconicascension.bench.PerfPlan;
+import dev.restjack.draconicascension.bench.QuarryCheck;
 import dev.restjack.draconicascension.bench.PerfWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -59,7 +61,7 @@ public final class PerfInventoryGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(new DAGameTests.Test("perf_kinds_place", DAGameTests.AIR_40x12x30, 20, PerfInventoryGameTests::kindsPlace),
                 new DAGameTests.Test("perf_inventory_current", DAGameTests.AIR_5x4x5, 20, PerfInventoryGameTests::inventoryCurrent),
-                new DAGameTests.Test("perf_bench_quarries_working", DAGameTests.AIR_5x4x5, 1200, PerfInventoryGameTests::quarriesWorking)); // #591; #610: room for chunks that tick late
+                new DAGameTests.Test("perf_bench_quarries_working", DAGameTests.AIR_5x4x5, QuarryCheck.START_LIMIT_TICKS + WINDOW_TICKS + 100, PerfInventoryGameTests::quarriesWorking)); // #591; #610: room for chunks that tick late; #611: and the timed window
     }
 
     /** #591: where perf_bench_quarries_working builds (chunks, far from the test grid; its chunks are force-loaded for the test). */
@@ -71,9 +73,12 @@ public final class PerfInventoryGameTests {
      * mines with all three heads at once, the restoring one fills its pit (a head said to put land back). Then the kind is
      * cleared: nothing is left in its box. The quarries use the run folder's config as they find it; nothing is changed.
      * #610: each quarry is checked on its own and counts once seen at work (they need not all be on the same tick). A
-     * controller only ticks once its chunk's entities are loaded ({@link #ticksBlockEntities}); that is done off the
-     * server thread, and the GameTest server does not wait between ticks, so on a slow runner a chunk can take hundreds
-     * of ticks. Until then the controller has never ticked and still reads Idle (its state's first value).
+     * controller only ticks once its chunk's entities are loaded ({@link BenchQuarries#ticksBlockEntities}); that is done
+     * off the server thread, and the GameTest server does not wait between ticks, so on a slow runner a chunk can take
+     * hundreds of ticks. Until then the controller has never ticked and still reads Idle (its state's first value).
+     * #611: the server bench's own start step ({@link BenchQuarries#step}, {@link QuarryCheck.Start}) is driven each tick:
+     * it opens (the timing may start) only on the tick the last quarry is first seen at work, never before, and not past
+     * its limit. Then a short timed window: each quarry did blocks, and the run passes {@link QuarryCheck#blocks}.
      */
     static void quarriesWorking(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -83,10 +88,11 @@ public final class PerfInventoryGameTests {
         List<long[]> forced = new ArrayList<>();
         BlockPos[] origin = new BlockPos[1];
         int n = PerfPlan.QUARRY_JOBS.size();
-        long[] seen = new long[n], ticking = new long[n]; // #610: the test tick each job was first seen at work, its controller first ticked (-1: not yet)
-        java.util.Arrays.fill(seen, -1);
+        long[] ticking = new long[n]; // #610: the test tick each job's controller first ticked (-1: not yet)
         java.util.Arrays.fill(ticking, -1);
+        QuarryCheck.Start start = new QuarryCheck.Start(n, QuarryCheck.START_LIMIT_TICKS); // #611: the bench's start step
         long[] t0 = {0};
+        long[][] before = new long[1][];
         h.startSequence()
                 .thenExecute(() -> {
                     for (int cx = (x0 + b[0]) >> 4; cx <= (x0 + b[3]) >> 4; cx++)
@@ -104,19 +110,31 @@ public final class PerfInventoryGameTests {
                 })
                 .thenWaitUntil(() -> {
                     long now = level.getGameTime() - t0[0];
-                    List<String> never = new ArrayList<>();
                     for (int i = 0; i < n; i++) {
-                        if (seen[i] >= 0) continue;
                         PerfPlan.QuarryJob j = PerfPlan.QUARRY_JOBS.get(i);
-                        BlockPos c = origin[0].offset(j.x(), 0, j.z());
-                        if (ticking[i] < 0 && ticksBlockEntities(level, c)) ticking[i] = now;
-                        String why = quarryNotAtWork(level.getBlockEntity(c), j);
-                        if (why == null) seen[i] = now;
-                        else never.add(j + " (" + (ticking[i] < 0 ? "its chunk does not tick block entities yet; " : "") + why + ")");
+                        if (ticking[i] < 0 && BenchQuarries.ticksBlockEntities(level, origin[0].offset(j.x(), 0, j.z()))) ticking[i] = now;
                     }
-                    if (!never.isEmpty()) h.fail(never.size() + " of " + n + " quarries never seen at work: " + String.join("; ", never));
-                    dev.restjack.draconicascension.DraconicAscension.LOG.info("perf_bench_quarries_working (#610): seen at work on ticks {}, controllers ticking from {}",
-                            java.util.Arrays.toString(seen), java.util.Arrays.toString(ticking));
+                    if (!start.open()) {
+                        boolean open = BenchQuarries.step(level, origin[0], start, now);
+                        h.assertTrue(!start.timedOut(now), "the start step timed out at tick " + now + ": " + BenchQuarries.neverStarted(level, origin[0], start));
+                        if (!open) h.fail(start.never().size() + " of " + n + " quarries never seen at work: " + BenchQuarries.neverStarted(level, origin[0], start));
+                    }
+                    // #611: the timing starts only once every quarry is at work: open on the tick the last one was first seen
+                    long[] seen = start.seenTicks();
+                    long last = java.util.Arrays.stream(seen).max().orElse(-1);
+                    h.assertTrue(java.util.Arrays.stream(seen).allMatch(t -> t >= 0), "every quarry seen at work when the step opened: " + java.util.Arrays.toString(seen));
+                    h.assertTrue(start.openedAt() == last, "the step opened on tick " + start.openedAt() + ", the last quarry was first seen at work on tick " + last);
+                    dev.restjack.draconicascension.DraconicAscension.LOG.info("perf_bench_quarries_working (#610, #611): seen at work on ticks {}, controllers ticking from {}, start step open at {}",
+                            java.util.Arrays.toString(seen), java.util.Arrays.toString(ticking), start.openedAt());
+                    before[0] = BenchQuarries.blocks(level, origin[0]);
+                })
+                .thenIdle(WINDOW_TICKS)
+                .thenExecute(() -> { // #611: the timed window's blocks per quarry, and the bench's verdict
+                    long[] done = BenchQuarries.done(before[0], BenchQuarries.blocks(level, origin[0]));
+                    QuarryCheck.Verdict v = QuarryCheck.blocks(done, PerfPlan.QUARRY_JOBS);
+                    dev.restjack.draconicascension.DraconicAscension.LOG.info("perf_bench_quarries_working (#611): blocks per quarry in {} ticks: {}", WINDOW_TICKS,
+                            java.util.Arrays.toString(done));
+                    h.assertTrue(v.valid(), "the timed window is INVALID: " + String.join("; ", v.why()) + " (blocks " + java.util.Arrays.toString(done) + ")");
                 })
                 .thenExecute(() -> {
                     PerfWorld.clear(level, k, origin[0]);
@@ -131,42 +149,8 @@ public final class PerfInventoryGameTests {
                 .thenSucceed();
     }
 
-    /**
-     * #610: whether a block entity at {@code pos} ticks: its chunk ticks blocks and its entities are loaded (a chunk's
-     * block entities wait for both; the entities load off the server thread, so a new chunk can take many ticks).
-     */
-    static boolean ticksBlockEntities(ServerLevel level, BlockPos pos) {
-        return level.shouldTickBlocksAt(pos) && level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
-    }
-
-    /**
-     * #610: null when the quarry of job {@code j} is at work as the bench means it (a miner Running with 3 heads, all
-     * three mining a block at once; the restorer Restoring with a head said to put land back), else what is not so, with
-     * the expected and actual values.
-     */
-    static String quarryNotAtWork(BlockEntity be, PerfPlan.QuarryJob j) {
-        if (!(be instanceof dev.restjack.draconicascension.quarry.QuarryTile t)) return "no controller: " + be;
-        var want = j.restore() ? dev.restjack.draconicascension.quarry.QuarryMath.State.RESTORING : dev.restjack.draconicascension.quarry.QuarryMath.State.RUNNING;
-        var st = t.stateNow();
-        long[] at = t.headBlocksNow();
-        boolean[] rest = t.headsRestoringNow();
-        int busy = 0, back = 0;
-        for (int i = 0; i < at.length; i++)
-            if (at[i] != dev.restjack.draconicascension.quarry.QuarryFrame.NO_HEAD) {
-                if (rest[i]) back++;
-                else busy++;
-            }
-        List<String> no = new ArrayList<>();
-        if (t.activeHeads() != 3) no.add("heads in use: expected 3, was " + t.activeHeads());
-        if (st != want) no.add("state: expected " + want + ", was " + st);
-        if (j.restore()) {
-            if (back == 0) no.add("heads said to put land back: expected 1 or more, was 0");
-        } else {
-            if (t.heads() != 3) no.add("heads at work: expected 3, was " + t.heads());
-            if (busy != 3) no.add("heads mining at once: expected 3, was " + busy);
-        }
-        return no.isEmpty() ? null : String.join(", ", no);
-    }
+    /** #611: perf_bench_quarries_working's timed window, in ticks, after the start step opened. */
+    static final int WINDOW_TICKS = 100;
 
     private static Path root(GameTestHelper helper) {
         for (Path p = Path.of("").toAbsolutePath(); p != null; p = p.getParent())
