@@ -405,7 +405,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     /**
      * The Quarry settings side window: Alerts (Off, Problems only, Problems + done), Beacon, Keep structures and geodes,
      * the Sound volume (#530's steps, picked straight; it was a button on the Modules page), #554's Heads, #584's
-     * Access and #583's Show on map.
+     * Access, #583's Show on map, #520's Auto-throttle, Power cap and Comparator.
      */
     private void buildQuarrySettings(GuiElement<?> b) {
         int lx = QuarrySettingsLayout.LABEL_W, sw = QuarrySettingsLayout.STRIP_W, row = SidePanel.ROW;
@@ -441,6 +441,25 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         SidePanel.flatToggleRow(b, 0, QuarrySettingsLayout.THROTTLE_ROW * row, () -> tile.autoThrottle.get(),
                 () -> tile.requestAutoThrottle(!tile.autoThrottle.get()), tr("throttle"), this::throttleTip);
         buildCapRow(b, lx, QuarrySettingsLayout.CAP_ROW * row); // #520 option 6
+        buildComparatorRow(b, QuarrySettingsLayout.COMPARATOR_ROW * row); // #520 option 8
+    }
+
+    /** #520 option 8: what a comparator reads: Job progress (the default) or Power store. */
+    private void buildComparatorRow(GuiElement<?> b, int y) {
+        int lx = QuarrySettingsLayout.CMP_LABEL_W;
+        place(text(b, () -> tr("comparator.label")).setTooltip(this::comparatorTip), b, 0, y + 4, lx - 2, 9);
+        List<Supplier<Component>> modes = new ArrayList<>();
+        for (String k : dev.restjack.draconicascension.quarry.QuarryComparator.KEYS) modes.add(() -> tr("comparator." + k));
+        place(new SegmentStrip(b, modes, () -> dev.restjack.draconicascension.quarry.QuarryComparator.load(tile.comparatorMode.get()),
+                tile::requestComparatorMode, k -> comparatorTip()), b, lx, y + 2, QuarrySettingsLayout.CMP_STRIP_W, 13);
+    }
+
+    /** #520 option 8: the mode now and what it reads. */
+    private List<Component> comparatorTip() {
+        int m = dev.restjack.draconicascension.quarry.QuarryComparator.load(tile.comparatorMode.get());
+        String k = dev.restjack.draconicascension.quarry.QuarryComparator.KEYS[m];
+        return List.of(tr("comparator.name"), tr("comparator." + k).withStyle(ChatFormatting.WHITE),
+                tr("comparator." + k + ".info").withStyle(ChatFormatting.GOLD), tr("comparator.info").withStyle(ChatFormatting.GRAY));
     }
 
     /** #520 option 6: the Power cap: "-", a typed box ("No cap", "20k"), "+" in steps of 1k OP/t, then what it does now. */

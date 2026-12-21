@@ -179,6 +179,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.quarry.QuarryTrashGameTests.tests()); // issue #580: the Filter's Trash switch
             list.addAll(dev.restjack.draconicascension.quarry.QuarryXpGameTests.tests()); // issue #581: the XP Collector and XP tank
             list.addAll(dev.restjack.draconicascension.quarry.QuarryThrottleGameTests.tests()); // issue #520 options 5 and 6: Auto-throttle, Power cap
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryComparatorGameTests.tests()); // issue #520 option 8: comparator mode
             list.addAll(dev.restjack.draconicascension.quarry.QuarryGhostGameTests.tests()); // issue #578: the build helper's spots
             list.addAll(dev.restjack.draconicascension.quarry.QuarryFlattenGameTests.tests()); // issue #586: the Flatten shape
             list.addAll(dev.restjack.draconicascension.quarry.QuarryTierGameTests.tests()); // issue #603: every part knows the tier (Jade)

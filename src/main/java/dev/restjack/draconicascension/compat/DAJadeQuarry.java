@@ -65,6 +65,7 @@ final class DAJadeQuarry {
             c.putLong("m", t.energy.getMaxOPStored());
             c.putBoolean("free", QuarryMath.creative(t.tier()));
             if (t.redstone.get() != 0) c.putInt("rs", t.redstone.get()); // #515
+            if (t.comparatorMode.get() != dev.restjack.draconicascension.quarry.QuarryComparator.JOB) c.putByte("cmp", (byte) t.comparatorMode.get()); // #520 option 8
             if (t.xp() > 0) c.putInt("xp", t.xp()); // #581
             boolean may = !(accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp)
                     || t.mayUse(sp); // #584: as the access level allows
@@ -109,6 +110,10 @@ final class DAJadeQuarry {
             if (!t.getBooleanOr("free", false)) tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
             Component xp = QuarryInfoText.xpLine(t.getIntOr("xp", 0)); // #581
             if (xp != null) tooltip.add(xp);
+            if (t.contains("cmp")) // #520 option 8: only when it is not the default (Job progress)
+                tooltip.add(Component.translatable("jade.draconicascension.quarry.comparator", Component.translatable("screen.draconicascension.quarry.comparator."
+                        + dev.restjack.draconicascension.quarry.QuarryComparator.KEYS[dev.restjack.draconicascension.quarry.QuarryComparator.load(t.getByteOr("cmp", (byte) 0))]))
+                        .withStyle(ChatFormatting.GRAY));
             Component rs = dev.restjack.draconicascension.ui.RedstoneButton.jadeLine( // #515: the Control mode (none when Always on)
                     dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.mode(t.getIntOr("rs", 0)));
             if (rs != null) tooltip.add(rs);

@@ -22,6 +22,9 @@ Needs Draconic Evolution `3.1.4-unofficial-1.48`, Brandon's Core `port.7` and Co
   OP/t or typed. It mines slower to stay under it ("Capped at 20k OP/t: 40% speed"); its store still fills as fast as
   before. The Setup estimate's time counts the cap. Both settings stay with the quarry when it is saved or picked up
   with a wrench (#520).
+- Crystal Quarry **Comparator** (Quarry settings): a comparator on the controller or a casing reads Job progress (the
+  default, as before) or Power store: the store's fill, 0 when empty, 1 to 14 as it fills, 15 only when full. Jade
+  shows the mode when it is Power store; it stays with the quarry when saved or picked up with a wrench (#520).
 
 ### Changed
 
