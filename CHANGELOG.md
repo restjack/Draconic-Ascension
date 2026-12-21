@@ -12,6 +12,11 @@ moved here from the README (#475) as they were written there, without the Added 
 
 Needs Draconic Evolution `3.1.4-unofficial-1.47`, Brandon's Core `port.7` and CodeChicken Lib `port.3`.
 
+### Fixed
+
+- The Enchanter guide page didn't open ("Unexpected character"): a bold "<" read as a tag. A test now checks every
+  guide page for it (#605).
+
 ## [1.11.1] - 2026-12-20
 
 Hotfix. Same Draconic Evolution, Brandon's Core and CodeChicken Lib as 1.11.0.

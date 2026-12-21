@@ -241,4 +241,19 @@ class GuideNamesTest {
         }
         assertTrue(n >= 10, "only " + n + " quest guide links found");
     }
+
+    /** #605: GuideME reads "<" as the start of a tag, so a "<" not followed by a tag name breaks the page. */
+    @org.junit.jupiter.api.Test
+    void noBareLessThanInGuidePages() throws IOException {
+        Pattern bare = Pattern.compile("<(?![A-Za-z/!])");
+        List<String> bad = new ArrayList<>();
+        try (Stream<Path> s = Files.walk(GUIDE)) {
+            for (Path f : s.filter(p -> p.toString().endsWith(".md")).sorted().toList()) {
+                List<String> lines = Files.readAllLines(f);
+                for (int n = 0; n < lines.size(); n++)
+                    if (bare.matcher(lines.get(n)).find()) bad.add(GUIDE.relativize(f) + ":" + (n + 1));
+            }
+        }
+        assertTrue(bad.isEmpty(), "a bare '<' breaks GuideME (write the word instead): " + bad);
+    }
 }

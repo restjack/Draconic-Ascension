@@ -35,7 +35,7 @@ Fusion: the Drake Enchanter from an Enchanting Table with a Draconium Core, two 
 
 Right-click the Enchanter to open its screen, and put the item in the **Item** slot. A plain book works too: it becomes an enchanted book.
 
-- The **Enchantment** row picks from what this item can take: the item's own enchantments list. Click **<** and **>** to step, or click the name for a list with a search box (type part of a name or a mod's name). Ones that can't be raised here are grey, with the reason: one clashes with an enchantment already on the item (Sharpness and Smite, Protection and Fire Protection ...), is at this tier's top level, is kept at its vanilla max, is a treasure enchantment, or (Drake) the item already has 3 enchantments. Hold the mouse on one to see what it does, its vanilla max, its rarity, the cost of each level here and the mod it comes from.
+- The **Enchantment** row picks from what this item can take: the item's own enchantments list. Click the left and right arrows to step, or click the name for a list with a search box (type part of a name or a mod's name). Ones that can't be raised here are grey, with the reason: one clashes with an enchantment already on the item (Sharpness and Smite, Protection and Fire Protection ...), is at this tier's top level, is kept at its vanilla max, is a treasure enchantment, or (Drake) the item already has 3 enchantments. Hold the mouse on one to see what it does, its vanilla max, its rarity, the cost of each level here and the mod it comes from.
 - The **Level** row goes from one above the item's level up to the tier's cap. Click **-** and **+**.
 - The **Price** card shows the cost in OP and XP, your XP, and what merging the book would do.
 - Press **Enchant**.
