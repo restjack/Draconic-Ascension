@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.fml.ModList;
@@ -37,11 +36,17 @@ import java.util.UUID;
  * and records the time of each server tick for {@link PerfPlan#SERVER_RECORD_TICKS} (MSPT: the tick's own work, from
  * NeoForge's tick start to its end, without the wait for the next tick). It writes {@code bench/server-<date>.json}
  * in the server folder and stops the server. No player needs to join.
+ * <p>
+ * #611, the working-quarry kinds: before the warm-up, the start step waits (at most {@link QuarryCheck#START_LIMIT_TICKS})
+ * until every quarry has been seen at work once ({@link BenchQuarries#step}); a quarry's controller only ticks once its
+ * chunk's entities have loaded, off the server thread. One never seen fails the run ("quarry X never started"), with no
+ * numbers. The blocks each quarry did in the recording are counted, and a kind breaking {@link QuarryCheck#RULE} is
+ * marked INVALID in its log line and the file.
  */
 public final class ServerBench {
     private ServerBench() {}
 
-    private enum Phase { OFF, PLACE, WARMUP, RECORD, DONE }
+    private enum Phase { OFF, PLACE, START, WARMUP, RECORD, DONE }
 
     private static Phase phase = Phase.OFF;
     private static List<PerfPlan.Kind> kinds;
@@ -57,9 +62,15 @@ public final class ServerBench {
     /** #592: the working quarries' controllers, and their piece and sweep count at the last tick. */
     private static QuarryTile[] quarries = new QuarryTile[0];
     private static int[] lastPiece, lastSweeps, nowPiece, nowSweeps;
+    /** #611: the working quarries' start step, the ticks it waited, and each quarry's blocks when the recording began. */
+    private static QuarryCheck.Start start;
+    private static int startTicks;
+    private static long[] blocksAtStart;
     private static BlockPos origin;
     private static FakePlayer player;
     private static final JsonArray RESULTS = new JsonArray();
+    /** #611: false once a kind was marked INVALID. */
+    private static boolean allValid = true;
 
     public static boolean requested() {
         return System.getProperty(PerfPlan.SERVER_PROPERTY) != null;
@@ -124,16 +135,36 @@ public final class ServerBench {
                 PerfWorld.bind(level, k, origin, player);
                 working = PerfWorld.work(level, k, origin); // #591: the working quarries' jobs
                 placedOk = PerfWorld.present(level, k, origin);
-                ticking = ticking(level, k);
                 DraconicAscension.LOG.info("Server bench: kind {} of {}, {} ({} blocks, {} in place, {} lines failed)", index + 1, kinds.size(),
                         k.name(), PerfPlan.layout(k).size(), placedOk, failed);
-                phase = Phase.WARMUP;
-                ticks = index == 0 ? -2 * PerfPlan.SERVER_WARMUP_TICKS : 0; // the first kind also waits for the fresh server to settle (JIT, chunk loading)
+                start = null;
+                startTicks = 0;
+                if (k.work().quarries()) { // #611: first every quarry seen at work
+                    start = new QuarryCheck.Start(PerfPlan.QUARRY_JOBS.size(), QuarryCheck.START_LIMIT_TICKS);
+                    phase = Phase.START;
+                    ticks = 0;
+                } else warmup();
+            }
+            case START -> {
+                PerfPlan.Kind k = kinds.get(index);
+                if (BenchQuarries.step(level, origin, start, ++ticks)) {
+                    startTicks = ticks;
+                    DraconicAscension.LOG.info("Server bench: {}: every quarry at work after {} ticks (first seen at work on ticks {})", k.name(), ticks,
+                            Arrays.toString(start.seenTicks()));
+                    warmup();
+                } else if (start.timedOut(ticks)) {
+                    DraconicAscension.LOG.error("Server bench failed: {}: {} within {} ticks; no numbers written", k.name(),
+                            BenchQuarries.neverStarted(level, origin, start), QuarryCheck.START_LIMIT_TICKS);
+                    phase = Phase.DONE;
+                    server.halt(false);
+                }
             }
             case WARMUP -> {
                 if (++ticks >= PerfPlan.SERVER_WARMUP_TICKS) {
                     phase = Phase.RECORD;
                     ticks = 0;
+                    ticking = ticking(level, kinds.get(index)); // #611: as the recording begins, not right after the build
+                    blocksAtStart = start != null ? BenchQuarries.blocks(level, origin) : null;
                     times = new long[PerfPlan.SERVER_RECORD_TICKS];
                     pieces = new int[times.length];
                     sweeps = new int[times.length];
@@ -154,12 +185,18 @@ public final class ServerBench {
                 }
                 ticks++;
                 if (ticks >= times.length) {
-                    record(kinds.get(index));
+                    record(kinds.get(index), level);
                     phase = Phase.PLACE;
                 }
             }
             default -> {}
         }
+    }
+
+    /** The warm-up after the build (or, #611, after the start step). */
+    private static void warmup() {
+        phase = Phase.WARMUP;
+        ticks = index == 0 ? -2 * PerfPlan.SERVER_WARMUP_TICKS : 0; // the first kind also waits for the fresh server to settle (JIT, chunk loading)
     }
 
     /** #592: the working quarries' controllers of kind {@code k} (none for the other kinds). */
@@ -177,13 +214,16 @@ public final class ServerBench {
         }
     }
 
-    /** True when every chunk of the kind's box ticks its blocks and block entities (force-loaded, simulated). */
+    /**
+     * True when every chunk of the kind's box ticks its blocks and block entities (force-loaded, simulated; #611: and its
+     * entities loaded, as {@link BenchQuarries#ticksBlockEntities}).
+     */
     private static boolean ticking(ServerLevel level, PerfPlan.Kind k) {
         int[] b = PerfPlan.box(k);
         if (b == null) return true;
         for (int cx = (origin.getX() + b[0]) >> 4; cx <= (origin.getX() + b[3]) >> 4; cx++)
             for (int cz = (origin.getZ() + b[2]) >> 4; cz <= (origin.getZ() + b[5]) >> 4; cz++)
-                if (!level.shouldTickBlocksAt(ChunkPos.pack(cx, cz))) return false;
+                if (!BenchQuarries.ticksBlockEntities(level, new BlockPos(cx << 4, origin.getY(), cz << 4))) return false;
         return true;
     }
 
@@ -200,7 +240,7 @@ public final class ServerBench {
         return Math.round(v * 1000) / 1000.0;
     }
 
-    private static void record(PerfPlan.Kind k) {
+    private static void record(PerfPlan.Kind k, ServerLevel level) {
         double[] s = stats(times);
         JsonObject o = new JsonObject();
         o.addProperty("name", k.name());
@@ -234,9 +274,36 @@ public final class ServerBench {
             o.add("quarryTicks", q);
             DraconicAscension.LOG.info("Server bench: {} quarry ticks: {}", k.name(), TickMarks.text(m));
         }
+        String invalid = "";
+        if (blocksAtStart != null) { // #611: the blocks each quarry did in the recording, and the verdict
+            long[] done = BenchQuarries.done(blocksAtStart, BenchQuarries.blocks(level, origin));
+            QuarryCheck.Verdict v = QuarryCheck.blocks(done, PerfPlan.QUARRY_JOBS);
+            o.addProperty("startTicks", startTicks);
+            JsonArray each = new JsonArray();
+            for (int i = 0; i < done.length; i++) {
+                JsonObject e = new JsonObject();
+                e.addProperty("quarry", QuarryCheck.name(i, PerfPlan.QUARRY_JOBS.get(i)));
+                e.addProperty("blocks", done[i]);
+                each.add(e);
+            }
+            o.add("quarryBlocks", each);
+            o.addProperty("minerMedianBlocks", v.minerMedian());
+            o.addProperty("valid", v.valid());
+            o.addProperty("rule", QuarryCheck.RULE);
+            if (!v.valid()) {
+                JsonArray why = new JsonArray();
+                v.why().forEach(why::add);
+                o.add("invalid", why);
+                invalid = " INVALID (" + String.join("; ", v.why()) + ")";
+                allValid = false;
+            }
+            DraconicAscension.LOG.info("Server bench: {} blocks per quarry in the recording: {}", k.name(), Arrays.toString(done));
+            blocksAtStart = null;
+        }
         quarries = new QuarryTile[0];
         RESULTS.add(o);
-        DraconicAscension.LOG.info("Server bench: {} avg {} ms, median {} ms, p95 {} ms, max {} ms", k.name(), round(s[0]), round(s[1]), round(s[2]), round(s[3]));
+        DraconicAscension.LOG.info("Server bench: {} avg {} ms, median {} ms, p95 {} ms, max {} ms{}", k.name(), round(s[0]), round(s[1]), round(s[2]), round(s[3]),
+                invalid);
     }
 
     private static String modVersion(String id) {
@@ -261,6 +328,7 @@ public final class ServerBench {
             o.addProperty("warmupTicks", PerfPlan.SERVER_WARMUP_TICKS);
             o.addProperty("recordTicks", PerfPlan.SERVER_RECORD_TICKS);
             o.addProperty("complete", RESULTS.size() == kinds.size());
+            o.addProperty("valid", allValid); // #611: false when a working-quarry kind broke QuarryCheck.RULE
             o.add("kinds", RESULTS);
             Path dir = server.getServerDirectory().resolve("bench");
             Files.createDirectories(dir);

@@ -210,7 +210,7 @@ def perf_markdown(client, server, commit, today):
         rows.setdefault(k, {}).update(fps=s["avgFps"], low=s["low1Fps"], units=s.get("units"), seen=s.get("settings", {}).get("blocksSeen"))
         what[k] = s.get("what", "")
     for k in (server or {}).get("kinds", []):
-        rows.setdefault(k["name"], {}).update(mspt=k["avgMspt"], p95=k["p95Mspt"], units=k["units"], ticking=k.get("areaTicking"),
+        rows.setdefault(k["name"], {}).update(mspt=k["avgMspt"], p95=k["p95Mspt"], units=k["units"], ticking=k.get("areaTicking"), valid=k.get("valid"),
                                               inplace=k["blocksInPlace"] == k["blocks"])
         what[k["name"]] = k.get("what", "")
     base = rows.get("baseline", {})
@@ -238,6 +238,8 @@ def perf_markdown(client, server, commit, today):
             note = (note + ", " if note else "") + "client did not show every block"
         if r.get("ticking") is False or r.get("inplace") is False:
             note = (note + ", " if note else "") + "server area not ticking or blocks missing"
+        if r.get("valid") is False:  # #611: a quarry did 0 blocks, or a miner under half the miners' median
+            note = (note + ", " if note else "") + "server INVALID (a quarry did too few blocks)"
         cell = lambda v, f: "-" if v is None else format(v, f)  # noqa: E731
         out.append(f"| {k} | {cell(fps, '.1f')} | {cell(low, '.1f')} | {cell(mspt, '.2f')} | {cell(r.get('p95'), '.2f')} | {note} |")
     out += ["", "## Kinds", ""]
@@ -554,6 +556,9 @@ def self_test():
     assert "| lance_beams | 199.0 | 99.0 | - | - |  |" in md, md
     assert "- `weave`: Weave" in md and "Some GPU" in md and "8 CPUs" in md
     assert "Server: not run." in perf_markdown(client, None, "", "2026-12-12")
+    bad = {"name": "quarries_working", "what": "quarries", "units": 6, "blocks": 9, "blocksInPlace": 9, "avgMspt": 0.5, "p95Mspt": 0.9,
+           "areaTicking": True, "valid": False}  # #611
+    assert "| quarries_working | - | - | 0.50 | 0.90 | server INVALID (a quarry did too few blocks) |" in perf_markdown(None, {"kinds": [bad]}, "", "x")
     assert perf_out_dir(os.path.join("x", "DA"), None, "2026-12-12", "abc-dirty").endswith(
         os.path.join(NOTES_DIR, "exports", "2026-12-12-abc-perf-bench"))
     lines = perf_table(client)

@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.bench;
 
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.laserdrill.LaserFilter;
+import dev.restjack.draconicascension.quarry.QuarryFrame;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryRestoreSettings;
 import dev.restjack.draconicascension.quarry.QuarrySides;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -106,6 +108,85 @@ public final class BenchQuarries {
     private static void put(QuarryTile t, String item, List<String> refused) {
         ItemStack st = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, item)));
         note(refused, item, t.insertModule(null, st));
+    }
+
+    /**
+     * #610, #611: whether a block entity at {@code pos} ticks: its chunk ticks blocks and its entities are loaded (a
+     * chunk's block entities wait for both; the entities load off the server thread, so a new chunk can take many ticks).
+     */
+    public static boolean ticksBlockEntities(ServerLevel level, BlockPos pos) {
+        return level.shouldTickBlocksAt(pos) && level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+    }
+
+    /**
+     * #610, #611: null when the quarry of job {@code j} is at work as the bench means it (a miner Running with 3 heads,
+     * all three mining a block at once; the restorer Restoring with a head said to put land back), else what is not so,
+     * with the expected and actual values.
+     */
+    public static String notAtWork(BlockEntity be, PerfPlan.QuarryJob j) {
+        if (!(be instanceof QuarryTile t)) return "no controller: " + be;
+        var want = j.restore() ? QuarryMath.State.RESTORING : QuarryMath.State.RUNNING;
+        var st = t.stateNow();
+        long[] at = t.headBlocksNow();
+        boolean[] rest = t.headsRestoringNow();
+        int busy = 0, back = 0;
+        for (int i = 0; i < at.length; i++)
+            if (at[i] != QuarryFrame.NO_HEAD) {
+                if (rest[i]) back++;
+                else busy++;
+            }
+        List<String> no = new ArrayList<>();
+        if (t.activeHeads() != 3) no.add("heads in use: expected 3, was " + t.activeHeads());
+        if (st != want) no.add("state: expected " + want + ", was " + st);
+        if (j.restore()) {
+            if (back == 0) no.add("heads said to put land back: expected 1 or more, was 0");
+        } else {
+            if (t.heads() != 3) no.add("heads at work: expected 3, was " + t.heads());
+            if (busy != 3) no.add("heads mining at once: expected 3, was " + busy);
+        }
+        return no.isEmpty() ? null : String.join(", ", no);
+    }
+
+    /**
+     * #611: the start step, once a tick: marks each quarry not yet seen at work that is at work now ({@link #notAtWork}).
+     * {@code tick} counts from the build. Returns whether the step is open (every quarry seen at work).
+     */
+    public static boolean step(ServerLevel level, BlockPos origin, QuarryCheck.Start start, long tick) {
+        for (int i = 0; i < PerfPlan.QUARRY_JOBS.size(); i++) {
+            if (start.seen(i)) continue;
+            PerfPlan.QuarryJob j = PerfPlan.QUARRY_JOBS.get(i);
+            if (notAtWork(level.getBlockEntity(origin.offset(j.x(), 0, j.z())), j) == null) start.atWork(i, tick);
+        }
+        return start.open();
+    }
+
+    /** #611: "quarry 3 (a miner, controller at 24 13) never started (state: ...)" for each quarry never seen at work. */
+    public static String neverStarted(ServerLevel level, BlockPos origin, QuarryCheck.Start start) {
+        List<String> out = new ArrayList<>();
+        for (int i : start.never()) {
+            PerfPlan.QuarryJob j = PerfPlan.QUARRY_JOBS.get(i);
+            BlockPos c = origin.offset(j.x(), 0, j.z());
+            out.add(QuarryCheck.name(i, j) + " never started (" + (ticksBlockEntities(level, c) ? "" : "its chunk does not tick block entities; ")
+                    + notAtWork(level.getBlockEntity(c), j) + ")");
+        }
+        return String.join("; ", out);
+    }
+
+    /** #611: each job's blocks so far (a miner's mined, the restorer's put back; 0 with no controller), in job order. */
+    public static long[] blocks(ServerLevel level, BlockPos origin) {
+        long[] out = new long[PerfPlan.QUARRY_JOBS.size()];
+        for (int i = 0; i < out.length; i++) {
+            PerfPlan.QuarryJob j = PerfPlan.QUARRY_JOBS.get(i);
+            if (level.getBlockEntity(origin.offset(j.x(), 0, j.z())) instanceof QuarryTile t) out[i] = j.restore() ? t.filled.get() : t.mined.get();
+        }
+        return out;
+    }
+
+    /** #611: blocks done between two {@link #blocks} readings (never below 0, should a count be reset). */
+    public static long[] done(long[] before, long[] after) {
+        long[] out = new long[after.length];
+        for (int i = 0; i < out.length; i++) out[i] = Math.max(0, after[i] - before[i]);
+        return out;
     }
 
     /** Clears every block the jobs may have left (mounds, the pit's wall and fill, the chests, emptied first so nothing drops). */

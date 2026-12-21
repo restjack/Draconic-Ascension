@@ -243,6 +243,21 @@ part adds `quarryTicks` to a working-quarry kind: `markedTicks` (ticks in which 
 end-of-piece sweep), the slowest such tick and the slowest other tick (`markedMaxMspt`, `otherMaxMspt`), and the five
 slowest ticks with their `pieceChanges` and `sweeps` (`bench/TickMarks`), so a spike can be named.
 
+#611: a quarry's controller only ticks once its chunk's entities have loaded, which the server does in the background,
+so right after the build a quarry can still be idle. Before its warm-up, a working-quarry kind on the server first
+waits until every quarry has been seen at work at least once (a miner Running with 3 heads mining at once, the
+restorer Restoring with a head putting land back; `bench/BenchQuarries.step`, `bench/QuarryCheck`), at most 1200
+ticks; the log says after how many ticks (`startTicks` in the file). A quarry never seen at work fails the run with
+`Server bench failed: quarries_working: quarry N (...) never started (...)`, and no numbers are written. During the
+recording each quarry's blocks are counted (a miner's mined, the restorer's put back; `quarryBlocks`,
+`minerMedianBlocks`). The rule: the kind is INVALID when any quarry did 0 blocks, or a miner did under half the
+miners' median (the restorer fills at its own speed, so it is only held to more than 0). An INVALID kind has
+`"valid": false` and an `invalid` list naming each quarry in the file (the file's top-level `valid` is false too),
+` INVALID (...)` on its results log line, `INVALID` on its table row and an `INVALID <kind>: ...` line in the
+script's output, and the script ends with `INVALID` (exit code 1) instead of `OK`; the perf table's Check column says
+"server INVALID". GameTest `perf_bench_quarries_working` drives the same start step and checks it opens only on the
+tick the last quarry is first seen at work, then counts a 100-tick window with the same rule.
+
 #596: `compact_cores_gpushell` and `de_generator_sinks_gpushell` (client only) are `compact_cores` and
 `de_generator_sinks` with the Compact Energy Core's GPU shell on for that step only (`LookConfig.benchCoreGpuShell`, the
 result's `settings.coreGpuShell`); `compactCore.gpuShell` is on by default since 2026-12-18, so `compact_cores` and
@@ -262,7 +277,8 @@ spawns and autosave, force-loads the bench area, and per kind clears the last on
 binds it with a fake player, waits 200 ticks (600 before the first kind, while the new server settles) and records 600 ticks. MSPT is each tick's own work (from NeoForge's tick
 start to its end), without the wait for the next tick. It writes `run/server/bench/server-<date>.json` (per kind
 `avgMspt`, `medianMspt`, `p95Mspt`, `maxMspt`, `blocksInPlace`, `areaTicking`: false would mean the area's block
-entities did not tick) and stops. No player joins. So the server loads only DA, DE, Brandon's Core, CodeChicken Lib
+entities did not tick, read as the recording begins, #611: its chunks tick blocks and their entities are loaded) and
+stops. A working-quarry kind first waits for every quarry to be at work and may be marked INVALID (#611, above). No player joins. So the server loads only DA, DE, Brandon's Core, CodeChicken Lib
 and Quack.
 
 Afterwards the moved jars go back to `run/server/mods/` and the bench's copies they replaced are removed, so the folder

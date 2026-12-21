@@ -192,7 +192,10 @@ def table(result):
     lines = [f"{'kind':<26}{'units':>6}{'blocks':>8}{'in place':>9}{'avg ms':>9}{'median':>8}{'p95':>8}{'max':>8}"]
     for k in result.get("kinds", []):
         lines.append(f"{k['name']:<26}{k['units']:>6}{k['blocks']:>8}{k['blocksInPlace']:>9}{k['avgMspt']:>9.2f}{k['medianMspt']:>8.2f}"
-                     f"{k['p95Mspt']:>8.2f}{k['maxMspt']:>8.2f}")
+                     f"{k['p95Mspt']:>8.2f}{k['maxMspt']:>8.2f}" + ("  INVALID" if k.get("valid") is False else ""))
+    for k in result.get("kinds", []):  # #611: a working-quarry kind where a quarry did too few blocks
+        if k.get("valid") is False:
+            lines.append(f"INVALID {k['name']}: " + "; ".join(k.get("invalid", [])) + f" (rule: {k.get('rule', '?')})")
     lines.append(f"Server: Java {result.get('java', '?')}, {result.get('cpus', '?')} CPUs, {result.get('maxMemoryMb', '?')} MB, "
                  f"mod {result.get('mod', '?')} {result.get('commit', '')}")
     return lines
@@ -366,6 +369,9 @@ def watch_proc(root, log, started, proc, timeout, stall):
     if not result.get("complete"):
         print("FAILED: the server check stopped before its last kind.")
         return 1, result, found[-1]
+    if result.get("valid") is False:  # #611
+        print(f"INVALID after {took} s: see the INVALID lines above; the numbers of those kinds mean nothing.")
+        return 1, result, found[-1]
     print(f"OK in {took} s.")
     return 0, result, found[-1]
 
@@ -399,6 +405,9 @@ def self_test():
     lines = table(sample)
     assert lines[1].split() == ["weave", "200", "304", "304", "1.23", "1.10", "2.50", "9.00"], lines[1]
     assert "8 CPUs" in lines[-1] and "abc" in lines[-1]
+    bad = dict(sample["kinds"][0], name="quarries_working", valid=False, invalid=["quarry 2 (a miner, controller at 8 13) did 0 blocks"], rule="r")
+    lines = table(dict(sample, kinds=[bad]))  # #611
+    assert lines[1].endswith("  INVALID") and lines[2] == "INVALID quarries_working: quarry 2 (a miner, controller at 8 13) did 0 blocks (rule: r)", lines
     assert parser().parse_args([]).timeout == 2700
     assert parser().parse_args(["--restore"]).restore
     self_test_mods()
