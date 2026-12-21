@@ -29,6 +29,8 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.BooleanValue MINE_TILE_ENTITIES;
     /** Part 3: Rift Link reach per tier, the cross-dimension fee, and whether the beam hurts mobs. */
     public static final ModConfigSpec.IntValue[] LINK_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
+    /** #608: per tier, a linked Rift Vault is reached from anywhere (on for every tier by default). */
+    public static final ModConfigSpec.BooleanValue[] LINK_VAULT_ANYWHERE = new ModConfigSpec.BooleanValue[LaserDrillMath.TIERS];
     public static final ModConfigSpec.LongValue CROSS_DIMENSION_FEE;
     public static final ModConfigSpec.BooleanValue HURTS_MOBS;
     /** #403: one break sound per dig (default) or one per block. */
@@ -103,6 +105,8 @@ public final class LaserDrillConfig {
                     .defineInRange("veinLimit", d.veinLimit()[t], 1, LaserDrillMath.MAX_VEIN);
             LINK_RANGE[t] = B.comment("Rift Link module: how far the linked container may be, in blocks. 0 = anywhere in the same dimension, -1 = any dimension.")
                     .defineInRange("linkRange", x.linkRange()[t], -1, 1_000_000);
+            LINK_VAULT_ANYWHERE[t] = B.comment("Rift Link module: a linked Rift Vault is reached from anywhere, in any dimension, for no fee.",
+                    "false = a Rift Vault is only reached within linkRange, like a chest.").define("linkVaultAnywhere", x.vaultAnywhere()[t]);
             PING_RANGE[t] = B.comment("Ore Ping module: how far it finds ores, in blocks.").defineInRange("orePingRange", x.pingRange()[t], 1, 48);
             B.pop();
         }
@@ -286,10 +290,12 @@ public final class LaserDrillConfig {
 
     private static LaserDrillMath.Extras readExtras() {
         int[] link = new int[LaserDrillMath.TIERS], ping = new int[LaserDrillMath.TIERS];
+        boolean[] vault = new boolean[LaserDrillMath.TIERS];
         for (int t = 0; t < link.length; t++) {
             link[t] = LINK_RANGE[t].get();
+            vault[t] = LINK_VAULT_ANYWHERE[t].get();
             ping[t] = PING_RANGE[t].get();
         }
-        return new LaserDrillMath.Extras(link, CROSS_DIMENSION_FEE.get(), HURTS_MOBS.get(), ping, PING_COST.get());
+        return new LaserDrillMath.Extras(link, CROSS_DIMENSION_FEE.get(), HURTS_MOBS.get(), ping, PING_COST.get(), vault);
     }
 }
