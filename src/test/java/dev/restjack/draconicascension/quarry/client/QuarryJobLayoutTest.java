@@ -144,6 +144,11 @@ class QuarryJobLayoutTest {
             fit(bad, font, lang("beacon"), QuarrySettingsLayout.BODY_W - sw, "Beacon row");
             fit(bad, font, lang("keep"), QuarrySettingsLayout.BODY_W - sw, "Keep structures and geodes row");
             fit(bad, font, lang("worldmap"), QuarrySettingsLayout.BODY_W - sw, "Show on map row"); // #583
+            fit(bad, font, lang("throttle"), QuarrySettingsLayout.BODY_W - sw, "Auto-throttle row"); // #520 option 5
+            fit(bad, font, lang("power_cap.label"), QuarrySettingsLayout.LABEL_W - 2, "Power cap label"); // #520 option 6
+            fit(bad, font, lang("power_cap.none"), QuarrySettingsLayout.CAP_BOX_W - 4, "Power cap box");
+            int note = QuarrySettingsLayout.LABEL_W + 33 + QuarrySettingsLayout.CAP_BOX_W;
+            fit(bad, font, lang("power_cap.note.capped").replace("%1$s", "OP/t").replace("%2$s%%", "99%"), QuarrySettingsLayout.BODY_W - note, "Power cap note");
             fit(bad, font, lang("card.finds").replaceFirst("%s", "12").replaceFirst("%s", "Spawner at -1234 -20 1234"), layout().lines[4].w(),
                     "the card's finds line");
         }

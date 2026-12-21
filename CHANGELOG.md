@@ -12,6 +12,17 @@ moved here from the README (#475) as they were written there, without the Added 
 
 Needs Draconic Evolution `3.1.4-unofficial-1.48`, Brandon's Core `port.7` and CodeChicken Lib `port.3`.
 
+### Added
+
+- Crystal Quarry **Auto-throttle** (Quarry settings, off by default): on a thin power line the quarry mines slower to
+  match the power coming in, keeping a little in its store, instead of stopping and starting. The Jobs tab, Jade and
+  the Quarry Remote say "Slowed to match power: 40% speed", and it sends no "no power" alert while it is only slowed.
+  With no power coming in it still uses its store and then waits, as before (#520).
+- Crystal Quarry **Power cap** (Quarry settings, no cap by default): the most OP/t the quarry may use, in steps of 1k
+  OP/t or typed. It mines slower to stay under it ("Capped at 20k OP/t: 40% speed"); its store still fills as fast as
+  before. The Setup estimate's time counts the cap. Both settings stay with the quarry when it is saved or picked up
+  with a wrench (#520).
+
 ### Changed
 
 - Needs Draconic Evolution `3.1.4-unofficial-1.48` (was 1.47). It keeps the Wyvern, Draconic and Chaotic chestpieces
