@@ -19,6 +19,13 @@ Needs Draconic Evolution `3.1.4-unofficial-1.48`, Brandon's Core `port.7` and Co
 - Laser Drill Rift Link: the action bar says why drops come back to you ("Rift Link: out of range", "vault full"...),
   the tooltips show the link's reach and whether it is reachable now, and a Drake drill reaches a linked Rift Vault from
   anywhere, like Wyvern and up (#608).
+- Crystal Quarry power status: the Jobs tab, Jade and the Quarry Remote show one level, OK / Low / None (green, amber,
+  red), with the draw and the power coming in, and the store with how long it lasts at the drain now ("steady" when
+  the input keeps up). The card's tooltip has the details (#520).
+- Crystal Quarry estimate: the Setup estimate's and each queued job's tooltip compare the job's OP with the store
+  ("Needs 41M OP: 2.6x your store") and the input now, with the power-limited time when the input is short (#520).
+- Crystal Quarry Modules tab: while a job runs, each module's OP/t and the total line are worked out at the chunk being
+  mined (with its distance fee and a Chrono Crystal's speed-up), so the total is the quarry's draw at full speed (#520).
 
 ### Fixed
 

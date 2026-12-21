@@ -123,6 +123,15 @@ public final class QuarryModuleGuide {
                 QuarryInfo.opPerTick(QuarryModules.withPercent(blockCost, modulePercent), blocksPerSecond, heads)};
     }
 
+    /**
+     * #520 option 3: blocks a second each of {@code heads} heads mines, as the quarry works it out (the tier's speed, the
+     * Speed and Efficiency modules, the heads sharing it, #572), times a Chrono Crystal's {@code chrono} (1: none).
+     */
+    public static double headSpeed(QuarryMath.Tuning u, int tier, QuarryModules.Effects e, QuarryModules.Active a, int heads, int extraHeadPercent,
+                                   int chrono) {
+        return QuarryMath.perHead(QuarryMath.speed(u, tier) * QuarryModules.speedFactor(e, a), heads, extraHeadPercent) * Math.max(1, chrono);
+    }
+
     /** A signed OP/t number for a row: "+1,280", "-640", "0". */
     public static String signed(long v, java.util.function.LongFunction<String> number) {
         return v > 0 ? "+" + number.apply(v) : v < 0 ? "-" + number.apply(-v) : number.apply(0);
