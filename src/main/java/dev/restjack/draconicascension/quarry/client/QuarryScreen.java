@@ -27,6 +27,8 @@ import dev.restjack.draconicascension.ui.SidesLayout;
 import dev.restjack.draconicascension.ui.SideControl;
 import dev.restjack.draconicascension.quarry.QuarryTile;
 import dev.restjack.draconicascension.quarry.QuarryInfo;
+import dev.restjack.draconicascension.quarry.QuarryInfoText;
+import dev.restjack.draconicascension.quarry.QuarryPower;
 import dev.restjack.draconicascension.quarry.QuarryVolume;
 import dev.restjack.draconicascension.quarry.QuarryFrame;
 import dev.restjack.draconicascension.quarry.QuarryJobCard;
@@ -234,11 +236,31 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         });
     }
 
-    /** #519: the Jobs tab's power value: "5.1k OP a block, 3.1k OP/t now"; Creative: "Creative: free". */
-    private Component powerValue() {
-        if (QuarryMath.creative(tile.tier())) return tr("power.creative");
-        if (!tile.jobOn.get()) return Component.literal("-");
-        return tr("row.power.value", QuarryOp.op(tile.costNow.get()), QuarryOp.opt(tile.drawNow()));
+    /**
+     * #520 option 4: the Jobs tab's power line, the level the Remote and Jade show too: "Power Low: 3.1k OP/t, 2k in";
+     * Creative: "Power: Creative: free".
+     */
+    private MutableComponent powerLine() {
+        if (QuarryMath.creative(tile.tier())) return tr("card.power", tr("power.creative"));
+        return QuarryInfoText.powerLine(powerLevel(), tile.powerStatus());
+    }
+
+    /** #520 option 4: OK, Low or None now. */
+    private QuarryPower.Level powerLevel() {
+        return QuarryPower.level(tile.stateNow(), tile.powerStatus());
+    }
+
+    /** #520 option 4: the card tooltip's power lines: the level, the draw and a block's cost, the input, the store and how long it lasts. */
+    private void powerTip(List<Component> l) {
+        if (QuarryMath.creative(tile.tier())) return;
+        QuarryPower.Status st = tile.powerStatus();
+        l.add(powerLine());
+        l.add(tr("power.status.use", QuarryOp.fullOpt(st.use()), QuarryOp.fullOp(tile.jobOn.get() ? tile.costNow.get() : 0)).withStyle(GadgetView.value()));
+        l.add(tr("power.status.in", QuarryOp.fullOpt(st.in())).withStyle(GadgetView.value()));
+        l.add(tr("power.status.store", QuarryOp.fullOp(st.stored()), QuarryOp.fullOp(st.cap())).withStyle(GadgetView.value()));
+        long lasts = st.lasts();
+        l.add((lasts < 0 ? tr("power.status.steady") : tr("power.status.lasts", NumberFormat.duration(lasts))).withStyle(ChatFormatting.GOLD));
+        l.add(tr("power.status.info", NumberFormat.duration(QuarryFrame.LOW_SECONDS)).withStyle(ChatFormatting.GRAY));
     }
 
     // ------------------------------------------------------------------ Modules (part 4a)
@@ -349,16 +371,28 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return Component.literal(QuarryModuleGuide.signed(modOpt(f), QuarryOp::opt));
     }
 
-    /** The row's OP a tick ({@link QuarryModuleGuide#rowOpt}): near the controller, at the speed and heads it has now. */
+    /**
+     * The row's OP a tick ({@link QuarryModuleGuide#rowOpt}): at the chunk being mined while a job runs, else near the
+     * controller, at the speed and heads it has now.
+     */
     private long modOpt(QuarryModules.Fit f) {
         int pct = QuarryModules.percent(tile.moduleCosts(), f.kind(), f.kind() == QuarryModules.Kind.FORTUNE ? f.level() : 1);
-        return QuarryModuleGuide.rowOpt(QuarryMath.cost(tuning(), tile.tier(), 0), pct, 1, speedNow(), tile.activeHeads());
+        return QuarryModuleGuide.rowOpt(pageBlockCost(), pct, 1, speedNow(), tile.activeHeads());
     }
 
-    /** Blocks a second a head mines with the active modules. */
+    /**
+     * #520 option 3: a block's cost without modules where it mines now: the chunk being mined while a job runs (its
+     * distance fee), else next to the controller. With the modules' percent it is the quarry's own cost a block.
+     */
+    private long pageBlockCost() {
+        int d = tile.jobOn.get() ? QuarryMath.distance(tile.chunkX.get() - (tile.getBlockPos().getX() >> 4), tile.chunkZ.get() - (tile.getBlockPos().getZ() >> 4)) : 0;
+        return QuarryMath.cost(tuning(), tile.tier(), d);
+    }
+
+    /** Blocks a second a head mines with the active modules (#520 option 3: and a Chrono Crystal's speed-up). */
     private double speedNow() {
-        return QuarryMath.perHead(QuarryMath.speed(tuning(), tile.tier()) * QuarryModules.speedFactor(tile.effects(), tile.activeModules()),
-                tile.activeHeads(), tile.extraHeadPercent()); // #572: the heads share the speed
+        return QuarryModuleGuide.headSpeed(tuning(), tile.tier(), tile.effects(), tile.activeModules(), tile.activeHeads(), tile.extraHeadPercent(),
+                tile.chronoX.get());
     }
 
     // ------------------------------------------------------------------ #535: the quarry's settings window
@@ -472,7 +506,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     /** #530 (#520 option 3): "Power: 2.1k + 1.1k modules = 3.2k OP/t" near the controller, at the speed it mines now. */
     private Component modulesTotal() {
         if (QuarryMath.creative(tile.tier())) return tr("modules.total.free");
-        long[] bt = QuarryModuleGuide.baseAndTotal(QuarryMath.cost(tuning(), tile.tier(), 0), tile.modulePercent(), speedNow(), tile.activeHeads());
+        long[] bt = QuarryModuleGuide.baseAndTotal(pageBlockCost(), tile.modulePercent(), speedNow(), tile.activeHeads());
         return tr("modules.total.opt", QuarryOp.opt(bt[0]), QuarryModuleGuide.signed(bt[1] - bt[0], QuarryOp::opt), QuarryOp.opt(bt[1]));
     }
 
@@ -491,7 +525,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     private List<Component> modulesTip() {
         return List.of(tr("page.modules"), tr("modules.info").withStyle(ChatFormatting.GRAY), modulesTotal().copy().withStyle(ChatFormatting.GOLD),
-                modulesPercent().copy().withStyle(ChatFormatting.GOLD), tr("modules.total.opt.info").withStyle(ChatFormatting.GRAY),
+                modulesPercent().copy().withStyle(ChatFormatting.GOLD), tr(tile.jobOn.get() ? "modules.total.opt.info.job" : "modules.total.opt.info").withStyle(ChatFormatting.GRAY),
                 tr("modules.upgrade").withStyle(ChatFormatting.GRAY), tr("modules.guide").withStyle(ChatFormatting.GRAY));
     }
 
@@ -1208,9 +1242,19 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return no != null ? c.withStyle(ChatFormatting.RED) : c;
     }
 
+    /** The Setup estimate's numbers: its lang key, blocks, OP (with the modules) and seconds (at the modules' speed). */
+    private record EstNums(String key, long blocks, long op, long secs) {}
+
     private Component estimateWork() {
+        EstNums n = estimateNums();
+        if (n == null) return Component.empty();
+        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(QuarryOp.op(n.op()));
+        return tr(n.key(), NumberFormat.full(n.blocks()), op, NumberFormat.duration(n.secs()));
+    }
+
+    private @org.jetbrains.annotations.Nullable EstNums estimateNums() {
         QuarryMath.Plan p = setupPlan();
-        if (p == null) return Component.empty();
+        if (p == null) return null;
         QuarryMath.Estimate e = QuarryMath.estimate(p, tuning(), tile.tier(), tile.getBlockPos().getX(), py(), tile.getBlockPos().getZ());
         long blocks = e.blocks(), opNow = QuarryModules.withPercent(e.op(), tile.modulePercent()), secs = e.seconds();
         String key = mode() == QuarryMath.LANE ? "est.work.about" : "est.work";
@@ -1223,12 +1267,36 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 secs = f.seconds(QuarryMath.speed(tuning(), tile.tier()));
             }
         }
-        Component op = QuarryMath.creative(tile.tier()) ? tr("free") : Component.literal(QuarryOp.op(opNow));
         // part 4b: Speed and Efficiency change the speed; #572: each head past the first adds extraHeadPercent
         QuarryModules.Active a = tile.activeModules();
         double faster = QuarryModules.speedFactor(tile.effects(), a) * QuarryMath.headsFactor(Math.min(a.heads(), QuarryMath.HEADS[tile.tier()]), tile.extraHeadPercent());
         if (faster > 0) secs = (long) Math.ceil(secs / faster);
-        return tr(key, NumberFormat.full(blocks), op, NumberFormat.duration(secs));
+        return new EstNums(key, blocks, opNow, secs);
+    }
+
+    /**
+     * #520 option 7: a job's OP against the store and the input now: "Needs 41M OP: 2.6x your store", then whether the
+     * store pays for it, the input keeps up, or how long it takes at the input (power-limited). Nothing for Creative.
+     */
+    private void versusTip(List<Component> l, long op, long secs) {
+        if (QuarryMath.creative(tile.tier())) return;
+        QuarryPower.Status st = tile.powerStatus();
+        QuarryPower.Versus v = QuarryPower.versus(op, secs, st.stored(), st.cap(), st.in());
+        if (v == null) return;
+        l.add((v.times() >= 1 ? tr("est.power.store", QuarryOp.op(op), NumberFormat.decimal(v.times()))
+                : tr("est.power.store.part", QuarryOp.op(op), Math.max(1, Math.round(v.times() * 100)))).withStyle(ChatFormatting.GOLD));
+        String in = QuarryOp.opt(st.in());
+        l.add((switch (v.fit()) {
+            case STORE_COVERS -> tr("est.power.covers");
+            case KEEPS_UP -> tr("est.power.keeps_up", in);
+            case LIMITED -> tr("est.power.limited", in, NumberFormat.duration(v.seconds()));
+            case SHORT -> tr("est.power.short", v.covered());
+            case UNKNOWN -> tr("est.power.unknown");
+        }).withStyle(switch (v.fit()) {
+            case LIMITED, SHORT -> ChatFormatting.GOLD;
+            case UNKNOWN -> ChatFormatting.GRAY;
+            default -> ChatFormatting.GREEN;
+        }));
     }
 
     /** #586 fix: the Flatten lines of the estimate's tooltip: cut and fill apart, or why it is the most it can be. */
@@ -1248,6 +1316,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         List<Component> l = new ArrayList<>(List.of(tr("est"), estimateChunks(), estimateWork(), tr(mode() == QuarryMath.FLAT ? "est.info.flatten" : "est.info").withStyle(ChatFormatting.GRAY),
                 tr("est.modules", tile.modulePercent()).withStyle(ChatFormatting.GOLD),
                 tr("est.cap", tuning().maxChunks()).withStyle(ChatFormatting.GRAY), tr("est.loaded").withStyle(ChatFormatting.GRAY)));
+        EstNums n = estimateNums();
+        if (n != null) versusTip(l, n.op(), n.secs()); // #520 option 7
         if (mode() == QuarryMath.TUNNEL && tile.lights.get()) l.add(tunnelNeeds().withStyle(ChatFormatting.GOLD)); // #538
         if (mode() == QuarryMath.FLAT) { // #586: the fill is built in; #586 fix: cut and fill on their own lines
             flattenTip(l);
@@ -1391,9 +1461,9 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         return switch (cardKind()) {
             case RUNNING -> switch (k) {
                 case 2 -> chunkLine();
-                case 3 -> tile.chronoX.get() > 1 ? tr("card.power", powerValue()).append(" · ") // #587
+                case 3 -> tile.chronoX.get() > 1 ? powerLine().append(" · ") // #587
                         .append(Component.translatable(dev.restjack.draconicascension.chrono.ChronoSpeed.SPED_KEY, tile.chronoX.get()).withStyle(ChatFormatting.AQUA))
-                        : tr("card.power", powerValue());
+                        : powerLine();
                 case 4 -> {
                     Component w = warning();
                     yield w.getString().isEmpty() ? findsLine() : w; // #535: the finds when nothing is wrong
@@ -1402,7 +1472,8 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
             };
             case DONE -> doneLine(k);
             case IDLE -> k == 1 && tile.queued().isEmpty() ? tr("card.idle.none.info").withStyle(ChatFormatting.GRAY)
-                    : k == 1 ? tr("card.idle.queued.info").withStyle(ChatFormatting.GRAY) : Component.empty();
+                    : k == 1 ? tr("card.idle.queued.info").withStyle(ChatFormatting.GRAY)
+                    : k == 3 && !QuarryMath.creative(tile.tier()) ? powerLine() : Component.empty(); // #520 option 4
         };
     }
 
@@ -1423,7 +1494,11 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     private Component warning() {
         State s = tile.stateNow();
         if (s == State.OUTPUT_FULL) return tr("card.warn.full", NumberFormat.full(tile.held.get())).withStyle(ChatFormatting.RED);
-        if (s == State.NO_POWER || tile.lowPower.get() && tile.running.get()) return tr("card.warn.power").withStyle(ChatFormatting.GOLD);
+        if (s == State.NO_POWER) return tr("card.warn.power").withStyle(ChatFormatting.GOLD);
+        if (tile.running.get() && powerLevel() == QuarryPower.Level.LOW) { // #520 option 4: low flag or a draining store
+            long lasts = tile.powerStatus().lasts();
+            return (lasts >= 0 ? tr("card.warn.power.lasts", NumberFormat.duration(lasts)) : tr("card.warn.power")).withStyle(ChatFormatting.GOLD);
+        }
         if (s == State.NO_BLOCKS) return tr("card.warn.blocks").withStyle(ChatFormatting.GOLD);
         if (tile.skipped.get()) return tr("second.skipped").withStyle(ChatFormatting.GOLD);
         if (tile.held.get() > 0) return tr("card.warn.held", NumberFormat.full(tile.held.get())).withStyle(ChatFormatting.GOLD);
@@ -1471,12 +1546,16 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
                 l.add(tr("card.running.info").withStyle(ChatFormatting.GRAY));
                 l.add(tr("job.fee", NumberFormat.decimal(tuning().feePercent()[tile.tier()])).withStyle(ChatFormatting.GOLD));
                 l.add(tr("power.draw.info").withStyle(ChatFormatting.GRAY));
+                powerTip(l); // #520 option 4
             }
             case DONE -> {
                 l.add(cardTitle());
                 l.add(tr("card.done.info").withStyle(ChatFormatting.GRAY));
             }
-            case IDLE -> l.add(tr("card.idle.info").withStyle(ChatFormatting.GRAY));
+            case IDLE -> {
+                l.add(tr("card.idle.info").withStyle(ChatFormatting.GRAY));
+                powerTip(l); // #520 option 4
+            }
         }
         if (cardKind() != QuarryJobCard.Kind.IDLE) findsTip(l);
         jobExtrasTip(l);
@@ -1621,6 +1700,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         QuarryMath.Estimate e = queueEstimate(i);
         if (e != null) l.add(tr(q.get(i).mode() == QuarryMath.LANE ? "est.work.about" : "est.work", NumberFormat.full(e.blocks()), opOf(e.op()),
                 NumberFormat.duration(e.seconds())).withStyle(ChatFormatting.GOLD));
+        if (e != null) versusTip(l, e.op(), e.seconds()); // #520 option 7
         l.add(tr(tile.queueEdit.get() == i ? "queue.editing" : "queue.edit").withStyle(ChatFormatting.GRAY));
         return l;
     }

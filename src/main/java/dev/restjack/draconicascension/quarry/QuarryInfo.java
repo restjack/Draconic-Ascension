@@ -156,11 +156,30 @@ public final class QuarryInfo {
      * {@code fill}: percent of the storage slots in use (-1: no storage); {@code held}: items waiting for room;
      * {@code cx, cz}: the chunk being mined (with a job); {@code full}: the reader may see the details (owner, team,
      * op); {@code age}: seconds since it was read (a remote's
-     * look at a quarry whose chunk is not loaded uses the last one seen; 0: live).
+     * look at a quarry whose chunk is not loaded uses the last one seen; 0: live); {@code power} (#520 option 4): the
+     * store now ({@link QuarryPower.Status#NONE} for Creative and a stranger).
      */
     public record Readout(int state, int percent, long secondsLeft, long opPerTick, int fill, int held, int cx, int cz, boolean full,
-                          long age) {
+                          long age, QuarryPower.Status power) {
         public static final Readout NONE = new Readout(QuarryMath.State.IDLE.ordinal(), -1, -1, 0, -1, 0, 0, 0, false, 0);
+
+        public Readout {
+            if (power == null) power = QuarryPower.Status.NONE;
+        }
+
+        /** Without the power status (as before #520 option 4). */
+        public Readout(int state, int percent, long secondsLeft, long opPerTick, int fill, int held, int cx, int cz, boolean full, long age) {
+            this(state, percent, secondsLeft, opPerTick, fill, held, cx, cz, full, age, QuarryPower.Status.NONE);
+        }
+
+        /** #520 option 4: OK, Low or None. */
+        public QuarryPower.Level powerLevel() {
+            return QuarryPower.level(stateEnum(), power);
+        }
+
+        public Readout withPower(QuarryPower.Status p) {
+            return new Readout(state, percent, secondsLeft, opPerTick, fill, held, cx, cz, full, age, p);
+        }
 
         public QuarryMath.State stateEnum() {
             return QuarryMath.State.of(state);
@@ -176,11 +195,11 @@ public final class QuarryInfo {
         }
 
         public Readout withState(int s) {
-            return new Readout(s, percent, secondsLeft, opPerTick, fill, held, cx, cz, full, age);
+            return new Readout(s, percent, secondsLeft, opPerTick, fill, held, cx, cz, full, age, power);
         }
 
         public Readout aged(long seconds) {
-            return new Readout(state, percent, secondsLeft, opPerTick, fill, held, cx, cz, full, Math.max(0, seconds));
+            return new Readout(state, percent, secondsLeft, opPerTick, fill, held, cx, cz, full, Math.max(0, seconds), power);
         }
 
         public CompoundTag save() {
@@ -195,6 +214,13 @@ public final class QuarryInfo {
             t.putInt("cz", cz);
             t.putBoolean("full", full);
             if (age > 0) t.putLong("age", age);
+            if (power.known()) { // #520 option 4: the store, only when known; zeros left out
+                t.putLong("pcap", power.cap());
+                if (power.use() > 0) t.putLong("puse", power.use());
+                if (power.in() > 0) t.putLong("pin", power.in());
+                if (power.stored() > 0) t.putLong("psto", power.stored());
+                if (power.low()) t.putBoolean("plow", true);
+            }
             return t;
         }
 
@@ -202,7 +228,8 @@ public final class QuarryInfo {
             return new Readout(t.getIntOr("st", 0), Math.max(-1, Math.min(100, t.getIntOr("pct", -1))), t.getLongOr("left", -1L),
                     Math.max(0, t.getLongOr("opt", 0L)), Math.max(-1, Math.min(100, t.getIntOr("fill", -1))), Math.max(0, t.getIntOr("held", 0)),
                     t.getIntOr("cx", 0), t.getIntOr("cz", 0), t.getBooleanOr("full", false),
-                    Math.max(0, t.getLongOr("age", 0L)));
+                    Math.max(0, t.getLongOr("age", 0L)), new QuarryPower.Status(t.getLongOr("puse", 0L),
+                    t.getLongOr("pin", 0L), t.getLongOr("psto", 0L), t.getLongOr("pcap", 0L), t.getBooleanOr("plow", false)));
         }
     }
 

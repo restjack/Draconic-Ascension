@@ -5073,7 +5073,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             left = 0;
         }
         long[] use = level instanceof ServerLevel sl ? storageUse(sl) : new long[]{0, 0};
-        return new QuarryInfo.Readout(st.ordinal(), pct, left, opt, QuarryInfo.fill(use[0], use[1]), held.get(), cx, cz, true, 0);
+        return new QuarryInfo.Readout(st.ordinal(), pct, left, opt, QuarryInfo.fill(use[0], use[1]), held.get(), cx, cz, true, 0, powerStatus());
+    }
+
+    /** #520 option 4: the store now (draw, input, stored, size, the low flag); none for Creative. */
+    public QuarryPower.Status powerStatus() {
+        if (QuarryMath.creative(tier)) return QuarryPower.Status.NONE;
+        return new QuarryPower.Status(drawNow(), inputNow(), energy.getOPStored(), energy.getMaxOPStored(), lowPower.get());
     }
 
     /** Blocks a piece holds at most (a lane: from the controller's level down; the ground is not known before). */

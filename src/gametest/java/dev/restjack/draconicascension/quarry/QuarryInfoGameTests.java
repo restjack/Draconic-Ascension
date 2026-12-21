@@ -58,7 +58,8 @@ public final class QuarryInfoGameTests {
                 new DAGameTests.Test("quarry_old_save_found_resumes", box, 300, QuarryInfoGameTests::oldSaveResumes),
                 new DAGameTests.Test("quarry_remote_readout", box, 200, QuarryInfoGameTests::remoteReadout),
                 new DAGameTests.Test("quarry_overlay_packet", box, 100, QuarryInfoGameTests::overlayPacket),
-                new DAGameTests.Test("quarry_map_marks", box, 200, QuarryInfoGameTests::mapMarks));
+                new DAGameTests.Test("quarry_map_marks", box, 200, QuarryInfoGameTests::mapMarks),
+                new DAGameTests.Test("quarry_power_status", box, 400, QuarryInfoGameTests::powerStatus));
     }
 
     /** A quarry with alerts counted and a 2-tick hold (repeat as given). */
@@ -458,6 +459,65 @@ public final class QuarryInfoGameTests {
                     FakePlayer empty = player(h);
                     h.assertTrue(QuarryNet.answer(empty, new QuarryNet.Ask(0, true)) == null, "no remote in hand: no answer");
                 })
+                .thenSucceed();
+    }
+
+    /**
+     * #520 option 4: one Drake quarry through None, OK and Low, as the Remote and Jade read it (through the sync tag):
+     * empty with nothing coming in: None; half a store, idle: OK and steady; mining on the store alone: Low (the store
+     * drains) with how long it lasts; the store emptied while it mines: None (waiting for power). Option 3: the Modules
+     * page's total, worked out as the screen does, is the draw the quarry reports.
+     */
+    static void powerStatus(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        QuarryGameTests.fillF(h, s, 1, 2, Blocks.DIRT);
+        QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
+        t.testTuning = fast(2);
+        t.energy.modifyEnergyStored(-t.energy.getOPStored());
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        laneToF(h, t, s, 1);
+        long half = t.energy.getMaxOPStored() / 2;
+        h.startSequence()
+                .thenIdle(25) // emptying it counted on the store's tracker: its second goes by
+                .thenExecute(() -> {
+                    QuarryInfo.Readout r = QuarryInfo.Readout.load(t.readout(true).save());
+                    h.assertTrue(r.power().known(), "a Drake quarry tells its store");
+                    h.assertValueEqual(r.power().cap(), t.energy.getMaxOPStored(), "the store's size");
+                    h.assertValueEqual(r.powerLevel(), QuarryPower.Level.NONE, "empty, nothing coming in: None");
+                    QuarryPower.Status st = new QuarryPower.Status(3_100, 1_100, 1_234_567, 2_000_000, true);
+                    QuarryInfo.Readout sent = r.withPower(st);
+                    h.assertValueEqual(QuarryInfo.Readout.load(sent.save()), sent, "the power through the sync tag");
+                    h.assertTrue(!QuarryInfo.Readout.NONE.save().contains("pcap") && !t.readout(false).save().contains("pcap"),
+                            "no power sent when not known (or to a stranger)");
+                    t.energy.modifyEnergyStored(half);
+                })
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    QuarryInfo.Readout r = QuarryInfo.Readout.load(t.readout(true).save());
+                    h.assertValueEqual(r.powerLevel(), QuarryPower.Level.OK, "idle with half a store: OK");
+                    h.assertValueEqual(r.power().stored(), half, "stored");
+                    h.assertValueEqual(r.power().lasts(), -1L, "steady while idle");
+                    ok(h, t.start(null), "Start");
+                })
+                .thenWaitUntil(() -> h.assertTrue(t.mined.get() >= 4 && t.drawNow() > 0 && t.inputNow() == 0, "mining on the store"))
+                .thenExecute(() -> {
+                    QuarryInfo.Readout r = QuarryInfo.Readout.load(t.readout(true).save());
+                    h.assertValueEqual(r.stateEnum(), QuarryMath.State.RUNNING, "mining");
+                    h.assertValueEqual(r.powerLevel(), QuarryPower.Level.LOW, "on the store alone: Low (it drains)");
+                    long lasts = r.power().lasts();
+                    h.assertTrue(lasts > 0 && lasts == QuarryPower.lastsSeconds(r.power().stored(), r.power().cap(), 0, r.power().use()),
+                            "the store lasts " + lasts + " s");
+                    // option 3: the Modules page's total (base + modules) is the draw the quarry reports at full speed
+                    double speed = QuarryModuleGuide.headSpeed(t.tuning(), QuarryMath.DRAKE, t.effects(), t.activeModules(), t.activeHeads(),
+                            t.extraHeadPercent(), 1);
+                    int d = QuarryMath.distance(t.chunkX.get() - (t.getBlockPos().getX() >> 4), t.chunkZ.get() - (t.getBlockPos().getZ() >> 4));
+                    long[] bt = QuarryModuleGuide.baseAndTotal(QuarryMath.cost(t.tuning(), QuarryMath.DRAKE, d), t.modulePercent(), speed, t.activeHeads());
+                    h.assertValueEqual(bt[1], r.opPerTick(), "the Modules page's total is the quarry's draw");
+                    t.energy.modifyEnergyStored(-t.energy.getOPStored());
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.NO_POWER, "out of power"))
+                .thenExecute(() -> h.assertValueEqual(t.readout(true).powerLevel(), QuarryPower.Level.NONE, "waiting for power: None"))
                 .thenSucceed();
     }
 
