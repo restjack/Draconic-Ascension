@@ -821,6 +821,9 @@ public final class LaserDrillStrip implements GuiProvider {
         if (tile == LaserStrip.CHEST && LaserDrillLink.link(stack()) instanceof LaserDrillLink.Link l) {
             var lvl = Minecraft.getInstance().level;
             tip.add(tr(T + "chest.linked", l.describe(lvl == null ? null : lvl.dimension().identifier().toString())).withStyle(ChatFormatting.DARK_AQUA));
+            // #608: the reach, and whether the link is reachable from here now
+            tip.add(dev.restjack.draconicascension.laserdrill.LaserLinkLine.line(LaserDrillConfig.extras(), tier(), l, Minecraft.getInstance().player)
+                    .copy().withStyle(ChatFormatting.DARK_AQUA));
         } else if (tile == LaserStrip.CHEST && fitted().riftLink()) tip.add(tr(T + "chest.how").withStyle(ChatFormatting.DARK_GRAY));
         if (tile == LaserStrip.TANK && LaserDrillTank.link(stack()) instanceof LaserDrillTank.TankLink t)
             tip.add(tr(T + "tank.linked", t.describe()).withStyle(ChatFormatting.DARK_AQUA));

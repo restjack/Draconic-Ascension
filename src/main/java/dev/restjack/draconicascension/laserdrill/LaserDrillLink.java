@@ -41,10 +41,10 @@ import java.util.UUID;
  * there. Sneak and use on the linked container again to unlink.
  * <p>
  * Reach by drill tier (config {@code linkRange}): Drake 64 blocks, Wyvern 256, Draconic the whole dimension, Chaotic any
- * dimension, for {@code crossDimensionFee} OP an item. A Rift Vault is linked by its channel, so a Wyvern drill or better
- * reaches it anywhere, for no fee. Only a container the player may still use takes drops: spawn protection, an owned DA
+ * dimension, for {@code crossDimensionFee} OP an item. A Rift Vault is linked by its channel, so a drill reaches it
+ * anywhere, for no fee (#608: every tier, config {@code linkVaultAnywhere}; Wyvern and up before). Only a container the player may still use takes drops: spawn protection, an owned DA
  * block's team rule, an FTB Chunks claim, a Vault channel's scope. Whatever the container doesn't take goes on through
- * the drill's other routes (the inventory, then the floor), with a note on the action bar.
+ * the drill's other routes (the inventory, then the floor), with a note on the action bar ({@link LaserLinkInfo}).
  */
 public final class LaserDrillLink {
     private LaserDrillLink() {}

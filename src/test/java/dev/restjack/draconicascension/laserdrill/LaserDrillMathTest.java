@@ -287,7 +287,14 @@ class LaserDrillMathTest {
         assertEquals(LaserDrillMath.Reach.OTHER_DIMENSION, LaserDrillMath.reach(x, 2, false, false, 0));
         assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 3, false, false, 0), "Chaotic: any dimension");
         assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 1, true, false, 0), "a Rift Vault from Wyvern up, anywhere");
-        assertEquals(LaserDrillMath.Reach.OTHER_DIMENSION, LaserDrillMath.reach(x, 0, true, false, 0), "not from a Drake drill");
+        // #608: a Drake drill reaches a Rift Vault from anywhere too, unless the config's linkVaultAnywhere is off for it
+        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 0, true, false, 0), "Drake: a Rift Vault in another dimension");
+        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 0, true, true, 1e9), "Drake: a Rift Vault far away");
+        LaserDrillMath.Extras off = new LaserDrillMath.Extras(x.linkRange(), x.crossDimensionFee(), false, x.pingRange(), x.pingCost(),
+                new boolean[]{false, true, true, true});
+        assertEquals(LaserDrillMath.Reach.OTHER_DIMENSION, LaserDrillMath.reach(off, 0, true, false, 0), "Drake off: not another dimension");
+        assertEquals(LaserDrillMath.Reach.TOO_FAR, LaserDrillMath.reach(off, 0, true, true, 65 * 65), "Drake off: its 64 blocks");
+        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(off, 1, true, false, 0), "Wyvern still anywhere");
         assertEquals(0, LaserDrillMath.linkFee(x, false, true, 64), "same dimension is free");
         assertEquals(0, LaserDrillMath.linkFee(x, true, false, 64), "a Rift Vault is free");
         assertEquals(50 * 64, LaserDrillMath.linkFee(x, false, false, 64));

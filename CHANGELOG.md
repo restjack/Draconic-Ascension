@@ -12,6 +12,12 @@ moved here from the README (#475) as they were written there, without the Added 
 
 Needs Draconic Evolution `3.1.4-unofficial-1.47`, Brandon's Core `port.7` and CodeChicken Lib `port.3`.
 
+### Changed
+
+- Laser Drill Rift Link: the action bar says why drops come back to you ("Rift Link: out of range", "vault full"...),
+  the tooltips show the link's reach and whether it is reachable now, and a Drake drill reaches a linked Rift Vault from
+  anywhere, like Wyvern and up (#608).
+
 ### Fixed
 
 - The Enchanter guide page didn't open ("Unexpected character"): a bold "<" read as a tag. A test now checks every

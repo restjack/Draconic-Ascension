@@ -38,6 +38,7 @@ public final class LaserDrillClient {
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(WHEEL));
         LaserDrillItem.wheelKey = WHEEL::getTranslatedKeyMessage;
+        LaserDrillItem.tooltipPlayer = () -> Minecraft.getInstance().player; // #608: the Rift Link reach line
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             DrillBeams.tick();
             wheelKey();

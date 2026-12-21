@@ -234,6 +234,9 @@ public final class LaserDrills {
         long lastBar = Long.MIN_VALUE, lastLow = Long.MIN_VALUE;
         /** Part 3: the last note (a usable block in the way, a full or far linked chest). */
         long lastNote = Long.MIN_VALUE;
+        /** #608: when each Rift Link fallback reason was last said (game time), and the last one said (tests). */
+        final java.util.Map<LaserDrillLink.Status, Long> linkReasons = new java.util.EnumMap<>(LaserDrillLink.Status.class);
+        LaserDrillLink.Status lastLinkReason;
         /** Part 2: the low-energy warning was given and the drill has not been above the line since. */
         boolean lowWarned;
         /** Part 2, Vein: the vein being mined (null = none). */

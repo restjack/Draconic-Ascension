@@ -1,0 +1,82 @@
+package dev.restjack.draconicascension.laserdrill;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
+
+/**
+ * #608: what the player is told about a Rift Link. When drops fall back from the linked container to the player (or
+ * the ground), the action bar says why ("Rift Link: out of range"), at most once every {@link #REASON_GAP} ticks for
+ * each reason. The strip's Chest tile and the drill's tooltip show the link's reach and whether it is reachable now
+ * ({@link LaserLinkLine}). No game classes here, for the unit tests.
+ */
+public final class LaserLinkInfo {
+    private LaserLinkInfo() {}
+
+    /** Ticks before the same fallback reason is said again (5 seconds). */
+    public static final int REASON_GAP = 100;
+
+        static final String REACH = "msg.draconicascension.laser_drill.reach.";
+
+    /**
+     * The action bar note for a delivery that fell back, or null when everything went in. A Rift Vault has its own
+     * words where they differ (full, gone, no access); a vault is never "not loaded" (a channel is not a block).
+     */
+    public static @Nullable String reasonKey(@Nullable LaserDrillLink.Status status, boolean vault) {
+        if (status == null) return null;
+        return switch (status) {
+            case SENT -> null;
+            case FULL -> vault ? "msg.draconicascension.laser_drill.link.vault_full" : "msg.draconicascension.laser_drill.link.full";
+            case GONE -> vault ? "msg.draconicascension.laser_drill.link.vault_gone" : "msg.draconicascension.laser_drill.link.gone";
+            // "not_allowed" is the linking refusal ("You may not use that container."), so the fallback has its own words
+            case NOT_ALLOWED -> vault ? "msg.draconicascension.laser_drill.link.vault_no_access" : "msg.draconicascension.laser_drill.link.no_access";
+            case TOO_FAR -> "msg.draconicascension.laser_drill.link.too_far";
+            case OTHER_DIMENSION -> "msg.draconicascension.laser_drill.link.other_dimension";
+            case UNLOADED -> "msg.draconicascension.laser_drill.link.unloaded";
+            case NO_POWER -> "msg.draconicascension.laser_drill.link.no_power";
+        };
+    }
+
+    /**
+     * Is {@code status} due to be said at {@code now}: never said, or last said {@link #REASON_GAP} ticks ago or more
+     * (or the clock went back). Marks it said when it is.
+     */
+    public static boolean due(Map<LaserDrillLink.Status, Long> last, LaserDrillLink.Status status, long now) {
+        Long then = last.get(status);
+        if (then != null && now - then < REASON_GAP && now >= then) return false;
+        last.put(status, now);
+        return true;
+    }
+
+    /** Where a link stands now, as the client can see it. */
+    public enum Now {
+        /** A Rift Vault the tier reaches from anywhere, or a tier that reaches any dimension, seen from another one. */
+        ANYWHERE,
+        /** In range: a Rift Vault, or a container whose area is loaded here. */
+        OK,
+        /** In range, but its area isn't loaded for this player (another player or a chunk loader may still keep it). */
+        MAYBE_UNLOADED,
+        TOO_FAR,
+        OTHER_DIMENSION
+    }
+
+    /**
+     * Where the link stands for a drill of {@code tier}: {@code distanceSq} from the player in the same dimension,
+     * {@code loaded} whether its area is loaded here (ignored for a vault the tier reaches anywhere).
+     */
+    public static Now now(LaserDrillMath.Extras x, int tier, boolean vault, boolean sameDimension, double distanceSq, boolean loaded) {
+        if (vault && LaserDrillMath.vaultAnywhere(x, tier)) return Now.ANYWHERE;
+        return switch (LaserDrillMath.reach(x, tier, vault, sameDimension, distanceSq)) {
+            case TOO_FAR -> Now.TOO_FAR;
+            case OTHER_DIMENSION -> Now.OTHER_DIMENSION;
+            case OK -> !sameDimension ? Now.ANYWHERE : vault || loaded ? Now.OK : Now.MAYBE_UNLOADED;
+        };
+    }
+
+    /** The reach's key: "anywhere" (a vault the tier reaches anywhere, or any dimension), "dimension" (0) or "blocks". */
+    public static String rangeKey(LaserDrillMath.Extras x, int tier, boolean vault) {
+        if (vault && LaserDrillMath.vaultAnywhere(x, tier)) return REACH + "range.anywhere";
+        int r = x.linkRange()[LaserDrillMath.tier(tier)];
+        return REACH + (r < 0 ? "range.anywhere" : r == 0 ? "range.dimension" : "range.blocks");
+    }
+}
