@@ -59,7 +59,7 @@ public final class PerfInventoryGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(new DAGameTests.Test("perf_kinds_place", DAGameTests.AIR_40x12x30, 20, PerfInventoryGameTests::kindsPlace),
                 new DAGameTests.Test("perf_inventory_current", DAGameTests.AIR_5x4x5, 20, PerfInventoryGameTests::inventoryCurrent),
-                new DAGameTests.Test("perf_bench_quarries_working", DAGameTests.AIR_5x4x5, 400, PerfInventoryGameTests::quarriesWorking)); // #591
+                new DAGameTests.Test("perf_bench_quarries_working", DAGameTests.AIR_5x4x5, 1200, PerfInventoryGameTests::quarriesWorking)); // #591; #610: room for chunks that tick late
     }
 
     /** #591: where perf_bench_quarries_working builds (chunks, far from the test grid; its chunks are force-loaded for the test). */
@@ -67,9 +67,13 @@ public final class PerfInventoryGameTests {
 
     /**
      * #591: the bench's {@code quarries_working} kind built and started as the benches do ({@link PerfWorld#place},
-     * {@link PerfWorld#work}) on the flat test world, far from the other tests: every quarry is at work; the miners mine
-     * with all three heads at once, the restoring one fills its pit (the heads said to put land back). Then the kind is
+     * {@link PerfWorld#work}) on the flat test world, far from the other tests: every quarry is seen at work; each miner
+     * mines with all three heads at once, the restoring one fills its pit (a head said to put land back). Then the kind is
      * cleared: nothing is left in its box. The quarries use the run folder's config as they find it; nothing is changed.
+     * #610: each quarry is checked on its own and counts once seen at work (they need not all be on the same tick). A
+     * controller only ticks once its chunk's entities are loaded ({@link #ticksBlockEntities}); that is done off the
+     * server thread, and the GameTest server does not wait between ticks, so on a slow runner a chunk can take hundreds
+     * of ticks. Until then the controller has never ticked and still reads Idle (its state's first value).
      */
     static void quarriesWorking(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -78,7 +82,11 @@ public final class PerfInventoryGameTests {
         int x0 = QUARRY_CX << 4, z0 = QUARRY_CZ << 4;
         List<long[]> forced = new ArrayList<>();
         BlockPos[] origin = new BlockPos[1];
-        int[] working = {0};
+        int n = PerfPlan.QUARRY_JOBS.size();
+        long[] seen = new long[n], ticking = new long[n]; // #610: the test tick each job was first seen at work, its controller first ticked (-1: not yet)
+        java.util.Arrays.fill(seen, -1);
+        java.util.Arrays.fill(ticking, -1);
+        long[] t0 = {0};
         h.startSequence()
                 .thenExecute(() -> {
                     for (int cx = (x0 + b[0]) >> 4; cx <= (x0 + b[3]) >> 4; cx++)
@@ -88,31 +96,27 @@ public final class PerfInventoryGameTests {
                             forced.add(new long[]{cx, cz});
                         }
                     origin[0] = new BlockPos(x0, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x0, z0), z0);
-                    h.assertValueEqual(PerfWorld.place(level, k, origin[0]), 0, "setblock lines that failed");
-                    working[0] = PerfWorld.work(level, k, origin[0]);
-                    h.assertValueEqual(working[0], PerfPlan.QUARRY_JOBS.size(), "quarries at work right after the build");
+                    t0[0] = level.getGameTime();
+                    int failed = PerfWorld.place(level, k, origin[0]);
+                    h.assertTrue(failed == 0, "setblock lines that failed: expected 0, was " + failed);
+                    int working = PerfWorld.work(level, k, origin[0]);
+                    h.assertTrue(working == n, "quarries at work right after the build: expected " + n + ", was " + working);
                 })
                 .thenWaitUntil(() -> {
-                    for (PerfPlan.QuarryJob j : PerfPlan.QUARRY_JOBS) {
-                        var t = (dev.restjack.draconicascension.quarry.QuarryTile) level.getBlockEntity(origin[0].offset(j.x(), 0, j.z()));
-                        h.assertTrue(t != null, "a controller at " + j);
-                        h.assertValueEqual(t.activeHeads(), 3, "heads in use at " + j);
-                        var st = t.stateNow();
-                        long[] at = t.headBlocksNow();
-                        boolean[] rest = t.headsRestoringNow();
-                        if (j.restore()) {
-                            h.assertValueEqual(st, dev.restjack.draconicascension.quarry.QuarryMath.State.RESTORING, "the restoring quarry's state");
-                            boolean any = false;
-                            for (int i = 0; i < rest.length; i++) any |= rest[i] && at[i] != dev.restjack.draconicascension.quarry.QuarryFrame.NO_HEAD;
-                            h.assertTrue(any, "a head of the restoring quarry is said to put land back");
-                        } else {
-                            h.assertValueEqual(st, dev.restjack.draconicascension.quarry.QuarryMath.State.RUNNING, "a miner's state at " + j);
-                            h.assertValueEqual(t.heads(), 3, "heads at work at " + j);
-                            int busy = 0;
-                            for (int i = 0; i < at.length; i++) if (at[i] != dev.restjack.draconicascension.quarry.QuarryFrame.NO_HEAD && !rest[i]) busy++;
-                            h.assertValueEqual(busy, 3, "heads mining at once at " + j);
-                        }
+                    long now = level.getGameTime() - t0[0];
+                    List<String> never = new ArrayList<>();
+                    for (int i = 0; i < n; i++) {
+                        if (seen[i] >= 0) continue;
+                        PerfPlan.QuarryJob j = PerfPlan.QUARRY_JOBS.get(i);
+                        BlockPos c = origin[0].offset(j.x(), 0, j.z());
+                        if (ticking[i] < 0 && ticksBlockEntities(level, c)) ticking[i] = now;
+                        String why = quarryNotAtWork(level.getBlockEntity(c), j);
+                        if (why == null) seen[i] = now;
+                        else never.add(j + " (" + (ticking[i] < 0 ? "its chunk does not tick block entities yet; " : "") + why + ")");
                     }
+                    if (!never.isEmpty()) h.fail(never.size() + " of " + n + " quarries never seen at work: " + String.join("; ", never));
+                    dev.restjack.draconicascension.DraconicAscension.LOG.info("perf_bench_quarries_working (#610): seen at work on ticks {}, controllers ticking from {}",
+                            java.util.Arrays.toString(seen), java.util.Arrays.toString(ticking));
                 })
                 .thenExecute(() -> {
                     PerfWorld.clear(level, k, origin[0]);
@@ -125,6 +129,43 @@ public final class PerfInventoryGameTests {
                     for (long[] c : forced) level.setChunkForced((int) c[0], (int) c[1], false);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * #610: whether a block entity at {@code pos} ticks: its chunk ticks blocks and its entities are loaded (a chunk's
+     * block entities wait for both; the entities load off the server thread, so a new chunk can take many ticks).
+     */
+    static boolean ticksBlockEntities(ServerLevel level, BlockPos pos) {
+        return level.shouldTickBlocksAt(pos) && level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+    }
+
+    /**
+     * #610: null when the quarry of job {@code j} is at work as the bench means it (a miner Running with 3 heads, all
+     * three mining a block at once; the restorer Restoring with a head said to put land back), else what is not so, with
+     * the expected and actual values.
+     */
+    static String quarryNotAtWork(BlockEntity be, PerfPlan.QuarryJob j) {
+        if (!(be instanceof dev.restjack.draconicascension.quarry.QuarryTile t)) return "no controller: " + be;
+        var want = j.restore() ? dev.restjack.draconicascension.quarry.QuarryMath.State.RESTORING : dev.restjack.draconicascension.quarry.QuarryMath.State.RUNNING;
+        var st = t.stateNow();
+        long[] at = t.headBlocksNow();
+        boolean[] rest = t.headsRestoringNow();
+        int busy = 0, back = 0;
+        for (int i = 0; i < at.length; i++)
+            if (at[i] != dev.restjack.draconicascension.quarry.QuarryFrame.NO_HEAD) {
+                if (rest[i]) back++;
+                else busy++;
+            }
+        List<String> no = new ArrayList<>();
+        if (t.activeHeads() != 3) no.add("heads in use: expected 3, was " + t.activeHeads());
+        if (st != want) no.add("state: expected " + want + ", was " + st);
+        if (j.restore()) {
+            if (back == 0) no.add("heads said to put land back: expected 1 or more, was 0");
+        } else {
+            if (t.heads() != 3) no.add("heads at work: expected 3, was " + t.heads());
+            if (busy != 3) no.add("heads mining at once: expected 3, was " + busy);
+        }
+        return no.isEmpty() ? null : String.join(", ", no);
     }
 
     private static Path root(GameTestHelper helper) {
