@@ -18,6 +18,8 @@ The **Draconic Ascension** quest chapter follows this page, one column per tier.
 
 For what to build on each step, in order, see [What to Build Next](../draconic_ascension/next_steps/index.md).
 
+**Autocrafting upgrades (AE2):** AE2 matches the exact item, data included. A freshly made catalyst carries no data, so AE2 can make it and upgrade it straight away. An item that was used or charged keeps its data (modules, energy, settings, contents), so AE2 can't use it as the catalyst: put that one in the Fusion Crafting Core by hand.
+
 ## Drake
 
 - **Core:** <ItemLink id="draconicevolution:draconium_core" /> (Draconium, gold and a diamond).
