@@ -93,6 +93,7 @@ class FeatureSwitchesTest {
     /** The keys a recipe must carry, worked out from where it lives. Fails for a recipe no rule covers. */
     private static List<String> expectedKeys(String rel) {
         if (rel.equals("crystal_catalyst.json")) return List.of("machines");
+        if (rel.equals("modular_reset.json")) return List.of(); // #612: the reset recipe is a plain feature with no switch
         if (rel.equals("modules/item_wyvern_soulbound.json")) return List.of("soulbound");
         // #567: the Drake Quarry Controller takes a Drake Pickaxe, so it also needs drakeGear; the fallback (drakeGear off) wraps it in neoforge:not
         if (rel.equals("crystal_quarry/drake_quarry_controller.json")) return List.of("crystalQuarry", "drakeGear");

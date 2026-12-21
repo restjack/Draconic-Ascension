@@ -89,6 +89,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.nexus.Nexus.register(modBus, container); // Chaotic Rift Nexus (#12)
         dev.restjack.draconicascension.tablet.Tablets.register(modBus); // Portal Tablet (job 07)
         dev.restjack.draconicascension.deco.Deco.register(modBus); // decorative blocks (issue #67)
+        dev.restjack.draconicascension.reset.Resets.register(modBus); // reset recipe: a modular item alone in a grid (#612)
         modBus.addListener(dev.restjack.draconicascension.ui.SidesNet::register); // 3D sides view: neighbour storage bits (#182)
         modBus.addListener(dev.restjack.draconicascension.ui.GuideNet::register); // the Info window's Guide button (#256)
         ReportCommand.register(modBus); // /da report: DA warnings kept in memory, the copy packet (#453)
@@ -126,6 +127,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.quarry.client.QuarryClient.register(modBus); // Crystal Quarry screen (#511)
             dev.restjack.draconicascension.chrono.client.ChronoClient.register(modBus); // Chrono Crystal renderer + screen (#512)
             dev.restjack.draconicascension.shield.client.ShieldClient.register(modBus); // Shield Gauntlet dome (#500)
+            dev.restjack.draconicascension.reset.client.ResetTooltip.register(); // reset recipe result lines (#612)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
                 dev.restjack.draconicascension.chaoscrop.client.CropTooltips.register(); // Chaos Seeds / Essence hints (job 17)
         }

@@ -195,6 +195,7 @@ public final class DAGameTests {
             list.addAll(CelestialCommandGameTests.tests()); // issue #548: /da celestial
             list.addAll(RetrogenCommandGameTests.tests()); // issue #549: /da retrogen
             list.addAll(FreshCatalystGameTests.tests()); // issue #607: fresh fusion catalysts carry no data (AE2)
+            list.addAll(dev.restjack.draconicascension.reset.ModularResetGameTests.tests()); // issue #612: the reset recipe
             all = List.copyOf(list);
         }
         return all;

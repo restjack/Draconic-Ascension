@@ -14,6 +14,11 @@ Needs Draconic Evolution `3.1.4-unofficial-1.49`, Brandon's Core `port.7` and Co
 
 ### Added
 
+- **Reset recipe**: put a modular item (Drake gear, Laser Drills, Scythes, Chaos Lances, Shield Gauntlets, Draconic's
+  Wyvern, Draconic and Chaotic tools, armour and capacitors) alone in a crafting grid to get a clean copy, the same as a
+  freshly made one, so AE2 takes an older item as a fusion catalyst again. Installed modules go back to your inventory
+  (dropped at your feet if it is full); energy, settings and identity are lost; damage, enchantments and a custom name
+  stay. With modules in, it works in a player's crafting grid only, never in an autocrafter. JEI shows it (#612).
 - Crystal Quarry **Auto-throttle** (Quarry settings, off by default): on a thin power line the quarry mines slower to
   match the power coming in, keeping a little in its store, instead of stopping and starting. The Jobs tab, Jade and
   the Quarry Remote say "Slowed to match power: 40% speed", and it sends no "no power" alert while it is only slowed.
