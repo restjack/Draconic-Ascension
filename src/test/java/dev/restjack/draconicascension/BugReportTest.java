@@ -15,7 +15,7 @@ class BugReportTest {
         v.put("Minecraft", "26.1.2");
         v.put("NeoForge", "26.1.2.126");
         v.put("Draconic Ascension", "1.10.0");
-        v.put("Draconic Evolution", "3.1.4-unofficial-1.48");
+        v.put("Draconic Evolution", "3.1.4-unofficial-1.49");
         v.put("Brandon's Core", "3.2.1+26.1.2-port.7");
         v.put("CodeChicken Lib", "4.7.0+26.1.2-port.3");
         return new BugReport.Data(v, "dedicated server", 42, List.of("riftVault", "sensor"), List.of("wardCrystal"), changed, warnings);
@@ -30,7 +30,7 @@ class BugReportTest {
         for (String s : List.of("**Versions**", "**Feature switches**", "**Config changed from the defaults**", "**Last DA warnings and errors**"))
             assertTrue(lines.contains(s), "section " + s + " in\n" + r);
         for (String s : List.of("- Minecraft: 26.1.2", "- NeoForge: 26.1.2.126", "- Draconic Ascension: 1.10.0",
-                "- Draconic Evolution: 3.1.4-unofficial-1.48", "- Brandon's Core: 3.2.1+26.1.2-port.7",
+                "- Draconic Evolution: 3.1.4-unofficial-1.49", "- Brandon's Core: 3.2.1+26.1.2-port.7",
                 "- CodeChicken Lib: 4.7.0+26.1.2-port.3", "- Side: dedicated server", "- Other mods: 42",
                 "- On: riftVault, sensor", "- Off: wardCrystal",
                 "- `common: portalPedestal.costs.openingCost = 5 (default 10)`", "[WARN] Bad tuning packet"))
@@ -78,7 +78,7 @@ class BugReportTest {
     void scrubKeepsOrdinaryText() {
         List<String> names = List.of("ab");
         for (String s : List.of("Run /da report then /reload", "Missing draconicascension:block/rift_crystal model",
-                "Feature ab is a short name, kept", "max: 5 at 12:30:45", "Version 3.1.4-unofficial-1.48"))
+                "Feature ab is a short name, kept", "max: 5 at 12:30:45", "Version 3.1.4-unofficial-1.49"))
             assertEquals(s, BugReport.scrub(s, names));
     }
 
@@ -110,7 +110,7 @@ class BugReportTest {
         assertEquals("### Draconic Ascension report", lines.get(0));
         assertTrue(lines.contains(BugReport.SHORT_NOTE));
         for (String s : List.of("- Minecraft: 26.1.2", "- NeoForge: 26.1.2.126", "- Draconic Ascension: 1.10.0",
-                "- Draconic Evolution: 3.1.4-unofficial-1.48", "- Brandon's Core: 3.2.1+26.1.2-port.7",
+                "- Draconic Evolution: 3.1.4-unofficial-1.49", "- Brandon's Core: 3.2.1+26.1.2-port.7",
                 "- CodeChicken Lib: 4.7.0+26.1.2-port.3", "- On: riftVault, sensor", "- Off: wardCrystal"))
             assertTrue(lines.contains(s), "line " + s + " in\n" + r);
         for (String s : List.of("Config changed", "warnings and errors**", "Side:", "Other mods:", "default 10", "[WARN]", "Bad tuning"))

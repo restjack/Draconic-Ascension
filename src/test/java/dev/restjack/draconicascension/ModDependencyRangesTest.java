@@ -30,7 +30,7 @@ class ModDependencyRangesTest {
             new Dep("minecraft", "minecraft_version_range", "minecraft_version", List.of("26.1.1", "26.1")),
             new Dep("neoforge", "neo_version_range", "neo_version", List.of("26.1.2.125", "26.1.1.200")),
             new Dep("draconicevolution", "de_version_range", "de_version",
-                    List.of("3.1.4-unofficial-1.47", "3.1.4-unofficial-1.46", "3.1.4-unofficial-1.45", "3.1.4-unofficial-1.43", "3.1.4", "3.1.3")),
+                    List.of("3.1.4-unofficial-1.48", "3.1.4-unofficial-1.47", "3.1.4-unofficial-1.46", "3.1.4-unofficial-1.45", "3.1.4-unofficial-1.43", "3.1.4", "3.1.3")),
             new Dep("brandonscore", "bc_version_range", "bc_version",
                     List.of("3.2.1+26.1.2-port.6", "3.2.1+26.1.2-port.1", "3.2.1", "3.2.0+26.1.2-port.9")),
             new Dep("codechickenlib", "ccl_version_range", "ccl_version",
@@ -78,7 +78,7 @@ class ModDependencyRangesTest {
     void forkRangesAcceptNewerBuilds() throws IOException, InvalidVersionSpecificationException {
         Properties p = props();
         String[][] newer = {
-                {"de_version_range", "3.1.4-unofficial-1.49", "3.1.4-unofficial-2.0"},
+                {"de_version_range", "3.1.4-unofficial-1.50", "3.1.4-unofficial-2.0"},
                 {"bc_version_range", "3.2.1+26.1.2-port.8", "3.2.1+26.1.2-port.10", "3.2.2+26.1.2-port.1"},
                 {"ccl_version_range", "4.7.0+26.1.2-port.4", "4.7.0+26.1.2-port.10", "4.7.1+26.1.2-port.1"}};
         for (String[] row : newer) {
