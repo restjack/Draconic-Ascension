@@ -149,10 +149,25 @@ class QuarryJobLayoutTest {
             fit(bad, font, lang("power_cap.none"), QuarrySettingsLayout.CAP_BOX_W - 4, "Power cap box");
             int note = QuarrySettingsLayout.LABEL_W + 33 + QuarrySettingsLayout.CAP_BOX_W;
             fit(bad, font, lang("power_cap.note.capped").replace("%1$s", "OP/t").replace("%2$s%%", "99%"), QuarrySettingsLayout.BODY_W - note, "Power cap note");
+            fit(bad, font, lang("comparator.label"), QuarrySettingsLayout.CMP_LABEL_W - 2, "Comparator label"); // #520 option 8
+            int cmp = 0;
+            for (String k : dev.restjack.draconicascension.quarry.QuarryComparator.KEYS) cmp += font.applyAsInt(lang("comparator." + k)) + strip;
+            if (cmp > QuarrySettingsLayout.CMP_STRIP_W) bad.add("Comparator strip: " + cmp + " px, room " + QuarrySettingsLayout.CMP_STRIP_W);
             fit(bad, font, lang("card.finds").replaceFirst("%s", "12").replaceFirst("%s", "Spawner at -1234 -20 1234"), layout().lines[4].w(),
                     "the card's finds line");
         }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /**
+     * #520 option 8: the Quarry settings window (now 10 rows, 204 px) fits the block window under its title band, so it
+     * opens whole without a scroll at any GUI scale the 320x240 block window fits (GUI scale 3 on a 1080p screen: 360 px).
+     */
+    @Test
+    void settingsWindowFitsTheBlockWindow() {
+        assertTrue(QuarrySettingsLayout.H <= 240 - dev.restjack.draconicascension.ui.InfoScroll.BAND,
+                "Quarry settings " + QuarrySettingsLayout.H + " px, room " + (240 - dev.restjack.draconicascension.ui.InfoScroll.BAND));
+        assertTrue(QuarrySettingsLayout.H >= 18 + (QuarrySettingsLayout.COMPARATOR_ROW + 1) * 18 + 6, "every row inside the window");
     }
 
     private static void fit(List<String> bad, ToIntFunction<String> font, String text, int room, String where) {

@@ -47,7 +47,7 @@ public class QuarryControllerBlock extends EntityBlockBCore implements com.brand
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof QuarryTile t) t.readSignal();
     }
 
-    /** #515: a comparator reads the job: 0 no job, 1-14 its percent, 15 done. */
+    /** #515: a comparator reads the job: 0 no job, 1-14 its percent, 15 done; #520 option 8: or the store's fill. */
     @Override
     protected boolean hasAnalogOutputSignal(BlockState state) {
         return true;

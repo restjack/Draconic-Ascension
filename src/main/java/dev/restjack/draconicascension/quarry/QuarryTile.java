@@ -177,6 +177,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_ACCESS = 60;
     /** #520 option 5: Auto-throttle (bool). Option 6: the Power cap (long: OP a tick, 0 none). */
     public static final int PKT_THROTTLE = 63, PKT_POWER_CAP = 64;
+    /** #520 option 8: the comparator mode (byte, {@link QuarryComparator}). */
+    public static final int PKT_COMPARATOR = 65;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
     static final int SCAN_PER_TICK = 1024;
     /** Lane length a new controller starts with. */
@@ -243,6 +245,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedBool autoThrottle = register(new ManagedBool("auto_throttle", false, DataFlags.SYNC_TILE));
     /** #520 option 6: the Power cap, the most OP a tick it may draw (0: no cap, the default). */
     public final ManagedLong powerCap = register(new ManagedLong("power_cap", 0L, DataFlags.SYNC_TILE));
+    /** #520 option 8: what a comparator reads ({@link QuarryComparator}: Job progress, the default, or Power store). */
+    public final ManagedByte comparatorMode = register(new ManagedByte("cmp_mode", (byte) QuarryComparator.JOB, DataFlags.SYNC_TILE));
     /** #520 options 5 and 6: the speed in percent it mines at (100: full), set once a second; {@link #slowByCap}: the cap slows it. */
     public final ManagedByte slowPct = register(new ManagedByte("slow_pct", (byte) 100, DataFlags.SYNC_CONTAINER));
     public final ManagedBool slowByCap = register(new ManagedBool("slow_by_cap", false, DataFlags.SYNC_CONTAINER));
@@ -578,6 +582,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         serverPacket(PKT_ACCESS, (in, p) -> setAccess(p, in.readByte())); // #584
         serverPacket(PKT_THROTTLE, (in, p) -> setAutoThrottle(p, in.readBoolean())); // #520 option 5
         serverPacket(PKT_POWER_CAP, (in, p) -> setPowerCap(p, in.readLong())); // #520 option 6
+        serverPacket(PKT_COMPARATOR, (in, p) -> setComparatorMode(p, in.readByte())); // #520 option 8
         mods.set(modsDefault());
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
@@ -5045,14 +5050,36 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         dev.restjack.draconicascension.ManagedBytes.set(signal, best);
     }
 
-    /** What a comparator on the controller or a casing reads (0 no job, 1-14 the job's percent, 15 done). */
+    /**
+     * What a comparator on the controller or a casing reads: Job progress (0 no job, 1-14 the job's percent, 15 done) or,
+     * #520 option 8, Power store (the store's fill, {@link QuarryComparator#store}).
+     */
     public int comparator() {
         return comparatorNow;
     }
 
+    /** Server: #520 option 8, the comparator mode; the comparators read the new mode at once. */
+    public @Nullable String setComparatorMode(@Nullable ServerPlayer p, int mode) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        int m = QuarryComparator.load(mode);
+        dev.restjack.draconicascension.ManagedBytes.set(comparatorMode, m);
+        setChanged();
+        if (level instanceof ServerLevel sl) comparatorTick(sl);
+        return ok("comparator", Component.translatable("screen.draconicascension.quarry.comparator." + QuarryComparator.KEYS[m]));
+    }
+
+    public void requestComparatorMode(int mode) {
+        sendPacketToServer(out -> out.writeByte(mode), PKT_COMPARATOR);
+    }
+
     private void comparatorTick(ServerLevel sl) {
-        Plan pl = jobOn.get() ? plan() : null;
-        int now = QuarryMath.comparator(pl != null, finished.get(), pl == null ? 0 : jobPercent(pl));
+        int now;
+        if (QuarryComparator.load(comparatorMode.get()) == QuarryComparator.STORE) { // #520 option 8
+            now = QuarryComparator.store(energy.getOPStored(), energy.getMaxOPStored());
+        } else {
+            Plan pl = jobOn.get() ? plan() : null;
+            now = QuarryMath.comparator(pl != null, finished.get(), pl == null ? 0 : jobPercent(pl));
+        }
         if (now == comparatorNow) return;
         comparatorNow = now;
         sl.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
@@ -5387,6 +5414,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (headsSet.get() != QuarryHeads.ALL) t.putInt("heads_use", headsSet.get()); // #554
         if (autoThrottle.get()) t.putBoolean("throttle", true); // #520 option 5
         if (powerCap.get() > 0) t.putLong("power_cap", powerCap.get()); // #520 option 6
+        if (comparatorMode.get() != QuarryComparator.JOB) t.putByte("cmp_mode", (byte) comparatorMode.get()); // #520 option 8
         if (access.get() != QuarryAccess.DEFAULT) t.putByte("access", (byte) access.get()); // #584
         if (!tally.isEmpty()) t.put("tally", tally.save(0)); // #582 (small: at most QuarryReport.KINDS_MAX ores)
         if (!reports.get().isEmpty()) t.put("reports", reports.get().copy());
@@ -5718,6 +5746,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         headsSet.set((byte) QuarryHeads.keep(Math.max(0, Math.min(QuarryMath.HEADS[QuarryMath.CREATIVE], t.getIntOr("heads_use", QuarryHeads.ALL))), maxHeads()));
         autoThrottle.set(t.getBooleanOr("throttle", false)); // #520 option 5 (older saves: off)
         powerCap.set(Math.max(0, Math.min(POWER_CAP_MAX, t.getLongOr("power_cap", 0L)))); // #520 option 6 (older saves: no cap)
+        dev.restjack.draconicascension.ManagedBytes.set(comparatorMode, QuarryComparator.load(t.getByteOr("cmp_mode", (byte) QuarryComparator.JOB))); // #520 option 8
         // #530: the Sound volume; a save from before it with a Muffler in and on plays at the Muffler's fifth. #540: a
         // Creative one's Muffler was built in (present() leaves retired kinds out): on unless switched off; it is then
         // switched off, so it counts once
@@ -5814,7 +5843,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
                 || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("no_map") || t.contains("ores_note")
-                || t.contains("red") || t.contains("vol") || t.contains("access") || t.contains("tally") || t.contains("reports") || t.contains("heads_use") || t.contains("throttle") || t.contains("power_cap") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides") || t.contains("xp")
+                || t.contains("red") || t.contains("vol") || t.contains("access") || t.contains("tally") || t.contains("reports") || t.contains("heads_use") || t.contains("throttle") || t.contains("power_cap") || t.contains("cmp_mode") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides") || t.contains("xp")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }

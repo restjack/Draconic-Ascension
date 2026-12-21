@@ -107,7 +107,7 @@ public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBC
         }
     }
 
-    /** #515: a comparator on a casing reads its quarry's job, as on the controller. */
+    /** #515: a comparator on a casing reads what the controller gives (the job, or #520 option 8's store fill). */
     @Override
     protected boolean hasAnalogOutputSignal(BlockState state) {
         return !(this instanceof QuarryCrystalBlock);
