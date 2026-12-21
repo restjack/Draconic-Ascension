@@ -1,10 +1,11 @@
 {
   "homepage": "https://github.com/restjack/Draconic-Ascension/releases",
   "promos": {
-    "26.1.2-latest": "1.11.0",
-    "26.1.2-recommended": "1.11.0"
+    "26.1.2-latest": "1.11.1",
+    "26.1.2-recommended": "1.11.1"
   },
   "26.1.2": {
+    "1.11.1": "Hotfix: joining a server from the title screen works again. See https://github.com/restjack/Draconic-Ascension/releases/tag/v1.11.1",
     "1.11.0": "See https://github.com/restjack/Draconic-Ascension/releases/tag/v1.11.0",
     "1.10.0": "See https://github.com/restjack/Draconic-Ascension/releases/tag/v1.10.0"
   }

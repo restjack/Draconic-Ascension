@@ -12,6 +12,15 @@ moved here from the README (#475) as they were written there, without the Added 
 
 Needs Draconic Evolution `3.1.4-unofficial-1.47`, Brandon's Core `port.7` and CodeChicken Lib `port.3`.
 
+## [1.11.1] - 2026-12-20
+
+Hotfix. Same Draconic Evolution, Brandon's Core and CodeChicken Lib as 1.11.0.
+
+### Fixed
+
+- Clicking Join or Direct Connect on the title screen did nothing: the Laser Drill strip made item icons before items
+  were set up. Icons are now made when drawn.
+
 ## [1.11.0] - 2026-12-18
 
 **Requires Draconic Evolution 3.1.4-unofficial-1.47** (or newer), Brandon's Core `3.2.1+26.1.2-port.7` and CodeChicken

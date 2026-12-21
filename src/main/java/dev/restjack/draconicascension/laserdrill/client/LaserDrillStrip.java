@@ -50,6 +50,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -109,12 +110,12 @@ public final class LaserDrillStrip implements GuiProvider {
 
     private static final String[] MODE = {T + "mode.area", T + "mode.ore", T + "mode.vein", T + "mode.tunnel"};
     private static final String[] TANK = {T + "value.off", T + "value.fluids", T + "value.fluids_xp"};
-    private static final ItemStack[] TAB_ICON = {new ItemStack(Items.IRON_PICKAXE), new ItemStack(Items.HOPPER), new ItemStack(Items.GRASS_BLOCK),
-            new ItemStack(Items.COMPARATOR), new ItemStack(Items.NOTE_BLOCK)};
+    // Items, not ItemStacks: this class loads on the LoggingOut event, which also fires when Join is clicked on the title
+    // screen, before item components are bound; a static ItemStack there failed the class and blocked joining.
+    private static final Item[] TAB_ICON = {Items.IRON_PICKAXE, Items.HOPPER, Items.GRASS_BLOCK, Items.COMPARATOR, Items.NOTE_BLOCK};
     /** Restore option icons, by {@code LaserRestore.OPT_*}. */
-    private static final ItemStack[] RESTORE_ICON = {new ItemStack(Items.GRASS_BLOCK), new ItemStack(Items.DIRT), new ItemStack(Items.LADDER),
-            new ItemStack(Items.POPPY), new ItemStack(Items.OAK_SAPLING), new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.IRON_ORE), new ItemStack(Items.MAP),
-            new ItemStack(Items.BUNDLE)}; // #479: Keep fill
+    private static final Item[] RESTORE_ICON = {Items.GRASS_BLOCK, Items.DIRT, Items.LADDER, Items.POPPY, Items.OAK_SAPLING,
+            Items.WATER_BUCKET, Items.IRON_ORE, Items.MAP, Items.BUNDLE}; // #479: Keep fill
 
     private final InteractionHand hand;
     /** Dev screen export only ({@link LaserShots}): the drill to show (no player there); null in play. */
@@ -894,7 +895,7 @@ public final class LaserDrillStrip implements GuiProvider {
     private ItemStack icon(int tile) {
         LaserModules.Kind mk = moduleOf(tile);
         int o = LaserStrip.option(tile);
-        if (o >= 0) return RESTORE_ICON[o];
+        if (o >= 0) return new ItemStack(RESTORE_ICON[o]);
         if (tile == LaserStrip.FILL && !fillItem(settings().fill()).isEmpty()) return fillItem(settings().fill());
         if (mk != null && tile != LaserStrip.SIZE) return new ItemStack(mk.item()); // the real module
         return switch (tile) {
@@ -950,7 +951,7 @@ public final class LaserDrillStrip implements GuiProvider {
                 if (open) r.borderRect(tx, ty, b[1], LaserStrip.TAB_H, 1, ListColours.hover(), tierRgb);
                 int colour = emptyTab(i) && !open ? dim : text;
                 r.drawString(String.valueOf(i + 1), tx + 3, ty + 5, colour, false);
-                LiveItemIcon.draw(r, TAB_ICON[i], tx + 11, ty + 1);
+                LiveItemIcon.draw(r, new ItemStack(TAB_ICON[i]), tx + 11, ty + 1);
                 if (open) r.drawString(tr(T + "tab." + LaserStrip.TAB_NAMES[i]).getString(), tx + LaserStrip.TAB_W, ty + 5, colour, false);
             }
             // top right: energy a swing, and the Restore store
