@@ -175,6 +175,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public static final int PKT_XP_TAKE = 62;
     /** #584: the access level (byte, {@link QuarryAccess}). */
     public static final int PKT_ACCESS = 60;
+    /** #520 option 5: Auto-throttle (bool). Option 6: the Power cap (long: OP a tick, 0 none). */
+    public static final int PKT_THROTTLE = 63, PKT_POWER_CAP = 64;
     /** Positions it looks at in one tick at most (air and stepped-over blocks), so a tall empty chunk is cheap. */
     static final int SCAN_PER_TICK = 1024;
     /** Lane length a new controller starts with. */
@@ -237,6 +239,13 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public final ManagedByte fill = register(new ManagedByte("fill", (byte) 0, DataFlags.SYNC_TILE));
     /** Under a few seconds of mining in store: the scan slows. */
     public final ManagedBool lowPower = register(new ManagedBool("low_power", false, DataFlags.SYNC_TILE));
+    /** #520 option 5: Auto-throttle (off by default): it slows to the power coming in instead of stopping and starting. */
+    public final ManagedBool autoThrottle = register(new ManagedBool("auto_throttle", false, DataFlags.SYNC_TILE));
+    /** #520 option 6: the Power cap, the most OP a tick it may draw (0: no cap, the default). */
+    public final ManagedLong powerCap = register(new ManagedLong("power_cap", 0L, DataFlags.SYNC_TILE));
+    /** #520 options 5 and 6: the speed in percent it mines at (100: full), set once a second; {@link #slowByCap}: the cap slows it. */
+    public final ManagedByte slowPct = register(new ManagedByte("slow_pct", (byte) 100, DataFlags.SYNC_CONTAINER));
+    public final ManagedBool slowByCap = register(new ManagedBool("slow_by_cap", false, DataFlags.SYNC_CONTAINER));
     /**
      * Part 4b: the job's map for the Jobs tab ({@link #mapTag}): {cx, cz: each piece's chunk; st: its state; ore: its ore
      * count, -1 not scanned}, set once a piece starts, ends or is scanned.
@@ -567,6 +576,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         serverPacket(PKT_VOLUME, (in, p) -> stepVolume(p, in.readInt()));
         serverPacket(PKT_HEADS, (in, p) -> setHeads(p, in.readInt())); // #554
         serverPacket(PKT_ACCESS, (in, p) -> setAccess(p, in.readByte())); // #584
+        serverPacket(PKT_THROTTLE, (in, p) -> setAutoThrottle(p, in.readBoolean())); // #520 option 5
+        serverPacket(PKT_POWER_CAP, (in, p) -> setPowerCap(p, in.readLong())); // #520 option 6
         mods.set(modsDefault());
         setClientSidePacketHandler(PKT_FX_ORE, in -> clientFx.ore(this, BlockPos.of(in.readLong())));
         setClientSidePacketHandler(PKT_FX_FINISH, in -> clientFx.finish(this));
@@ -1185,6 +1196,77 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     public void requestHeads(int want) {
         sendPacketToServer(out -> out.writeInt(want), PKT_HEADS);
+    }
+
+    // ------------------------------------------------------------------ #520 options 5 and 6: Auto-throttle, Power cap
+
+    /** #520 option 6: the most a Power cap may be (OP a tick); the server clamps to it. */
+    public static final long POWER_CAP_MAX = 1_000_000_000_000L;
+
+    /** Server: #520 option 5, Auto-throttle on or off. */
+    public @Nullable String setAutoThrottle(@Nullable ServerPlayer p, boolean on) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        autoThrottle.set(on);
+        setChanged();
+        return ok(on ? "throttle.on" : "throttle.off");
+    }
+
+    public void requestAutoThrottle(boolean on) {
+        sendPacketToServer(out -> out.writeBoolean(on), PKT_THROTTLE);
+    }
+
+    /** Server: #520 option 6, the Power cap in OP a tick (0 or less: no cap). */
+    public @Nullable String setPowerCap(@Nullable ServerPlayer p, long cap) {
+        if (p != null && !mayEdit(p)) return reply("locked");
+        long c = Math.max(0, Math.min(POWER_CAP_MAX, cap));
+        powerCap.set(c);
+        setChanged();
+        return c == 0 ? ok("power_cap.none") : ok("power_cap", QuarryOp.opt(c));
+    }
+
+    public void requestPowerCap(long cap) {
+        sendPacketToServer(out -> out.writeLong(cap), PKT_POWER_CAP);
+    }
+
+    /** #520 options 5 and 6: the speed factor now (1: full speed), stepped once a game tick ({@link QuarryThrottle#step}). */
+    private QuarryThrottle.Step throttle = QuarryThrottle.Step.FULL;
+    private long throttleAt = Long.MIN_VALUE;
+
+    /**
+     * #520 options 5 and 6: the factor the heads' speed ({@code headSpeed}, blocks a second each) is multiplied by this
+     * tick: 1 with neither setting, or for Creative. Worked out once a game tick (a Chrono speed-up runs the tick more often).
+     */
+    private double throttleFactor(ServerLevel sl, double headSpeed) {
+        if (QuarryMath.creative(tier) || !autoThrottle.get() && powerCap.get() <= 0) {
+            throttle = QuarryThrottle.Step.FULL;
+            return 1;
+        }
+        long now = sl.getGameTime();
+        if (now != throttleAt) {
+            throttleAt = now;
+            long cost = costPerBlock();
+            int n = heads();
+            double full = QuarryThrottle.fullDraw(cost, headSpeed, n, Math.max(1, chronoX.get()));
+            long reserve = QuarryThrottle.reserve(cost, n, energy.getMaxOPStored());
+            throttle = QuarryThrottle.step(throttle.factor(), autoThrottle.get(), powerCap.get(), full, inputNow(), energy.getOPStored(), reserve);
+        }
+        return throttle.factor();
+    }
+
+    /** #520 options 5 and 6: the shown speed, once a second (and at once back to full when it stops or the settings go off). */
+    private void slowShown(ServerLevel sl, State st) {
+        boolean working = QuarryMath.colour(st) == 0;
+        int pct = working ? throttle.percent() : 100;
+        boolean cap = working && throttle.limit() == QuarryThrottle.Limit.CAP;
+        boolean due = Math.floorMod(sl.getGameTime() + worldPosition.asLong(), 20) == 0 || pct == 100;
+        if (!due) return;
+        if (slowPct.get() != pct) slowPct.set((byte) pct);
+        if (slowByCap.get() != cap) slowByCap.set(cap);
+    }
+
+    /** GameTests: the speed factor this tick. */
+    double throttleNow() {
+        return throttle.factor();
     }
 
     /** One of the multiblock's own blocks (the 3x3 base and the crystal): never mined. */
@@ -2026,6 +2108,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         look.tick(sl, worldPosition, formed.get(), st); // #514: the crystal's status (only on a change)
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), COMPARATOR_TICKS) == 0) comparatorTick(sl); // #515
         alert(sl, st);
+        slowShown(sl, st); // #520 options 5 and 6
         chronoTick(sl); // #587
         if (oresNote && sl.getGameTime() % 20 == 0) oresNote(sl);
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), BOARD_TICKS) == 0) toBoard(sl);
@@ -2276,6 +2359,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         FakePlayer as = asOwner(sl);
         // #572: the heads share the quarry's speed, each one past the first adding extraHeadPercent of it
         double speed = QuarryMath.perHead(QuarryMath.speed(u, tier) * QuarryModules.speedFactor(effects(), m), heads(), extraHeadPercent());
+        speed *= throttleFactor(sl, speed); // #520 options 5 and 6: Auto-throttle and the Power cap slow it, never speed it up
         if (allDone(pl)) {
             if (onlyJob && restoreWanted(m)) { // #519: Restore only: each piece's shape first
                 State w = prepOnly(sl, pl);
@@ -5066,8 +5150,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             QuarryModules.Active m = activeModules();
             double speed = QuarryMath.perHead(QuarryMath.speed(tuning(), tier) * QuarryModules.speedFactor(effects(), m), heads(), extraHeadPercent()); // #572
             int chrono = dev.restjack.draconicascension.chrono.ChronoSpeed.at(level, worldPosition); // #587: a Chrono speed-up
-            left = QuarryInfo.secondsLeft(blocks, speed * heads() * chrono);
-            opt = QuarryInfo.opPerTick(costPerBlock(), speed * chrono, heads());
+            double slow = slowPct.get() / 100.0; // #520 options 5 and 6: slowed or capped
+            left = QuarryInfo.secondsLeft(blocks, speed * heads() * chrono * slow);
+            opt = QuarryInfo.opPerTick(costPerBlock(), speed * chrono * slow, heads());
         } else if (finished.get()) {
             pct = 100;
             left = 0;
@@ -5079,7 +5164,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** #520 option 4: the store now (draw, input, stored, size, the low flag); none for Creative. */
     public QuarryPower.Status powerStatus() {
         if (QuarryMath.creative(tier)) return QuarryPower.Status.NONE;
-        return new QuarryPower.Status(drawNow(), inputNow(), energy.getOPStored(), energy.getMaxOPStored(), lowPower.get());
+        return new QuarryPower.Status(drawNow(), inputNow(), energy.getOPStored(), energy.getMaxOPStored(), lowPower.get(), slowPct.get(),
+                powerCap.get(), slowByCap.get()); // #520 options 5 and 6
     }
 
     /** Blocks a piece holds at most (a lane: from the controller's level down; the ground is not known before). */
@@ -5299,6 +5385,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (redstone.get() != 0) t.putInt("red", redstone.get()); // #515
         if (volume.get() != QuarryVolume.FULL) t.putInt("vol", volume.get()); // #530
         if (headsSet.get() != QuarryHeads.ALL) t.putInt("heads_use", headsSet.get()); // #554
+        if (autoThrottle.get()) t.putBoolean("throttle", true); // #520 option 5
+        if (powerCap.get() > 0) t.putLong("power_cap", powerCap.get()); // #520 option 6
         if (access.get() != QuarryAccess.DEFAULT) t.putByte("access", (byte) access.get()); // #584
         if (!tally.isEmpty()) t.put("tally", tally.save(0)); // #582 (small: at most QuarryReport.KINDS_MAX ores)
         if (!reports.get().isEmpty()) t.put("reports", reports.get().copy());
@@ -5628,6 +5716,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         mods.set(t.getCompound("mods").map(CompoundTag::copy).orElseGet(this::modsDefault));
         // #554: the Heads setting, kept sensible for the modules loaded
         headsSet.set((byte) QuarryHeads.keep(Math.max(0, Math.min(QuarryMath.HEADS[QuarryMath.CREATIVE], t.getIntOr("heads_use", QuarryHeads.ALL))), maxHeads()));
+        autoThrottle.set(t.getBooleanOr("throttle", false)); // #520 option 5 (older saves: off)
+        powerCap.set(Math.max(0, Math.min(POWER_CAP_MAX, t.getLongOr("power_cap", 0L)))); // #520 option 6 (older saves: no cap)
         // #530: the Sound volume; a save from before it with a Muffler in and on plays at the Muffler's fifth. #540: a
         // Creative one's Muffler was built in (present() leaves retired kinds out): on unless switched off; it is then
         // switched off, so it counts once
@@ -5724,7 +5814,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
                 || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
                 || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("no_map") || t.contains("ores_note")
-                || t.contains("red") || t.contains("vol") || t.contains("access") || t.contains("tally") || t.contains("reports") || t.contains("heads_use") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides") || t.contains("xp")
+                || t.contains("red") || t.contains("vol") || t.contains("access") || t.contains("tally") || t.contains("reports") || t.contains("heads_use") || t.contains("throttle") || t.contains("power_cap") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides") || t.contains("xp")
                 || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
             components.set(Quarries.DATA.get(), CustomData.of(t));
     }

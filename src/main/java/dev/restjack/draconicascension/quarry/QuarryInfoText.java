@@ -59,6 +59,16 @@ public final class QuarryInfoText {
     }
 
     /**
+     * #520 options 5 and 6: "Slowed to match power: 40% speed" (amber) or "Capped at 2k OP/t: 40% speed" (aqua); null at
+     * full speed.
+     */
+    public static @org.jetbrains.annotations.Nullable MutableComponent slowLine(QuarryPower.Status s) {
+        if (s.capped()) return Component.translatable(L + "power.capped", QuarryOp.opt(s.capOpt()), s.speed()).withStyle(ChatFormatting.AQUA);
+        if (s.slowed()) return Component.translatable(L + "power.slowed", s.speed()).withStyle(ChatFormatting.GOLD);
+        return null;
+    }
+
+    /**
      * The detail lines: job %, time left, power a tick, storage fill (and items held), what it stopped at. Without the
      * details (a stranger): none. {@code free}: Creative, no power line.
      */
@@ -73,6 +83,8 @@ public final class QuarryInfoText {
         }
         if (r.power().known()) { // #520 option 4: OK / Low / None, the draw and input, the store and how long it lasts
             out.add(powerLine(r.powerLevel(), r.power()));
+            Component slow = slowLine(r.power()); // #520 options 5 and 6
+            if (slow != null) out.add(slow);
             out.add(storeLine(r.power()).withStyle(ChatFormatting.GRAY));
         }
         out.add((r.fill() < 0 ? Component.translatable(L + "storage.none")

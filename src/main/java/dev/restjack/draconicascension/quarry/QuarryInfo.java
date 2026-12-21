@@ -220,6 +220,9 @@ public final class QuarryInfo {
                 if (power.in() > 0) t.putLong("pin", power.in());
                 if (power.stored() > 0) t.putLong("psto", power.stored());
                 if (power.low()) t.putBoolean("plow", true);
+                if (power.speed() < 100) t.putByte("pspd", (byte) power.speed()); // #520 options 5 and 6: slowed or capped
+                if (power.capOpt() > 0) t.putLong("pcapo", power.capOpt());
+                if (power.byCap()) t.putBoolean("pbycap", true);
             }
             return t;
         }
@@ -229,7 +232,8 @@ public final class QuarryInfo {
                     Math.max(0, t.getLongOr("opt", 0L)), Math.max(-1, Math.min(100, t.getIntOr("fill", -1))), Math.max(0, t.getIntOr("held", 0)),
                     t.getIntOr("cx", 0), t.getIntOr("cz", 0), t.getBooleanOr("full", false),
                     Math.max(0, t.getLongOr("age", 0L)), new QuarryPower.Status(t.getLongOr("puse", 0L),
-                    t.getLongOr("pin", 0L), t.getLongOr("psto", 0L), t.getLongOr("pcap", 0L), t.getBooleanOr("plow", false)));
+                    t.getLongOr("pin", 0L), t.getLongOr("psto", 0L), t.getLongOr("pcap", 0L), t.getBooleanOr("plow", false),
+                    t.getByteOr("pspd", (byte) 100), t.getLongOr("pcapo", 0L), t.getBooleanOr("pbycap", false)));
         }
     }
 

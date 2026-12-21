@@ -39,9 +39,11 @@ public final class QuarryPower {
 
     /**
      * The store now: {@code use} and {@code in} in OP a tick, {@code stored} and {@code cap} in OP ({@code cap} 0: not
-     * known, as for Creative, a stranger's look or an old reading), {@code low}: the low-power flag.
+     * known, as for Creative, a stranger's look or an old reading), {@code low}: the low-power flag. #520 options 5 and 6:
+     * {@code speed} the speed in percent (100: full; less while Auto-throttle or the Power cap slows it),
+     * {@code capOpt} the Power cap in OP a tick (0: none) and {@code byCap}: the cap is what slows it.
      */
-    public record Status(long use, long in, long stored, long cap, boolean low) {
+    public record Status(long use, long in, long stored, long cap, boolean low, int speed, long capOpt, boolean byCap) {
         public static final Status NONE = new Status(0, 0, 0, 0, false);
 
         public Status {
@@ -49,6 +51,24 @@ public final class QuarryPower {
             in = Math.max(0, in);
             cap = Math.max(0, cap);
             stored = Math.max(0, Math.min(stored, cap));
+            speed = Math.max(0, Math.min(100, speed));
+            capOpt = Math.max(0, capOpt);
+            byCap = byCap && speed < 100;
+        }
+
+        /** At full speed, no cap (as before #520 options 5 and 6). */
+        public Status(long use, long in, long stored, long cap, boolean low) {
+            this(use, in, stored, cap, low, 100, 0, false);
+        }
+
+        /** #520 option 5: Auto-throttle slows it to the power coming in. */
+        public boolean slowed() {
+            return speed < 100 && !byCap;
+        }
+
+        /** #520 option 6: the Power cap slows it. */
+        public boolean capped() {
+            return speed < 100 && byCap;
         }
 
         /** It has a store to tell about (not Creative, not a stranger's look). */
@@ -68,12 +88,13 @@ public final class QuarryPower {
 
     /**
      * The level: None when it waits for power ({@link QuarryMath.State#NO_POWER}) or has nothing stored and nothing
-     * coming in; Low with the low-power flag or a draining store; else OK.
+     * coming in; Low with the low-power flag, a draining store or slowed by Auto-throttle (#520 option 5); else OK (the
+     * Power cap is the owner's choice, not a want of power).
      */
     public static Level level(QuarryMath.State state, Status s) {
         if (state == QuarryMath.State.NO_POWER) return Level.NONE;
         if (s.stored() <= 0 && s.in() <= 0) return Level.NONE;
-        if (s.low() || s.draining()) return Level.LOW;
+        if (s.low() || s.draining() || s.slowed()) return Level.LOW; // #520 option 5: slowed to the power coming in
         return Level.OK;
     }
 
