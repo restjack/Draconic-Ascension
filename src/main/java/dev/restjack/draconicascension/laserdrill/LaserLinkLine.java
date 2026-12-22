@@ -11,11 +11,11 @@ public final class LaserLinkLine {
     private LaserLinkLine() {}
 
     /**
-     * "Reach: 64 blocks. Now: in range, 12 blocks away." for {@code link} on a drill of {@code tier} held by {@code p}
+     * "Reach: this dimension. Now: reachable, 12 blocks away." for {@code link} on a drill of {@code tier} held by {@code p}
      * (null: the reach alone, e.g. a tooltip on the title screen).
      */
     public static Component line(LaserDrillMath.Extras x, int tier, LaserDrillLink.Link link, @Nullable Player p) {
-        Component range = Component.translatable(LaserLinkInfo.rangeKey(x, tier, link.isVault()), x.linkRange()[LaserDrillMath.tier(tier)]);
+        Component range = Component.translatable(LaserLinkInfo.rangeKey(x, tier, link.isVault()), LaserDrillMath.limit(x, tier));
         if (p == null) return Component.translatable(LaserLinkInfo.REACH + "only", range);
         boolean same = p.level().dimension().identifier().toString().equals(link.dimension());
         double d2 = same ? p.position().distanceToSqr(link.blockPos().getCenter()) : Double.MAX_VALUE;

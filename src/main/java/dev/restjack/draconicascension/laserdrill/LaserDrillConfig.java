@@ -10,7 +10,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * config/draconicascension-server.toml, section [laserDrill] (#375): how long a block takes and whether chests and
  * machines may be mined, then per tier the widest area, the range, the speed, the energy per block, the built-in
  * energy and the fill rate. #400: [laserDrill.moduleCost], what each active module adds to the energy a block. #418:
- * undoDigs and undoMinutes.
+ * undoDigs and undoMinutes. #608 round 2: per tier linkDimensions and the moduleCost riftLink per drill tier;
+ * {@code configVersion} marks the one-time linkRange update ({@link LaserLinkMigration}).
  * <p>
  * SERVER config: NeoForge sends it to every player, so tooltips and the beam length show the server's numbers. The
  * numbers are kept in {@link #tuning()} and only rebuilt when the file loads.
@@ -31,6 +32,11 @@ public final class LaserDrillConfig {
     public static final ModConfigSpec.IntValue[] LINK_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
     /** #608: per tier, a linked Rift Vault is reached from anywhere (on for every tier by default). */
     public static final ModConfigSpec.BooleanValue[] LINK_VAULT_ANYWHERE = new ModConfigSpec.BooleanValue[LaserDrillMath.TIERS];
+    /** #608 round 2: per tier, the dimensions the Rift Link reaches a plain container in. */
+    @SuppressWarnings("unchecked")
+    public static final ModConfigSpec.EnumValue<LaserDrillMath.LinkDimensions>[] LINK_DIMENSIONS = new ModConfigSpec.EnumValue[LaserDrillMath.TIERS];
+    /** #608 round 2: the section's one-time update marker ({@link LaserLinkMigration}). */
+    public static final ModConfigSpec.IntValue VERSION;
     public static final ModConfigSpec.LongValue CROSS_DIMENSION_FEE;
     public static final ModConfigSpec.BooleanValue HURTS_MOBS;
     /** #403: one break sound per dig (default) or one per block. */
@@ -49,7 +55,9 @@ public final class LaserDrillConfig {
     /** #400: [laserDrill.moduleCost], percent of the base energy a block each active module adds. */
     public static final ModConfigSpec.IntValue[] COST_RANGE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS],
             COST_FORTUNE = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
-    public static final ModConfigSpec.IntValue COST_SILK, COST_SMELT, COST_MAGNET, COST_XP, COST_RIFT_LINK, COST_RIFT_LINK_OTHER, COST_FILTER,
+    /** #608 round 2: the Rift Link's percent per drill tier. */
+    public static final ModConfigSpec.IntValue[] COST_RIFT_LINK = new ModConfigSpec.IntValue[LaserDrillMath.TIERS];
+    public static final ModConfigSpec.IntValue COST_SILK, COST_SMELT, COST_MAGNET, COST_XP, COST_FILTER,
             COST_SPEED, COST_TANK_LINK, COST_FREEZE, COST_FILL, COST_LIGHT, COST_SHEARS, COST_LIQUID_VOID, COST_RESTORE;
 
     static {
@@ -89,7 +97,7 @@ public final class LaserDrillConfig {
         AREA_UNDO = B.comment("Restore area (#438): most blocks the Undo of one area job keeps (about 40 bytes each, in memory only, gone on logout).",
                         "Past it the job goes on, but blocks placed after that can't be undone (the player is told). 0 = area jobs can't be undone.")
                 .defineInRange("restoreAreaUndoBlocks", LaserRestore.AREA_UNDO, 0, LaserRestore.MAX_AREA_UNDO);
-        CROSS_DIMENSION_FEE = B.comment("Rift Link module: energy per item the drill pays to send drops to another dimension (Rift Vaults are free).")
+        CROSS_DIMENSION_FEE = B.comment("Rift Link module: energy per item the drill pays to send drops to another dimension, on a tier whose linkDimensions is ANY_WITH_FEE (Rift Vaults are free).")
                 .defineInRange("crossDimensionFee", x.crossDimensionFee(), 0L, 1_000_000_000L);
         PING_COST = B.comment("Ore Ping module: energy one ping takes.").defineInRange("orePingCost", x.pingCost(), 0L, 1_000_000_000L);
         for (int t = 0; t < LaserDrillMath.TIERS; t++) {
@@ -103,8 +111,13 @@ public final class LaserDrillConfig {
             RECEIVE[t] = B.comment("Energy a tick the drill takes from a charger.").defineInRange("receive", d.receive()[t], 1L, 1_000_000_000_000L);
             VEIN_LIMIT[t] = B.comment("Vein mode: the most blocks of one ore vein the drill follows.")
                     .defineInRange("veinLimit", d.veinLimit()[t], 1, LaserDrillMath.MAX_VEIN);
-            LINK_RANGE[t] = B.comment("Rift Link module: how far the linked container may be, in blocks. 0 = anywhere in the same dimension, -1 = any dimension.")
+            LINK_RANGE[t] = B.comment("Rift Link module: an optional distance limit for a linked chest or other container, in blocks, in the same dimension.",
+                            "0 = no limit (the default). -1 (from older files) means no limit too. Which dimensions it reaches is linkDimensions.")
                     .defineInRange("linkRange", x.linkRange()[t], -1, 1_000_000);
+            LINK_DIMENSIONS[t] = B.comment("Rift Link module: where a linked chest or other container is reached from. SAME = this dimension only,",
+                            "ANY_WITH_FEE = any dimension, paying crossDimensionFee per item when crossing, ANY = any dimension, no fee.",
+                            "The container's area must be loaded either way; the link never loads a chunk. Rift Vaults follow linkVaultAnywhere.")
+                    .defineEnum("linkDimensions", x.linkDimensions()[t]);
             LINK_VAULT_ANYWHERE[t] = B.comment("Rift Link module: a linked Rift Vault is reached from anywhere, in any dimension, for no fee.",
                     "false = a Rift Vault is only reached within linkRange, like a chest.").define("linkVaultAnywhere", x.vaultAnywhere()[t]);
             PING_RANGE[t] = B.comment("Ore Ping module: how far it finds ores, in blocks.").defineInRange("orePingRange", x.pingRange()[t], 1, 48);
@@ -123,10 +136,10 @@ public final class LaserDrillConfig {
         COST_SMELT = B.comment("Laser Smelt module.").defineInRange("smelt", c.smelt(), 0, 1000);
         COST_MAGNET = B.comment("Laser Magnet module (Magnet on).").defineInRange("laserMagnet", c.magnet(), 0, 1000);
         COST_XP = B.comment("Laser XP module.").defineInRange("xp", c.xp(), 0, 1000);
-        COST_RIFT_LINK = B.comment("Laser Rift Link module while it sends drops (Chest on, linked), same dimension or a Rift Vault.")
-                .defineInRange("riftLink", c.riftLink(), 0, 1000);
-        COST_RIFT_LINK_OTHER = B.comment("Laser Rift Link module sending to a container in another dimension.")
-                .defineInRange("riftLinkOtherDimension", c.riftLinkOtherDimension(), 0, 1000);
+        String[] link = {"riftLinkDrake", "riftLinkWyvern", "riftLinkDraconic", "riftLinkChaotic"};
+        for (int t = 0; t < LaserDrillMath.TIERS; t++)
+            COST_RIFT_LINK[t] = B.comment("Laser Rift Link module in a " + tiers[t] + " drill while it sends drops (Chest on, linked), in any dimension or to a Rift Vault.")
+                    .defineInRange(link[t], c.riftLink()[t], 0, 1000);
         COST_FILTER = B.comment("Filter module (Filter on).").defineInRange("filter", c.filter(), 0, 1000);
         COST_SHEARS = B.comment("Shears module (#416).").defineInRange("shears", c.shears(), 0, 1000);
         COST_SPEED = B.comment("Draconic Speed module, each.").defineInRange("speedModule", c.speed(), 0, 1000);
@@ -139,6 +152,9 @@ public final class LaserDrillConfig {
         COST_RESTORE = B.comment("Restore module (#437): per block it puts back (the block's item is taken too).")
                 .defineInRange("restore", c.restore(), 0, 1000);
         B.pop();
+        VERSION = B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
+                        "1 (#608): each tier's linkRange still at its old default (Drake 64, Wyvern 256, Chaotic -1) moved to 0, no limit, once.")
+                .defineInRange(LaserLinkMigration.VERSION_KEY, 0, 0, 1000);
         B.pop();
     }
 
@@ -278,24 +294,27 @@ public final class LaserDrillConfig {
     }
 
     private static LaserDrillMath.ModuleCosts readCosts() {
-        int[] range = new int[LaserDrillMath.TIERS], fortune = new int[LaserDrillMath.TIERS];
+        int[] range = new int[LaserDrillMath.TIERS], fortune = new int[LaserDrillMath.TIERS], link = new int[LaserDrillMath.TIERS];
         for (int t = 0; t < range.length; t++) {
             range[t] = COST_RANGE[t].get();
+            link[t] = COST_RIFT_LINK[t].get();
             fortune[t] = COST_FORTUNE[t] == null ? 0 : COST_FORTUNE[t].get();
         }
-        return new LaserDrillMath.ModuleCosts(range, fortune, COST_SILK.get(), COST_SMELT.get(), COST_MAGNET.get(), COST_XP.get(), COST_RIFT_LINK.get(),
-                COST_RIFT_LINK_OTHER.get(), COST_FILTER.get(), COST_SPEED.get(), COST_TANK_LINK.get(), COST_FREEZE.get(), COST_FILL.get(), COST_LIGHT.get(),
+        return new LaserDrillMath.ModuleCosts(range, fortune, COST_SILK.get(), COST_SMELT.get(), COST_MAGNET.get(), COST_XP.get(), link,
+                COST_FILTER.get(), COST_SPEED.get(), COST_TANK_LINK.get(), COST_FREEZE.get(), COST_FILL.get(), COST_LIGHT.get(),
                 COST_SHEARS.get(), COST_LIQUID_VOID.get(), COST_RESTORE.get());
     }
 
     private static LaserDrillMath.Extras readExtras() {
         int[] link = new int[LaserDrillMath.TIERS], ping = new int[LaserDrillMath.TIERS];
         boolean[] vault = new boolean[LaserDrillMath.TIERS];
+        LaserDrillMath.LinkDimensions[] dims = new LaserDrillMath.LinkDimensions[LaserDrillMath.TIERS];
         for (int t = 0; t < link.length; t++) {
             link[t] = LINK_RANGE[t].get();
+            dims[t] = LINK_DIMENSIONS[t].get();
             vault[t] = LINK_VAULT_ANYWHERE[t].get();
             ping[t] = PING_RANGE[t].get();
         }
-        return new LaserDrillMath.Extras(link, CROSS_DIMENSION_FEE.get(), HURTS_MOBS.get(), ping, PING_COST.get(), vault);
+        return new LaserDrillMath.Extras(link, CROSS_DIMENSION_FEE.get(), HURTS_MOBS.get(), ping, PING_COST.get(), vault, dims);
     }
 }

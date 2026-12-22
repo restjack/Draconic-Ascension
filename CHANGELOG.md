@@ -40,6 +40,15 @@ Needs Draconic Evolution `3.1.4-unofficial-1.49`, Brandon's Core `port.7` and Co
 - Laser Drill Rift Link: the action bar says why drops come back to you ("Rift Link: out of range", "vault full"...),
   the tooltips show the link's reach and whether it is reachable now, and a Drake drill reaches a linked Rift Vault from
   anywhere, like Wyvern and up (#608).
+- Laser Drill Rift Link has no distance limit any more. Drake and Wyvern drills reach a linked chest anywhere in their
+  own dimension, Draconic in any dimension (with the small fee per item when crossing), Chaotic in any dimension for
+  free. Each block mined while linked costs extra power by drill: Drake +20%, Wyvern +10%, Draconic +5%, Chaotic
+  nothing (was +10%, +20% to another dimension, for every drill). A chest still has to be in a loaded area; the
+  tooltip and the "not loaded" message point to a Rift Vault for long distances. Rift Vault links are unchanged. The
+  Tank Link follows the same reach. For server owners: `linkRange` is now an optional limit (0 = none, the new
+  default) and a saved 64 / 256 / -1 that was still the old default moves to 0 once; new per-tier `linkDimensions`
+  (SAME, ANY_WITH_FEE, ANY); `[laserDrill.moduleCost] riftLink` and `riftLinkOtherDimension` are replaced by
+  `riftLinkDrake`, `riftLinkWyvern`, `riftLinkDraconic`, `riftLinkChaotic` (#608).
 - Crystal Quarry power status: the Jobs tab, Jade and the Quarry Remote show one level, OK / Low / None (green, amber,
   red), with the draw and the power coming in, and the store with how long it lasts at the drain now ("steady" when
   the input keeps up). The card's tooltip has the details (#520).

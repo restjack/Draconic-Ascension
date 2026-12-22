@@ -44,24 +44,33 @@ class LaserLinkInfoTest {
     void reachNow() {
         LaserDrillMath.Extras x = LaserDrillMath.Extras.DEFAULT;
         assertEquals(Now.OK, LaserLinkInfo.now(x, 0, false, true, 10 * 10, true));
-        assertEquals(Now.MAYBE_UNLOADED, LaserLinkInfo.now(x, 0, false, true, 10 * 10, false));
-        assertEquals(Now.TOO_FAR, LaserLinkInfo.now(x, 0, false, true, 65 * 65, true));
-        assertEquals(Now.OTHER_DIMENSION, LaserLinkInfo.now(x, 1, false, false, 0, false));
-        assertEquals(Now.ANYWHERE, LaserLinkInfo.now(x, 3, false, false, 0, false), "Chaotic from another dimension");
+        assertEquals(Now.OK, LaserLinkInfo.now(x, 0, false, true, 5000 * 5000, true), "#608 round 2: no distance limit");
+        assertEquals(Now.MAYBE_UNLOADED, LaserLinkInfo.now(x, 0, false, true, 5000 * 5000, false), "a far chest still needs its area loaded");
+        assertEquals(Now.OTHER_DIMENSION, LaserLinkInfo.now(x, 0, false, false, 0, false), "Drake: its own dimension only");
+        assertEquals(Now.OTHER_DIMENSION, LaserLinkInfo.now(x, 1, false, false, 0, false), "Wyvern: its own dimension only");
+        assertEquals(Now.ELSEWHERE, LaserLinkInfo.now(x, 2, false, false, 0, false), "Draconic: a chest in another dimension, if loaded there");
+        assertEquals(Now.ELSEWHERE, LaserLinkInfo.now(x, 3, false, false, 0, false), "Chaotic too");
         assertEquals(Now.ANYWHERE, LaserLinkInfo.now(x, 0, true, false, 0, false), "#608: a Drake drill and a Rift Vault");
-        LaserDrillMath.Extras off = new LaserDrillMath.Extras(x.linkRange(), x.crossDimensionFee(), false, x.pingRange(), x.pingCost(),
-                new boolean[]{false, true, true, true});
+        LaserDrillMath.Extras off = new LaserDrillMath.Extras(new int[]{64, 0, 0, 0}, x.crossDimensionFee(), false, x.pingRange(), x.pingCost(),
+                new boolean[]{false, true, true, false});
         assertEquals(Now.OK, LaserLinkInfo.now(off, 0, true, true, 10 * 10, false), "a vault in range needs no loaded area");
-        assertEquals(Now.TOO_FAR, LaserLinkInfo.now(off, 0, true, true, 65 * 65, true));
+        assertEquals(Now.TOO_FAR, LaserLinkInfo.now(off, 0, true, true, 65 * 65, true), "a server's limit of 64 blocks");
+        assertEquals(Now.TOO_FAR, LaserLinkInfo.now(off, 0, false, true, 65 * 65, true));
+        assertEquals(Now.ANYWHERE, LaserLinkInfo.now(off, 3, true, false, 0, false), "a vault by the chest rules, from another dimension");
     }
 
     @Test
     void rangeKeys() {
         LaserDrillMath.Extras x = LaserDrillMath.Extras.DEFAULT;
         String r = "msg.draconicascension.laser_drill.reach.range.";
-        assertEquals(r + "blocks", LaserLinkInfo.rangeKey(x, 0, false));
+        assertEquals(r + "dimension", LaserLinkInfo.rangeKey(x, 0, false), "#608 round 2: Drake, this dimension");
+        assertEquals(r + "dimension", LaserLinkInfo.rangeKey(x, 1, false));
+        assertEquals(r + "any_fee", LaserLinkInfo.rangeKey(x, 2, false), "Draconic: any dimension (fee per item)");
+        assertEquals(r + "any", LaserLinkInfo.rangeKey(x, 3, false), "Chaotic: any dimension");
         assertEquals(r + "anywhere", LaserLinkInfo.rangeKey(x, 0, true), "#608: Drake and a vault");
-        assertEquals(r + "dimension", LaserLinkInfo.rangeKey(x, 2, false));
-        assertEquals(r + "anywhere", LaserLinkInfo.rangeKey(x, 3, false));
+        LaserDrillMath.Extras lim = new LaserDrillMath.Extras(new int[]{64, 0, 100, 200}, 50, false);
+        assertEquals(r + "blocks", LaserLinkInfo.rangeKey(lim, 0, false), "a server's limit");
+        assertEquals(r + "blocks_any_fee", LaserLinkInfo.rangeKey(lim, 2, false));
+        assertEquals(r + "blocks_any", LaserLinkInfo.rangeKey(lim, 3, false));
     }
 }

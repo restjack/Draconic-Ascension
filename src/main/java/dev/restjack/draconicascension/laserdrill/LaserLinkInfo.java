@@ -16,7 +16,7 @@ public final class LaserLinkInfo {
     /** Ticks before the same fallback reason is said again (5 seconds). */
     public static final int REASON_GAP = 100;
 
-        static final String REACH = "msg.draconicascension.laser_drill.reach.";
+    static final String REACH = "msg.draconicascension.laser_drill.reach.";
 
     /**
      * The action bar note for a delivery that fell back, or null when everything went in. A Rift Vault has its own
@@ -50,12 +50,14 @@ public final class LaserLinkInfo {
 
     /** Where a link stands now, as the client can see it. */
     public enum Now {
-        /** A Rift Vault the tier reaches from anywhere, or a tier that reaches any dimension, seen from another one. */
+        /** A Rift Vault the tier reaches from anywhere (or reaches in this case by the chest rules, from another dimension). */
         ANYWHERE,
-        /** In range: a Rift Vault, or a container whose area is loaded here. */
+        /** Reachable here: a Rift Vault, or a container whose area is loaded here. */
         OK,
-        /** In range, but its area isn't loaded for this player (another player or a chunk loader may still keep it). */
+        /** Reachable, but its area isn't loaded for this player (another player or a chunk loader may still keep it). */
         MAYBE_UNLOADED,
+        /** #608 round 2: a container in another dimension the tier reaches; it still needs its area loaded there. */
+        ELSEWHERE,
         TOO_FAR,
         OTHER_DIMENSION
     }
@@ -69,14 +71,22 @@ public final class LaserLinkInfo {
         return switch (LaserDrillMath.reach(x, tier, vault, sameDimension, distanceSq)) {
             case TOO_FAR -> Now.TOO_FAR;
             case OTHER_DIMENSION -> Now.OTHER_DIMENSION;
-            case OK -> !sameDimension ? Now.ANYWHERE : vault || loaded ? Now.OK : Now.MAYBE_UNLOADED;
+            case OK -> !sameDimension ? (vault ? Now.ANYWHERE : Now.ELSEWHERE) : vault || loaded ? Now.OK : Now.MAYBE_UNLOADED;
         };
     }
 
-    /** The reach's key: "anywhere" (a vault the tier reaches anywhere, or any dimension), "dimension" (0) or "blocks". */
+    /**
+     * The reach's key (#608 round 2): "anywhere" (a vault the tier reaches anywhere); for a container "this dimension",
+     * "any dimension (fee per item)" or "any dimension"; with a server's distance limit "N blocks" (same dimension
+     * only) or "N blocks, or another dimension".
+     */
     public static String rangeKey(LaserDrillMath.Extras x, int tier, boolean vault) {
         if (vault && LaserDrillMath.vaultAnywhere(x, tier)) return REACH + "range.anywhere";
-        int r = x.linkRange()[LaserDrillMath.tier(tier)];
-        return REACH + (r < 0 ? "range.anywhere" : r == 0 ? "range.dimension" : "range.blocks");
+        boolean limited = LaserDrillMath.limit(x, tier) > 0;
+        return REACH + switch (LaserDrillMath.dimensions(x, tier)) {
+            case SAME -> limited ? "range.blocks" : "range.dimension";
+            case ANY_WITH_FEE -> limited ? "range.blocks_any_fee" : "range.any_fee";
+            case ANY -> limited ? "range.blocks_any" : "range.any";
+        };
     }
 }
