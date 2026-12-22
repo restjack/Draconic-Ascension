@@ -8,10 +8,10 @@ package dev.restjack.draconicascension.companion;
 public final class CompanionRules {
     private CompanionRules() {}
 
-    /** Tier names, lowest first. Part 1 has only the first. */
+    /** Tier names, lowest first (the numbers per tier are in {@link #TIERS}, part 5). */
     public static final String[] TIER_NAMES = {"draconium", "wyvern", "draconic", "chaos"};
 
-    /** Max health of the first tier (a tamed wolf has 40). */
+    /** Max health of the first tier (a tamed wolf has 40); the other tiers' are in {@link #TIERS}. */
     public static final float BASE_HEALTH = 30F;
 
     /** The tail's mood: up when healthy and following, down when hurt or sitting. */
@@ -380,10 +380,108 @@ public final class CompanionRules {
     }
 
     /**
-     * Part 5 hook: the slots of a worker's carry pouch at {@code tier} (higher tiers get a small one). None yet: a
-     * Farmer puts each harvest straight into its chest, and a Collector each item it picks up.
+     * The slots of a worker's carry pouch at {@code tier} (part 5): none for Draconium, then 3, 6 and 9. A Farmer or
+     * Collector puts what its chest can't take into the pouch, and empties the pouch into the chest when there is room.
      */
     public static int pouchSlots(int tier) {
-        return 0;
+        return stats(tier).pouchSlots();
+    }
+
+    // ---- tiers (part 5) ----
+
+    /**
+     * One tier's numbers (part 5): the whole table is {@link #TIERS}.
+     *
+     * @param health     max health (a tamed wolf has 40)
+     * @param damageMul  bite damage, times the server's {@code damage} (5 by default)
+     * @param speed      movement speed (a wolf has 0.3)
+     * @param workBonus  blocks added to the server's {@code workRadius} for a Farmer or Collector
+     * @param pouchSlots slots of the carry pouch of a Farmer or Collector
+     * @param scale      model and hitbox size (1 = about 1 block tall)
+     * @param lastStand  once a day it survives a killing blow
+     * @param bite       what its bite does besides damage
+     */
+    public record TierStats(float health, double damageMul, double speed, int workBonus, int pouchSlots, float scale,
+                            boolean lastStand, Bite bite) {}
+
+    /** What a Fighter's or guard's bite does on top of its damage, by tier. */
+    public enum Bite {
+        /** Damage only (Draconium). */
+        PLAIN,
+        /** Slows the target for a moment (Wyvern). */
+        SLOW,
+        /** Knocks the target back (Draconic). */
+        KNOCKBACK,
+        /** Chaos damage that goes through armour, and the knockback (Chaos). */
+        CHAOS
+    }
+
+    /** The tier table, lowest first: Draconium, Wyvern, Draconic, Chaos. */
+    public static final TierStats[] TIERS = {
+            new TierStats(30F, 1.0, 0.30, 0, 0, 1.0F, false, Bite.PLAIN),
+            new TierStats(40F, 1.4, 0.31, 2, 3, 1.15F, false, Bite.SLOW),
+            new TierStats(55F, 2.0, 0.32, 4, 6, 1.3F, true, Bite.KNOCKBACK),
+            new TierStats(75F, 2.8, 0.33, 6, 9, 1.5F, true, Bite.CHAOS),
+    };
+
+    /** The highest tier (Chaos). */
+    public static final int MAX_TIER = TIERS.length - 1;
+    /** The most pouch slots of any tier (the size the creature keeps). */
+    public static final int MAX_POUCH = 9;
+    /** A Wyvern bite slows the target this many ticks (Slowness I). */
+    public static final int SLOW_TICKS = 40;
+    /** The extra knockback of a Draconic or Chaos bite (a Knockback I sword gives 0.5 on top of the hit's own). */
+    public static final float BITE_KNOCKBACK = 1.0F;
+    /** Ticks between two last stands: one in-game day. */
+    public static final long LAST_STAND_COOLDOWN = 24_000L;
+    /** Ticks of Resistance IV after a last stand. */
+    public static final int LAST_STAND_TICKS = 100;
+    /** "Never used" for the last stand's time. */
+    public static final long NEVER = -1L;
+
+    /** {@code tier} kept inside the table (an unknown tier from a newer save reads as the nearest one). */
+    public static int clampTier(int tier) {
+        return Math.max(0, Math.min(tier, MAX_TIER));
+    }
+
+    public static TierStats stats(int tier) {
+        return TIERS[clampTier(tier)];
+    }
+
+    /** The tier's name, for lang keys and textures. */
+    public static String tierName(int tier) {
+        return TIER_NAMES[clampTier(tier)];
+    }
+
+    /** One bite's damage at {@code tier}, from the server's first-tier {@code base}. */
+    public static double damage(double base, int tier) {
+        return base * stats(tier).damageMul();
+    }
+
+    /** The work radius at {@code tier}, from the server's {@code base}: the tier's bonus on top. */
+    public static int workRadius(int base, int tier) {
+        return base + stats(tier).workBonus();
+    }
+
+    /** The tier one step up from {@code tier}, or -1 when it is the highest already. */
+    public static int upgradeTo(int tier) {
+        int t = clampTier(tier);
+        return t >= MAX_TIER ? -1 : t + 1;
+    }
+
+    /**
+     * True when the last stand saves a companion of {@code tier} now ({@code now} the world's game time): its tier has
+     * one, and it was never used ({@code last} below 0), or a day has passed, or the clock went back (a world from
+     * another save), so it never waits longer than a day.
+     */
+    public static boolean lastStandReady(int tier, long now, long last) {
+        if (!stats(tier).lastStand()) return false;
+        return last < 0 || now < last || now - last >= LAST_STAND_COOLDOWN;
+    }
+
+    /** Ticks until the last stand is ready again (0 when ready or never used). */
+    public static long lastStandLeft(long now, long last) {
+        if (last < 0 || now < last) return 0;
+        return Math.max(0, LAST_STAND_COOLDOWN - (now - last));
     }
 }

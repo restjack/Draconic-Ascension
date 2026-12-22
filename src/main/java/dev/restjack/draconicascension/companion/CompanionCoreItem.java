@@ -55,8 +55,9 @@ public class CompanionCoreItem extends Item {
             if (data.owner().isPresent()) tips.add(Component.translatable(k + "owner", data.ownerName()).withStyle(ChatFormatting.GRAY));
             tips.add(Component.translatable(k + "role", Component.translatable(k + "role." + data.role().id)).withStyle(ChatFormatting.GRAY));
             CompanionItem.chestLine(data).ifPresent(tips::add);
-            String tier = CompanionRules.TIER_NAMES[Math.max(0, Math.min(data.tier(), CompanionRules.TIER_NAMES.length - 1))];
+            String tier = CompanionRules.tierName(data.tier());
             tips.detail(Component.translatable(k + "tier", Component.translatable(k + "tier." + tier)).withStyle(ChatFormatting.DARK_PURPLE));
+            CompanionItem.tierLines(data, context, false).forEach(tips::detail);
         }
         tips.detail(Component.translatable(isSeed() ? "tooltip.draconicascension.companion_seed.safe" : "tooltip.draconicascension.companion_core.safe").withStyle(ChatFormatting.DARK_GRAY));
         tips.into(tip);

@@ -3,16 +3,28 @@ package dev.restjack.draconicascension.companion;
 import dev.restjack.draconicascension.ui.Feedback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
@@ -49,6 +61,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -60,6 +73,7 @@ import net.neoforged.neoforge.common.Tags;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -82,10 +96,23 @@ import java.util.UUID;
  * {@link CompanionRules#LINK_REACH} blocks ({@link #orderRole}). Both stay at their chest (its area is their home, like
  * a guard's) and work it ({@link CompanionWork}); far from the chest they follow their owner. It never tramples
  * farmland, in any role.
+ * <p>
+ * Part 5: the tier ({@link CompanionRules#TIERS}, synced for the renderer) sets its size, health, speed, bite and work
+ * radius. A Wyvern bite slows, a Draconic bite knocks back, a Chaos bite deals chaos damage through armour and knocks
+ * back. Draconic and Chaos have a <b>last stand</b> once a day ({@link #die}). A Farmer or Collector of Wyvern or above
+ * has a carry pouch ({@link #toPouch}) for what its chest can't take.
  */
 public class CrystalCompanion extends TamableAnimal {
     private @Nullable UUID companionId;
-    private int tier;
+    /** The tier, synced so the client draws the right size, shards and colours (part 5). */
+    private static final EntityDataAccessor<Integer> DATA_TIER = SynchedEntityData.defineId(CrystalCompanion.class, EntityDataSerializers.INT);
+    /** The Chaos bite's damage type (part 5): in DE's chaotic tag, and it goes through armour. */
+    public static final ResourceKey<DamageType> CHAOS_BITE = ResourceKey.create(Registries.DAMAGE_TYPE,
+            Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "companion_chaos"));
+    /** Game time of its last stand, {@link CompanionRules#NEVER} when never used (part 5). */
+    private long lastStand = CompanionRules.NEVER;
+    /** A worker's carry pouch (part 5): only the first {@link CompanionRules#pouchSlots} slots take new items. */
+    private final NonNullList<ItemStack> pouch = NonNullList.withSize(CompanionRules.MAX_POUCH, ItemStack.EMPTY);
     private String ownerName = "";
     private CompanionRules.Role role = CompanionRules.Role.FOLLOW;
     /** Where a guard guards; null unless the role is Guard. */
@@ -130,6 +157,12 @@ public class CrystalCompanion extends TamableAnimal {
         this.setTame(false, false);
         this.setPathfindingMalus(PathType.POWDER_SNOW, -1.0F);
         this.setPathfindingMalus(PathType.ON_TOP_OF_POWDER_SNOW, -1.0F);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_TIER, 0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -289,7 +322,7 @@ public class CrystalCompanion extends TamableAnimal {
         if (isLeashed()) return; // a lead sets its own home; the next check after unleashing puts the area back
         BlockPos home = staysHome();
         if (home != null) {
-            int r = role == CompanionRules.Role.GUARD ? CompanionConfig.guardRadius() : CompanionConfig.workRadius() + 2;
+            int r = role == CompanionRules.Role.GUARD ? CompanionConfig.guardRadius() : workRadius() + 2;
             if (!hasHome() || !getHomePosition().equals(home) || getHomeRadius() != r) setHomeTo(home, r);
         } else if (hasHome()) {
             clearHome();
@@ -383,12 +416,47 @@ public class CrystalCompanion extends TamableAnimal {
 
     @Override
     public boolean doHurtTarget(ServerLevel level, Entity target) {
-        // the damage is read live from the server config, so a change needs no restart
+        // the damage is read live from the server config, so a change needs no restart; the tier multiplies it
+        double dmg = CompanionRules.damage(CompanionConfig.damage(), tier());
         var damage = getAttribute(Attributes.ATTACK_DAMAGE);
-        if (damage != null) damage.setBaseValue(CompanionConfig.damage());
-        boolean hurt = super.doHurtTarget(level, target);
-        if (hurt) level.broadcastEntityEvent(this, EVENT_POUNCE);
+        if (damage != null) damage.setBaseValue(dmg);
+        CompanionRules.Bite bite = CompanionRules.stats(tier()).bite();
+        boolean hurt;
+        if (bite == CompanionRules.Bite.CHAOS) {
+            // part 5: chaos damage (DE's chaotic tag, through armour) in place of the plain bite
+            hurt = target.hurtServer(level, chaosBite(level), (float) dmg);
+            if (hurt) {
+                setLastHurtMob(target);
+                playAttackSound();
+            }
+        } else {
+            hurt = super.doHurtTarget(level, target);
+        }
+        if (hurt) {
+            level.broadcastEntityEvent(this, EVENT_POUNCE);
+            biteEffect(level, target, bite);
+        }
         return hurt;
+    }
+
+    /** The Chaos bite's damage source, from this companion. */
+    public DamageSource chaosBite(ServerLevel level) {
+        return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(CHAOS_BITE), this);
+    }
+
+    /** Part 5: what a bite does by tier besides its damage: Wyvern slows, Draconic and Chaos knock back. */
+    private void biteEffect(ServerLevel level, Entity target, CompanionRules.Bite bite) {
+        if (!(target instanceof LivingEntity living) || !living.isAlive()) return;
+        switch (bite) {
+            case SLOW -> living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, CompanionRules.SLOW_TICKS, 0), this);
+            case KNOCKBACK, CHAOS -> {
+                living.knockback(CompanionRules.BITE_KNOCKBACK, getX() - living.getX(), getZ() - living.getZ());
+                living.hurtMarked = true;
+                if (bite == CompanionRules.Bite.CHAOS)
+                    level.sendParticles(new DustParticleOptions(0xFF2A1E, 1.0F), living.getX(), living.getY() + living.getBbHeight() * 0.6, living.getZ(), 8, 0.25, 0.25, 0.25, 0.0);
+            }
+            case PLAIN -> { }
+        }
     }
 
     @Override
@@ -420,7 +488,105 @@ public class CrystalCompanion extends TamableAnimal {
     }
 
     public int tier() {
-        return tier;
+        return entityData.get(DATA_TIER);
+    }
+
+    /**
+     * Sets the tier (part 5) and its numbers: size (the scale attribute, so the hitbox grows too), max health and
+     * speed. Health above the new max is cut down; a higher tier keeps its health (it heals up to the new max).
+     */
+    public void setTier(int newTier) {
+        int t = CompanionRules.clampTier(newTier);
+        entityData.set(DATA_TIER, t);
+        CompanionRules.TierStats st = CompanionRules.stats(t);
+        var a = getAttribute(Attributes.MAX_HEALTH);
+        if (a != null) a.setBaseValue(st.health());
+        a = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (a != null) a.setBaseValue(st.speed());
+        a = getAttribute(Attributes.SCALE);
+        if (a != null) a.setBaseValue(st.scale());
+        refreshDimensions(); // at once (the attribute change would only do it on the next tick)
+        if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+    }
+
+    /** The Farmer and Collector's work radius: the server's, with the tier's bonus. */
+    public int workRadius() {
+        return CompanionRules.workRadius(CompanionConfig.workRadius(), tier());
+    }
+
+    /** Game time of its last stand, or {@link CompanionRules#NEVER}. */
+    public long lastStand() {
+        return lastStand;
+    }
+
+    /** GameTests: set when the last stand was used. */
+    void setLastStand(long time) {
+        lastStand = time;
+    }
+
+    // ---- the carry pouch (part 5) ----
+
+    /** The pouch's slots (all {@link CompanionRules#MAX_POUCH}; only the tier's first ones take new items). */
+    public NonNullList<ItemStack> pouch() {
+        return pouch;
+    }
+
+    /** Items in the pouch. */
+    public int pouchCount() {
+        int n = 0;
+        for (ItemStack s : pouch) n += s.getCount();
+        return n;
+    }
+
+    /** Slots in use. */
+    public int pouchUsed() {
+        int n = 0;
+        for (ItemStack s : pouch) if (!s.isEmpty()) n++;
+        return n;
+    }
+
+    /**
+     * Puts as much of {@code stack} into the pouch as fits (topping up like stacks first, then the tier's free slots)
+     * and returns the rest; {@code stack} is not changed.
+     */
+    public ItemStack toPouch(ItemStack stack) {
+        ItemStack rest = stack.copy();
+        int slots = CompanionRules.pouchSlots(tier());
+        for (int i = 0; i < pouch.size() && !rest.isEmpty(); i++) {
+            ItemStack in = pouch.get(i);
+            if (in.isEmpty() || !ItemStack.isSameItemSameComponents(in, rest)) continue;
+            int add = Math.min(rest.getCount(), in.getMaxStackSize() - in.getCount());
+            if (add <= 0) continue;
+            in.grow(add);
+            rest.shrink(add);
+        }
+        for (int i = 0; i < slots && !rest.isEmpty(); i++) {
+            if (!pouch.get(i).isEmpty()) continue;
+            int add = Math.min(rest.getCount(), rest.getMaxStackSize());
+            pouch.set(i, rest.copyWithCount(add));
+            rest.shrink(add);
+        }
+        return rest;
+    }
+
+    /** Takes everything out of the pouch (copies), leaving it empty. */
+    List<ItemStack> takePouch() {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        for (int i = 0; i < pouch.size(); i++) {
+            if (!pouch.get(i).isEmpty()) out.add(pouch.get(i));
+            pouch.set(i, ItemStack.EMPTY);
+        }
+        return out;
+    }
+
+    private void loadPouch(ItemContainerContents contents) {
+        for (int i = 0; i < pouch.size(); i++) pouch.set(i, ItemStack.EMPTY);
+        int i = 0;
+        // whatever the stored slots were, every item finds a slot here (never lost; a stored pouch is at most 9 slots)
+        for (ItemStack s : contents.nonEmptyItemCopyStream().toList()) {
+            if (i < pouch.size()) pouch.set(i++, s);
+            else if (level() instanceof ServerLevel sl) spawnAtLocation(sl, s);
+        }
     }
 
     /** This holder's generation on the world's list (part 3). */
@@ -457,14 +623,17 @@ public class CrystalCompanion extends TamableAnimal {
     public CompanionData toData(float health) {
         var ref = getOwnerReference();
         Component name = getCustomName();
-        return new CompanionData(companionId(), tier, health, name == null ? "" : name.getString(),
-                ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName(), role, gen, Optional.ofNullable(chest));
+        return new CompanionData(companionId(), tier(), health, name == null ? "" : name.getString(),
+                ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName(), role, gen, Optional.ofNullable(chest),
+                lastStand, ItemContainerContents.fromItems(pouch));
     }
 
     /** Sets up a creature placed from its item by {@code player}, who owns it from now on. */
     public void place(CompanionData data, Player player) {
         companionId = data.id();
-        tier = Math.max(0, Math.min(data.tier(), CompanionRules.TIER_NAMES.length - 1));
+        setTier(data.tier());
+        lastStand = data.lastStand();
+        loadPouch(data.pouch());
         setTame(true, true);
         setOwner(player);
         ownerName = player.getName().getString();
@@ -481,11 +650,14 @@ public class CrystalCompanion extends TamableAnimal {
 
     /**
      * Sets up a creature regrown from its seed in a Companion Charger (part 3): the same id, name, tier and role, full
-     * health, owned by the seed's owner (who need not be online). A guard guards where it regrows.
+     * health, owned by the seed's owner (who need not be online). A guard guards where it regrows. Part 5: also from
+     * a picked-up companion or core with an upgrade, keeping its pouch and last stand.
      */
     public void regrow(CompanionData data, long newGen) {
         companionId = data.id();
-        tier = Math.max(0, Math.min(data.tier(), CompanionRules.TIER_NAMES.length - 1));
+        setTier(data.tier());
+        lastStand = data.lastStand();
+        loadPouch(data.pouch());
         setTame(true, true);
         data.owner().ifPresent(o -> setOwnerReference(net.minecraft.world.entity.EntityReference.of(o)));
         ownerName = data.ownerName();
@@ -511,7 +683,10 @@ public class CrystalCompanion extends TamableAnimal {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.store("CompanionId", UUIDUtil.CODEC, companionId());
-        output.putInt("Tier", tier);
+        output.putInt("Tier", tier());
+        if (lastStand != CompanionRules.NEVER) output.putLong("LastStand", lastStand);
+        ItemContainerContents p = ItemContainerContents.fromItems(pouch);
+        if (!p.equals(ItemContainerContents.EMPTY)) output.store("Pouch", ItemContainerContents.CODEC, p);
         output.putString("OwnerName", ownerName);
         output.putString("Role", role.id);
         output.putLong("CompanionGen", gen);
@@ -524,7 +699,9 @@ public class CrystalCompanion extends TamableAnimal {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         companionId = input.read("CompanionId", UUIDUtil.CODEC).orElse(null);
-        tier = input.getIntOr("Tier", 0);
+        setTier(input.getIntOr("Tier", 0));
+        lastStand = input.getLongOr("LastStand", CompanionRules.NEVER);
+        loadPouch(input.read("Pouch", ItemContainerContents.CODEC).orElse(ItemContainerContents.EMPTY));
         gen = input.getLongOr("CompanionGen", 0L);
         ownerName = input.getStringOr("OwnerName", "");
         role = CompanionRules.Role.fromId(input.getStringOr("Role", CompanionRules.Role.FOLLOW.id));
@@ -586,7 +763,7 @@ public class CrystalCompanion extends TamableAnimal {
             chest = to;
         }
         setRole(newRole);
-        int radius = newRole.works() ? CompanionConfig.workRadius() : CompanionConfig.guardRadius();
+        int radius = newRole.works() ? workRadius() : CompanionConfig.guardRadius();
         Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.crystal_companion.role." + newRole.id, radius);
         playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, newRole == CompanionRules.Role.FIGHTER ? 0.8F : 1.4F);
         return InteractionResult.SUCCESS_SERVER;
@@ -628,8 +805,32 @@ public class CrystalCompanion extends TamableAnimal {
 
     // ---- death and the list (part 3) ----
 
+    /**
+     * Part 5: Draconic and Chaos have a last stand: once a day a killing blow leaves it at 1 health with a moment of
+     * Resistance IV, a burst of light and a chime, instead of dying. Not against the void or /kill (damage that
+     * bypasses invulnerability), and never for an old copy.
+     */
+    private boolean tryLastStand(DamageSource source) {
+        if (!(level() instanceof ServerLevel sl) || isRemoved() || dead || stale || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        long now = sl.getGameTime();
+        if (!CompanionRules.lastStandReady(tier(), now, lastStand)) return false;
+        lastStand = now;
+        setHealth(1F);
+        removeAllEffects();
+        addEffect(new MobEffectInstance(MobEffects.RESISTANCE, CompanionRules.LAST_STAND_TICKS, 3));
+        double y = getY() + getBbHeight() * 0.5;
+        sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, getX(), y, getZ(), 40, 0.4, 0.5, 0.4, 0.3);
+        sl.sendParticles(ParticleTypes.END_ROD, getX(), y, getZ(), 12, 0.3, 0.4, 0.3, 0.05);
+        playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.5F, 0.7F);
+        playSound(SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.6F);
+        if (getOwner() instanceof ServerPlayer owner)
+            Feedback.bar(owner, Feedback.Kind.INFO, "msg.draconicascension.crystal_companion.last_stand", getDisplayName());
+        return true;
+    }
+
     @Override
     public void die(DamageSource source) {
+        if (tryLastStand(source)) return;
         boolean wasDead = dead;
         super.die(source);
         // It shatters and drops its Dormant Crystal Core with all its data (full health when it regrows). The core never
@@ -639,10 +840,12 @@ public class CrystalCompanion extends TamableAnimal {
             CompanionLoop.shatter(server, position(), getBbHeight());
             if (stale) return;
             long next = CompanionIds.get(server.getServer()).move(toData(0F), CompanionIdRules.State.CORE, null);
-            ItemEntity drop = spawnAtLocation(server, CompanionLoop.stack(CompanionLoop.CORE, toData(0F).withGen(next, 0F)));
+            ItemEntity drop = spawnAtLocation(server, CompanionLoop.stack(CompanionLoop.CORE, toData(0F).withoutPouch().withGen(next, 0F)));
             if (drop != null) drop.setUnlimitedLifetime();
             if (storedXp > 0) ExperienceOrb.award(server, position(), storedXp); // a Collector's XP drops where it fell
             storedXp = 0;
+            // part 5: the pouch's items drop where it fell, with the core (they never vanish with it)
+            for (ItemStack s : takePouch()) spawnAtLocation(server, s);
         }
     }
 

@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalCompanion"
+    }
+  ],
+  "type": "draconicascension:companion_upgrade",
+  "tier": 3,
+  "ingredients": [
+    "#draconicascension:companion_upgrade/chaos",
+    "draconicevolution:large_chaos_frag",
+    "draconicevolution:large_chaos_frag",
+    "draconicevolution:large_chaos_frag",
+    "draconicevolution:large_chaos_frag"
+  ]
+}

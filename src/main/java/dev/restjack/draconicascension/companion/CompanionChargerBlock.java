@@ -20,7 +20,8 @@ import java.util.List;
  * Companion Charger (#613 part 3): a dark steel block with blue light strips and a heart window. Right-click it with a
  * Crystal Seed to put the seed in; with power it regrows the companion on top of it ({@link CompanionChargerTile}).
  * Right-click with an empty hand: what it is doing; sneak and right-click with an empty hand: take the seed back out.
- * It also heals companions near it and fast on top of it, for power.
+ * It also heals companions near it and fast on top of it, for power. Part 5: a Dormant Crystal Core or a picked-up
+ * companion goes in too, and right-clicking with the next tier's upgrade material regrows it one tier up.
  */
 public class CompanionChargerBlock extends EntityBlockBCore {
     public CompanionChargerBlock(Properties properties) {
@@ -30,9 +31,14 @@ public class CompanionChargerBlock extends EntityBlockBCore {
 
     @Override
     public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(Companions.SEED.get())) return InteractionResult.TRY_WITH_EMPTY_HAND;
+        // a seed, core or picked-up companion goes in; part 5: an upgrade material is added to the one inside
+        boolean holder = CompanionChargerTile.kindOf(stack) != null && stack.get(Companions.DATA.get()) != null;
+        if (!holder && CompanionUpgrade.materialTier(stack) < 0) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (level.isClientSide()) return InteractionResult.SUCCESS;
-        if (level.getBlockEntity(pos) instanceof CompanionChargerTile t) t.insert(player, stack);
+        if (level.getBlockEntity(pos) instanceof CompanionChargerTile t) {
+            if (holder) t.insert(player, stack);
+            else t.addMaterial(player, stack);
+        }
         return InteractionResult.SUCCESS_SERVER;
     }
 
@@ -53,6 +59,7 @@ public class CompanionChargerBlock extends EntityBlockBCore {
         tip.add(Component.translatable(k + "what").withStyle(ChatFormatting.GRAY));
         tip.detail(Component.translatable(k + "cost", NumberFormat.shortNum(CompanionRules.regrowEnergy(CompanionConfig.regrowEnergy(), 0)),
                 NumberFormat.duration(CompanionConfig.regrowSeconds())).withStyle(ChatFormatting.GOLD));
+        tip.detail(Component.translatable(k + "upgrade").withStyle(ChatFormatting.LIGHT_PURPLE));
         tip.detail(Component.translatable(k + "heal").withStyle(ChatFormatting.GRAY));
         tip.detail(Component.translatable(k + "use").withStyle(ChatFormatting.DARK_GRAY));
         tip.into(tooltip::add);

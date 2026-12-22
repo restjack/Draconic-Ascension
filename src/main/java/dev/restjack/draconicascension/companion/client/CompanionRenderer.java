@@ -13,23 +13,31 @@ import net.minecraft.util.ARGB;
 
 /**
  * Draws the Crystal Companion (#613): {@link CompanionModel} with its stone-and-crystal texture, and a glow layer (the
- * eyes, the chest heart and the shards, full bright) that pulses and is brighter at night. Both textures come from
+ * eyes, the chest heart and the shards, full bright) that pulses and is brighter at night. Part 5: one texture pair per
+ * tier (and the Chaos glow lights its cracks); the size per tier is the scale attribute. The textures come from
  * {@code tools/make_crystal_companion.py}.
  */
 public class CompanionRenderer extends MobRenderer<CrystalCompanion, CompanionRenderState, CompanionModel> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "crystal_companion"), "main");
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/entity/crystal_companion/draconium.png");
-    private static final Identifier GLOW = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/entity/crystal_companion/draconium_glow.png");
+    /** The texture and glow texture per tier (part 5): Draconium, Wyvern, Draconic, Chaos. */
+    private static final Identifier[] TEXTURES = new Identifier[CompanionRules.TIER_NAMES.length], GLOWS = new Identifier[CompanionRules.TIER_NAMES.length];
+
+    static {
+        for (int t = 0; t < TEXTURES.length; t++) {
+            TEXTURES[t] = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/entity/crystal_companion/" + CompanionRules.TIER_NAMES[t] + ".png");
+            GLOWS[t] = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "textures/entity/crystal_companion/" + CompanionRules.TIER_NAMES[t] + "_glow.png");
+        }
+    }
 
     public CompanionRenderer(EntityRendererProvider.Context context) {
         super(context, new CompanionModel(context.bakeLayer(LAYER)), 0.5F);
-        addLayer(new LivingEntityEmissiveLayer<>(this, s -> GLOW, (s, ticks) -> CompanionRules.heartGlow(ticks, s.night),
+        addLayer(new LivingEntityEmissiveLayer<>(this, s -> GLOWS[CompanionRules.clampTier(s.tier)], (s, ticks) -> CompanionRules.heartGlow(ticks, s.night),
                 model, RenderTypes::entityTranslucentEmissive, false));
     }
 
     @Override
     public Identifier getTextureLocation(CompanionRenderState state) {
-        return TEXTURE;
+        return TEXTURES[CompanionRules.clampTier(state.tier)];
     }
 
     @Override
@@ -46,6 +54,7 @@ public class CompanionRenderer extends MobRenderer<CrystalCompanion, CompanionRe
     public void extractRenderState(CrystalCompanion entity, CompanionRenderState state, float partial) {
         super.extractRenderState(entity, state, partial);
         state.sitting = entity.isInSittingPose();
+        state.tier = entity.tier();
         state.lying = state.sitting && entity.sitTicks() > CompanionRules.LIE_DOWN_AFTER;
         state.tailAngle = entity.tailAngle(partial);
         state.pounce = entity.pounce(partial);

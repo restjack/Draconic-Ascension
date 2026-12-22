@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "draconicevolution:chaotic_core",
+      "required": false
+    }
+  ]
+}

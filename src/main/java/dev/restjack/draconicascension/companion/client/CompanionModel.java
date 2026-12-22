@@ -15,11 +15,17 @@ import net.minecraft.util.Mth;
  * 24, the front towards -z). Body 6x6x10, head 6x6x6 (a little higher and further forward than the sheet, so the chest
  * heart shows below it), snout 4x3x3, ears 2x2x1, legs 2x6x2, tail 2x2x6, nine crystal shards (2x4x2 and 2x3x2) and a
  * 1x2x1 shard on each leg. Poses: walk, sit, lie down, idle sniff and stretch, the shake, the pounce (part 2) and the
- * farm pose (part 4).
+ * farm pose (part 4). Part 5: the shard set grows with the tier: the nine shards above for Draconium, a shard on each
+ * flank for Wyvern (11), a second pair along the back for Draconic (13, the dense "double crystal" look) and a big
+ * spine shard for Chaos (14); {@link #TIER_SHARDS} lists them, and {@link #setupAnim} shows the ones of the tier. The
+ * size per tier is the scale attribute, applied by the renderer.
  * The texture layout (64x64) is drawn by {@code tools/make_crystal_companion.py}: keep both in step.
  */
 public class CompanionModel extends EntityModel<CompanionRenderState> {
     private final ModelPart body, head, tail, rightHindLeg, leftHindLeg, rightFrontLeg, leftFrontLeg;
+    /** The extra shards on the body by the tier they appear at (the first tier's nine are always shown). */
+    static final String[][] TIER_SHARDS = {{}, {"flank_left", "flank_right"}, {"back_5", "back_6"}, {"spine"}};
+    private final ModelPart[][] tierShards = new ModelPart[TIER_SHARDS.length][];
 
     public CompanionModel(ModelPart root) {
         super(root);
@@ -30,6 +36,10 @@ public class CompanionModel extends EntityModel<CompanionRenderState> {
         leftHindLeg = root.getChild("left_hind_leg");
         rightFrontLeg = root.getChild("right_front_leg");
         leftFrontLeg = root.getChild("left_front_leg");
+        for (int t = 0; t < TIER_SHARDS.length; t++) {
+            tierShards[t] = new ModelPart[TIER_SHARDS[t].length];
+            for (int i = 0; i < TIER_SHARDS[t].length; i++) tierShards[t][i] = body.getChild(TIER_SHARDS[t][i]);
+        }
     }
 
     private static CubeListBuilder bigShard() {
@@ -55,6 +65,13 @@ public class CompanionModel extends EntityModel<CompanionRenderState> {
         // shoulder shards point outwards and up
         body.addOrReplaceChild("shoulder_left", smallShard(), PartPose.offsetAndRotation(-3, -1, -3, 0, 0, -1.0F));
         body.addOrReplaceChild("shoulder_right", smallShard(), PartPose.offsetAndRotation(3, -1, -3, 0, 0, 1.0F));
+        // part 5, the higher tiers' extra shards (shown by tier): Wyvern's flank pair, Draconic's second back pair,
+        // Chaos's big spine shard
+        body.addOrReplaceChild("flank_left", smallShard(), PartPose.offsetAndRotation(-3, -1, 1.5F, -0.2F, 0, -1.15F));
+        body.addOrReplaceChild("flank_right", smallShard(), PartPose.offsetAndRotation(3, -1, 1.5F, -0.2F, 0, 1.15F));
+        body.addOrReplaceChild("back_5", bigShard(), PartPose.offsetAndRotation(-1.6F, -3, 2.8F, -0.35F, 0, -0.3F));
+        body.addOrReplaceChild("back_6", bigShard(), PartPose.offsetAndRotation(1.6F, -3, 2.8F, -0.35F, 0, 0.3F));
+        body.addOrReplaceChild("spine", bigShard(), PartPose.offsetAndRotation(0, -3, -0.8F, -0.25F, 0, 0));
 
         PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(0, 16).addBox(-3, -3, -5, 6, 6, 6)
@@ -82,6 +99,8 @@ public class CompanionModel extends EntityModel<CompanionRenderState> {
     @Override
     public void setupAnim(CompanionRenderState s) {
         super.setupAnim(s);
+        for (int t = 1; t < tierShards.length; t++)
+            for (ModelPart p : tierShards[t]) p.visible = s.tier >= t;
         float pos = s.walkAnimationPos, speed = s.walkAnimationSpeed;
 
         head.yRot = s.yRot * Mth.DEG_TO_RAD;

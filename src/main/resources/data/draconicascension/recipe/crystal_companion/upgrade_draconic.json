@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalCompanion"
+    }
+  ],
+  "type": "draconicascension:companion_upgrade",
+  "tier": 2,
+  "ingredients": [
+    "#draconicascension:companion_upgrade/draconic",
+    "draconicevolution:awakened_draconium_ingot",
+    "draconicevolution:awakened_draconium_ingot",
+    "draconicevolution:awakened_draconium_ingot",
+    "draconicevolution:awakened_draconium_ingot"
+  ]
+}

@@ -57,6 +57,10 @@ import java.util.UUID;
  * claims, Ward Crystals and other mods' break checks stop it, as for the Crystal Quarry ({@link QuarryWorld#waitAt},
  * {@link QuarryWorld#cancelled}). The drops go into the chest (what does not fit lands on top of it); the seed to
  * replant comes from the chest, else from the drops. The Collector's filter is {@link CompanionRules#mayCollect}.
+ * <p>
+ * <b>Carry pouch</b> (part 5, Wyvern and up): what the chest can't take goes into the companion's pouch
+ * ({@link CrystalCompanion#toPouch}) before anything is left on the ground, and once a second the pouch is emptied
+ * into the chest as far as it has room.
  */
 public final class CompanionWork {
     /** Items in this tag are never picked up by a Collector (empty by default, for packs). */
@@ -187,13 +191,14 @@ public final class CompanionWork {
             return;
         }
         GlobalPos g = c.chest();
-        int r = testRadius != null ? testRadius : CompanionConfig.workRadius();
+        int r = testRadius != null ? testRadius : c.workRadius();
         if (!g.equals(scannedChest) || r != scannedRadius) {
             reset();
             scannedChest = g;
             scannedRadius = r;
         }
         if (c.role() == CompanionRules.Role.COLLECTOR && t % 20 == 0) giveXp(level);
+        if (t % 20 == 0) unloadPouch(level);
         if (c.role() == CompanionRules.Role.FARMER && t % CompanionRules.SCAN_EVERY == 0) scan(level, g.pos(), r);
         if (t % CompanionRules.SKIP_CLEAR == 0) skippedEntities.clear();
         if (job != null) {
@@ -464,14 +469,16 @@ public final class CompanionWork {
         if (chest == null) return false;
         ItemStack s = e.getItem();
         int moved = ResourceHandlerUtil.insertStacking(chest, ItemResource.of(s), s.getCount(), null);
-        if (moved <= 0) {
+        ItemStack rest = moved >= s.getCount() ? ItemStack.EMPTY : c.toPouch(s.copyWithCount(s.getCount() - moved)); // part 5
+        int taken = s.getCount() - rest.getCount();
+        if (taken <= 0) {
             skippedEntities.add(e.getId());
             note = CompanionRules.WorkStatus.CHEST_FULL;
             return false;
         }
-        if (moved >= s.getCount()) e.discard();
+        if (rest.isEmpty()) e.discard();
         else {
-            e.setItem(s.copyWithCount(s.getCount() - moved));
+            e.setItem(rest);
             skippedEntities.add(e.getId());
         }
         note = moved >= s.getCount() ? null : CompanionRules.WorkStatus.CHEST_FULL;
@@ -527,16 +534,31 @@ public final class CompanionWork {
         }
     }
 
-    /** Puts the stacks into the chest; what does not fit is dropped on top of the chest. */
+    /** Puts the stacks into the chest; what does not fit goes into the pouch (part 5), the rest on top of the chest. */
     private void store(ServerLevel level, ResourceHandler<ItemResource> chest, List<ItemStack> stacks) {
         BlockPos at = c.chest().pos();
         for (ItemStack s : stacks) {
             if (s.isEmpty()) continue;
             int moved = ResourceHandlerUtil.insertStacking(chest, ItemResource.of(s), s.getCount(), null);
             if (moved < s.getCount()) {
-                Block.popResource(level, at.above(), s.copyWithCount(s.getCount() - moved));
+                ItemStack rest = c.toPouch(s.copyWithCount(s.getCount() - moved));
+                if (!rest.isEmpty()) Block.popResource(level, at.above(), rest);
                 note = CompanionRules.WorkStatus.CHEST_FULL;
             }
+        }
+    }
+
+    /** Part 5: empties the pouch into the chest as far as the chest has room; the rest stays in the pouch. */
+    void unloadPouch(ServerLevel level) {
+        if (c.pouchUsed() == 0) return;
+        ResourceHandler<ItemResource> chest = chest(level);
+        if (chest == null) return;
+        for (int i = 0; i < c.pouch().size(); i++) {
+            ItemStack s = c.pouch().get(i);
+            if (s.isEmpty()) continue;
+            int moved = ResourceHandlerUtil.insertStacking(chest, ItemResource.of(s), s.getCount(), null);
+            if (moved > 0) s.shrink(moved);
+            if (s.isEmpty()) c.pouch().set(i, ItemStack.EMPTY);
         }
     }
 
