@@ -20,6 +20,8 @@ public class CompanionRenderState extends LivingEntityRenderState {
     public float farm;
     /** 0 Draconium to 3 Chaos (#613 part 5): the shard set and the texture. */
     public int tier;
+    /** The dye colour of the crystals (#613 part 6, a dye colour id), -1 for the tier's own. */
+    public int dye = -1;
 
     /** The wolf's shake roll. */
     public float bodyRoll(float offset) {

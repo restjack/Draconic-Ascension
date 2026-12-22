@@ -31,6 +31,22 @@ public final class DATriggers {
     public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> WEAVE_LINKED =
             TRIGGERS.register("weave_linked", PlayerTrigger::new);
 
+    /** #613 part 6: the Crystal Companion's milestones (fired by {@code CompanionAdvancements} for the owner). */
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> COMPANION_PLACED =
+            TRIGGERS.register("companion_placed", PlayerTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> COMPANION_REGROWN =
+            TRIGGERS.register("companion_regrown", PlayerTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> COMPANION_TIER_WYVERN =
+            TRIGGERS.register("companion_tier_wyvern", PlayerTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> COMPANION_TIER_DRACONIC =
+            TRIGGERS.register("companion_tier_draconic", PlayerTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> COMPANION_TIER_CHAOS =
+            TRIGGERS.register("companion_tier_chaos", PlayerTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> COMPANION_LAST_STAND =
+            TRIGGERS.register("companion_last_stand", PlayerTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, PlayerTrigger> COMPANION_HARVEST =
+            TRIGGERS.register("companion_harvest", PlayerTrigger::new);
+
     public static void register(IEventBus modBus) {
         TRIGGERS.register(modBus);
     }

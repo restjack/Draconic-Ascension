@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalCompanion"
+    }
+  ],
+  "parent": "draconicascension:tier_drake",
+  "display": {
+    "icon": {
+      "id": "draconicascension:crystal_companion"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.companion_first.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.companion_first.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "draconicascension:companion_placed"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

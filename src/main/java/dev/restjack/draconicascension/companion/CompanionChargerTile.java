@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Companion Charger (#613 part 3). Holds one Crystal Seed. While it has power it pays the regrow energy a little each
@@ -209,6 +210,10 @@ public class CompanionChargerTile extends TileBCore {
         sl.sendParticles(ParticleTypes.GLOW, at.x, at.y + 0.5, at.z, 15, 0.4, 0.4, 0.4, 0.05);
         sl.playSound(null, top, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.2F, 0.9F);
         sl.playSound(null, top, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.8F, 1.5F);
+        // part 6: the milestones for its owner: a regrowth, and the tier it reached
+        UUID owner = out.owner().orElse(null);
+        CompanionAdvancements.fire(sl.getServer(), owner, CompanionAdvancements.REGROWN);
+        CompanionAdvancements.tier(sl.getServer(), owner, out.tier());
         if (upgraded) {
             sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.x, at.y + 0.6, at.z, 30, 0.4, 0.6, 0.4, 0.2);
             sl.playSound(null, top, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.8F, 1.2F);

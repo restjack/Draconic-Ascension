@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalCompanion"
+    }
+  ],
+  "parent": "draconicascension:companion_tier_wyvern",
+  "display": {
+    "icon": {
+      "id": "draconicevolution:awakened_core"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.companion_tier_draconic.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.companion_tier_draconic.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "draconicascension:companion_tier_draconic"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

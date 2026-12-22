@@ -174,3 +174,18 @@ Draconic Evolution's ore features are there.
 |---|---|---|---|
 | `/da retrogen` | yes | is retrogen working, chunks done, chunks waiting, this run's counts, and the dimension of the last chunk it worked on (no coordinates) | |
 | `/da retrogen show` | yes | the same, with the last chunk's place | |
+
+## Crystal Companions (#613)
+
+The world keeps a list of every Crystal Companion id, so a copy of one is refused. These commands fix the two cases
+the list can't fix by itself: a companion whose newest item, core or seed was lost (outside the void), and a creature
+restored from an old world backup, which the list counts as an old copy (it can't be picked up and leaves no core).
+Neither can ever make two of one companion: a holder the command did not see (in a chest, a machine, an offline
+player's inventory or an unloaded chunk) becomes an old copy. A clear or adopt is shown to the other ops and written
+to the server log.
+
+| Command | Op | What it does | Old forms that still work |
+|---|---|---|---|
+| `/da companion list [<player>]` | yes | a player's companions on the list (by name or id; all with none): name if loaded, owner, where it is (out, item, core, seed, gone, cleared), its number, where it was last seen, its id; click a row to clear it | |
+| `/da companion clear <id>` | yes | clear a lost companion's id, so an older item, core or seed of it works again; refused while its newest holder is found (out in a loaded chunk, dropped there, in an online player's inventory or ender chest, or kept from the void) | |
+| `/da companion adopt [<id>]` | yes | make a companion that the list counts as an old copy the real one again: the one you look at within 8 blocks (or the nearest), or the loaded one with that id; refused while another one with that id is out or its newer holder is found | |

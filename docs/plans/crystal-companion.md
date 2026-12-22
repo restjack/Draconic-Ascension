@@ -84,8 +84,8 @@ fit, since a picked-up creature is an item. Built in part 5: see "Part 5" below.
 
 ## Later
 
-Cosmetics (crystal colour dyes, name tags, a collar or trim per tier), advancements or a quest chapter from the first
-companion through each tier.
+A quest chapter for the companion branch (the advancements came in part 6), its own sounds, a whistle that reaches other
+dimensions.
 
 ## The six parts
 
@@ -328,3 +328,64 @@ are marked (pick).
   512 blocks (40 seconds), the same cost a second.
 - **Not in part 5:** an item icon per tier, a tier shown in the item's name, upgrades by Fusion Crafting (the owner
   picked the charger and the crafting table), a filter for the pouch.
+
+## Part 6
+
+The whistle, the op command, the Collector's XP, more crops, polish, cosmetics and advancements. The owner said "go
+with suggestions"; the picks are marked (pick).
+
+- **Companion Whistle** (`CompanionWhistleItem`, item `companion_whistle`, recipe `recipe/crystal_companion/
+  companion_whistle.json` behind `crystalCompanion`: shapeless, a Draconium Ingot, two amethyst shards and a bone;
+  pick). Use: every companion of the user's that is out in a loaded chunk is asked `CompanionRules.whistle`: one that
+  follows (Follow or Fighter), standing and not on a lead, in the user's dimension, jumps to a free walkable spot 2 to
+  3 blocks from the user (`callTo`, 20 tries, the same rules as the wolf's teleport; a "no room" count when none).
+  Sitting, Guard and worker companions stay (pick: the whistle never breaks an order). Other dimensions are counted,
+  never moved, and unloaded companions are counted from the id list (alive minus loaded), never loaded (pick: no chunk
+  loading). One within 4 blocks counts as called. The action bar sums it up; a 2 second cooldown (pick). Sneak-use
+  lists each companion out with its role, position and distance (or dimension), then the unloaded count (pick: a
+  readout in chat, no screen). It needs no linking: it only ever calls its user's own companions.
+- **Op command** `/da companion` (`CompanionCommand`, permission level 2 like every `/da` op command): `list
+  [<player>]` (the id list's entries of a player, by name, UUID or the name cache, with state, generation and the last
+  seen spot), `clear <id>` and `adopt [<id>]`. Each command is written to the server log. Both look for holders with
+  one scan of what is loaded (`find`): companions out, item entities, online players' inventories, ender chests and
+  carried items, and cores waiting to go back from the void. Chests, machines, charger slots and offline players'
+  inventories are not scanned (pick): a holder there is newer than the list only if the list moved on without it,
+  which never happens, so after a clear it can become the companion once, like any holder, and every other copy is
+  refused.
+  - **Clear** (`CompanionIdRules.mayClear`, `cleared`): refused while the newest holder (the list's generation) is
+    found; otherwise the entry becomes `CLEARED` (a new state, saved by name). The next holder of any generation that
+    moves is allowed once and the move puts the list above every holder from before, so a copy that turns up later is
+    an old copy: never two (pick: no "confirm" flag, the refusal is the safety).
+  - **Adopt** (`mayAdopt`): the restored creature (looked at within 8 blocks, else the nearest old copy; or by id) is
+    made the real one: the list moves to a new generation that the creature takes (`adopted`). Refused when another
+    creature with the id is out, when a holder at the list's generation is found (it would be two), or when the
+    creature is not an old copy.
+- **Collector XP** (pick: orbs at the owner, so Mending works): the held XP is paid out as new orbs at the owner's
+  feet, split like vanilla, with no motion, never merged into other orbs, and flagged with the persistent tag
+  `draconicascension:companion_given` (`CompanionWork.giveOrbs`). A Collector never takes a flagged orb
+  (`CompanionRules.mayTakeOrb`, `takesOrb`), so a nearby Collector can't take it back. Never paid to a fake player or
+  a spectator (`receivesXp`); the XP waits. Picking it up pays out the same way.
+- **More crops** (`CompanionWork.harvestKind`): `CROP` (as before), `COCOA` (a cocoa pod, ripe at age 2; replanted
+  from a cocoa bean in the chest or the harvest, as the same pod at age 0 on the same log; young pods get bone meal)
+  and `FRUIT` (a melon or pumpkin that an attached stem faces, `CompanionRules.stemFaces`; always ripe, taken, never
+  replanted, and the stem is never broken or bone-mealed). A melon or pumpkin no stem faces (placed by a player) is
+  left alone. Every harvest goes through the same claim and protection check as before.
+- **Jade and polish:** Jade marks an old copy ("An old copy: its companion lives on elsewhere"). The item tooltip shows the
+  dye. No new config keys (pick).
+- **Cosmetics:** any dye on a tamed companion by its owner colours its crystals (one dye used, not in creative; the
+  same colour again uses none); sneak with a dye washes it off. The colour is the 12th field of the data (`dye`, -1
+  for none), synced to the client and saved on the creature, so pick-up, the core, the seed, the charger and an
+  upgrade keep it. The renderer draws a grey copy of the crystals (`dye.png`, `dye_glow.png`, made by
+  `tools/make_crystal_companion.py` from the pixels that differ between a grey and a plain draw) tinted with the
+  dye's colour over the tier's crystals (pick: the dyed glow replaces the tier glow, so dyed Chaos cracks don't glow).
+  Draconium gets a purple collar band and Chaos a dark red one, next to Wyvern's and Draconic's bands (pick: a collar
+  per tier, no new model parts).
+- **Advancements** (7, under the DA tree, each behind DE and `crystalCompanion`): first companion (from the Drake
+  step), first harvest, first regrowth, Wyvern, Draconic and Chaos tier, last stand. Triggers in `DATriggers`, fired
+  by `CompanionAdvancements` for the online owner: placing, a regrow, an upgrade (each tier up to the new one), a last
+  stand, a Farmer's harvest. The branch is counted apart from the tree's size limit (#444) and has no quests yet
+  (pick: quests when the feature is on by default).
+- **Proposal: default on?** Keep `crystalCompanion` off until the owner has tried parts 1 to 6 in game (the looks,
+  the whistle, a Farmer and Collector at a real farm); then turn it on in its own small job.
+- **Not in part 6:** a whistle across dimensions, companion sounds, a quest chapter, a screen for the list, scanning
+  chests and offline players for the command.

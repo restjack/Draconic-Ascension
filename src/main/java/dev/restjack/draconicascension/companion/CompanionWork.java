@@ -25,7 +25,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -61,6 +63,10 @@ import java.util.UUID;
  * <b>Carry pouch</b> (part 5, Wyvern and up): what the chest can't take goes into the companion's pouch
  * ({@link CrystalCompanion#toPouch}) before anything is left on the ground, and once a second the pouch is emptied
  * into the chest as far as it has room.
+ * <p>
+ * <b>Part 6:</b> cocoa (planted again from the chest's cocoa beans, facing the same log) and the melons and pumpkins of
+ * a stem (only the fruit block is taken, the stem never; a fruit no stem faces is left alone). The Collector gives its
+ * XP as orbs at its owner's feet ({@link #giveOrbs}, so Mending works), flagged so no companion takes them again.
  */
 public final class CompanionWork {
     /** Items in this tag are never picked up by a Collector (empty by default, for packs). */
@@ -218,8 +224,10 @@ public final class CompanionWork {
             int[] o = CompanionRules.areaOffset(i, r, h);
             p.set(chest.getX() + o[0], chest.getY() + o[1], chest.getZ() + o[2]);
             if (!level.isLoaded(p)) continue;
-            if (isCrop(level.getBlockState(p))) crops.add(p.asLong());
-            else crops.remove(p.asLong());
+            BlockState s = level.getBlockState(p);
+            if (isCrop(s) || s.getBlock() instanceof CocoaBlock) crops.add(p.asLong());
+            else if (s.getBlock() instanceof AttachedStemBlock) crops.add(p.relative(s.getValue(AttachedStemBlock.FACING)).asLong()); // part 6: its fruit
+            else if (crops.contains(p.asLong()) && harvestKind(level, p, s) == null) crops.remove(p.asLong());
         }
         scannedBlocks += end - cursor;
         cursor = CompanionRules.nextCursor(cursor, CompanionRules.SCAN_MAX, total);
@@ -233,8 +241,27 @@ public final class CompanionWork {
         return s.getBlock() instanceof CropBlock || s.getBlock() instanceof NetherWartBlock;
     }
 
-    /** A crop at its full age. */
+    /**
+     * Part 6: what a Farmer harvests at {@code pos}: a crop, cocoa, or the fruit of a stem (a block an attached stem
+     * next to it faces); null for anything else.
+     */
+    public static CompanionRules.@Nullable Harvest harvestKind(ServerLevel level, BlockPos pos, BlockState s) {
+        if (isCrop(s)) return CompanionRules.Harvest.CROP;
+        if (s.getBlock() instanceof CocoaBlock) return CompanionRules.Harvest.COCOA;
+        if (s.isAir()) return null;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockState n = level.getBlockState(pos.relative(d));
+            if (n.getBlock() instanceof AttachedStemBlock) {
+                Direction f = n.getValue(AttachedStemBlock.FACING);
+                if (CompanionRules.stemFaces(d.getStepX(), d.getStepZ(), f.getStepX(), f.getStepZ())) return CompanionRules.Harvest.FRUIT;
+            }
+        }
+        return null;
+    }
+
+    /** A crop (or cocoa) at its full age. A stem's fruit is always ripe ({@link #harvestKind}). */
     public static boolean isRipe(BlockState s) {
+        if (s.getBlock() instanceof CocoaBlock) return CompanionRules.ripe(s.getValue(CocoaBlock.AGE), CompanionRules.COCOA_MAX_AGE);
         if (s.getBlock() instanceof CropBlock crop) return CompanionRules.ripe(crop.getAge(s), crop.getMaxAge());
         if (s.getBlock() instanceof NetherWartBlock) return CompanionRules.ripe(s.getValue(NetherWartBlock.AGE), NetherWartBlock.MAX_AGE);
         return false;
@@ -242,6 +269,8 @@ public final class CompanionWork {
 
     /** A young crop that bone meal grows (nether wart takes none). */
     public static boolean wantsBonemeal(ServerLevel level, BlockPos pos, BlockState s) {
+        if (s.getBlock() instanceof CocoaBlock cocoa) // part 6
+            return CompanionRules.wantsBonemeal(s.getValue(CocoaBlock.AGE), CompanionRules.COCOA_MAX_AGE) && cocoa.isValidBonemealTarget(level, pos, s);
         return s.getBlock() instanceof CropBlock crop && CompanionRules.wantsBonemeal(crop.getAge(s), crop.getMaxAge())
                 && crop.isValidBonemealTarget(level, pos, s);
     }
@@ -265,12 +294,13 @@ public final class CompanionWork {
             p.set(l);
             if (!level.isLoaded(p)) continue;
             BlockState s = level.getBlockState(p);
-            if (!isCrop(s)) {
+            CompanionRules.Harvest kind = harvestKind(level, p, s);
+            if (kind == null) {
                 it.remove();
                 continue;
             }
             double d = c.distanceToSqr(Vec3.atCenterOf(p));
-            if (isRipe(s)) {
+            if (kind == CompanionRules.Harvest.FRUIT || isRipe(s)) {
                 if (d < bestD) {
                     best = p.immutable();
                     bestD = d;
@@ -298,7 +328,7 @@ public final class CompanionWork {
             }
         }
         if (c.storedXp() < CompanionRules.XP_MAX)
-            for (ExperienceOrb o : level.getEntitiesOfClass(ExperienceOrb.class, box, o -> o.isAlive() && !skippedEntities.contains(o.getId()))) {
+            for (ExperienceOrb o : level.getEntitiesOfClass(ExperienceOrb.class, box, o -> o.isAlive() && !skippedEntities.contains(o.getId()) && takesOrb(o))) {
                 double d = c.distanceToSqr(o);
                 if (d < bestD) {
                     best = o;
@@ -317,17 +347,42 @@ public final class CompanionWork {
                 s.get(Companions.DATA.get()) != null));
     }
 
+    /** Part 6: a Collector never takes an orb a companion gave out ({@link CompanionRules#GIVEN_XP}). */
+    public static boolean takesOrb(ExperienceOrb o) {
+        return CompanionRules.mayTakeOrb(o.getPersistentData().getBooleanOr(CompanionRules.GIVEN_XP, false));
+    }
+
     /**
-     * The owner near the Collector gets its held XP, straight into their XP bar (not as an orb, which the Collector
-     * would only take again if they can't pick it up). Not a fake player or a spectator.
+     * The owner near the Collector gets its held XP (part 6: as orbs at their feet, so Mending repairs with it, flagged
+     * so no companion takes them again). Not a fake player or a spectator.
      */
     private void giveXp(ServerLevel level) {
         int xp = c.storedXp();
-        if (xp <= 0 || !(c.getOwner() instanceof Player owner) || owner instanceof FakePlayer || owner.isSpectator() || owner.level() != level) return;
+        if (xp <= 0 || !(c.getOwner() instanceof Player owner) || owner.level() != level) return;
+        if (!CompanionRules.receivesXp(owner instanceof FakePlayer, owner.isSpectator())) return;
         if (owner.distanceToSqr(c) > CompanionRules.XP_GIVE_REACH * CompanionRules.XP_GIVE_REACH) return;
-        owner.giveExperiencePoints(xp);
+        giveOrbs(level, owner.position(), xp);
         c.setStoredXp(0);
         c.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.3F, 1.0F);
+    }
+
+    /**
+     * {@code points} of XP as orbs at {@code at}, split as vanilla splits a mob's XP, each flagged
+     * {@link CompanionRules#GIVEN_XP} so no Collector takes it again. New orbs, never merged into one lying there (that
+     * one would carry the XP unflagged).
+     */
+    public static List<ExperienceOrb> giveOrbs(ServerLevel level, Vec3 at, int points) {
+        List<ExperienceOrb> out = new ArrayList<>();
+        while (points > 0) {
+            int v = ExperienceOrb.getExperienceValue(points);
+            points -= v;
+            ExperienceOrb o = new ExperienceOrb(level, at.x, at.y, at.z, v);
+            o.setDeltaMovement(Vec3.ZERO);
+            o.getPersistentData().putBoolean(CompanionRules.GIVEN_XP, true);
+            level.addFreshEntity(o);
+            out.add(o);
+        }
+        return out;
     }
 
     // ---- doing a job (from the work goal) ----
@@ -401,7 +456,8 @@ public final class CompanionWork {
      */
     boolean harvest(ServerLevel level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
-        if (!isRipe(s) || !farming()) return false;
+        CompanionRules.Harvest kind = harvestKind(level, pos, s);
+        if (kind == null || kind != CompanionRules.Harvest.FRUIT && !isRipe(s) || !farming()) return false;
         ResourceHandler<ItemResource> chest = chest(level);
         if (chest == null) return false;
         FakePlayer as = as(level);
@@ -411,8 +467,10 @@ public final class CompanionWork {
             return false;
         }
         List<ItemStack> drops = new ArrayList<>(Block.getDrops(s, level, pos, null, as, ItemStack.EMPTY));
-        Item seed = seedFor(level, pos, s);
-        BlockState plant = s.getBlock().defaultBlockState();
+        Item seed = CompanionRules.replants(kind) ? seedFor(level, pos, s) : Items.AIR;
+        // part 6: cocoa is planted again facing the same log; a crop as it starts; a stem's fruit not at all (the stem
+        // at its side is never touched, and grows a new fruit by itself)
+        BlockState plant = kind == CompanionRules.Harvest.COCOA ? s.setValue(CocoaBlock.AGE, 0) : s.getBlock().defaultBlockState();
         level.levelEvent(2001, pos, Block.getId(s)); // the break sound and pieces
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         boolean planted = false;
@@ -435,7 +493,9 @@ public final class CompanionWork {
         }
         store(level, chest, drops);
         note = null;
-        c.farmPose(seed);
+        c.farmPose(seed != Items.AIR ? seed : s.getBlock().asItem());
+        UUID owner = c.getOwnerReference() == null ? null : c.getOwnerReference().getUUID();
+        CompanionAdvancements.fire(level.getServer(), owner, CompanionAdvancements.HARVEST); // part 6
         return true;
     }
 
@@ -488,7 +548,7 @@ public final class CompanionWork {
 
     /** Takes a whole XP orb into the Collector, held for its owner. */
     boolean absorb(ExperienceOrb o) {
-        if (!o.isAlive()) return false;
+        if (!o.isAlive() || !takesOrb(o)) return false;
         int points = (int) Math.min(Integer.MAX_VALUE, (long) o.getValue() * orbCount(o));
         int taken = CompanionRules.xpTaken(c.storedXp(), points);
         if (taken <= 0) {

@@ -70,5 +70,6 @@ public final class CompanionUpgrade {
         if (ids.check(sl.getServer(), data) != CompanionIdRules.Verdict.OK) return;
         long gen = ids.move(data, CompanionIdRules.State.ITEM, null);
         stack.set(Companions.DATA.get(), data.withGen(gen, data.health()));
+        CompanionAdvancements.tier(sl.getServer(), player.getUUID(), data.tier()); // part 6
     }
 }

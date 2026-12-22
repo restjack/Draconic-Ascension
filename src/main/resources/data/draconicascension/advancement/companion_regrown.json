@@ -1,0 +1,38 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalCompanion"
+    }
+  ],
+  "parent": "draconicascension:companion_first",
+  "display": {
+    "icon": {
+      "id": "draconicascension:companion_seed"
+    },
+    "title": {
+      "translate": "advancement.draconicascension.companion_regrown.title"
+    },
+    "description": {
+      "translate": "advancement.draconicascension.companion_regrown.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "draconicascension:companion_regrown"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}
