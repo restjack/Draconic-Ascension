@@ -44,6 +44,7 @@ import net.minecraft.world.entity.npc.Npc;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -62,7 +63,8 @@ import java.util.UUID;
  * breeding.
  * <p>
  * Right-click (owner, empty hand): sit or stand. Shift-right-click (owner, empty hand): picked up into the inventory as
- * its item with its id, name, health and role ({@link #toData}). On death it drops that item (until part 3's core).
+ * its item with its id, name, health and role ({@link #toData}). On death it shatters into its Dormant Crystal Core
+ * (part 3, {@link CompanionLoop}); amethyst shards heal it, and a Companion Charger heals it nearby.
  * <p>
  * Roles (part 2, {@link CompanionRules.Role}), set by the owner's right-click with an item: a sword makes it a
  * <b>Fighter</b> (defends its owner like a tamed wolf, with a pounce), a shield makes it <b>guard</b> the spot where it
@@ -77,6 +79,12 @@ public class CrystalCompanion extends TamableAnimal {
     private CompanionRules.Role role = CompanionRules.Role.FOLLOW;
     /** Where a guard guards; null unless the role is Guard. */
     private @Nullable BlockPos guardPos;
+    /** This holder's generation on the world's list of companions (part 3, {@link CompanionIdRules}). */
+    private long gen;
+    /** Checked against the list on its first server tick. */
+    private boolean listed;
+    /** An old copy: the list says the companion has moved on (its item, core or seed is newer). Runtime only. */
+    private boolean stale;
 
     /** Ticks left of the pounce pose (client, from entity event 4). */
     private int pounceTicks;
@@ -267,6 +275,12 @@ public class CrystalCompanion extends TamableAnimal {
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        if (!listed) {
+            // part 3: join the world's list (a creature from before it), or find out it is an old copy
+            listed = true;
+            var ref = getOwnerReference();
+            stale = !CompanionIds.get(level.getServer()).adopt(companionId(), gen, ref == null ? null : ref.getUUID(), level, blockPosition());
+        }
         // once a second: keep the guard area in step with the config and a lead, and let go of a target that left it
         if ((tickCount + getId()) % 20 != 0) return;
         applyGuardArea();
@@ -288,6 +302,23 @@ public class CrystalCompanion extends TamableAnimal {
         return tier;
     }
 
+    /** This holder's generation on the world's list (part 3). */
+    public long gen() {
+        return gen;
+    }
+
+    /** Set once it is on the list, by whatever put it in the world. */
+    void setGen(long gen) {
+        this.gen = gen;
+        this.listed = true;
+        this.stale = false;
+    }
+
+    /** True when it is an old copy of a companion that has moved on (part 3). */
+    public boolean stale() {
+        return stale;
+    }
+
     /** The owner's name: the live player's when loaded, else the one last seen. */
     public String ownerName() {
         LivingEntity owner = getOwner();
@@ -306,7 +337,7 @@ public class CrystalCompanion extends TamableAnimal {
         var ref = getOwnerReference();
         Component name = getCustomName();
         return new CompanionData(companionId(), tier, health, name == null ? "" : name.getString(),
-                ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName(), role);
+                ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName(), role, gen);
     }
 
     /** Sets up a creature placed from its item by {@code player}, who owns it from now on. */
@@ -325,6 +356,25 @@ public class CrystalCompanion extends TamableAnimal {
         applyGuardArea();
     }
 
+    /**
+     * Sets up a creature regrown from its seed in a Companion Charger (part 3): the same id, name, tier and role, full
+     * health, owned by the seed's owner (who need not be online). A guard guards where it regrows.
+     */
+    public void regrow(CompanionData data, long newGen) {
+        companionId = data.id();
+        tier = Math.max(0, Math.min(data.tier(), CompanionRules.TIER_NAMES.length - 1));
+        setTame(true, true);
+        data.owner().ifPresent(o -> setOwnerReference(net.minecraft.world.entity.EntityReference.of(o)));
+        ownerName = data.ownerName();
+        setHealth(getMaxHealth());
+        if (!data.name().isEmpty()) setCustomName(Component.literal(data.name()));
+        setPersistenceRequired();
+        role = data.role();
+        guardPos = role == CompanionRules.Role.GUARD ? blockPosition() : null;
+        applyGuardArea();
+        setGen(newGen);
+    }
+
     /** The item that holds this creature. */
     public ItemStack toItem(float health) {
         ItemStack stack = new ItemStack(Companions.ITEM.get());
@@ -339,6 +389,7 @@ public class CrystalCompanion extends TamableAnimal {
         output.putInt("Tier", tier);
         output.putString("OwnerName", ownerName);
         output.putString("Role", role.id);
+        output.putLong("CompanionGen", gen);
         if (guardPos != null) output.store("GuardPos", BlockPos.CODEC, guardPos);
     }
 
@@ -347,6 +398,7 @@ public class CrystalCompanion extends TamableAnimal {
         super.readAdditionalSaveData(input);
         companionId = input.read("CompanionId", UUIDUtil.CODEC).orElse(null);
         tier = input.getIntOr("Tier", 0);
+        gen = input.getLongOr("CompanionGen", 0L);
         ownerName = input.getStringOr("OwnerName", "");
         role = CompanionRules.Role.fromId(input.getStringOr("Role", CompanionRules.Role.FOLLOW.id));
         guardPos = role == CompanionRules.Role.GUARD ? input.read("GuardPos", BlockPos.CODEC).orElse(blockPosition()) : null;
@@ -361,6 +413,7 @@ public class CrystalCompanion extends TamableAnimal {
         // an empty main hand
         CompanionRules.Role newRole = hand == InteractionHand.MAIN_HAND && isTame() ? roleFor(player.getItemInHand(hand)) : null;
         if (newRole != null) return orderRole(player, newRole);
+        if (isTame() && player.getItemInHand(hand).is(Items.AMETHYST_SHARD)) return feed(player, player.getItemInHand(hand));
         if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) return super.mobInteract(player, hand);
         if (!isTame()) return super.mobInteract(player, hand);
         if (!ownedBy(player)) {
@@ -395,27 +448,64 @@ public class CrystalCompanion extends TamableAnimal {
         return InteractionResult.SUCCESS_SERVER;
     }
 
+    /**
+     * Part 3: anyone may feed it an amethyst shard while it is hurt: it heals {@link CompanionRules#SHARD_HEAL} and the
+     * shard is used up (not in creative). A shard is never used on a companion at full health.
+     */
+    private InteractionResult feed(Player player, ItemStack shard) {
+        if (!CompanionRules.eatsShard(getHealth(), getMaxHealth())) return InteractionResult.PASS;
+        if (level().isClientSide()) return InteractionResult.SUCCESS;
+        heal(CompanionRules.SHARD_HEAL);
+        shard.consume(1, player);
+        playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.6F);
+        if (level() instanceof ServerLevel sl)
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + getBbHeight() * 0.7, getZ(), 5, 0.3, 0.2, 0.3, 0.0);
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
     /** Owner's shift-right-click: the creature goes into the player's inventory as its item and leaves the world. */
     public void pickUp(Player player) {
         if (isRemoved()) return; // never twice
-        ItemStack stack = toItem(getHealth());
+        if (stale) {
+            // an old copy can't become an item: its companion already lives on in a newer holder
+            Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.old_copy");
+            return;
+        }
+        long next = level() instanceof ServerLevel sl ? CompanionIds.get(sl.getServer()).move(toData(0F), CompanionIdRules.State.ITEM, null) : gen;
+        ItemStack stack = new ItemStack(Companions.ITEM.get());
+        stack.set(Companions.DATA.get(), toData(getHealth()).withGen(next, getHealth()));
         if (isLeashed()) dropLeash();
         discard();
         if (!player.getInventory().add(stack)) player.drop(stack, false);
         playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.2F);
     }
 
-    // ---- death (until part 3) ----
+    // ---- death and the list (part 3) ----
 
     @Override
     public void die(DamageSource source) {
+        boolean wasDead = dead;
         super.die(source);
-        // Until part 3's core: the item drops so the creature is never lost. Full health on the next place, never
-        // despawns, fire resistant (the item). Not through the loot rules, so it drops with mob loot off too.
-        if (dead && level() instanceof ServerLevel server && !isRemoved()) {
-            ItemEntity drop = spawnAtLocation(server, toItem(0F));
+        // It shatters and drops its Dormant Crystal Core with all its data (full health when it regrows). The core never
+        // despawns, can't be destroyed and comes back from the void. Not through the loot rules, so it drops with mob
+        // loot off too. An old copy (stale) only shatters: its companion lives on in a newer holder.
+        if (!wasDead && dead && level() instanceof ServerLevel server && !isRemoved()) {
+            CompanionLoop.shatter(server, position(), getBbHeight());
+            if (stale) return;
+            long next = CompanionIds.get(server.getServer()).move(toData(0F), CompanionIdRules.State.CORE, null);
+            ItemEntity drop = spawnAtLocation(server, CompanionLoop.stack(CompanionLoop.CORE, toData(0F).withGen(next, 0F)));
             if (drop != null) drop.setUnlimitedLifetime();
         }
+    }
+
+    @Override
+    public void onRemoval(RemovalReason reason) {
+        super.onRemoval(reason);
+        if (!(level() instanceof ServerLevel server) || !listed || stale) return;
+        // removed without dying (a command, another mod): the list stops counting it; chunk unloaded: remember where
+        if (reason.shouldDestroy()) CompanionIds.get(server.getServer()).removed(companionId(), gen);
+        else if (reason == RemovalReason.UNLOADED_TO_CHUNK && server.getServer().isRunning())
+            CompanionIds.get(server.getServer()).seen(companionId(), server, blockPosition());
     }
 
     // ---- water ----

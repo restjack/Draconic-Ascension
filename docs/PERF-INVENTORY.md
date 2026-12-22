@@ -18,10 +18,10 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
-| Blocks | 278 | 139 | 157 |
-| Items (not block items) | 111 | 23 | 5 |
+| Blocks | 279 | 140 | 157 |
+| Items (not block items) | 113 | 23 | 5 |
 
-The 276 block items share their block's row.
+The 277 block items share their block's row.
 
 ## Blocks
 
@@ -95,6 +95,7 @@ The 276 block items share their block's row.
 | `chiseled_drake_stone_wall` | - | - | no (nothing to measure) |
 | `chiseled_wyvern_stone` | - | - | no (nothing to measure) |
 | `chiseled_wyvern_stone_wall` | - | - | no (nothing to measure) |
+| `companion_charger` | - | block entity | skipped: one entity box search a second, and while it holds a seed a little energy a tick; nothing more to measure per block |
 | `core_monitor` | BER | block entity | yes: core_monitors |
 | `creative_celestial_manipulator` | BER | block entity | yes: celestial_manipulators |
 | `creative_chrono_crystal` | BER | block entity | yes: chrono_crystals |
@@ -324,6 +325,8 @@ The 276 block items share their block's row.
 | `chaotic_weave_kit` | - | - | no (nothing to measure) |
 | `chrono_burst_module` | - | - | no (nothing to measure) |
 | `compacting_card` | - | - | no (nothing to measure) |
+| `companion_core` | - | - | no (nothing to measure) |
+| `companion_seed` | - | - | no (nothing to measure) |
 | `creative_chaos_lance` | beam (Rift beam effect) | - | yes: lance_beams |
 | `creative_laser_drill` | beam (Rift beam effect), item renderer | in inventory | skipped: its beam follows the player holding it: one beam in a bench with one player; lance_beams draws the same Rift beam effect 200 times |
 | `creative_rift_void_crystal` | item renderer | - | skipped: the Creative Rift Crystal's Void form as an item; placed it is a creative_rift_crystal (rift_crystals), and its item renderer only draws in a hand or an inventory |

@@ -45,14 +45,15 @@ public final class TabOrder {
                     "weave_redstone_card", "weave_item_card", "weave_fluid_card", "repair_station",
                     "disenchanter", // #499
                     "quarry_controller", "quarry_casing", "quarry_crystal", "quarry_module", "quarry_remote", // #511
-                    "chrono_crystal"), // #512
+                    "chrono_crystal", // #512
+                    "companion_charger"), // #613
             // storage: the Vault family
             List.of("rift_vault", "rift_vault_kit", "rift_colour_key", "stack_card", "void_card", "compacting_card",
                     "push_pull_card", "remote_range_card", "rift_tablet", "rift_terminal", "rift_tank", "fluid_filter_card", "bucket_card"),
             // travel
             List.of("dislocator_pedestal", "dislocator_tablet", "launch_pad", "elevator_crystal"),
             // gear
-            List.of("drake_gear", "scythe", "chaos_lance", "laser_drill", "laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet", "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter", "laser_shears", "laser_muffler", "laser_liquid_void", "laser_restore", "shield_gauntlet", "chrono_burst_module", "crystal_companion", "looting", "soulbound"),
+            List.of("drake_gear", "scythe", "chaos_lance", "laser_drill", "laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet", "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter", "laser_shears", "laser_muffler", "laser_liquid_void", "laser_restore", "shield_gauntlet", "chrono_burst_module", "crystal_companion", "companion_core", "companion_seed", "looting", "soulbound"),
             // decorative
             List.of("deco_stone", "crystal_wall", "crystal_fence", "crystal_fence_gate", "crystal_door", "crystal_trapdoor", "crystal_glass", "clear_crystal_glass", "tinted_crystal_glass", "rift_rune_stone", "energy_trim", "decorative_pipe",
                     "crystal_light", "rift_lamp", "crystal_lantern", "trophy_pedestal", "dragon_bust", "dragon_head", "decorative_crystal"));
@@ -70,6 +71,7 @@ public final class TabOrder {
                     "disenchanter", // #499
                     "quarry_controller", "quarry_casing", "quarry_crystal", // #511
                     "chrono_crystal", // #512
+                    "companion_charger", // #613
                     // storage
                     "rift_vault", "rift_terminal", "rift_tank",
                     // travel
@@ -91,7 +93,7 @@ public final class TabOrder {
                     // travel
                     "dislocator_tablet",
                     // gear
-                    "drake_gear", "scythe", "chaos_lance", "laser_drill", "laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet", "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter", "laser_shears", "laser_muffler", "laser_liquid_void", "laser_restore", "shield_gauntlet", "chrono_burst_module", "crystal_companion", "looting", "soulbound")));
+                    "drake_gear", "scythe", "chaos_lance", "laser_drill", "laser_range", "laser_efficiency", "laser_fortune", "laser_silk", "laser_magnet", "laser_smelt", "laser_xp", "laser_rift_link", "laser_light", "laser_freeze", "laser_fill", "laser_ping", "laser_tank_link", "laser_filter", "laser_shears", "laser_muffler", "laser_liquid_void", "laser_restore", "shield_gauntlet", "chrono_burst_module", "crystal_companion", "companion_core", "companion_seed", "looting", "soulbound")));
 
     /** Every tab that lists the family of item id path {@code path}: one for a good item, none or two is a bug. */
     public static List<Tab> tabsOf(String path) {

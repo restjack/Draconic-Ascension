@@ -141,3 +141,65 @@ companion through each tier.
   sets one off at the base; stepping away from a hissing creeper is left for later). It runs in `canAttack`,
   `wantsToAttack` and `setTarget`, so no goal can get past it.
 - **Combat:** it takes damage and can die; the part 1 death drop stays until part 3. No healing yet (part 3).
+
+## Part 3
+
+The death and regrowth loop, healing and the list of companion ids. The owner said "go with suggestions"; the picks
+are marked (pick).
+
+- **Death:** it shatters: amethyst cluster and dark stone break particles, a few end-rod sparks, the amethyst cluster
+  break and glass break sounds (`CompanionLoop.shatter`). Particles only, no cosmetic shard items (pick: no loot spam).
+  It drops one **Dormant Crystal Core** (`companion_core`) with all its data (the same `CompanionData` component: id,
+  name, tier, role, owner; health 0 = full when it regrows). This replaces part 1's death drop of the companion item.
+  Not through the loot rules, so it drops with mob loot off too.
+- **A dropped core, seed or picked-up companion item** (any holder with companion data; `CompanionLoop.guard`): never
+  despawns (unlimited lifetime), can't be hurt by anything (`canBeHurtBy` false: fire, lava, cactus, explosions), floats
+  up out of lava like Netherite (vanilla, for a fire-proof item). **The void** (pick): when it falls 8 blocks below the
+  world's bottom it goes to its owner: into their inventory (or at their feet when it is full) if they are online,
+  else onto the world's list and into their inventory on their next login, with an action bar line. A holder with no
+  owner (only a never-placed, crafted item, which has no data) is a plain item.
+- **The ritual** (pick: no Guardian code reused: the Guardian respawn ritual is a block ritual around summoning crystals,
+  not an item in water, so this is a small check of its own): a core item lying in water, checked every 10 ticks, with
+  a glowstone dust item within 2 blocks turns into a **Crystal Seed** (`companion_seed`) with the same data, using up
+  one glowstone dust. Glow and end-rod particles, the amethyst resonate and brewing stand sounds. A copy that the list
+  refuses only puffs smoke. Tooltip: "Throw into water with glowstone dust".
+- **Companion Charger** (`companion_charger`): a full block of dark steel with blue light strips and a heart window on
+  the sides and a glowing crystal pad on top, from the concept picture. Art from `tools/make_crystal_companion.py`
+  (also the 32x and 64x HD faces, run by `make_hd_pack.py`). Right-click it with a seed to put it in (the seed is used
+  up, also in creative: one holder); sneak and right-click with an empty hand to take it out (the progress so far is
+  lost); right-click with an empty hand: the status on the action bar (also in Jade, with the stored energy). It takes
+  OP from cables or a crystal binder (the Brandon's Core energy capability, like the other DA machines; receive only).
+  Each tick a seed is in, it pays its share of the regrow cost; no power, no progress. When the time is up it regrows
+  the companion on top of it at full health, owned by the seed's owner (who need not be online), once there are two
+  free blocks on top, the list allows it and the owner is under the per-player limit (it waits otherwise and says why).
+  Breaking the charger drops the seed. **Cost** (pick): 1M OP over 30 seconds for Draconium, 4 times more for each tier
+  above (part 5's tiers), `[crystalCompanion] regrowEnergy` and `regrowSeconds`. The buffer holds the Draconium cost.
+  Recipe (pick): Draconium ingots, a Draconium Core, tinted glass, amethyst shards and an iron block, behind the
+  `crystalCompanion` switch like the companion's recipe. JEI pages for the charger, the core and the seed.
+- **Picked-up companion in the charger:** skipped (it heals in the world near the charger instead).
+- **Healing** (pick): an amethyst shard right-clicked on a hurt companion heals 4 and is used up (anyone may feed it, like
+  a wolf; never at full health, so a shard is never wasted). A powered charger heals companions within 8 blocks one
+  point every 5 seconds, and one standing on top of it one point every second, for `healEnergy` (1,000 OP) a point.
+  The cheap rule: the charger does one entity box search a second; the companion checks nothing. Only the charger
+  counts as a "DA crystal" for healing, so there is one check, not a scan for many block kinds.
+- **The list of companion ids** (`CompanionIds`, overworld saved data, `crystal_companions`; rules in
+  `CompanionIdRules`, unit-tested): for each id its state (ALIVE, ITEM, CORE, SEED, or GONE when the creature was
+  removed without dying), a generation number, its latest owner and where the creature was last seen. Every holder
+  (creature, item, core, seed) carries the generation it was made at (`gen` in the data component, `CompanionGen` on
+  the creature). Each move (placed, picked up, died, ritual, regrown) writes the next number to the list and to the new
+  holder. The rules:
+  1. An id not on the list is accepted and added (a new companion, or one from before the list: a creature joins on
+     its first tick, an item when it is placed).
+  2. A creature with that id alive in a loaded chunk always refuses a second one (as in part 1).
+  3. A holder at least as new as the list's number is accepted: the newest valid move wins. A number above the
+     list's (the world data restored from an older backup) is accepted too, so the list never loses a companion.
+  4. An older holder is a copy and is refused ("an old copy" on the action bar). The one exception: the list says the
+     creature is out, but its last known chunk is loaded and it is not there (or it was removed without dying); then
+     the holder it came from (one number behind) may take its place, so a crash between saves never loses one.
+  5. A creature that loads but is older than the list (a copy, from a backup) is left alone, never deleted, but can't
+     be picked up and leaves no core when it dies: its companion lives on in the newer holder.
+  The per-player limit counts the list's ALIVE entries for that owner (companions in unloaded chunks too), or the
+  loaded ones when more. A real companion is never deleted by the list: it only refuses moves.
+- **Config** `[crystalCompanion]`: `regrowEnergy` (1,000,000), `regrowSeconds` (30), `healEnergy` (1,000), read live.
+- **Not in part 3:** Jade lines for the core and seed items, a command to clear a stuck id (an op tool for part 6 if
+  one is ever needed), upgrades in the charger (part 5).

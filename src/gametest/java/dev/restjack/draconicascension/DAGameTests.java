@@ -76,6 +76,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.shield.ShieldGameTests.tests()); // issue #500
             list.addAll(dev.restjack.draconicascension.companion.CompanionGameTests.tests()); // issue #613
             list.addAll(dev.restjack.draconicascension.companion.CompanionRoleGameTests.tests()); // issue #613 part 2
+            list.addAll(dev.restjack.draconicascension.companion.CompanionLoopGameTests.tests()); // issue #613 part 3
             list.addAll(dev.restjack.draconicascension.deco.DecoCrystalGameTests.tests()); // issue #224
             list.addAll(dev.restjack.draconicascension.advancement.AdvancementGameTests.tests()); // issue #13
             list.addAll(dev.restjack.draconicascension.soulbound.SoulboundGameTests.tests()); // issue #7

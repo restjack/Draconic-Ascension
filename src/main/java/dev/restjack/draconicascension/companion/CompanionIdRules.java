@@ -1,0 +1,118 @@
+package dev.restjack.draconicascension.companion;
+
+import java.util.Collection;
+import java.util.UUID;
+
+/**
+ * The no-duplicate rules for Crystal Companion ids (#613 part 3), with no game types so {@code CompanionIdRulesTest}
+ * covers them. {@link CompanionIds} keeps one {@link Entry} per id in the world's saved data.
+ * <p>
+ * Every holder of a companion (the creature, its item, its core, its seed) carries a <b>generation</b> number. Each
+ * move from one holder to the next (placed, picked up, died, ritual, regrown) gives the new holder the next number and
+ * writes it to the list, so any copy made before that move is one number behind and is refused. The rules:
+ * <ol>
+ * <li>An id that is not on the list is accepted (a new companion, or one from before the list) and added.</li>
+ * <li>A creature with that id alive in a loaded chunk always refuses a second one.</li>
+ * <li>A holder at least as new as the list's number is accepted: the newest valid move wins. A number above the list's
+ * (a list rolled back with a backup) is accepted too, so nothing is ever lost to the list.</li>
+ * <li>An older holder is refused: it is a copy. One exception: when the list says the creature is out but its last
+ * known chunk is loaded and it is not there (or it was removed without dying), the holder it came from (one number
+ * behind) may take its place, so a crash between saves never loses a companion.</li>
+ * </ol>
+ */
+public final class CompanionIdRules {
+    private CompanionIdRules() {}
+
+    /** Where a companion is. */
+    public enum State {
+        /** Out in the world as a creature. */
+        ALIVE("alive"),
+        /** Picked up: its Crystal Companion item. */
+        ITEM("item"),
+        /** Died: its Dormant Crystal Core. */
+        CORE("core"),
+        /** Its Crystal Seed, ready for a Companion Charger. */
+        SEED("seed"),
+        /** The creature was removed from the world without dying (a command, another mod). */
+        GONE("gone");
+
+        public final String id;
+
+        State(String id) {
+            this.id = id;
+        }
+
+        public static State fromId(String id) {
+            for (State s : values()) if (s.id.equals(id)) return s;
+            return GONE;
+        }
+    }
+
+    /**
+     * One companion on the list.
+     *
+     * @param state where it is now
+     * @param gen   the generation of its current holder
+     * @param owner its owner's player id, or null when none is known
+     */
+    public record Entry(State state, long gen, UUID owner) {}
+
+    /** What a check says. */
+    public enum Verdict {
+        /** Go ahead. */
+        OK,
+        /** It is out in the world already. */
+        ALIVE_ELSEWHERE,
+        /** This holder is an old copy: the companion has moved on to a newer one. */
+        STALE_COPY
+    }
+
+    /**
+     * May a holder of generation {@code holderGen} make a move for the companion {@code e} (null: not on the list)?
+     *
+     * @param aliveLoaded   a creature with this id is alive in a loaded chunk
+     * @param verifiedGone  the list says ALIVE, but its last known chunk is loaded and the creature is not there
+     */
+    public static Verdict check(Entry e, long holderGen, boolean aliveLoaded, boolean verifiedGone) {
+        if (aliveLoaded) return Verdict.ALIVE_ELSEWHERE;
+        if (e == null) return Verdict.OK;
+        return switch (e.state()) {
+            case ALIVE -> verifiedGone && holderGen >= e.gen() - 1 ? Verdict.OK : holderGen > e.gen() ? Verdict.OK : Verdict.ALIVE_ELSEWHERE;
+            case GONE -> holderGen >= e.gen() - 1 ? Verdict.OK : Verdict.STALE_COPY;
+            default -> holderGen >= e.gen() ? Verdict.OK : Verdict.STALE_COPY;
+        };
+    }
+
+    /** The entry after a move to {@code to} by a holder of {@code holderGen}; its gen is the new holder's. */
+    public static Entry move(Entry e, long holderGen, State to, UUID owner) {
+        long gen = Math.max(holderGen, e == null ? 0 : e.gen()) + 1;
+        return new Entry(to, gen, owner != null ? owner : e == null ? null : e.owner());
+    }
+
+    /**
+     * A creature of generation {@code entityGen} loaded from the world: the entry to keep, or null when the creature is
+     * an old copy (the list moved on to a newer holder). A creature not on the list, or newer than it, is put on it.
+     */
+    public static Entry adopt(Entry e, long entityGen, UUID owner) {
+        if (e == null || entityGen > e.gen()) return new Entry(State.ALIVE, entityGen, owner);
+        if (entityGen < e.gen()) return null;
+        // the same generation: it is this holder (ALIVE), or it was marked gone and has come back
+        return e.state() == State.ALIVE || e.state() == State.GONE ? new Entry(State.ALIVE, entityGen, owner != null ? owner : e.owner()) : null;
+    }
+
+    /**
+     * The entry after the creature of generation {@code entityGen} was removed from the world without dying, or
+     * {@code e} unchanged when it had already moved on (picked up, died) or is a different holder.
+     */
+    public static Entry removed(Entry e, long entityGen) {
+        if (e == null || e.state() != State.ALIVE || e.gen() != entityGen) return e;
+        return new Entry(State.GONE, e.gen(), e.owner());
+    }
+
+    /** How many companions of {@code owner} the list has out in the world. */
+    public static int aliveOwned(Collection<Entry> entries, UUID owner) {
+        int n = 0;
+        for (Entry e : entries) if (e.state() == State.ALIVE && owner.equals(e.owner())) n++;
+        return n;
+    }
+}

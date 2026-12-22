@@ -23,6 +23,13 @@ moved here from the README (#475) as they were written there, without the Added 
   bone to make it just follow you. It never attacks players, pets, villagers, golems, other companions or creepers.
   It keeps its role when picked up. Jade and the tooltip show the role. Bite damage (5) and the guard radius are
   server settings (#613).
+- **Crystal Companion**, part 3: death and regrowth. A companion that dies shatters into a **Dormant Crystal Core**
+  that keeps its name, tier, role and owner; the core never despawns, can't burn or be blown up, and comes back to its
+  owner from the void. Throw it into water with glowstone dust to turn it into a **Crystal Seed**, and put the seed in
+  the new **Companion Charger**: with power (1M OP over 30 seconds for Draconium) it regrows the same companion on top.
+  Amethyst shards heal a hurt companion by 4, and a powered charger heals companions near it slowly and on top of it
+  fast. The world now keeps a list of every companion, so a copied item, core or seed is refused and the per-player
+  limit counts companions in unloaded chunks too (#613).
 
 ## [1.12.0] - 2026-12-22
 
