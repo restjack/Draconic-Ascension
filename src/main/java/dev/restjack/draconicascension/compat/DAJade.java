@@ -58,6 +58,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeDisenchanter.register(registration); // Disenchanters (#499)
         DAJadeQuarry.register(registration); // Crystal Quarry (#511)
         DAJadeChrono.register(registration); // Chrono Crystal (#512)
+        DAJadeCompanion.register(registration); // Crystal Companion (#613)
     }
 
     @Override
@@ -86,6 +87,7 @@ public class DAJade implements IWailaPlugin {
         DAJadeDisenchanter.registerClient(registration); // Disenchanters (#499)
         DAJadeQuarry.registerClient(registration); // Crystal Quarry (#511)
         DAJadeChrono.registerClient(registration); // Chrono Crystal (#512)
+        DAJadeCompanion.registerClient(registration); // Crystal Companion (#613)
         DAJadeLight.registerClient(registration); // crystal light shape (issue #67)
         DAJadeTrophy.registerClient(registration); // Trophy Pedestal item and owner (#127)
     }

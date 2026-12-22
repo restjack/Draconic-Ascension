@@ -59,7 +59,8 @@ public final class Features {
             new Feature("laserRestore", true, "Restore module (Wyvern drills and up): the drill fills holes back to the ground the world seed first made. Also needs laserDrill."),
             new Feature("shieldGauntlet", true, "Shield Gauntlets (Drake to Chaotic): an area shield worn in a Curios hands slot or the off hand; keeps hostile mobs out and stops projectiles, for energy."),
             new Feature("crystalQuarry", true, "Crystal Quarries (Drake to Chaotic, plus Creative): a 3x3 multiblock that mines a lane of chunks down to a chosen depth into storage next to it, for energy."),
-            new Feature("chronoCrystal", true, "Chrono Crystals (Drake to Chaotic, plus Creative): speed up machines and growth in a cube around them, for energy. Off also stops placed ones."));
+            new Feature("chronoCrystal", true, "Chrono Crystals (Drake to Chaotic, plus Creative): speed up machines and growth in a cube around them, for energy. Off also stops placed ones."),
+            new Feature("crystalCompanion", false, "Crystal Companion: a crystal creature that follows its owner like a tamed wolf. Only the recipe: placed companions stay."));
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 

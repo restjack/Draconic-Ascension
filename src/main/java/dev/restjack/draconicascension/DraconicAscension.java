@@ -78,6 +78,7 @@ public final class DraconicAscension {
         dev.restjack.draconicascension.quarry.Quarries.register(modBus); // Crystal Quarry (#511)
         dev.restjack.draconicascension.chrono.Chronos.register(modBus); // Chrono Crystal (#512)
         dev.restjack.draconicascension.shield.ShieldGauntlets.register(modBus); // Shield Gauntlet (#500)
+        dev.restjack.draconicascension.companion.Companions.register(modBus); // Crystal Companion (#613)
         dev.restjack.draconicascension.weave.Weave.register(modBus, container); // Crystal Weave part 1 (#80)
         dev.restjack.draconicascension.celestial.Celestials.register(modBus, container); // Celestial Manipulator tiers
         dev.restjack.draconicascension.grinder.MobGrinders.register(modBus, container); // Mob Grinder tiers (job 12)
@@ -127,6 +128,7 @@ public final class DraconicAscension {
             dev.restjack.draconicascension.quarry.client.QuarryClient.register(modBus); // Crystal Quarry screen (#511)
             dev.restjack.draconicascension.chrono.client.ChronoClient.register(modBus); // Chrono Crystal renderer + screen (#512)
             dev.restjack.draconicascension.shield.client.ShieldClient.register(modBus); // Shield Gauntlet dome (#500)
+            dev.restjack.draconicascension.companion.client.CompanionClient.register(modBus); // Crystal Companion model (#613)
             dev.restjack.draconicascension.reset.client.ResetTooltip.register(); // reset recipe result lines (#612)
             if (net.neoforged.fml.ModList.get().isLoaded("mysticalagriculture"))
                 dev.restjack.draconicascension.chaoscrop.client.CropTooltips.register(); // Chaos Seeds / Essence hints (job 17)

@@ -1,0 +1,92 @@
+package dev.restjack.draconicascension.companion;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import dev.restjack.draconicascension.ui.Feedback;
+import dev.restjack.draconicascension.ui.ShiftTooltip;
+
+import java.util.function.Consumer;
+
+/**
+ * The Crystal Companion item (#613): the creature while it is in an inventory. Right-click a block to place it. A new
+ * (crafted) one has no data and becomes a new creature owned by whoever places it; a picked-up one holds its
+ * creature's id, name, health and owner ({@link CompanionData}) and only its owner can place it. Placing always uses
+ * the item up, so the creature and its item never both exist.
+ */
+public class CompanionItem extends Item {
+    public CompanionItem(Properties properties) {
+        super(properties);
+    }
+
+    /** Why {@code player} may not place this creature now, or null when they may. Server side. */
+    public static Component refusal(ServerLevel level, Player player, CompanionData data) {
+        if (!data.ownedByOrFree(player.getUUID()))
+            return Component.translatable("msg.draconicascension.crystal_companion.not_yours", data.ownerName());
+        if (Companions.alive(level.getServer(), data.id()))
+            return Component.translatable("msg.draconicascension.crystal_companion.already_out");
+        int limit = CompanionConfig.maxPerPlayer();
+        if (!CompanionRules.mayPlace(Companions.ownedBy(level.getServer(), player.getUUID()), limit))
+            return Component.translatable("msg.draconicascension.crystal_companion.limit", limit);
+        return null;
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Level level = context.getLevel();
+        Player player = context.getPlayer();
+        if (player == null) return InteractionResult.PASS;
+        if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+        ItemStack stack = context.getItemInHand();
+        CompanionData stored = stack.get(Companions.DATA.get());
+        CompanionData data = stored != null ? stored : CompanionData.fresh();
+        Component no = refusal(server, player, data);
+        if (no != null) {
+            Feedback.bar(player, Feedback.line(Feedback.Kind.FAIL, no));
+            return InteractionResult.FAIL;
+        }
+        BlockPos clicked = context.getClickedPos();
+        BlockPos at = level.getBlockState(clicked).getCollisionShape(level, clicked).isEmpty() ? clicked : clicked.relative(context.getClickedFace());
+        CrystalCompanion creature = Companions.TYPE.get().create(server, EntitySpawnReason.SPAWN_ITEM_USE);
+        if (creature == null) return InteractionResult.FAIL;
+        creature.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, player.getYRot() + 180F, 0F);
+        creature.yHeadRot = creature.getYRot();
+        creature.yBodyRot = creature.getYRot();
+        creature.place(data, player);
+        if (!server.addFreshEntity(creature)) return InteractionResult.FAIL;
+        stack.shrink(1); // always, also in creative: one creature, one item
+        level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 1.0F, 1.0F);
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
+        String k = "tooltip.draconicascension.crystal_companion.";
+        CompanionData data = stack.get(Companions.DATA.get());
+        String tier = CompanionRules.TIER_NAMES[data == null ? 0 : Math.max(0, Math.min(data.tier(), CompanionRules.TIER_NAMES.length - 1))];
+        float max = CompanionRules.BASE_HEALTH;
+        float health = CompanionRules.placeHealth(data == null ? 0 : data.health(), max);
+        var tips = new ShiftTooltip();
+        // short: who it is and how it is; details: tier and how to let it out
+        if (data != null && !data.name().isEmpty()) tips.add(Component.translatable(k + "name", data.name()).withStyle(ChatFormatting.AQUA));
+        tips.add(Component.translatable(k + "health", Math.round(health), Math.round(max)).withStyle(ChatFormatting.GRAY));
+        tips.add(data != null && data.owner().isPresent()
+                ? Component.translatable(k + "owner", data.ownerName()).withStyle(ChatFormatting.GRAY)
+                : Component.translatable(k + "new").withStyle(ChatFormatting.GRAY));
+        tips.detail(Component.translatable(k + "tier", Component.translatable(k + "tier." + tier)).withStyle(ChatFormatting.DARK_PURPLE));
+        tips.detail(Component.translatable(k + "place").withStyle(ChatFormatting.DARK_GRAY));
+        tips.into(tip);
+    }
+}

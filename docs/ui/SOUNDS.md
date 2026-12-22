@@ -65,6 +65,9 @@ why.
 | Launch Pad launch (#357) | `LaunchPadBlock` | `entity.breeze.jump` + `block.amethyst_block.chime` | 0.7 / 0.9-1.3 and 0.4 / 1.2-1.6 by strength | once per launch; the same entity waits `cooldownTicks` (10) |
 | Launch Pad short of power (#357) | `LaunchPadBlock` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per entity standing on it |
 | Elevator Crystal trip (#358) | `ElevatorBlock` via `UiSounds.whoosh` | the teleport whoosh + `block.amethyst_block.chime` | whoosh as shared; chime 0.4 / 1.5 up, 1.1 down | at both ends, once per trip; the same player waits `cooldownTicks` (10) |
+| Crystal Companion let out (#613) | `CompanionItem` | `block.amethyst_block.resonate` | 1 / 1 | once per place |
+| Crystal Companion picked up (#613) | `CrystalCompanion` | `block.amethyst_block.chime` | 1 / 1.2 | once per pick-up |
+| Crystal Companion shakes off water (#613) | `CrystalCompanion` | `entity.wolf.shake` | the wolf's volume / 1.1-1.3 | once per shake, after leaving water |
 | Elevator Crystal refused (#358) | `ElevatorBlock` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per player |
 | Chaos Lance shot (#374) | `ChaosLanceItem` | `block.beacon.power_select` at the player + `block.amethyst_block.resonate` where the beam stops | 0.5 / 1.4-1.85 by tier; 0.5 / 1.6 | once per shot; the same player waits `cooldownTicks` (20) |
 | Chaos Lance short of charge (#374) | `ChaosLanceItem` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per player |

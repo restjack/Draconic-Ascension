@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalCompanion"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ADA",
+    "DCD",
+    "ABA"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "D": "draconicevolution:draconium_ingot",
+    "C": "draconicevolution:draconium_core",
+    "B": "minecraft:bone"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:crystal_companion"
+  }
+}

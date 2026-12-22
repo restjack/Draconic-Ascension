@@ -1,0 +1,72 @@
+package dev.restjack.draconicascension.companion;
+
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.UUID;
+
+import static dev.restjack.draconicascension.DraconicAscension.MODID;
+
+/**
+ * Crystal Companion registration (#613 part 1): the entity {@code crystal_companion}, its item (the creature while
+ * picked up) and the item's data component. The recipe is behind the {@code crystalCompanion} feature switch; the
+ * entity and item are always registered, like every switched feature. Numbers in [crystalCompanion] of the server
+ * config ({@link CompanionConfig}).
+ */
+public final class Companions {
+    private Companions() {}
+
+    /** The feature switch key. */
+    public static final String FEATURE = "crystalCompanion";
+
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MODID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
+    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+
+    /** About 1 block tall and 1.5 long; the box is a little narrower so it fits through a one-block gap. */
+    public static final DeferredHolder<EntityType<?>, EntityType<CrystalCompanion>> TYPE = ENTITIES.register("crystal_companion",
+            id -> EntityType.Builder.<CrystalCompanion>of(CrystalCompanion::new, MobCategory.MISC)
+                    .sized(0.8F, 1.0F).eyeHeight(0.8F).clientTrackingRange(10)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, id)));
+
+    /** The creature's data on its item. Synced, so the tooltip shows it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CompanionData>> DATA = COMPONENTS.registerComponentType("crystal_companion",
+            b -> b.persistent(CompanionData.CODEC).networkSynchronized(CompanionData.STREAM_CODEC));
+
+    /** The Crystal Companion item: a new one is crafted; a picked-up one holds its creature. Fire resistant, one a stack. */
+    public static final DeferredHolder<Item, CompanionItem> ITEM = ITEMS.register("crystal_companion",
+            id -> new CompanionItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).rarity(Rarity.UNCOMMON).stacksTo(1).fireResistant()));
+
+    public static void register(IEventBus modBus) {
+        ENTITIES.register(modBus);
+        ITEMS.register(modBus);
+        COMPONENTS.register(modBus);
+        modBus.addListener((EntityAttributeCreationEvent e) -> e.put(TYPE.get(), CrystalCompanion.createAttributes().build()));
+    }
+
+    /** {@code player}'s companions out in loaded chunks, every dimension. */
+    public static int ownedBy(MinecraftServer server, UUID player) {
+        int n = 0;
+        for (ServerLevel level : server.getAllLevels())
+            n += level.getEntities(TYPE.get(), c -> c.isAlive() && c.getOwnerReference() != null && player.equals(c.getOwnerReference().getUUID())).size();
+        return n;
+    }
+
+    /** True when a creature with id {@code id} is alive in a loaded chunk of any dimension. */
+    public static boolean alive(MinecraftServer server, UUID id) {
+        for (ServerLevel level : server.getAllLevels())
+            if (!level.getEntities(TYPE.get(), c -> c.isAlive() && id.equals(c.companionId())).isEmpty()) return true;
+        return false;
+    }
+}

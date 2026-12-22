@@ -59,6 +59,8 @@ unless the "Who" column says otherwise.
 | `TrophyPedestalBlock` | spin switched | Bar | Row | `trophy_pedestal.spin_on` / `spin_off` |
 | `GlyphTileBlock` | Glyph Tile rune turned with a click (#356) | Bar | Info | `glyph.rune`, `rune.draconicascension.glyph.*` |
 | `ElevatorBlock` | Elevator Crystal: no crystal in range, the target has no room, short of power (#358) | Bar | Fail (at most once a second per player) | `elevator.none`, `elevator.blocked` (with `elevator.above` / `.below`), `elevator.no_power` |
+| `CrystalCompanion` | Crystal Companion: a stranger right-clicks it (#613) | Bar | Fail | `crystal_companion.not_yours` |
+| `CompanionItem` | Crystal Companion item: refused to let it out (a stranger's, already out, the per-player limit) (#613) | Bar | Fail | `crystal_companion.not_yours`, `crystal_companion.already_out`, `crystal_companion.limit` |
 | `ChaosLanceItem` | Chaos Lance short of charge (#374) | Bar | Fail (at most once a second per player) | `chaos_lance.no_power` |
 | `LaserDrillItem` | Laser Drill out of energy (#375) | Bar | Fail (at most once a second per player) | `laser_drill.no_power` |
 | `LaserDrillItem` | Laser Drill dig line: blocks left and the energy a block, only while a dig is running, fading after it ends; "Locked" added while sneak holds the dig to its outline (#375 part 2, #396, #402, #406) | Bar | Info (twice a second; waits 2 s after a refusal or warning) | `laser_drill.bar`, `laser_drill.bar.left`, `laser_drill.bar.locked`, `laser_drill.bar.left.locked` |

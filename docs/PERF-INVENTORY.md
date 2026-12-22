@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 278 | 139 | 157 |
-| Items (not block items) | 110 | 23 | 5 |
+| Items (not block items) | 111 | 23 | 5 |
 
 The 276 block items share their block's row.
 
@@ -327,6 +327,7 @@ The 276 block items share their block's row.
 | `creative_chaos_lance` | beam (Rift beam effect) | - | yes: lance_beams |
 | `creative_laser_drill` | beam (Rift beam effect), item renderer | in inventory | skipped: its beam follows the player holding it: one beam in a bench with one player; lance_beams draws the same Rift beam effect 200 times |
 | `creative_rift_void_crystal` | item renderer | - | skipped: the Creative Rift Crystal's Void form as an item; placed it is a creative_rift_crystal (rift_crystals), and its item renderer only draws in a hand or an inventory |
+| `crystal_companion` | - | - | no (nothing to measure) |
 | `draconic_chaos_lance` | beam (Rift beam effect) | - | yes: lance_beams |
 | `draconic_dislocator_tablet` | - | in inventory | skipped: ticks only while a player carries it (one player in a bench); no world cost per placed block |
 | `draconic_injector_kit` | - | - | no (nothing to measure) |

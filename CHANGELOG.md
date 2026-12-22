@@ -10,6 +10,14 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ## [Unreleased]
 
+### Added
+
+- **Crystal Companion**, part 1 (off by default while it is built: `crystalCompanion`): a crystal creature that
+  follows its owner like a tamed wolf. Right-click a block with the Crystal Companion item to let it out; right-click it
+  to make it sit or stand, sneak and right-click to pick it up again with its name and health. Only its owner can give
+  it orders. It swims, never drowns and shakes off the water; its tail shows its mood and its chest heart glows. If it
+  dies it drops its item again. Most per player: 3, set by the server (#613).
+
 ## [1.12.0] - 2026-12-22
 
 Needs Draconic Evolution `3.1.4-unofficial-1.49`, Brandon's Core `port.7` and CodeChicken Lib `port.3`.

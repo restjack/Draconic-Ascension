@@ -71,6 +71,7 @@ public final class ConfigFiles {
             dev.restjack.draconicascension.shield.ShieldConfig.class, // #500
             dev.restjack.draconicascension.quarry.QuarryConfig.class, // #511
             dev.restjack.draconicascension.chrono.ChronoConfig.class, // #512
+            dev.restjack.draconicascension.companion.CompanionConfig.class, // #613
             dev.restjack.draconicascension.weave.WeaveConfig.class,
             dev.restjack.draconicascension.tank.TankConfig.class,
             dev.restjack.draconicascension.nexus.NexusConfig.class, // #12
