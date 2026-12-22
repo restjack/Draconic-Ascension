@@ -24,7 +24,8 @@ import java.util.function.Consumer;
  * The Crystal Companion item (#613): the creature while it is in an inventory. Right-click a block to place it. A new
  * (crafted) one has no data and becomes a new creature owned by whoever places it; a picked-up one holds its
  * creature's id, name, health, owner and role ({@link CompanionData}) and only its owner can place it. Placing always uses
- * the item up, so the creature and its item never both exist.
+ * the item up, so the creature and its item never both exist; the world's list of companions ({@link CompanionIds},
+ * part 3) refuses an old copy of the item.
  */
 public class CompanionItem extends Item {
     public CompanionItem(Properties properties) {
@@ -35,12 +36,21 @@ public class CompanionItem extends Item {
     public static Component refusal(ServerLevel level, Player player, CompanionData data) {
         if (!data.ownedByOrFree(player.getUUID()))
             return Component.translatable("msg.draconicascension.crystal_companion.not_yours", data.ownerName());
-        if (Companions.alive(level.getServer(), data.id()))
-            return Component.translatable("msg.draconicascension.crystal_companion.already_out");
+        Component no = listRefusal(level.getServer(), data);
+        if (no != null) return no;
         int limit = CompanionConfig.maxPerPlayer();
-        if (!CompanionRules.mayPlace(Companions.ownedBy(level.getServer(), player.getUUID()), limit))
+        if (!CompanionRules.mayPlace(Companions.outFor(level.getServer(), player.getUUID()), limit))
             return Component.translatable("msg.draconicascension.crystal_companion.limit", limit);
         return null;
+    }
+
+    /** Why the world's list of companions refuses a move by a holder of {@code data}, or null when it allows it (part 3). */
+    public static Component listRefusal(net.minecraft.server.MinecraftServer server, CompanionData data) {
+        return switch (CompanionIds.get(server).check(server, data)) {
+            case OK -> null;
+            case ALIVE_ELSEWHERE -> Component.translatable("msg.draconicascension.crystal_companion.already_out");
+            case STALE_COPY -> Component.translatable("msg.draconicascension.crystal_companion.old_copy");
+        };
     }
 
     @Override
@@ -66,9 +76,23 @@ public class CompanionItem extends Item {
         creature.yBodyRot = creature.getYRot();
         creature.place(data, player);
         if (!server.addFreshEntity(creature)) return InteractionResult.FAIL;
+        creature.setGen(CompanionIds.get(server.getServer()).move(data, CompanionIdRules.State.ALIVE, player.getUUID()));
+        CompanionIds.get(server.getServer()).seen(data.id(), server, at);
         stack.shrink(1); // always, also in creative: one creature, one item
         level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 1.0F, 1.0F);
         return InteractionResult.SUCCESS_SERVER;
+    }
+
+    @Override
+    public boolean onEntityItemUpdate(ItemStack stack, net.minecraft.world.entity.item.ItemEntity entity) {
+        // a picked-up companion on the ground: never despawns, back to its owner from the void (part 3)
+        return CompanionLoop.guard(entity, CompanionLoop.ITEM);
+    }
+
+    @Override
+    public boolean canBeHurtBy(ItemStack stack, net.minecraft.world.damagesource.DamageSource source) {
+        // a picked-up companion can't be burnt, blown up or cactus-ed; a new crafted one is a plain item
+        return stack.get(Companions.DATA.get()) == null && super.canBeHurtBy(stack, source);
     }
 
     @Override

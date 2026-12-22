@@ -155,6 +155,8 @@ setblock ~5 ~0 ~74 draconicascension:wyvern_chrono_crystal
 setblock ~9 ~0 ~74 draconicascension:draconic_chrono_crystal
 setblock ~13 ~0 ~74 draconicascension:chaotic_chrono_crystal
 setblock ~17 ~0 ~74 draconicascension:creative_chrono_crystal
+# #613: the Companion Charger at the end of the Chrono row
+setblock ~21 ~0 ~74 draconicascension:companion_charger
 fill ~-1 ~ ~53 ~13 ~2 ~53 minecraft:glass
 fill ~-1 ~ ~61 ~13 ~2 ~61 minecraft:glass
 fill ~-1 ~ ~54 ~-1 ~2 ~60 minecraft:glass

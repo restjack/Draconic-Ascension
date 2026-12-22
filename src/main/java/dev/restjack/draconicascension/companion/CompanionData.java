@@ -23,9 +23,11 @@ import java.util.UUID;
  * @param owner     the owner's player id; empty for a new, never placed item
  * @param ownerName the owner's name when last seen, for the tooltip
  * @param role      what it does (part 2); Follow when missing, as on a part 1 item
+ * @param gen       the holder's generation for the no-duplicate list (part 3, {@link CompanionIdRules}); 0 on an
+ *                  item from before the list
  */
 public record CompanionData(UUID id, int tier, float health, String name, Optional<UUID> owner, String ownerName,
-                            CompanionRules.Role role) {
+                            CompanionRules.Role role, long gen) {
     private static final Codec<CompanionRules.Role> ROLE_CODEC = Codec.STRING.xmap(CompanionRules.Role::fromId, r -> r.id);
 
     public static final Codec<CompanionData> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -35,7 +37,8 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
             Codec.STRING.optionalFieldOf("name", "").forGetter(CompanionData::name),
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(CompanionData::owner),
             Codec.STRING.optionalFieldOf("owner_name", "").forGetter(CompanionData::ownerName),
-            ROLE_CODEC.optionalFieldOf("role", CompanionRules.Role.FOLLOW).forGetter(CompanionData::role)
+            ROLE_CODEC.optionalFieldOf("role", CompanionRules.Role.FOLLOW).forGetter(CompanionData::role),
+            Codec.LONG.optionalFieldOf("gen", 0L).forGetter(CompanionData::gen)
     ).apply(i, CompanionData::new));
 
     public static final StreamCodec<ByteBuf, CompanionData> STREAM_CODEC = StreamCodec.composite(
@@ -46,6 +49,7 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
             ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), CompanionData::owner,
             ByteBufCodecs.STRING_UTF8, CompanionData::ownerName,
             ByteBufCodecs.STRING_UTF8.map(CompanionRules.Role::fromId, r -> r.id), CompanionData::role,
+            ByteBufCodecs.VAR_LONG, CompanionData::gen,
             CompanionData::new);
 
     public CompanionData {
@@ -53,6 +57,16 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
         ownerName = ownerName == null ? "" : ownerName;
         owner = owner == null ? Optional.empty() : owner;
         role = role == null ? CompanionRules.Role.FOLLOW : role;
+    }
+
+    /** Data from before the no-duplicate list (generation 0). */
+    public CompanionData(UUID id, int tier, float health, String name, Optional<UUID> owner, String ownerName, CompanionRules.Role role) {
+        this(id, tier, health, name, owner, ownerName, role, 0L);
+    }
+
+    /** The same companion held by a holder of generation {@code newGen}, at full health (0) or {@code newHealth}. */
+    public CompanionData withGen(long newGen, float newHealth) {
+        return new CompanionData(id, tier, newHealth, name, owner, ownerName, role, newGen);
     }
 
     /** A new creature's data: a fresh id, first tier, full health, no name, no owner yet, Follow. */

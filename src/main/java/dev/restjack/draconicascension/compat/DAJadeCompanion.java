@@ -1,6 +1,8 @@
 package dev.restjack.draconicascension.compat;
 
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.companion.CompanionChargerBlock;
+import dev.restjack.draconicascension.companion.CompanionChargerTile;
 import dev.restjack.draconicascension.companion.CompanionConfig;
 import dev.restjack.draconicascension.companion.CompanionRules;
 import dev.restjack.draconicascension.companion.CrystalCompanion;
@@ -8,7 +10,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.EntityAccessor;
+import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IEntityComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
@@ -18,20 +22,67 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for the Crystal Companion (#613): its tier, role (with the guard radius) and owner. Jade's own health
- * line stays. The server sends the owner's name, since a client only knows the owner's id.
+ * line stays. The server sends the owner's name, since a client only knows the owner's id. Part 3: the Companion
+ * Charger: what it is doing (the right-click line) and its stored energy.
  */
 final class DAJadeCompanion {
     private DAJadeCompanion() {}
 
     static final Identifier UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "crystal_companion");
     static final String KEY = "da_companion";
+    static final Identifier CHARGER = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "companion_charger");
+    static final String CHARGER_KEY = "da_companion_charger";
 
     static void register(IWailaCommonRegistration r) {
         r.registerEntityDataProvider(Data.INSTANCE, CrystalCompanion.class);
+        r.registerBlockDataProvider(ChargerData.INSTANCE, CompanionChargerTile.class);
     }
 
     static void registerClient(IWailaClientRegistration r) {
         r.registerEntityComponent(Tip.INSTANCE, CrystalCompanion.class);
+        r.registerBlockComponent(ChargerTip.INSTANCE, CompanionChargerBlock.class);
+    }
+
+    enum ChargerData implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            if (!(accessor.getBlockEntity() instanceof CompanionChargerTile c)) return;
+            CompoundTag t = new CompoundTag();
+            t.putLong("e", c.opStorage.getOPStored());
+            t.putLong("m", c.opStorage.getMaxOPStored());
+            t.putString("st", c.status().name());
+            t.putInt("pct", c.percent());
+            t.putLong("per", c.perTick());
+            data.put(CHARGER_KEY, t);
+        }
+
+        @Override
+        public Identifier getUid() { return CHARGER; }
+    }
+
+    enum ChargerTip implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            CompoundTag t = accessor.getServerData().getCompoundOrEmpty(CHARGER_KEY);
+            if (t.isEmpty()) return;
+            CompanionChargerTile.Status st;
+            try {
+                st = CompanionChargerTile.Status.valueOf(t.getStringOr("st", "EMPTY"));
+            } catch (IllegalArgumentException e) {
+                st = CompanionChargerTile.Status.EMPTY;
+            }
+            boolean fine = st == CompanionChargerTile.Status.EMPTY || st == CompanionChargerTile.Status.GROWING;
+            tooltip.add(Component.translatable(CompanionChargerTile.statusKey(st), CompanionChargerTile.statusArg(st, t.getIntOr("pct", 0), t.getLongOr("per", 0)))
+                    .withStyle(fine ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+            tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
+        }
+
+        @Override
+        public Identifier getUid() { return CHARGER; }
     }
 
     enum Data implements IServerDataProvider<EntityAccessor> {

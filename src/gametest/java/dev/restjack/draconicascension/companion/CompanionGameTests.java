@@ -10,7 +10,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
@@ -26,9 +25,9 @@ import java.util.UUID;
 /**
  * #613 part 1: the Crystal Companion. Placed from its item it is tame and owned by the player; right-click sits and
  * stands; shift-right-click picks it up as the same item (id, name, health) and removes it, with no way to have both;
- * a stranger can neither pick it up nor place it; the per-player limit; it never drowns; a death drops its item; the
- * item data survives a save. Every player is a new FakePlayer with its own id, so tests running side by side never
- * count each other's companions.
+ * a stranger can neither pick it up nor place it; the per-player limit; it never drowns; the item data survives a save.
+ * Its death (the core) is in {@code CompanionLoopGameTests} (part 3). Every player is a new FakePlayer with its own id,
+ * so tests running side by side never count each other's companions.
  */
 public final class CompanionGameTests {
     private CompanionGameTests() {}
@@ -42,7 +41,6 @@ public final class CompanionGameTests {
                 new DAGameTests.Test("companion_stranger_refused", DAGameTests.AIR_5x4x5, 40, CompanionGameTests::strangerRefused),
                 new DAGameTests.Test("companion_limit_per_player", DAGameTests.AIR_9x5x9, 40, CompanionGameTests::limitPerPlayer),
                 new DAGameTests.Test("companion_never_drowns", DAGameTests.AIR_5x4x5, 200, CompanionGameTests::neverDrowns),
-                new DAGameTests.Test("companion_death_drops_item", DAGameTests.AIR_5x4x5, 40, CompanionGameTests::deathDropsItem),
                 new DAGameTests.Test("companion_data_round_trip", DAGameTests.AIR_5x4x5, 20, CompanionGameTests::dataRoundTrip));
     }
 
@@ -82,6 +80,14 @@ public final class CompanionGameTests {
         List<CrystalCompanion> all = companions(h, 5);
         h.assertValueEqual(all.size(), 1, "companions out");
         return all.get(0);
+    }
+
+    /** Placed from a new item on top of the block at {@code on}, with other companions around: the new one. */
+    static CrystalCompanion place(GameTestHelper h, FakePlayer p, BlockPos on) {
+        List<CrystalCompanion> before = companions(h, 9);
+        h.assertTrue(use(h, p, new ItemStack(Companions.ITEM.get()), on).consumesAction(), "the item places a companion");
+        for (CrystalCompanion c : companions(h, 9)) if (!before.contains(c)) return c;
+        throw new IllegalStateException("no new companion");
     }
 
     static void placeTamed(GameTestHelper h) {
@@ -225,25 +231,6 @@ public final class CompanionGameTests {
             h.assertValueEqual(c.getHealth(), full, "health");
             c.discard();
             h.succeed();
-        });
-    }
-
-    /** Until part 3's core: a death drops its item with the same id, and it never despawns. */
-    static void deathDropsItem(GameTestHelper h) {
-        floor(h, 5);
-        FakePlayer p = player(h);
-        CrystalCompanion c = place(h, p);
-        UUID id = c.companionId();
-        c.kill(h.getLevel());
-        h.succeedWhen(() -> {
-            List<ItemEntity> drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, c.getBoundingBox().inflate(3),
-                    e -> e.getItem().is(Companions.ITEM.get()));
-            h.assertValueEqual(drops.size(), 1, "dropped items");
-            CompanionData d = drops.get(0).getItem().get(Companions.DATA.get());
-            h.assertTrue(d != null && d.id().equals(id), "the drop holds the same id");
-            h.assertValueEqual(d.health(), 0F, "full health on the next place");
-            h.assertValueEqual(drops.get(0).getAge(), -32768, "never despawns (unlimited lifetime)");
-            drops.forEach(ItemEntity::discard);
         });
     }
 

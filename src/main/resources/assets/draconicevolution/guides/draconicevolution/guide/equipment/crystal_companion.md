@@ -6,13 +6,16 @@ navigation:
   position: 13
 item_ids:
   - draconicascension:crystal_companion
+  - draconicascension:companion_core
+  - draconicascension:companion_seed
+  - draconicascension:companion_charger
 ---
 
 # Crystal Companion
 
 **Not craftable yet on most servers.** This feature is still being built, so its recipe is switched off by default. Server owners: `/da feature crystalCompanion on` (ops), or set `crystalCompanion = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`. Companions already out stay.
 
-A **Crystal Companion** is a crystal creature that follows you like a tamed wolf: a dark stone body with purple crystal shards, cyan eyes and a glowing heart on its chest. It follows, sits, swims, fights for you or guards a spot; farming and tiers come later.
+A **Crystal Companion** is a crystal creature that follows you like a tamed wolf: a dark stone body with purple crystal shards, cyan eyes and a glowing heart on its chest. It follows, sits, swims, fights for you or guards a spot, and when it dies it can be grown back; farming and tiers come later.
 
 <Recipe id="draconicascension:crystal_companion/crystal_companion" fallbackText="The Crystal Companion recipe is switched off on this server." />
 
@@ -36,6 +39,23 @@ Right-click your companion with one of these items to give it a job. It keeps it
 
 A fighting companion never attacks players, its owner, pets, villagers, golems, other companions or creepers, so it never sets a creeper off next to your base. It can be hurt and can die, like any mob.
 
-If it dies, it drops its item again, so it is never lost.
+## Healing
 
-The server sets how many one player may have out at once: 3 by default (`maxPerPlayer` in the `[crystalCompanion]` section of `config/draconicascension-server.toml`). The same section sets its bite damage (`damage`, 5 by default; a tamed wolf deals 4) and the guard radius (`guardRadius`, 8 blocks).
+- **Amethyst shards:** right-click a hurt companion with an amethyst shard: it heals 4 health and eats the shard.
+- **Companion Charger:** a powered charger heals companions within 8 blocks one health every 5 seconds, and a companion standing on top of it every second, for a little power each.
+
+## Death and regrowth
+
+A companion that dies is never lost.
+
+1. It shatters into crystal pieces and leaves a **Dormant Crystal Core** with everything about it: its name, tier, role and owner. The core never despawns, fire, lava and explosions can't hurt it (it floats up out of lava), and if it falls into the void it goes back to its owner, on their next login if they are away.
+2. Throw the core into **water** with **glowstone dust** next to it (within 2 blocks). It uses up one glowstone dust and turns into a **Crystal Seed**.
+3. Right-click a **Companion Charger** with the seed. With power (from a cable or a crystal binder) it regrows the same companion on top of the charger at full health, still yours. A Draconium companion takes 1M OP over 30 seconds by default. It needs two free blocks on top. Sneak and right-click the charger with an empty hand to take the seed back out.
+
+<Recipe id="draconicascension:crystal_companion/companion_charger" fallbackText="The Companion Charger recipe is switched off on this server." />
+
+## One of each
+
+Each companion has its own id, and the world keeps a list of every companion and where it is: out, picked up, a core or a seed. A copy of a companion's item, core or seed (from a duplication bug or creative) is refused while the companion is out, and an old copy is refused after the companion has moved on, so there is only ever one of each companion. Companions in unloaded chunks count towards the limit too.
+
+The server sets how many one player may have out at once: 3 by default (`maxPerPlayer` in the `[crystalCompanion]` section of `config/draconicascension-server.toml`). The same section sets its bite damage (`damage`, 5 by default; a tamed wolf deals 4), the guard radius (`guardRadius`, 8 blocks), and the charger's costs: `regrowEnergy` (1M OP for Draconium, 4 times more per tier), `regrowSeconds` (30) and `healEnergy` (1,000 OP per health point).

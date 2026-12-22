@@ -68,6 +68,10 @@ why.
 | Crystal Companion let out (#613) | `CompanionItem` | `block.amethyst_block.resonate` | 1 / 1 | once per place |
 | Crystal Companion picked up (#613) | `CrystalCompanion` | `block.amethyst_block.chime` | 1 / 1.2 | once per pick-up |
 | Crystal Companion shakes off water (#613) | `CrystalCompanion` | `entity.wolf.shake` | the wolf's volume / 1.1-1.3 | once per shake, after leaving water |
+| Crystal Companion shatters (#613 part 3) | `CompanionLoop` | `block.amethyst_cluster.break` + `block.glass.break` | 1.2 / 0.8 and 1 / 0.9 | once per death |
+| Crystal Companion fed an amethyst shard (#613 part 3) | `CrystalCompanion` | `block.amethyst_block.chime` | 1 / 1.6 | once per shard |
+| Core turns into a seed in water with glowstone (#613 part 3) | `CompanionLoop` | `block.amethyst_block.resonate` + `block.brewing_stand.brew` | 1 / 1.2 and 0.8 / 1.4 | once per ritual |
+| Companion Charger: seed put in, taken out, companion regrown (#613 part 3) | `CompanionChargerTile` | `block.amethyst_block.place`; `block.amethyst_block.hit`; `block.amethyst_block.resonate` + `block.beacon.power_select` | 1 / 1; 1 / 1; 1.2 / 0.9 and 0.8 / 1.5 | once per use; once per regrowth |
 | Elevator Crystal refused (#358) | `ElevatorBlock` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per player |
 | Chaos Lance shot (#374) | `ChaosLanceItem` | `block.beacon.power_select` at the player + `block.amethyst_block.resonate` where the beam stops | 0.5 / 1.4-1.85 by tier; 0.5 / 1.6 | once per shot; the same player waits `cooldownTicks` (20) |
 | Chaos Lance short of charge (#374) | `ChaosLanceItem` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per player |

@@ -60,7 +60,10 @@ unless the "Who" column says otherwise.
 | `GlyphTileBlock` | Glyph Tile rune turned with a click (#356) | Bar | Info | `glyph.rune`, `rune.draconicascension.glyph.*` |
 | `ElevatorBlock` | Elevator Crystal: no crystal in range, the target has no room, short of power (#358) | Bar | Fail (at most once a second per player) | `elevator.none`, `elevator.blocked` (with `elevator.above` / `.below`), `elevator.no_power` |
 | `CrystalCompanion` | Crystal Companion: a stranger right-clicks it (#613) | Bar | Fail | `crystal_companion.not_yours` |
-| `CompanionItem` | Crystal Companion item: refused to let it out (a stranger's, already out, the per-player limit) (#613) | Bar | Fail | `crystal_companion.not_yours`, `crystal_companion.already_out`, `crystal_companion.limit` |
+| `CompanionItem` | Crystal Companion item: refused to let it out (a stranger's, already out, an old copy (#613 part 3), the per-player limit) (#613) | Bar | Fail | `crystal_companion.not_yours`, `crystal_companion.already_out`, `crystal_companion.old_copy`, `crystal_companion.limit` |
+| `CrystalCompanion` | Crystal Companion: an old copy can't be picked up (#613 part 3) | Bar | Fail | `crystal_companion.old_copy` |
+| `CompanionLoop` | Crystal Companion item, core or seed fell into the void and came back to its owner, now or on their next login (#613 part 3) | Bar | Done | `crystal_companion.void_return` |
+| `CompanionChargerTile` | Companion Charger: seed put in, or refused (holds one, empty seed, already out, old copy); right-click status line (#613 part 3) | Bar | Done; Fail; Info / Fail by state | `companion_charger.inserted`, `.full`, `.empty_seed`, `crystal_companion.already_out`, `.old_copy`, `companion_charger.status.*` |
 | `ChaosLanceItem` | Chaos Lance short of charge (#374) | Bar | Fail (at most once a second per player) | `chaos_lance.no_power` |
 | `LaserDrillItem` | Laser Drill out of energy (#375) | Bar | Fail (at most once a second per player) | `laser_drill.no_power` |
 | `LaserDrillItem` | Laser Drill dig line: blocks left and the energy a block, only while a dig is running, fading after it ends; "Locked" added while sneak holds the dig to its outline (#375 part 2, #396, #402, #406) | Bar | Info (twice a second; waits 2 s after a refusal or warning) | `laser_drill.bar`, `laser_drill.bar.left`, `laser_drill.bar.locked`, `laser_drill.bar.left.locked` |

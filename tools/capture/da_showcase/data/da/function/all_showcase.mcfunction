@@ -170,6 +170,10 @@ setblock ~-8 ~ ~38 draconicascension:chaotic_chrono_crystal
 setblock ~-10 ~ ~38 minecraft:furnace[facing=east]
 setblock ~-8 ~ ~42 draconicascension:creative_chrono_crystal
 setblock ~-10 ~ ~42 minecraft:furnace[facing=east]
+# Companion Charger (#613): south of the Chrono Crystals
+fill ~-12 ~-1 ~45 ~-4 ~-1 ~47 minecraft:smooth_stone
+fill ~-12 ~ ~45 ~-4 ~3 ~47 minecraft:air
+setblock ~-8 ~ ~46 draconicascension:companion_charger
 execute positioned ~ ~ ~96 run function da:deco_showcase
 # #597: the newer blocks at work, west of the quarry and chrono rows (each area is its own function; see the README)
 execute positioned ~-40 ~ ~2 run function da:quarry_showcase

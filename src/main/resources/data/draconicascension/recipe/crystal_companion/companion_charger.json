@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalCompanion"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DGD",
+    "ACA",
+    "DID"
+  ],
+  "key": {
+    "D": "draconicevolution:draconium_ingot",
+    "G": "minecraft:tinted_glass",
+    "A": "minecraft:amethyst_shard",
+    "C": "draconicevolution:draconium_core",
+    "I": "minecraft:iron_block"
+  },
+  "result": {
+    "count": 1,
+    "id": "draconicascension:companion_charger"
+  }
+}

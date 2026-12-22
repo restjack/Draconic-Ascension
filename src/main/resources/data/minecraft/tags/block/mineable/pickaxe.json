@@ -1091,6 +1091,10 @@
     {
       "id": "draconicascension:creative_chrono_crystal",
       "required": false
+    },
+    {
+      "id": "draconicascension:companion_charger",
+      "required": false
     }
   ]
 }

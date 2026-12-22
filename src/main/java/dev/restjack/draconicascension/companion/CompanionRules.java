@@ -172,4 +172,55 @@ public final class CompanionRules {
         if (t.player() || t.owner() || !t.mob()) return false;
         return !(t.tamed() || t.villager() || t.golem() || t.companion() || t.creeper());
     }
+
+    // ---- regrowth and healing (part 3) ----
+
+    /** Energy (OP) to regrow a Draconium companion in a Companion Charger. */
+    public static final long REGROW_ENERGY = 1_000_000L;
+    /** Seconds a regrowth takes while the charger has power. */
+    public static final int REGROW_SECONDS = 30;
+    /** Energy (OP) a charger pays for each health point it heals. */
+    public static final long HEAL_ENERGY = 1_000L;
+    /** Health a fed amethyst shard gives back. */
+    public static final float SHARD_HEAL = 4F;
+    /** Blocks around a charger in which a companion heals slowly. */
+    public static final int HEAL_RADIUS = 8;
+    /** Ticks between slow heals near a charger (one point each). */
+    public static final int HEAL_NEAR_TICKS = 100;
+    /** Ticks between fast heals on top of a charger (one point each). */
+    public static final int HEAL_ON_TOP_TICKS = 20;
+
+    /** The energy to regrow a companion of {@code tier} (0 Draconium): {@code base}, times 4 for each tier above. */
+    public static long regrowEnergy(long base, int tier) {
+        int t = Math.max(0, Math.min(tier, TIER_NAMES.length - 1));
+        long cost = Math.max(0, base);
+        for (int i = 0; i < t; i++) cost = cost > Long.MAX_VALUE / 4 ? Long.MAX_VALUE : cost * 4;
+        return cost;
+    }
+
+    /** The energy one tick of regrowth takes: the whole cost spread over {@code ticks}, rounded up. */
+    public static long regrowPerTick(long total, int ticks) {
+        if (total <= 0) return 0;
+        int t = Math.max(1, ticks);
+        return total / t + (total % t == 0 ? 0 : 1);
+    }
+
+    /**
+     * How often (ticks) a charger heals a companion one point: fast on top of it, slowly within {@link #HEAL_RADIUS},
+     * never further out. 0 means not at all.
+     */
+    public static int healEvery(boolean onTop, double distSqr) {
+        if (onTop) return HEAL_ON_TOP_TICKS;
+        return distSqr <= (double) HEAL_RADIUS * HEAL_RADIUS ? HEAL_NEAR_TICKS : 0;
+    }
+
+    /** True when a companion with {@code health} of {@code max} eats a shard: only when hurt, so a shard is never wasted. */
+    public static boolean eatsShard(float health, float max) {
+        return health < max;
+    }
+
+    /** Health after healing {@code amount}, never above {@code max}. */
+    public static float healed(float health, float max, float amount) {
+        return Math.min(max, health + Math.max(0, amount));
+    }
 }

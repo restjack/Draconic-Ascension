@@ -6,7 +6,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * #613: the Crystal Companion's tail mood, limit, owner rule, place health, glow and idle picks (part 1); the roles,
- * the item that sets each role, the guard chase limit and the target filter (part 2). The item data's
+ * the item that sets each role, the guard chase limit and the target filter (part 2); the regrow cost and the heal
+ * rules (part 3; the id list's rules are in {@code CompanionIdRulesTest}). The item data's
  * round trip needs the game's codecs, so it is a GameTest ({@code companion_data_round_trip}).
  */
 class CompanionRulesTest {
@@ -140,5 +141,44 @@ class CompanionRulesTest {
         assertFalse(CompanionRules.mayTarget(CompanionRules.Role.FOLLOW, zombie), "Follow never fights");
         // an untamed companion (from /summon) still counts as a companion
         assertFalse(CompanionRules.mayTarget(CompanionRules.Role.FIGHTER, new CompanionRules.Target(true, false, false, false, false, false, true, false)));
+    }
+
+    @Test
+    void regrowCostRisesFourTimesPerTier() {
+        assertEquals(1_000_000L, CompanionRules.regrowEnergy(1_000_000L, 0), "Draconium");
+        assertEquals(4_000_000L, CompanionRules.regrowEnergy(1_000_000L, 1), "Wyvern");
+        assertEquals(64_000_000L, CompanionRules.regrowEnergy(1_000_000L, 3), "Chaos");
+        assertEquals(64_000_000L, CompanionRules.regrowEnergy(1_000_000L, 9), "an unknown tier counts as the top one");
+        assertEquals(1_000_000L, CompanionRules.regrowEnergy(1_000_000L, -1), "a negative tier counts as the first");
+        assertEquals(0L, CompanionRules.regrowEnergy(0L, 2), "free when the server sets 0");
+        assertEquals(Long.MAX_VALUE, CompanionRules.regrowEnergy(Long.MAX_VALUE / 2, 3), "no overflow");
+    }
+
+    @Test
+    void regrowPerTickCoversTheWholeCost() {
+        assertEquals(1667L, CompanionRules.regrowPerTick(1_000_000L, 600), "rounded up");
+        assertTrue(CompanionRules.regrowPerTick(1_000_000L, 600) * 600 >= 1_000_000L, "the ticks pay all of it");
+        assertEquals(500L, CompanionRules.regrowPerTick(1_000L, 2));
+        assertEquals(0L, CompanionRules.regrowPerTick(0L, 600), "free");
+        assertEquals(1_000L, CompanionRules.regrowPerTick(1_000L, 0), "no time: all in one tick");
+    }
+
+    @Test
+    void chargerHealsFastOnTopSlowlyNear() {
+        assertEquals(CompanionRules.HEAL_ON_TOP_TICKS, CompanionRules.healEvery(true, 0), "on top: every second");
+        assertEquals(20, CompanionRules.HEAL_ON_TOP_TICKS);
+        assertEquals(CompanionRules.HEAL_NEAR_TICKS, CompanionRules.healEvery(false, 7.9 * 7.9), "near: every 5 seconds");
+        assertEquals(100, CompanionRules.HEAL_NEAR_TICKS);
+        assertEquals(CompanionRules.HEAL_NEAR_TICKS, CompanionRules.healEvery(false, 64), "8 blocks is still near");
+        assertEquals(0, CompanionRules.healEvery(false, 8.1 * 8.1), "further out: not at all");
+    }
+
+    @Test
+    void shardsHealOnlyWhenHurt() {
+        assertTrue(CompanionRules.eatsShard(10, 30));
+        assertFalse(CompanionRules.eatsShard(30, 30), "a shard is never wasted at full health");
+        assertEquals(14F, CompanionRules.healed(10, 30, CompanionRules.SHARD_HEAL), "a shard heals 4");
+        assertEquals(30F, CompanionRules.healed(28, 30, CompanionRules.SHARD_HEAL), "never above max");
+        assertEquals(10F, CompanionRules.healed(10, 30, -5), "a negative heal does nothing");
     }
 }

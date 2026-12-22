@@ -353,6 +353,7 @@ public final class PerfPlan {
     private static Map<String, String> skipped() {
         Map<String, String> m = new LinkedHashMap<>();
         m.put("decorative_crystal", "measured by the crystal steps of the FPS bench (deco_200_still, deco_200_animated; #365)");
+        m.put("companion_charger", "one entity box search a second, and while it holds a seed a little energy a tick; nothing more to measure per block"); // #613
         m.put("dislocator_pedestal_portal", "a portal cell: only a Portal Pedestal with a linked point opens one (no clean way to hold 200 open)");
         m.put(".*rift_lamp", "a lamp: its only tick is the vanilla lamp's short delay when its signal goes off; nothing runs while it stands");
         m.put(".*_(dislocator|rift)_tablet", "ticks only while a player carries it (one player in a bench); no world cost per placed block");
