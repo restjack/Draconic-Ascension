@@ -117,4 +117,57 @@ class CompanionIdRulesTest {
         for (State s : State.values()) assertEquals(s, State.fromId(s.id));
         assertEquals(State.GONE, State.fromId("nonsense"), "an unknown state never counts as out");
     }
+
+    // ---- part 6: clear and adopt ----
+
+    @Test
+    void clearRefusedWhileTheNewestHolderIsThere() {
+        Entry e = new Entry(State.ITEM, 7, OWNER);
+        assertEquals(CompanionIdRules.OpVerdict.NOT_LISTED, CompanionIdRules.mayClear(null, -1));
+        assertEquals(CompanionIdRules.OpVerdict.HOLDER_EXISTS, CompanionIdRules.mayClear(e, 7), "its item is in a player's inventory: not lost");
+        assertEquals(CompanionIdRules.OpVerdict.HOLDER_EXISTS, CompanionIdRules.mayClear(new Entry(State.ALIVE, 7, OWNER), 7), "out in a loaded chunk");
+        assertEquals(CompanionIdRules.OpVerdict.OK, CompanionIdRules.mayClear(e, -1), "nothing found: lost");
+        assertEquals(CompanionIdRules.OpVerdict.OK, CompanionIdRules.mayClear(e, 5), "only an old copy found: that is the one to bring back");
+        assertEquals(CompanionIdRules.OpVerdict.ALREADY_CLEARED, CompanionIdRules.mayClear(CompanionIdRules.cleared(e), -1));
+    }
+
+    @Test
+    void aClearedIdNeverMakesTwo() {
+        Entry e = CompanionIdRules.cleared(new Entry(State.CORE, 7, OWNER));
+        assertEquals(new Entry(State.CLEARED, 7, OWNER), e, "the number and owner are kept");
+        assertEquals(0, CompanionIdRules.aliveOwned(List.of(e), OWNER), "a cleared id is not out");
+        // an old copy (from a backup) takes over: above every holder from before
+        assertEquals(Verdict.OK, CompanionIdRules.check(e, 3, false, false), "any holder may take over once");
+        Entry next = CompanionIdRules.move(e, 3, State.ALIVE, null);
+        assertEquals(new Entry(State.ALIVE, 8, OWNER), next);
+        // the lost newest holder turns up later: it is an old copy now
+        assertEquals(Verdict.ALIVE_ELSEWHERE, CompanionIdRules.check(next, 7, false, false), "the lost core is refused while the other is out");
+        Entry picked = CompanionIdRules.move(next, 8, State.ITEM, null);
+        assertEquals(Verdict.STALE_COPY, CompanionIdRules.check(picked, 7, false, false), "and as an old copy after that");
+        assertNull(CompanionIdRules.adopt(picked, 7, OWNER), "a lost creature that loads is an old copy");
+        // a creature still out with the cleared id loads first: it takes over, at a number above the clear's
+        Entry back = CompanionIdRules.adopt(e, 7, OWNER);
+        assertEquals(new Entry(State.ALIVE, 8, OWNER), back, "the creature takes the next number");
+        assertEquals(Verdict.ALIVE_ELSEWHERE, CompanionIdRules.check(back, 7, false, false), "an item of the old number is refused");
+    }
+
+    @Test
+    void adoptOnlyARealOldCopy() {
+        Entry e = new Entry(State.CORE, 9, OWNER);
+        assertEquals(CompanionIdRules.OpVerdict.OK, CompanionIdRules.mayAdopt(e, true, false, -1), "restored from a backup, the core lost");
+        assertEquals(CompanionIdRules.OpVerdict.OK, CompanionIdRules.mayAdopt(e, true, false, 4), "an even older copy found does not stop it");
+        assertEquals(CompanionIdRules.OpVerdict.HOLDER_EXISTS, CompanionIdRules.mayAdopt(e, true, false, 9), "the newer core is still here: this is a copy");
+        assertEquals(CompanionIdRules.OpVerdict.OTHER_OUT, CompanionIdRules.mayAdopt(e, true, true, 9), "another one is out");
+        assertEquals(CompanionIdRules.OpVerdict.ALREADY_CURRENT, CompanionIdRules.mayAdopt(new Entry(State.ALIVE, 9, OWNER), false, false, -1), "not a copy");
+        assertEquals(CompanionIdRules.OpVerdict.OK, CompanionIdRules.mayAdopt(CompanionIdRules.cleared(e), true, false, 9), "a cleared id may be adopted");
+        // adopting is a move to ALIVE: the creature gets the next number, so the older holders are copies
+        Entry after = CompanionIdRules.move(e, 2, State.ALIVE, OWNER);
+        assertEquals(10, after.gen());
+        assertEquals(Verdict.ALIVE_ELSEWHERE, CompanionIdRules.check(after, 9, false, false), "the old core is refused while it is out");
+    }
+
+    @Test
+    void clearedSavesByName() {
+        assertEquals(State.CLEARED, State.fromId(State.CLEARED.id));
+    }
 }

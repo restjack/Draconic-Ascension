@@ -31,7 +31,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Crystal Companion registration (#613 part 1): the entity {@code crystal_companion}, its item (the creature while
  * picked up) and the item's data component. Part 3: the Dormant Crystal Core and Crystal Seed items and the Companion
- * Charger block. Part 5: the upgrade recipe type. The recipe is behind the {@code crystalCompanion} feature switch; the
+ * Charger block. Part 5: the upgrade recipe type. Part 6: the Companion Whistle. The recipe is behind the {@code crystalCompanion} feature switch; the
  * entity and item are always registered, like every switched feature. Numbers in [crystalCompanion] of the server
  * config ({@link CompanionConfig}).
  */
@@ -69,6 +69,10 @@ public final class Companions {
     /** Part 3: the Crystal Seed, a core after the water and glowstone ritual; regrows in a Companion Charger. */
     public static final DeferredHolder<Item, CompanionCoreItem> SEED = ITEMS.register("companion_seed",
             id -> new CompanionCoreItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).rarity(Rarity.RARE).stacksTo(1).fireResistant(), CompanionLoop.SEED));
+
+    /** Part 6: the Companion Whistle, which calls its user's companions back to them. */
+    public static final DeferredHolder<Item, CompanionWhistleItem> WHISTLE = ITEMS.register("companion_whistle",
+            id -> new CompanionWhistleItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).rarity(Rarity.UNCOMMON).stacksTo(1)));
 
     /** Part 3: the Companion Charger, a dark steel block that regrows a companion from its seed, for power. */
     public static final DeferredHolder<Block, CompanionChargerBlock> CHARGER = BLOCKS.register("companion_charger",

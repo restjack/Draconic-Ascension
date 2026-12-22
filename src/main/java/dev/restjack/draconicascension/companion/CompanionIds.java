@@ -118,16 +118,45 @@ public final class CompanionIds extends SavedData {
         return next.gen();
     }
 
-    /** A creature loaded from the world: true when it is the companion's current holder, false when it is an old copy. */
-    public boolean adopt(UUID id, long gen, UUID owner, Level level, BlockPos pos) {
+    /**
+     * A creature of generation {@code gen} loaded from the world: the generation it holds from now on (its own, or a
+     * higher one when it takes over a cleared id, part 6), or -1 when it is an old copy.
+     */
+    public long adopt(UUID id, long gen, UUID owner, Level level, BlockPos pos) {
         CompanionIdRules.Entry before = entries.get(id), after = CompanionIdRules.adopt(before, gen, owner);
-        if (after == null) return false;
+        if (after == null) return -1;
         if (!after.equals(before)) {
             entries.put(id, after);
             setDirty();
         }
         seen(id, level, pos);
-        return true;
+        return after.gen();
+    }
+
+    // ---- part 6: the op command ----
+
+    /** Every id on the list with its entry, for {@code /da companion list}. */
+    public Map<UUID, CompanionIdRules.Entry> entries() {
+        return java.util.Collections.unmodifiableMap(entries);
+    }
+
+    /** Where the creature was last seen while out ("dimension|packed pos"), or null. */
+    public String seenAt(UUID id) {
+        return seen.get(id);
+    }
+
+    /** An op cleared the id ({@link CompanionIdRules#cleared}); the next holder to move takes over. */
+    public void clear(UUID id) {
+        CompanionIdRules.Entry e = entries.get(id);
+        if (e == null) return;
+        entries.put(id, CompanionIdRules.cleared(e));
+        seen.remove(id);
+        setDirty();
+    }
+
+    /** Every holder kept for an offline owner, by owner. */
+    public Map<UUID, List<Pending>> pending() {
+        return java.util.Collections.unmodifiableMap(pending);
     }
 
     /** Remembers where the creature is (placed, loaded, or its chunk unloading). */

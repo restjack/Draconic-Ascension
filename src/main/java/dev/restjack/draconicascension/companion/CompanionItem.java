@@ -80,6 +80,9 @@ public class CompanionItem extends Item {
         CompanionIds.get(server.getServer()).seen(data.id(), server, at);
         stack.shrink(1); // always, also in creative: one creature, one item
         level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 1.0F, 1.0F);
+        // part 6: the milestones (the first companion, and its tier for one upgraded before)
+        CompanionAdvancements.fire(server.getServer(), player.getUUID(), CompanionAdvancements.PLACED);
+        CompanionAdvancements.tier(server.getServer(), player.getUUID(), data.tier());
         return InteractionResult.SUCCESS_SERVER;
     }
 
@@ -113,10 +116,14 @@ public class CompanionItem extends Item {
         CompanionRules.Role role = data == null ? CompanionRules.Role.FOLLOW : data.role();
         tips.add(Component.translatable(k + "role", Component.translatable(k + "role." + role.id)).withStyle(ChatFormatting.GRAY));
         if (data != null) chestLine(data).ifPresent(tips::add);
+        if (data != null && data.dye() != CompanionData.NO_DYE) // part 6
+            tips.add(Component.translatable(k + "dye", Component.translatable("color.minecraft." + net.minecraft.world.item.DyeColor.byId(data.dye()).getSerializedName()))
+                    .withStyle(ChatFormatting.GRAY));
         tips.detail(Component.translatable(k + "tier", Component.translatable(k + "tier." + tier)).withStyle(ChatFormatting.DARK_PURPLE));
         if (data != null) tierLines(data, context, true).forEach(tips::detail);
         tips.detail(Component.translatable(k + "place").withStyle(ChatFormatting.DARK_GRAY));
         tips.detail(Component.translatable(k + "roles").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable(k + "dye_how").withStyle(ChatFormatting.DARK_GRAY));
         tips.into(tip);
     }
 

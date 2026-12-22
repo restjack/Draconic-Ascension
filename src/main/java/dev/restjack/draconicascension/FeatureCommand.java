@@ -56,6 +56,7 @@ public final class FeatureCommand {
                 .then(WardCommand.node()) // #547: /da ward list|show|off|on
                 .then(CelestialCommand.node()) // #548: /da celestial [clear [<dimension> <pos>]]
                 .then(RetrogenCommand.node()) // #549: /da retrogen [show]
+                .then(dev.restjack.draconicascension.companion.CompanionCommand.node()) // #613 part 6: /da companion list|clear|adopt
                 .then(Commands.literal("feature").executes(FeatureCommand::list)
                         .then(Commands.argument("key", StringArgumentType.word())
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Features.ALL.stream().map(Features.Feature::key), b))

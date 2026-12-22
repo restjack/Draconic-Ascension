@@ -344,4 +344,57 @@ class CompanionRulesTest {
         assertEquals(0, CompanionRules.lastStandLeft(5000 + day + 5, 5000));
         assertEquals(0, CompanionRules.lastStandLeft(10, CompanionRules.NEVER));
     }
+
+    // ---- part 6 ----
+
+    @Test
+    void whistleCallsOnlyFollowersThatAreReachable() {
+        assertEquals(CompanionRules.Call.CALL, CompanionRules.whistle(CompanionRules.Role.FOLLOW, false, false, true, true));
+        assertEquals(CompanionRules.Call.CALL, CompanionRules.whistle(CompanionRules.Role.FIGHTER, false, false, true, true));
+        assertEquals(CompanionRules.Call.STAYS, CompanionRules.whistle(CompanionRules.Role.FOLLOW, true, false, true, true), "sitting");
+        assertEquals(CompanionRules.Call.STAYS, CompanionRules.whistle(CompanionRules.Role.FOLLOW, false, true, true, true), "on a lead");
+        for (CompanionRules.Role r : new CompanionRules.Role[]{CompanionRules.Role.GUARD, CompanionRules.Role.FARMER, CompanionRules.Role.COLLECTOR})
+            assertEquals(CompanionRules.Call.STAYS, CompanionRules.whistle(r, false, false, true, true), r + " stays at its place");
+        assertEquals(CompanionRules.Call.OTHER_DIMENSION, CompanionRules.whistle(CompanionRules.Role.FOLLOW, false, false, false, true));
+        assertEquals(CompanionRules.Call.UNLOADED, CompanionRules.whistle(CompanionRules.Role.FOLLOW, false, false, false, false), "never loads a chunk");
+    }
+
+    @Test
+    void stemFruitAndCocoa() {
+        // a fruit at the origin, the stem east of it (dx +1) facing west (-1): its fruit
+        assertTrue(CompanionRules.stemFaces(1, 0, -1, 0));
+        assertTrue(CompanionRules.stemFaces(0, -1, 0, 1));
+        assertFalse(CompanionRules.stemFaces(1, 0, 1, 0), "the stem faces away: another block's fruit");
+        assertFalse(CompanionRules.stemFaces(1, 0, 0, 1), "faces sideways");
+        assertFalse(CompanionRules.stemFaces(0, 0, 0, 0));
+        assertTrue(CompanionRules.replants(CompanionRules.Harvest.CROP));
+        assertTrue(CompanionRules.replants(CompanionRules.Harvest.COCOA), "cocoa is planted again on its log");
+        assertFalse(CompanionRules.replants(CompanionRules.Harvest.FRUIT), "a fruit grows back from its stem: nothing planted, the stem kept");
+        assertTrue(CompanionRules.ripe(2, CompanionRules.COCOA_MAX_AGE));
+        assertFalse(CompanionRules.ripe(1, CompanionRules.COCOA_MAX_AGE));
+        assertTrue(CompanionRules.wantsBonemeal(1, CompanionRules.COCOA_MAX_AGE));
+    }
+
+    @Test
+    void givenXpIsNeverTakenBack() {
+        assertTrue(CompanionRules.mayTakeOrb(false), "a mob's orb");
+        assertFalse(CompanionRules.mayTakeOrb(true), "an orb a companion gave its owner");
+        assertTrue(CompanionRules.receivesXp(false, false));
+        assertFalse(CompanionRules.receivesXp(true, false), "never a fake player (a machine)");
+        assertFalse(CompanionRules.receivesXp(false, true), "never a spectator");
+        assertEquals("draconicascension:companion_given", CompanionRules.GIVEN_XP);
+    }
+
+    @Test
+    void dyeRules() {
+        assertEquals(CompanionRules.NO_DYE, CompanionRules.clampDye(-5));
+        assertEquals(CompanionRules.NO_DYE, CompanionRules.clampDye(16), "an unknown colour reads as none");
+        assertEquals(15, CompanionRules.clampDye(15));
+        assertEquals(4, CompanionRules.dyeAfter(4, false));
+        assertEquals(CompanionRules.NO_DYE, CompanionRules.dyeAfter(4, true), "sneaking washes it off");
+        assertTrue(CompanionRules.dyeChanges(CompanionRules.NO_DYE, 4, false));
+        assertFalse(CompanionRules.dyeChanges(4, 4, false), "the same colour again uses no dye");
+        assertFalse(CompanionRules.dyeChanges(CompanionRules.NO_DYE, 4, true), "nothing to wash off");
+        assertTrue(CompanionRules.dyeChanges(4, 7, true));
+    }
 }

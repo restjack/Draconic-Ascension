@@ -36,9 +36,17 @@ class QuestPathTest {
     private static final Path PACK_QUESTS = RES.resolve("draconicascension/install/config/ftbquests/quests/chapters");
     private static final String NS = "draconicascension:";
 
+    private static final String COMPANION_LATER = "the Crystal Companion's branch: quests follow once the feature is on by default";
+
     /** Advancements with no quest, and why. */
-    private static final Map<String, String> SKIPPED = Map.of(
-            "chaos_crop_harvested", "needs Mystical Agriculture, and FTB Quests can't check a mod is loaded: the quest would show a missing item");
+    private static final Map<String, String> SKIPPED = Map.ofEntries(
+            Map.entry("chaos_crop_harvested", "needs Mystical Agriculture, and FTB Quests can't check a mod is loaded: the quest would show a missing item"),
+            // #613 part 6: the Crystal Companion is still off by default while it is tried in game; its quests come with
+            // the switch's default (the advancements are DA triggers, so the quests would be tick-offs)
+            Map.entry("companion_first", COMPANION_LATER), Map.entry("companion_harvest", COMPANION_LATER),
+            Map.entry("companion_regrown", COMPANION_LATER), Map.entry("companion_tier_wyvern", COMPANION_LATER),
+            Map.entry("companion_tier_draconic", COMPANION_LATER), Map.entry("companion_tier_chaos", COMPANION_LATER),
+            Map.entry("companion_last_stand", COMPANION_LATER));
 
     private static JsonObject json(Path p) throws IOException {
         return JsonParser.parseString(Files.readString(p)).getAsJsonObject();

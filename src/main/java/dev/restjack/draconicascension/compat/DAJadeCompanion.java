@@ -97,6 +97,7 @@ final class DAJadeCompanion {
                 t.putLong("standLeft", CompanionRules.lastStandLeft(c.level().getGameTime(), c.lastStand()));
             t.putString("owner", c.ownerName());
             t.putString("role", c.role().id);
+            if (c.stale()) t.putBoolean("stale", true); // part 6: an old copy, which an op can adopt
             if (c.role() == CompanionRules.Role.GUARD) t.putInt("radius", CompanionConfig.guardRadius());
             if (c.role().works()) {
                 t.putInt("radius", c.workRadius());
@@ -159,6 +160,8 @@ final class DAJadeCompanion {
             }
             Component owner = JadeLines.ownerDetail(true, t.getStringOr("owner", ""));
             if (owner != null) tooltip.add(owner);
+            if (t.getBooleanOr("stale", false))
+                tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.stale").withStyle(ChatFormatting.RED));
         }
 
         @Override

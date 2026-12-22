@@ -108,7 +108,11 @@ public final class CommandHelp {
             op("/da celestial clear <dimension> <pos>", "da.celestial.clear"),
             // retrogen status (admins, #549)
             op("/da retrogen", "da.retrogen"),
-            op("/da retrogen show", "da.retrogen.show"));
+            op("/da retrogen show", "da.retrogen.show"),
+            // Crystal Companion ids (admins, #613 part 6)
+            op("/da companion list [<player>]", "da.companion.list"),
+            op("/da companion clear <id>", "da.companion.clear"),
+            op("/da companion adopt [<id>]", "da.companion.adopt"));
 
     /** The rows help shows for a typed start ("/rift", "/rift party", "/rift set <channel>"), in table order. */
     public static List<Entry> under(String prefix, boolean isOp) {

@@ -32,10 +32,14 @@ import java.util.UUID;
  * @param chest     the linked chest of a Farmer or Collector (part 4), with its dimension; empty when none was linked
  * @param lastStand the game time of its last stand (part 5), {@link CompanionRules#NEVER} when never used
  * @param pouch     a worker's carry pouch (part 5); kept through pick-up and the charger, dropped when it dies
+ * @param dye       the dye colour of its crystals (part 6, a {@code DyeColor} id), {@link #NO_DYE} for the tier's own
  */
 public record CompanionData(UUID id, int tier, float health, String name, Optional<UUID> owner, String ownerName,
                             CompanionRules.Role role, long gen, Optional<GlobalPos> chest, long lastStand,
-                            ItemContainerContents pouch) {
+                            ItemContainerContents pouch, int dye) {
+    /** No dye: the crystals have the tier's own colour. */
+    public static final int NO_DYE = CompanionRules.NO_DYE;
+
     private static final Codec<CompanionRules.Role> ROLE_CODEC = Codec.STRING.xmap(CompanionRules.Role::fromId, r -> r.id);
 
     public static final Codec<CompanionData> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -49,7 +53,8 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
             Codec.LONG.optionalFieldOf("gen", 0L).forGetter(CompanionData::gen),
             GlobalPos.CODEC.optionalFieldOf("chest").forGetter(CompanionData::chest),
             Codec.LONG.optionalFieldOf("last_stand", CompanionRules.NEVER).forGetter(CompanionData::lastStand),
-            ItemContainerContents.CODEC.optionalFieldOf("pouch", ItemContainerContents.EMPTY).forGetter(CompanionData::pouch)
+            ItemContainerContents.CODEC.optionalFieldOf("pouch", ItemContainerContents.EMPTY).forGetter(CompanionData::pouch),
+            Codec.INT.optionalFieldOf("dye", NO_DYE).forGetter(CompanionData::dye)
     ).apply(i, CompanionData::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CompanionData> STREAM_CODEC = StreamCodec.composite(
@@ -64,6 +69,7 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
             ByteBufCodecs.optional(GlobalPos.STREAM_CODEC), CompanionData::chest,
             ByteBufCodecs.VAR_LONG, CompanionData::lastStand,
             ItemContainerContents.STREAM_CODEC, CompanionData::pouch,
+            ByteBufCodecs.VAR_INT, CompanionData::dye,
             CompanionData::new);
 
     public CompanionData {
@@ -73,11 +79,12 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
         role = role == null ? CompanionRules.Role.FOLLOW : role;
         chest = chest == null ? Optional.empty() : chest;
         pouch = pouch == null ? ItemContainerContents.EMPTY : pouch;
+        dye = CompanionRules.clampDye(dye);
     }
 
     /** Data with no last stand used and an empty pouch (parts 1 to 4). */
     public CompanionData(UUID id, int tier, float health, String name, Optional<UUID> owner, String ownerName, CompanionRules.Role role, long gen, Optional<GlobalPos> chest) {
-        this(id, tier, health, name, owner, ownerName, role, gen, chest, CompanionRules.NEVER, ItemContainerContents.EMPTY);
+        this(id, tier, health, name, owner, ownerName, role, gen, chest, CompanionRules.NEVER, ItemContainerContents.EMPTY, NO_DYE);
     }
 
     /** Data with no linked chest (parts 1 to 3). */
@@ -92,17 +99,22 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
 
     /** The same companion held by a holder of generation {@code newGen}, at full health (0) or {@code newHealth}. */
     public CompanionData withGen(long newGen, float newHealth) {
-        return new CompanionData(id, tier, newHealth, name, owner, ownerName, role, newGen, chest, lastStand, pouch);
+        return new CompanionData(id, tier, newHealth, name, owner, ownerName, role, newGen, chest, lastStand, pouch, dye);
     }
 
     /** The same companion one or more tiers up (part 5): everything else kept. */
     public CompanionData withTier(int newTier) {
-        return new CompanionData(id, CompanionRules.clampTier(newTier), health, name, owner, ownerName, role, gen, chest, lastStand, pouch);
+        return new CompanionData(id, CompanionRules.clampTier(newTier), health, name, owner, ownerName, role, gen, chest, lastStand, pouch, dye);
     }
 
     /** The same companion with an empty pouch (its items dropped where it died). */
     public CompanionData withoutPouch() {
-        return new CompanionData(id, tier, health, name, owner, ownerName, role, gen, chest, lastStand, ItemContainerContents.EMPTY);
+        return new CompanionData(id, tier, health, name, owner, ownerName, role, gen, chest, lastStand, ItemContainerContents.EMPTY, dye);
+    }
+
+    /** The same companion with its crystals dyed {@code newDye} (a dye colour id, or {@link #NO_DYE}). */
+    public CompanionData withDye(int newDye) {
+        return new CompanionData(id, tier, health, name, owner, ownerName, role, gen, chest, lastStand, pouch, newDye);
     }
 
     /** The items in the pouch, copies, without the empty slots. */

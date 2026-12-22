@@ -59,7 +59,8 @@ if [ -n "${DA_LAND_GUARD:-}" ] && [ -f "$DA_LAND_GUARD" ]; then
   [ -z "$hit" ] || fail guard "$hit"
 fi
 crlf=""
-for f in $(git diff --name-only --diff-filter=M origin/main...HEAD); do
+# Text files only: binary files (numstat "-") such as PNGs can hold CR bytes by chance.
+for f in $(git diff --numstat --diff-filter=M origin/main...HEAD | awk '$1 != "-" {print $3}'); do
   if git show "origin/main:$f" 2>/dev/null | grep -q $'\r'; then
     n="$(git show "HEAD:$f" | grep -c $'\r$')"; t="$(git show "HEAD:$f" | wc -l)"
     [ "$n" -ge "$t" ] || crlf="$crlf $f"

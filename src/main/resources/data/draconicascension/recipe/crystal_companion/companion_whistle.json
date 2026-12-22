@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalCompanion"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "draconicevolution:draconium_ingot",
+    "minecraft:amethyst_shard",
+    "minecraft:amethyst_shard",
+    "minecraft:bone"
+  ],
+  "result": {
+    "count": 1,
+    "id": "draconicascension:companion_whistle"
+  }
+}

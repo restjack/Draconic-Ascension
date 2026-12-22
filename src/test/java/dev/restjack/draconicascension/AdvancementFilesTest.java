@@ -55,7 +55,16 @@ class AdvancementFilesTest {
             Map.entry("enchanter", Set.of("enchanter")), Map.entry("repair_station", Set.of("repairStation")),
             Map.entry("soul_spawner", Set.of("soulSpawner")),
             Map.entry("guardian_respawned", Set.of("guardianRespawn")), Map.entry("chaos_crop_harvested", Set.of("chaosCrop")),
-            Map.entry("chaotic_gear", Set.of()), Map.entry("rift_nexus", Set.of("riftNexus")));
+            Map.entry("chaotic_gear", Set.of()), Map.entry("rift_nexus", Set.of("riftNexus")),
+            // #613 part 6: the Crystal Companion's branch, from tier_drake
+            Map.entry("companion_first", Set.of("crystalCompanion")), Map.entry("companion_harvest", Set.of("crystalCompanion")),
+            Map.entry("companion_regrown", Set.of("crystalCompanion")), Map.entry("companion_tier_wyvern", Set.of("crystalCompanion")),
+            Map.entry("companion_tier_draconic", Set.of("crystalCompanion")), Map.entry("companion_tier_chaos", Set.of("crystalCompanion")),
+            Map.entry("companion_last_stand", Set.of("crystalCompanion")));
+
+    /** #613 part 6: the Crystal Companion's own small branch, counted apart from #444's tier path. */
+    private static final String COMPANION = "companion_";
+    private static final int COMPANION_MAX = 8;
 
     private static Map<String, JsonObject> files() throws IOException {
         Map<String, JsonObject> out = new TreeMap<>();
@@ -145,10 +154,16 @@ class AdvancementFilesTest {
         }
     }
 
-    /** #444: a tier path of about 25-40, and most of it shows with the default switches. */
+    /**
+     * #444: a tier path of about 25-40, and most of it shows with the default switches. #613 part 6: the Crystal
+     * Companion's branch is counted apart (at most {@link #COMPANION_MAX}), so the tier path keeps its size.
+     */
     @Test
     void treeSize() throws IOException {
-        Map<String, JsonObject> files = files();
+        Map<String, JsonObject> files = new TreeMap<>(files());
+        long companion = files.keySet().stream().filter(k -> k.startsWith(COMPANION)).count();
+        assertTrue(companion > 0 && companion <= COMPANION_MAX, companion + " Crystal Companion advancements; keep the branch small");
+        files.keySet().removeIf(k -> k.startsWith(COMPANION));
         assertTrue(files.size() >= 25 && files.size() <= 40, files.size() + " advancements with every switch on; #444 asks for 25-40");
         int byDefault = 0;
         for (JsonObject a : files.values()) {

@@ -339,7 +339,7 @@ public final class CompanionWorkGameTests {
         h.assertValueEqual(CompanionWork.seedFor(level, h.absolutePos(wart), w), Items.NETHER_WART, "nether wart is planted by");
         h.assertFalse(CompanionWork.isRipe(Blocks.NETHER_WART.defaultBlockState()), "young nether wart");
         h.assertFalse(CompanionWork.isCrop(Blocks.SHORT_GRASS.defaultBlockState()), "grass is no crop");
-        h.assertFalse(CompanionWork.isCrop(Blocks.MELON.defaultBlockState()), "a melon is no crop (left for later)");
+        h.assertFalse(CompanionWork.isCrop(Blocks.MELON.defaultBlockState()), "a melon is no crop (its stem tells the fruit apart, part 6)");
         h.succeed();
     }
 

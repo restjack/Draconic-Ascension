@@ -484,4 +484,98 @@ public final class CompanionRules {
         if (last < 0 || now < last) return 0;
         return Math.max(0, LAST_STAND_COOLDOWN - (now - last));
     }
+
+    // ---- part 6: the whistle, more crops, the given XP, dyes ----
+
+    /** What the Companion Whistle does with one of its owner's companions. */
+    public enum Call {
+        /** Called back: it jumps to its owner (a Follow or Fighter companion, standing, in the owner's dimension). */
+        CALL,
+        /** Stays where it is: it sits, guards, works at a chest or is on a lead (it was put there on purpose). */
+        STAYS,
+        /** In another dimension: not called (moving a creature between dimensions is left to portals). */
+        OTHER_DIMENSION,
+        /** In a chunk that is not loaded: not called (the whistle never loads chunks). */
+        UNLOADED
+    }
+
+    /** The whistle's rule for one companion. */
+    public static Call whistle(Role role, boolean sitting, boolean leashed, boolean sameDimension, boolean loaded) {
+        if (!loaded) return Call.UNLOADED;
+        if (!sameDimension) return Call.OTHER_DIMENSION;
+        if (sitting || leashed || !(role == Role.FOLLOW || role == Role.FIGHTER)) return Call.STAYS;
+        return Call.CALL;
+    }
+
+    /** Ticks the whistle rests after a call. */
+    public static final int WHISTLE_COOLDOWN = 40;
+
+    /** A called companion closer than this (blocks) to its owner is left where it is (it is near already). */
+    public static final double WHISTLE_NEAR = 4.0;
+
+    /** What a Farmer harvests at a block. */
+    public enum Harvest {
+        /** A crop block (or nether wart): broken and planted again. */
+        CROP,
+        /** Cocoa on a jungle log: broken and planted again facing the same log. */
+        COCOA,
+        /** A melon or pumpkin grown by a stem: only the fruit block is taken; the stem is never touched. */
+        FRUIT
+    }
+
+    /** True when a harvest of {@code kind} plants again (a fruit grows back from its stem by itself). */
+    public static boolean replants(Harvest kind) {
+        return kind != Harvest.FRUIT;
+    }
+
+    /**
+     * True when a fruit block is grown by the attached stem {@code dx, dz} away from it: the stem faces it, so the
+     * stem's facing ({@code faceX, faceZ}) points back from the stem to the fruit. A melon or pumpkin a player placed
+     * next to nothing, or next to a stem that faces elsewhere, is left alone.
+     */
+    public static boolean stemFaces(int dx, int dz, int faceX, int faceZ) {
+        return (dx != 0 || dz != 0) && faceX == -dx && faceZ == -dz;
+    }
+
+    /** Cocoa is ripe at age 2, its full age. */
+    public static final int COCOA_MAX_AGE = 2;
+
+    /**
+     * The persistent-data flag on an XP orb a companion gave its owner: no companion takes such an orb again (so the
+     * Collector never takes back what it just gave, also when the owner can't pick it up).
+     */
+    public static final String GIVEN_XP = "draconicascension:companion_given";
+
+    /** True when a Collector may take an XP orb: never one a companion already gave out. */
+    public static boolean mayTakeOrb(boolean givenByCompanion) {
+        return !givenByCompanion;
+    }
+
+    /** True when a Collector gives its held XP to {@code player}: a real player in survival or creative, not a spectator. */
+    public static boolean receivesXp(boolean fakePlayer, boolean spectator) {
+        return !fakePlayer && !spectator;
+    }
+
+    /** The 16 dye colours ({@code DyeColor} ids 0 to 15). */
+    public static final int DYES = 16;
+    /** No dye: the crystals have the tier's own colour. */
+    public static final int NO_DYE = -1;
+
+    /** A stored dye kept to a real colour; anything else reads as no dye ({@link CompanionData#NO_DYE}). */
+    public static int clampDye(int dye) {
+        return dye >= 0 && dye < DYES ? dye : NO_DYE;
+    }
+
+    /**
+     * The dye after the owner uses a dye of colour {@code used} ({@code wash}: sneaking, which washes it off): the new
+     * colour, or {@link CompanionData#NO_DYE}.
+     */
+    public static int dyeAfter(int used, boolean wash) {
+        return wash ? NO_DYE : clampDye(used);
+    }
+
+    /** True when a dye of colour {@code used} changes a companion dyed {@code current} (the same colour again uses none). */
+    public static boolean dyeChanges(int current, int used, boolean wash) {
+        return dyeAfter(used, wash) != clampDye(current);
+    }
 }

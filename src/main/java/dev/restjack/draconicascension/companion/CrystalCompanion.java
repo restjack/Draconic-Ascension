@@ -106,6 +106,8 @@ public class CrystalCompanion extends TamableAnimal {
     private @Nullable UUID companionId;
     /** The tier, synced so the client draws the right size, shards and colours (part 5). */
     private static final EntityDataAccessor<Integer> DATA_TIER = SynchedEntityData.defineId(CrystalCompanion.class, EntityDataSerializers.INT);
+    /** The dye colour of its crystals (part 6), synced for the renderer; {@link CompanionData#NO_DYE} for the tier's own. */
+    private static final EntityDataAccessor<Integer> DATA_DYE = SynchedEntityData.defineId(CrystalCompanion.class, EntityDataSerializers.INT);
     /** The Chaos bite's damage type (part 5): in DE's chaotic tag, and it goes through armour. */
     public static final ResourceKey<DamageType> CHAOS_BITE = ResourceKey.create(Registries.DAMAGE_TYPE,
             Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "companion_chaos"));
@@ -163,6 +165,7 @@ public class CrystalCompanion extends TamableAnimal {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_TIER, 0);
+        builder.define(DATA_DYE, CompanionData.NO_DYE);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -466,7 +469,9 @@ public class CrystalCompanion extends TamableAnimal {
             // part 3: join the world's list (a creature from before it), or find out it is an old copy
             listed = true;
             var ref = getOwnerReference();
-            stale = !CompanionIds.get(level.getServer()).adopt(companionId(), gen, ref == null ? null : ref.getUUID(), level, blockPosition());
+            long held = CompanionIds.get(level.getServer()).adopt(companionId(), gen, ref == null ? null : ref.getUUID(), level, blockPosition());
+            stale = held < 0;
+            if (!stale) gen = held; // part 6: a cleared id taken over gets a number above every older holder
         }
         if (role.works()) work.tick(level);
         // once a second: keep the guard area in step with the config and a lead, and let go of a target that left it
@@ -507,6 +512,15 @@ public class CrystalCompanion extends TamableAnimal {
         if (a != null) a.setBaseValue(st.scale());
         refreshDimensions(); // at once (the attribute change would only do it on the next tick)
         if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+    }
+
+    /** The dye colour id of its crystals (part 6), or {@link CompanionData#NO_DYE}. */
+    public int dye() {
+        return entityData.get(DATA_DYE);
+    }
+
+    public void setDye(int dye) {
+        entityData.set(DATA_DYE, CompanionRules.clampDye(dye));
     }
 
     /** The Farmer and Collector's work radius: the server's, with the tier's bonus. */
@@ -625,7 +639,7 @@ public class CrystalCompanion extends TamableAnimal {
         Component name = getCustomName();
         return new CompanionData(companionId(), tier(), health, name == null ? "" : name.getString(),
                 ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName(), role, gen, Optional.ofNullable(chest),
-                lastStand, ItemContainerContents.fromItems(pouch));
+                lastStand, ItemContainerContents.fromItems(pouch), dye());
     }
 
     /** Sets up a creature placed from its item by {@code player}, who owns it from now on. */
@@ -634,6 +648,7 @@ public class CrystalCompanion extends TamableAnimal {
         setTier(data.tier());
         lastStand = data.lastStand();
         loadPouch(data.pouch());
+        setDye(data.dye());
         setTame(true, true);
         setOwner(player);
         ownerName = player.getName().getString();
@@ -658,6 +673,7 @@ public class CrystalCompanion extends TamableAnimal {
         setTier(data.tier());
         lastStand = data.lastStand();
         loadPouch(data.pouch());
+        setDye(data.dye());
         setTame(true, true);
         data.owner().ifPresent(o -> setOwnerReference(net.minecraft.world.entity.EntityReference.of(o)));
         ownerName = data.ownerName();
@@ -693,6 +709,7 @@ public class CrystalCompanion extends TamableAnimal {
         if (guardPos != null) output.store("GuardPos", BlockPos.CODEC, guardPos);
         if (chest != null) output.store("Chest", GlobalPos.CODEC, chest);
         if (storedXp > 0) output.putInt("StoredXp", storedXp);
+        if (dye() != CompanionData.NO_DYE) output.putInt("Dye", dye());
     }
 
     @Override
@@ -708,6 +725,7 @@ public class CrystalCompanion extends TamableAnimal {
         guardPos = role == CompanionRules.Role.GUARD ? input.read("GuardPos", BlockPos.CODEC).orElse(blockPosition()) : null;
         chest = input.read("Chest", GlobalPos.CODEC).orElse(null);
         storedXp = Math.max(0, input.getIntOr("StoredXp", 0));
+        setDye(input.getIntOr("Dye", CompanionData.NO_DYE));
         updateAtWork();
         applyGuardArea();
     }
@@ -721,6 +739,8 @@ public class CrystalCompanion extends TamableAnimal {
         CompanionRules.Role newRole = hand == InteractionHand.MAIN_HAND && isTame() ? roleFor(player.getItemInHand(hand)) : null;
         if (newRole != null) return orderRole(player, newRole);
         if (isTame() && player.getItemInHand(hand).is(Items.AMETHYST_SHARD)) return feed(player, player.getItemInHand(hand));
+        if (isTame() && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.DyeItem)
+            return dyeWith(player, player.getItemInHand(hand));
         if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) return super.mobInteract(player, hand);
         if (!isTame()) return super.mobInteract(player, hand);
         if (!ownedBy(player)) {
@@ -770,6 +790,70 @@ public class CrystalCompanion extends TamableAnimal {
     }
 
     /**
+     * Part 6: the owner right-clicks it with a dye: its crystals and their glow take the dye's colour (one dye is used,
+     * not in creative); sneaking washes the colour off again (no dye used). It keeps the colour when picked up, as a
+     * core and a seed, and when it regrows or is upgraded.
+     */
+    private InteractionResult dyeWith(Player player, ItemStack stack) {
+        if (!ownedBy(player)) {
+            if (!level().isClientSide())
+                Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.not_yours", ownerName());
+            return InteractionResult.SUCCESS;
+        }
+        net.minecraft.world.item.DyeColor colour = stack.get(net.minecraft.core.component.DataComponents.DYE);
+        if (colour == null) return InteractionResult.PASS;
+        boolean wash = player.isSecondaryUseActive();
+        if (!CompanionRules.dyeChanges(dye(), colour.getId(), wash)) return InteractionResult.PASS;
+        if (level().isClientSide()) return InteractionResult.SUCCESS;
+        setDye(CompanionRules.dyeAfter(colour.getId(), wash));
+        if (!wash) stack.consume(1, player);
+        playSound(wash ? SoundEvents.BUCKET_EMPTY : SoundEvents.DYE_USE, 1.0F, 1.0F);
+        Feedback.bar(player, Feedback.Kind.DONE, wash ? "msg.draconicascension.crystal_companion.dye.washed" : "msg.draconicascension.crystal_companion.dye.set",
+                Component.translatable("color.minecraft." + colour.getSerializedName()));
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /**
+     * Part 6: the whistle calls it to {@code owner}: it jumps to a free spot 2 or 3 blocks from them (the vanilla
+     * teleport rules: walkable ground, no leaves, room for its box), drops its target and stops walking. False when no
+     * spot was free.
+     */
+    public boolean callTo(Player owner) {
+        BlockPos at = owner.blockPosition();
+        for (int attempt = 0; attempt < 20; attempt++) {
+            int dx = random.nextIntBetweenInclusive(-3, 3), dz = random.nextIntBetweenInclusive(-3, 3);
+            if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
+            BlockPos p = at.offset(dx, random.nextIntBetweenInclusive(-1, 1), dz);
+            if (!canStandAt(p)) continue;
+            setTarget(null);
+            navigation.stop();
+            snapTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, getYRot(), getXRot());
+            if (level() instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + getBbHeight() * 0.5, getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+                CompanionIds.get(sl.getServer()).seen(companionId(), sl, p);
+            }
+            playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.5F);
+            return true;
+        }
+        return false;
+    }
+
+    /** The vanilla tamed-animal teleport check: walkable, not on leaves, room for its box. */
+    private boolean canStandAt(BlockPos p) {
+        if (net.minecraft.world.level.pathfinder.WalkNodeEvaluator.getPathTypeStatic(this, p) != PathType.WALKABLE) return false;
+        if (level().getBlockState(p.below()).getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) return false;
+        return level().noCollision(this, getBoundingBox().move(p.subtract(blockPosition())));
+    }
+
+    /**
+     * Part 6: an op adopted this old copy ({@code /da companion adopt}): the list moved on to it ({@code newGen}), so it
+     * can be picked up and leaves a core again.
+     */
+    public void adopted(long newGen) {
+        setGen(newGen);
+    }
+
+    /**
      * Part 3: anyone may feed it an amethyst shard while it is hurt: it heals {@link CompanionRules#SHARD_HEAL} and the
      * shard is used up (not in creative). A shard is never used on a companion at full health.
      */
@@ -796,7 +880,7 @@ public class CrystalCompanion extends TamableAnimal {
         ItemStack stack = new ItemStack(Companions.ITEM.get());
         stack.set(Companions.DATA.get(), toData(getHealth()).withGen(next, getHealth()));
         if (isLeashed()) dropLeash();
-        if (storedXp > 0 && level() instanceof ServerLevel sl) ExperienceOrb.award(sl, player.position(), storedXp); // a Collector's XP: to its owner
+        if (storedXp > 0 && level() instanceof ServerLevel sl) CompanionWork.giveOrbs(sl, player.position(), storedXp); // a Collector's XP: to its owner
         storedXp = 0;
         discard();
         if (!player.getInventory().add(stack)) player.drop(stack, false);
@@ -825,6 +909,7 @@ public class CrystalCompanion extends TamableAnimal {
         playSound(SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.6F);
         if (getOwner() instanceof ServerPlayer owner)
             Feedback.bar(owner, Feedback.Kind.INFO, "msg.draconicascension.crystal_companion.last_stand", getDisplayName());
+        if (getOwnerReference() != null) CompanionAdvancements.fire(sl.getServer(), getOwnerReference().getUUID(), CompanionAdvancements.LAST_STAND); // part 6
         return true;
     }
 

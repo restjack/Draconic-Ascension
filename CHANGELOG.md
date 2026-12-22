@@ -45,6 +45,13 @@ moved here from the README (#475) as they were written there, without the Added 
   its name, role and chest. A Wyvern bite slows, a Draconic bite knocks back, a Chaos bite deals chaos damage through
   armour, and Draconic and Chaos companions survive one deadly blow a day (last stand). Jade and the tooltip show the
   last stand and the pouch (#613).
+- **Crystal Companion**, part 6: the Companion Whistle calls your following companions to you (sneak-use lists them
+  all). Any dye colours a companion's crystals, and the colour stays through pick-up, death and regrowth; Draconium
+  and Chaos companions get a collar band. A Farmer now picks cocoa (and plants it again) and melons and pumpkins (never
+  the stem). A Collector's XP comes out as orbs at your feet, so Mending works, and it never takes them back. New
+  advancements for the first companion, its first harvest, the first regrowth, each tier and the first last stand.
+  Jade marks an old copy. Ops get `/da companion list`, `clear` and `adopt` to sort out lost or restored companions
+  (#613).
 
 ## [1.12.0] - 2026-12-22
 

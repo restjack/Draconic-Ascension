@@ -13,6 +13,8 @@ cube unwrap at its texOffs; keep the BOXES table and the model in step); the bod
   textures/entity/crystal_companion/<tier>.png       the creature
   textures/entity/crystal_companion/<tier>_glow.png  the glow layer: eyes, heart and shards (and Chaos's cracks), full bright
   textures/item/crystal_companion.png, models/item/crystal_companion.json, items/crystal_companion.json
+Part 6: textures/entity/crystal_companion/dye.png and dye_glow.png (the crystals in grey, tinted by a dye in game), a
+collar band for Draconium and Chaos, and textures/item/companion_whistle.png with its model and definition.
 Part 3 (the death and regrowth loop):
   textures/item/companion_core.png, companion_seed.png (with their item models and definitions)
   textures/block/companion_charger_{side,top,bottom}.png, models/block/companion_charger.json, the blockstate, the
@@ -52,16 +54,23 @@ CYAN_LIGHT = (200, 252, 255)
 NOSE = (16, 13, 22)
 
 # part 5: the tiers' colours. crystal: base to tip; eye and eye_light: eyes and heart; trim: the bands (two shades) or
-# None; cracks: glowing cracks in the stone (base colour, glow colour) or None
+# None; cracks: glowing cracks in the stone (base colour, glow colour) or None. Part 6: collar: a band round the neck
+# (two shades) for the tiers without trim bands, so every tier has a collar in its colour
 TIERS = {
-    "draconium": {"crystal": CRYSTAL, "eye": CYAN, "eye_light": CYAN_LIGHT, "trim": None, "cracks": None},
+    "draconium": {"crystal": CRYSTAL, "eye": CYAN, "eye_light": CYAN_LIGHT, "trim": None, "cracks": None,
+                  "collar": [(58, 40, 112), (104, 78, 190)]},
     "wyvern": {"crystal": [(118, 28, 132), (164, 48, 186), (206, 78, 222), (236, 128, 242), (255, 200, 255)],
                "eye": (255, 112, 236), "eye_light": (255, 214, 250), "trim": [(150, 104, 44), (214, 164, 78)], "cracks": None},
     "draconic": {"crystal": [(168, 78, 10), (212, 118, 18), (240, 160, 30), (255, 200, 62), (255, 238, 150)],
                  "eye": (255, 206, 72), "eye_light": (255, 244, 200), "trim": [(124, 84, 30), (184, 134, 52)], "cracks": None},
     "chaos": {"crystal": [(104, 10, 16), (156, 20, 26), (208, 36, 40), (240, 82, 70), (255, 172, 152)],
-              "eye": (255, 64, 52), "eye_light": (255, 196, 186), "trim": None, "cracks": ((150, 22, 20), (255, 62, 40))},
+              "eye": (255, 64, 52), "eye_light": (255, 196, 186), "trim": None, "cracks": ((150, 22, 20), (255, 62, 40)),
+              "collar": [(84, 14, 16), (164, 34, 30)]},
 }
+
+# part 6: the dye masks are drawn with grey crystals (and grey eyes and heart for the glow), so a dye colour tints them
+GREY = [(118, 118, 122), (148, 148, 152), (182, 182, 186), (218, 218, 222), (250, 250, 252)]
+DYE_PALETTE = {"crystal": GREY, "eye": (236, 236, 240), "eye_light": (255, 255, 255), "trim": None, "cracks": None}
 
 
 def noise(x, y, salt=0):
@@ -165,8 +174,20 @@ def paint_trim(px, trim):
             px[(x0 + x, y0 + 3)] = light if x == 0 else dark
 
 
-def draw_creature(tier="draconium"):
-    pal = TIERS[tier]
+def paint_collar(px, collar):
+    """Part 6: the collar alone (the trim bands' neck part) for Draconium and Chaos: a band round the front of the body."""
+    dark, light = collar
+    for side, col in (("west", BOXES["body"][4] - 2), ("east", 1)):
+        x0, y0, w, h = faces("body")[side]
+        for y in range(h):
+            px[(x0 + col, y0 + y)] = light if y in (0, h - 1) else dark
+    x0, y0, w, h = faces("body")["up"]
+    for c in range(w):
+        px[(x0 + c, y0 + 1)] = dark
+
+
+def draw_creature(tier="draconium", pal=None):
+    pal = pal or TIERS[tier]
     crystal, eye, eye_light = pal["crystal"], pal["eye"], pal["eye_light"]
     px, glow = {}, {}
     for name in ("body", "head", "snout", "ear", "leg", "tail"):
@@ -230,6 +251,8 @@ def draw_creature(tier="draconium"):
     fill(px, (x0, y0, w, h), lambda x, y, w, h: crystal[3])
     if pal["trim"]:
         paint_trim(px, pal["trim"])
+    if pal.get("collar"):
+        paint_collar(px, pal["collar"])
 
     for name in ("shard_big", "shard_small", "leg_shard"):
         paint_shard(px, glow, name, crystal)
@@ -412,6 +435,38 @@ def draw_charger(scale=1):
     return out
 
 
+def draw_dye_masks():
+    """Part 6: the dye masks, one pair for every tier (the layout is the same): the crystal pixels of the creature in grey
+    (drawn over the tier's texture, tinted with the dye) and the whole glow layer in grey (drawn in place of the tier's
+    glow, tinted). A crystal pixel is one where a draw with grey crystals differs from Draconium's."""
+    plain = dict(TIERS["draconium"], collar=None)
+    base, _ = draw_creature("draconium", plain)
+    grey, _ = draw_creature("draconium", dict(plain, crystal=GREY))
+    _, grey_glow = draw_creature("draconium", dict(DYE_PALETTE, crystal=GREY))
+    mask = {k: v for k, v in grey.items() if base.get(k) != v}
+    return mask, grey_glow
+
+
+WHISTLE_ICON = """
+................
+................
+...........cc...
+..........cCCc..
+.........cCCCc..
+........KsSSCc..
+.......KsSSSK...
+......KsSSSK....
+.....KsShSK.....
+....KsSSSK......
+...KsSSSK.......
+..KSSSSK........
+..KSSSK.........
+...KKK..........
+................
+................
+"""
+
+
 def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", newline="\n") as f:
@@ -443,6 +498,15 @@ def main():
                    {"parent": "minecraft:item/generated", "textures": {"layer0": MOD + ":item/" + name}})
         write_json(os.path.join(ASSETS, "items", name + ".json"),
                    {"model": {"type": "minecraft:model", "model": MOD + ":item/" + name}})
+    mask, glow_mask = draw_dye_masks()
+    pngio.write_png(os.path.join(tex, "dye.png"), W, H, mask)
+    pngio.write_png(os.path.join(tex, "dye_glow.png"), W, H, glow_mask)
+    whistle = dict(CORE_COLOURS, S=STONE[1], s=STONE[2], h=CYAN)
+    pngio.write_png(os.path.join(ASSETS, "textures", "item", "companion_whistle.png"), 16, 16, icon(WHISTLE_ICON, whistle))
+    write_json(os.path.join(ASSETS, "models", "item", "companion_whistle.json"),
+               {"parent": "minecraft:item/handheld", "textures": {"layer0": MOD + ":item/companion_whistle"}})
+    write_json(os.path.join(ASSETS, "items", "companion_whistle.json"),
+               {"model": {"type": "minecraft:model", "model": MOD + ":item/companion_whistle"}})
     side, top, bottom = draw_charger()
     for face, px_ in (("side", side), ("top", top), ("bottom", bottom)):
         pngio.write_png(os.path.join(ASSETS, "textures", "block", "companion_charger_" + face + ".png"), 16, 16, px_)
