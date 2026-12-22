@@ -10,6 +10,8 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-22
+
 Needs Draconic Evolution `3.1.4-unofficial-1.49`, Brandon's Core `port.7` and CodeChicken Lib `port.3`.
 
 ### Added
@@ -33,11 +35,10 @@ Needs Draconic Evolution `3.1.4-unofficial-1.49`, Brandon's Core `port.7` and Co
 
 ### Changed
 
-- Needs Draconic Evolution `3.1.4-unofficial-1.49` (was 1.48). Fresh Wyvern, Draconic and Chaotic gear now carries no item data
-  until used, so AE2 can use it as a fusion catalyst (#609).
-- Needs Draconic Evolution `3.1.4-unofficial-1.48` (was 1.47). It keeps the Wyvern, Draconic and Chaotic chestpieces
-  in the Curios body slot after a rejoin or /reload (#606).
-- Laser Drill Rift Link: the action bar says why drops come back to you ("Rift Link: out of range", "vault full"...),
+- Needs Draconic Evolution `3.1.4-unofficial-1.49` (was 1.47). Fresh Wyvern, Draconic and Chaotic gear now carries no
+  item data until used, so AE2 can use it as a fusion catalyst (#609), and the Wyvern, Draconic and Chaotic chestpieces
+  stay in the Curios body slot after a rejoin or /reload (#606).
+- Laser Drill Rift Link: the action bar says why drops come back to you ("in another dimension", "not loaded", "vault full"...),
   the tooltips show the link's reach and whether it is reachable now, and a Drake drill reaches a linked Rift Vault from
   anywhere, like Wyvern and up (#608).
 - Laser Drill Rift Link has no distance limit any more. Drake and Wyvern drills reach a linked chest anywhere in their
