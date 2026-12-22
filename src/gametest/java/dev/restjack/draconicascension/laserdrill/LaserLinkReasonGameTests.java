@@ -20,7 +20,9 @@ import static dev.restjack.draconicascension.laserdrill.LaserModuleGameTests.min
 
 /**
  * #608: when drops fall back from the Rift Link, the drill says why (each reason at most once every
- * {@link LaserLinkInfo#REASON_GAP} ticks); a Drake drill reaches a linked Rift Vault from anywhere.
+ * {@link LaserLinkInfo#REASON_GAP} ticks); a Drake drill reaches a linked Rift Vault from anywhere. Round 2: no
+ * distance limit, Drake and Wyvern their own dimension, Draconic any (with the fee), Chaotic any (free), power by drill,
+ * and the one-time linkRange update.
  */
 public final class LaserLinkReasonGameTests {
     private LaserLinkReasonGameTests() {}
@@ -28,7 +30,9 @@ public final class LaserLinkReasonGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("laser_link_fallback_reasons", DAGameTests.AIR_9x5x9, 40, LaserLinkReasonGameTests::reasons),
-                new DAGameTests.Test("laser_link_drake_vault_anywhere", DAGameTests.AIR_9x5x9, 40, LaserLinkReasonGameTests::drakeVault));
+                new DAGameTests.Test("laser_link_drake_vault_anywhere", DAGameTests.AIR_9x5x9, 40, LaserLinkReasonGameTests::drakeVault),
+                new DAGameTests.Test("laser_link_dimensions", DAGameTests.AIR_9x5x9, 40, LaserLinkReasonGameTests::dimensions),
+                new DAGameTests.Test("laser_link_migration", DAGameTests.AIR_9x5x9, 40, LaserLinkReasonGameTests::migration));
     }
 
     /** The note gate between two notes (one a second) is not what this test looks at: open it. */
@@ -83,6 +87,106 @@ public final class LaserLinkReasonGameTests {
         mineOne(h, p, stack, Blocks.STONE);
         h.assertValueEqual(LaserRestoreVaultGameTests.count(st, Items.COBBLESTONE), 1L, "linkVaultAnywhere off: not into the Vault");
         h.assertValueEqual(s.lastLinkReason, LaserDrillLink.Status.TOO_FAR, "and the drill says why");
+        h.succeed();
+    }
+
+    /**
+     * #608 round 2: a chest in the Nether. Drake: "in another dimension", drops fall back. Chaotic: sent, no fee.
+     * Draconic: sent, the fee per item. A chest whose area isn't loaded: "not loaded", for every tier. The extra
+     * power a block follows the drill's tier. The Nether chunk is forced only for this test and freed at the end.
+     */
+    static void dimensions(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        h.assertTrue(nether != null, "the test server has a Nether");
+        net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(8, 120, 8);
+        nether.setChunkForced(0, 0, true);
+        nether.getChunk(0, 0);
+        var before = nether.getBlockState(at);
+        nether.setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
+        try {
+            ChestBlockEntity chest = (ChestBlockEntity) nether.getBlockEntity(at);
+            LaserDrillLink.Link link = new LaserDrillLink.Link("minecraft:the_nether", at.asLong(), "", "block.minecraft.chest");
+            LaserDrillLink.Link far = new LaserDrillLink.Link("minecraft:the_nether", new net.minecraft.core.BlockPos(4_000_000, 64, 4_000_000).asLong(), "",
+                    "block.minecraft.chest");
+
+            ItemStack drake = drillWith(0, "drake_laser_rift_link");
+            FakePlayer p = player(h, drake);
+            drake.set(LaserDrills.LINK.get(), link);
+            LaserDrills.State s = LaserDrills.of(p);
+            openBar(s);
+            mineOne(h, p, drake, Blocks.STONE);
+            h.assertValueEqual(s.lastLinkReason, LaserDrillLink.Status.OTHER_DIMENSION, "Drake: in another dimension");
+            h.assertValueEqual(p.getInventory().countItem(Items.COBBLESTONE), 1, "Drake: the drop came back");
+            h.assertValueEqual(chest.countItem(Items.COBBLESTONE), 0, "Drake: nothing in the Nether chest");
+
+            ItemStack chaotic = drillWith(3, "drake_laser_rift_link");
+            long e0 = LaserDrillGameTests.energy(chaotic);
+            var sent = LaserDrillLink.deliver(p, chaotic, 3, link, List.of(new ItemStack(Items.COBBLESTONE, 3)), false);
+            h.assertValueEqual(sent.status(), LaserDrillLink.Status.SENT, "Chaotic: sent to the Nether");
+            h.assertValueEqual(chest.countItem(Items.COBBLESTONE), 3, "Chaotic: in the chest");
+            h.assertValueEqual(LaserDrillGameTests.energy(chaotic), e0, "Chaotic: no fee");
+
+            ItemStack draconic = drillWith(2, "drake_laser_rift_link");
+            long d0 = LaserDrillGameTests.energy(draconic);
+            sent = LaserDrillLink.deliver(p, draconic, 2, link, List.of(new ItemStack(Items.COBBLESTONE, 3)), false);
+            h.assertValueEqual(sent.status(), LaserDrillLink.Status.SENT, "Draconic: sent to the Nether");
+            h.assertValueEqual(chest.countItem(Items.COBBLESTONE), 6, "Draconic: in the chest");
+            h.assertValueEqual(d0 - LaserDrillGameTests.energy(draconic), 3 * LaserDrillConfig.extras(p).crossDimensionFee(), "Draconic: the fee per item");
+
+            h.assertValueEqual(LaserDrillLink.deliver(p, chaotic, 3, far, List.of(new ItemStack(Items.COBBLESTONE)), false).status(),
+                    LaserDrillLink.Status.UNLOADED, "Chaotic: a chest whose area isn't loaded still isn't reached");
+
+            // power a block while linked, by drill tier (the live config's numbers)
+            String dim = h.getLevel().dimension().identifier().toString();
+            int[] pct = LaserDrillConfig.moduleCosts().riftLink();
+            for (int t = 0; t < 4; t++) {
+                ItemStack d = drillWith(t, "drake_laser_rift_link");
+                long plain = LaserModules.perBlock(d, t, false, dim);
+                d.set(LaserDrills.LINK.get(), link);
+                long base = LaserDrillMath.cost(LaserDrillConfig.tuning(), t, false);
+                h.assertValueEqual(LaserModules.perBlock(d, t, false, dim), LaserDrillMath.perBlock(base, pct[t], 0), "tier " + t + " linked");
+                h.assertValueEqual(plain, LaserDrillMath.perBlock(base, 0, 0), "tier " + t + " not linked");
+            }
+            chest.clearContent();
+        } finally {
+            nether.setBlock(at, before, 3);
+            nether.setChunkForced(0, 0, false);
+        }
+        h.succeed();
+    }
+
+    /**
+     * #608 round 2: the new defaults are in the server config, and the one-time linkRange update runs on an old file (an
+     * in-memory file, never the real config): old defaults move to 0, a changed number stays, a second run does nothing.
+     */
+    static void migration(GameTestHelper h) {
+        var spec = dev.restjack.draconicascension.ConfigFiles.SERVER;
+        Object[][] want = {{"drake", "linkRange", 0}, {"wyvern", "linkRange", 0}, {"chaotic", "linkRange", 0},
+                {"drake", "linkDimensions", LaserDrillMath.LinkDimensions.SAME}, {"wyvern", "linkDimensions", LaserDrillMath.LinkDimensions.SAME},
+                {"draconic", "linkDimensions", LaserDrillMath.LinkDimensions.ANY_WITH_FEE}, {"chaotic", "linkDimensions", LaserDrillMath.LinkDimensions.ANY},
+                {"moduleCost", "riftLinkDrake", 20}, {"moduleCost", "riftLinkWyvern", 10}, {"moduleCost", "riftLinkDraconic", 5},
+                {"moduleCost", "riftLinkChaotic", 0}};
+        for (Object[] w : want) {
+            Object v = spec.getSpec().get(List.of("laserDrill", (String) w[0], (String) w[1]));
+            h.assertTrue(v instanceof net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs && w[2].equals(vs.getDefault()),
+                    "laserDrill." + w[0] + "." + w[1] + " default " + w[2] + ": " + (v instanceof net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs2 ? vs2.getDefault() : v));
+        }
+        h.assertTrue(spec.getSpec().get(List.of("laserDrill", "moduleCost", "riftLinkOtherDimension")) == null, "the old other-dimension price is gone");
+        var old = com.electronwill.nightconfig.core.CommentedConfig.inMemory();
+        String[] tiers = LaserDrillMath.TIER_NAMES;
+        int[] was = {64, 128, 0, -1};
+        for (int t = 0; t < 4; t++) {
+            old.set(List.of("laserDrill", tiers[t], "linkRange"), was[t]);
+            old.set(List.of("laserDrill", tiers[t], "linkDimensions"), LaserDrillMath.Extras.LINK_DIMENSIONS[t].name());
+        }
+        var r = dev.restjack.draconicascension.ConfigFiles.migrateLaserLinkFile(old);
+        h.assertTrue(r != null && r.changed(), "the old defaults migrate");
+        h.assertValueEqual(((Number) old.get(List.of("laserDrill", "drake", "linkRange"))).intValue(), 0, "Drake 64 -> no limit");
+        h.assertValueEqual(((Number) old.get(List.of("laserDrill", "wyvern", "linkRange"))).intValue(), 128, "Wyvern 128 was the owner's: stays");
+        h.assertValueEqual(((Number) old.get(List.of("laserDrill", "chaotic", "linkRange"))).intValue(), 0, "Chaotic -1 -> no limit");
+        h.assertValueEqual(old.get(List.of("laserDrill", "chaotic", "linkDimensions")), "ANY", "Chaotic keeps its new default");
+        h.assertValueEqual(((Number) old.get(List.of("laserDrill", LaserLinkMigration.VERSION_KEY))).intValue(), 1, "version saved");
+        h.assertTrue(dev.restjack.draconicascension.ConfigFiles.migrateLaserLinkFile(old) == null, "a second run is a no-op");
         h.succeed();
     }
 }

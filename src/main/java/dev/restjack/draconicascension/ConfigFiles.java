@@ -131,6 +131,7 @@ public final class ConfigFiles {
         serverConfig = e.getConfig();
         migrateServer(e.getConfig());
         migrateRepair(e.getConfig()); // #602
+        migrateLaserLink(e.getConfig()); // #608
         var server = ServerLifecycleHooks.getCurrentServer();
         var loaded = e.getConfig().getLoadedConfig();
         if (server == null || loaded == null) return;
@@ -208,6 +209,43 @@ public final class ConfigFiles {
         } catch (RuntimeException ex) {
             DraconicAscension.LOG.error("Config: could not update the Repair Station tier rules in {}; they stay as they are", mc.getFileName(), ex);
         }
+    }
+
+    /**
+     * #608 round 2: the server file's Laser Drill Rift Link ranges ({@link dev.restjack.draconicascension.laserdrill.LaserLinkMigration}):
+     * each tier's linkRange still at its old default moves to 0 (no limit) once, and the section's version is saved.
+     * This listener runs before the drill's own, so it reads the new values straight away.
+     */
+    private static void migrateLaserLink(ModConfig mc) {
+        var loaded = mc.getLoadedConfig();
+        if (loaded == null) return;
+        try {
+            var r = migrateLaserLinkFile(loaded.config());
+            if (r == null) return;
+            SERVER.afterReload();
+            loaded.save();
+            if (r.changed()) DraconicAscension.LOG.info(dev.restjack.draconicascension.laserdrill.LaserLinkMigration.logLine(r));
+        } catch (RuntimeException ex) {
+            DraconicAscension.LOG.error("Config: could not update the Laser Drill Rift Link ranges in {}; they stay as they are", mc.getFileName(), ex);
+        }
+    }
+
+    /** #608 round 2: runs the Rift Link range update on a loaded server file. Null when it was already current (nothing written). */
+    public static dev.restjack.draconicascension.laserdrill.LaserLinkMigration.Result migrateLaserLinkFile(CommentedConfig file) {
+        String sec = "laserDrill";
+        int version = dev.restjack.draconicascension.laserdrill.LaserLinkMigration.version(
+                file.get(List.of(sec, dev.restjack.draconicascension.laserdrill.LaserLinkMigration.VERSION_KEY)));
+        if (version >= dev.restjack.draconicascension.laserdrill.LaserLinkMigration.CURRENT) return null;
+        Map<String, Object> ranges = new java.util.LinkedHashMap<>(), dims = new java.util.LinkedHashMap<>();
+        for (String tier : dev.restjack.draconicascension.laserdrill.LaserDrillMath.TIER_NAMES) {
+            ranges.put(tier, file.get(List.of(sec, tier, "linkRange")));
+            dims.put(tier, file.get(List.of(sec, tier, "linkDimensions")));
+        }
+        var r = dev.restjack.draconicascension.laserdrill.LaserLinkMigration.migrate(version, ranges, dims);
+        for (String tier : r.ranges()) file.set(List.of(sec, tier, "linkRange"), ranges.get(tier));
+        for (String tier : r.dimensions()) file.set(List.of(sec, tier, "linkDimensions"), dims.get(tier));
+        file.set(List.of(sec, dev.restjack.draconicascension.laserdrill.LaserLinkMigration.VERSION_KEY), r.version());
+        return r;
     }
 
     /** #602: runs the tier rule update on a loaded server file. Null when it was already current (nothing written). */

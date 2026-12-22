@@ -499,17 +499,22 @@ public final class LaserDrillMath {
      * #400 config numbers ([laserDrill.moduleCost]): percent of the drill's base energy a block that each active module
      * adds. Per module tier (0 Drake to 3 Chaotic) for Range and Fortune (Fortune has no Drake module); work-only modules
      * pay per thing they do (a bucket moved, a block frozen, a block placed, a torch, #417 a lava or water block cleared).
+     * #608 round 2: Rift Link per drill tier (0 Drake to 3 Chaotic), the same in every dimension.
      */
-    public record ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int riftLink, int riftLinkOtherDimension,
+    public record ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int[] riftLink,
                               int filter, int speed, int tankLink, int freeze, int fill, int light, int shears, int liquidVoid, int restore) {
-        public static final ModuleCosts DEFAULT = new ModuleCosts(new int[]{2, 5, 10, 15}, new int[]{0, 10, 20, 30}, 10, 25, 5, 5, 10, 20,
+        /**
+         * #608 round 2: Rift Link power by drill: Drake high (+20%, the old other-dimension price), Wyvern medium (+10%,
+         * the old same-dimension price), Draconic low (+5%), Chaotic none.
+         */
+        public static final int[] RIFT_LINK = {20, 10, 5, 0};
+        public static final ModuleCosts DEFAULT = new ModuleCosts(new int[]{2, 5, 10, 15}, new int[]{0, 10, 20, 30}, 10, 25, 5, 5, RIFT_LINK.clone(),
                 5, 10, 10, 10, 5, 5, 5, 5, 10);
 
         /** Before #437: Restore at its default (+10% a block put back). */
-        public ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int riftLink, int riftLinkOtherDimension,
+        public ModuleCosts(int[] range, int[] fortune, int silk, int smelt, int magnet, int xp, int[] riftLink,
                            int filter, int speed, int tankLink, int freeze, int fill, int light, int shears, int liquidVoid) {
-            this(range, fortune, silk, smelt, magnet, xp, riftLink, riftLinkOtherDimension, filter, speed, tankLink, freeze, fill, light, shears,
-                    liquidVoid, 10);
+            this(range, fortune, silk, smelt, magnet, xp, riftLink, filter, speed, tankLink, freeze, fill, light, shears, liquidVoid, 10);
         }
     }
 
@@ -519,7 +524,8 @@ public final class LaserDrillMath {
      *
      * @param range    active Range modules per module tier (0 Drake to 3 Chaotic)
      * @param fortune  Fortune level 0 to 3 (1 Wyvern to 3 Chaotic)
-     * @param riftLink 0 not sending, 1 sending in the same dimension (or to a Rift Vault), 2 to another dimension
+     * @param riftLink 0 not sending; #608 round 2: 1 to 4 sending, from a Drake (1) to a Chaotic (4) drill, in any
+     *                 dimension or to a Rift Vault
      * @param speed    active Draconic Speed modules
      * @param shears   #416: the Shears module is on
      */
@@ -537,8 +543,7 @@ public final class LaserDrillMath {
         if (load.smelt()) x += c.smelt();
         if (load.magnet()) x += c.magnet();
         if (load.xp()) x += c.xp();
-        if (load.riftLink() == 1) x += c.riftLink();
-        else if (load.riftLink() >= 2) x += c.riftLinkOtherDimension();
+        if (load.riftLink() > 0) x += at(c.riftLink(), Math.min(CHAOTIC, load.riftLink() - 1));
         if (load.filter()) x += c.filter();
         if (load.shears()) x += c.shears();
         x += Math.max(0, load.speed()) * c.speed();
@@ -762,22 +767,44 @@ public final class LaserDrillMath {
     }
 
     /**
+     * #608 round 2: which dimensions a drill tier's Rift Link reaches a plain container in (config
+     * {@code [laserDrill.<tier>] linkDimensions}). SAME: its own dimension only; ANY_WITH_FEE: any dimension, paying
+     * {@code crossDimensionFee} OP an item when crossing; ANY: any dimension, no fee.
+     */
+    public enum LinkDimensions { SAME, ANY_WITH_FEE, ANY }
+
+    /**
      * Part 3 config numbers ([laserDrill] of the server config).
      *
-     * @param linkRange         Rift Link reach per drill tier, in blocks; 0 = the whole dimension, below 0 = any dimension
-     * @param crossDimensionFee OP per item a Rift Link takes to send drops to another dimension
+     * @param linkRange         Rift Link distance limit per drill tier, in blocks, counted in the same dimension only;
+     *                          0 (the default since #608 round 2) or below = no limit
+     * @param crossDimensionFee OP per item a Rift Link takes to send drops to another dimension, on a tier whose
+     *                          {@code linkDimensions} is {@link LinkDimensions#ANY_WITH_FEE}
      * @param hurtsMobs         the beam hurts the first mob in its way
      * @param pingRange         part 3b: Ore Ping reach per drill tier, in blocks
      * @param pingCost          part 3b: OP one Ore Ping takes
      * @param vaultAnywhere     #608: per drill tier, a linked Rift Vault is reached from anywhere (any dimension, no fee)
-     *                          instead of within {@code linkRange}; on for every tier by default (Drake too since #608)
+     *                          instead of by the chest rules; on for every tier by default (Drake too since #608)
+     * @param linkDimensions    #608 round 2: per drill tier, the dimensions a plain container is reached in
      */
-    public record Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs, int[] pingRange, long pingCost, boolean[] vaultAnywhere) {
+    public record Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs, int[] pingRange, long pingCost, boolean[] vaultAnywhere,
+                         LinkDimensions[] linkDimensions) {
         /** #608: every tier reaches a linked Rift Vault from anywhere (Drake was limited to its 64 blocks before). */
         public static final boolean[] VAULT_ANYWHERE = {true, true, true, true};
-        public static final Extras DEFAULT = new Extras(new int[]{64, 256, 0, -1}, 50, false, new int[]{8, 16, 24, 32}, 10_000);
+        /** #608 round 2: no distance limit on any tier. */
+        public static final int[] LINK_RANGE = {0, 0, 0, 0};
+        /** #608 round 2: the {@code linkRange} defaults before round 2 (a saved file with these moves to {@link #LINK_RANGE}). */
+        public static final int[] OLD_LINK_RANGE = {64, 256, 0, -1};
+        /** #608 round 2: Drake and Wyvern their own dimension, Draconic any (with the fee), Chaotic any (no fee). */
+        public static final LinkDimensions[] LINK_DIMENSIONS = {LinkDimensions.SAME, LinkDimensions.SAME, LinkDimensions.ANY_WITH_FEE, LinkDimensions.ANY};
+        public static final Extras DEFAULT = new Extras(LINK_RANGE.clone(), 50, false, new int[]{8, 16, 24, 32}, 10_000);
 
-        /** The numbers before #608; every tier reaches a Rift Vault from anywhere ({@link #VAULT_ANYWHERE}). */
+        /** Every tier's dimensions at their defaults ({@link #LINK_DIMENSIONS}). */
+        public Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs, int[] pingRange, long pingCost, boolean[] vaultAnywhere) {
+            this(linkRange, crossDimensionFee, hurtsMobs, pingRange, pingCost, vaultAnywhere, LINK_DIMENSIONS.clone());
+        }
+
+        /** Every tier reaches a Rift Vault from anywhere ({@link #VAULT_ANYWHERE}); dimensions at their defaults. */
         public Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs, int[] pingRange, long pingCost) {
             this(linkRange, crossDimensionFee, hurtsMobs, pingRange, pingCost, VAULT_ANYWHERE.clone());
         }
@@ -786,6 +813,11 @@ public final class LaserDrillMath {
         public Extras(int[] linkRange, long crossDimensionFee, boolean hurtsMobs) {
             this(linkRange, crossDimensionFee, hurtsMobs, new int[]{8, 16, 24, 32}, 10_000);
         }
+
+        /** This copy with {@code dims} as the tiers' dimensions (tests). */
+        public Extras withDimensions(LinkDimensions... dims) {
+            return new Extras(linkRange, crossDimensionFee, hurtsMobs, pingRange, pingCost, vaultAnywhere, dims);
+        }
     }
 
     /** Where a Rift Link's container is, seen from the player: in reach, too far, or in another dimension it can't reach. */
@@ -793,16 +825,30 @@ public final class LaserDrillMath {
 
     /**
      * Can a drill of {@code tier} send drops to its linked container? {@code vault}: a Rift Vault, which a drill reaches
-     * anywhere when its tier's {@code vaultAnywhere} is on (#608: every tier by default; Wyvern and up only before).
-     * Otherwise the tier's link range: blocks in the same dimension, 0 the whole dimension, below 0 any dimension.
+     * anywhere when its tier's {@code vaultAnywhere} is on (#608: every tier by default). Otherwise (#608 round 2): in
+     * another dimension only when the tier's {@code linkDimensions} reach it; in the same dimension anywhere, unless the
+     * server set a {@code linkRange} above 0 blocks. Whether the container's area is loaded is checked elsewhere.
      */
     public static Reach reach(Extras x, int tier, boolean vault, boolean sameDimension, double distanceSq) {
         if (vault && vaultAnywhere(x, tier)) return Reach.OK;
-        int r = x.linkRange()[tier(tier)];
-        if (r < 0) return Reach.OK;
-        if (!sameDimension) return Reach.OTHER_DIMENSION;
-        if (r == 0) return Reach.OK;
-        return distanceSq <= (double) r * r ? Reach.OK : Reach.TOO_FAR;
+        if (!sameDimension) return dimensions(x, tier) == LinkDimensions.SAME ? Reach.OTHER_DIMENSION : Reach.OK;
+        int r = limit(x, tier);
+        return r == 0 || distanceSq <= (double) r * r ? Reach.OK : Reach.TOO_FAR;
+    }
+
+    /** #608 round 2: the tier's distance limit in blocks, 0 = none (a saved -1 from before round 2 is none too). */
+    public static int limit(Extras x, int tier) {
+        int[] r = x.linkRange();
+        int t = tier(tier);
+        return r == null || t >= r.length ? 0 : Math.max(0, r[t]);
+    }
+
+    /** #608 round 2: the dimensions a drill of {@code tier} reaches a plain container in (the default when unset). */
+    public static LinkDimensions dimensions(Extras x, int tier) {
+        LinkDimensions[] d = x.linkDimensions();
+        int t = tier(tier);
+        LinkDimensions v = d == null || t >= d.length ? null : d[t];
+        return v != null ? v : Extras.LINK_DIMENSIONS[t];
     }
 
     /** #608: does a drill of {@code tier} reach a linked Rift Vault from anywhere (config {@code linkVaultAnywhere})? */
@@ -812,9 +858,13 @@ public final class LaserDrillMath {
         return v == null || t >= v.length || v[t];
     }
 
-    /** OP a Rift Link takes to send {@code items} items: the fee per item only to another dimension, never to a Rift Vault. */
-    public static long linkFee(Extras x, boolean vault, boolean sameDimension, int items) {
-        if (vault || sameDimension || items <= 0) return 0;
+    /**
+     * OP a Rift Link of a drill of {@code tier} takes to send {@code items} items: the fee per item only to another
+     * dimension on a tier whose {@code linkDimensions} is {@link LinkDimensions#ANY_WITH_FEE} (#608 round 2: Draconic by
+     * default; Chaotic pays none), never to a Rift Vault.
+     */
+    public static long linkFee(Extras x, int tier, boolean vault, boolean sameDimension, int items) {
+        if (vault || sameDimension || items <= 0 || dimensions(x, tier) != LinkDimensions.ANY_WITH_FEE) return 0;
         return Math.max(0, x.crossDimensionFee()) * items;
     }
 

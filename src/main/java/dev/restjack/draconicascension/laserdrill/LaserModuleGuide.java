@@ -121,7 +121,7 @@ public final class LaserModuleGuide {
             case LaserModules.XP -> new Line(KEY + "cost.block", List.of(c.xp()));
             case LaserModules.FILTER -> new Line(KEY + "cost.block", List.of(c.filter()));
             case LaserModules.SHEARS -> new Line(KEY + "cost.block", List.of(c.shears()));
-            case LaserModules.RIFT_LINK -> new Line(KEY + "cost.rift_link", List.of(c.riftLink(), c.riftLinkOtherDimension()));
+            case LaserModules.RIFT_LINK -> new Line(KEY + "cost.rift_link", List.of(byDrill(c.riftLink()))); // #608 round 2
             case LaserModules.TANK_LINK -> new Line(KEY + "cost.tank_link", List.of(c.tankLink()));
             case LaserModules.FREEZE -> new Line(KEY + "cost.freeze", List.of(c.freeze()));
             case LaserModules.FILL -> new Line(KEY + "cost.fill", List.of(c.fill()));
@@ -133,6 +133,16 @@ public final class LaserModuleGuide {
             case LaserModules.RESTORE -> new Line(KEY + "cost.restore", List.of(c.restore()));
             default -> new Line(KEY + "cost.none", List.of());
         };
+    }
+
+    /** #608 round 2: "20 / 10 / 5 / 0", every drill tier's number, zeros kept (Drake to Chaotic). */
+    static String byDrill(int[] values) {
+        StringBuilder b = new StringBuilder();
+        for (int t = 0; t < LaserDrillMath.TIERS; t++) {
+            if (!b.isEmpty()) b.append(" / ");
+            b.append(t < values.length ? Math.max(0, values[t]) : 0);
+        }
+        return b.toString();
     }
 
     /** "2 / 5 / 10 / 15": the numbers of {@code tiers} (or every tier when none are given), zeros left out. */

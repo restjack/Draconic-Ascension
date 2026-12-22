@@ -170,12 +170,12 @@ Each module that is on adds a share of the drill's energy a block (numbers in `[
 | Silk Touch | +10% |
 | Laser Smelt | +25% |
 | Laser Magnet, Laser XP, Filter, Shears | +5% each |
-| Laser Rift Link | +10% while it sends drops; +20% to another dimension |
+| Laser Rift Link | while it sends drops, by drill: Drake +20%, Wyvern +10%, Draconic +5%, Chaotic none |
 | Draconic Speed | +10% each |
 
 Some pay only for what they do, a share of the drill's energy a block each time: Tank Link +10% a bucket, Freeze +10% a block frozen, Fill Holes +5% a block placed, Light Placer +5% a torch, Liquid Void +5% a block cleared, Restore +10% a block put back (twice that with Original). Ore Locate keeps its own cost a use. Efficiency, AOE, Energy, Energy Link, Junk Filter, Ender Collection, Muffler and Soulbound add nothing.
 
-Efficiency comes off last, from the total. Example: a Chaotic drill with Fortune III, Smelt, Rift Link and Magnet pays 100 + 30 + 25 + 10 + 5 = 170% of its energy a block; with Chaotic Efficiency (-45%) that is about 94%.
+Efficiency comes off last, from the total. Example: a Chaotic drill with Fortune III, Smelt, Rift Link and Magnet pays 100 + 30 + 25 + 0 + 5 = 160% of its energy a block (a Chaotic Rift Link is free); with Chaotic Efficiency (-45%) that is 88%.
 
 ### Muffler
 
@@ -183,7 +183,16 @@ For shared worlds: with a Laser Muffler module in (and on), the drill's break so
 
 ### Rift Link
 
-Sneak and use the drill on a chest, barrel, drawer controller or [Rift Vault](../machines/rift_vault.md) to link it; do it again on the same container to unlink. The tooltip and the Chest tile show the link. How far it reaches depends on the drill: Drake 64 blocks, Wyvern 256, Draconic anywhere in the same dimension, Chaotic any dimension (for a little energy per item). A Rift Vault is reached from anywhere, in any dimension, by every drill (server config `linkVaultAnywhere`). The drill's tooltip and the Chest tile's tooltip show the reach and whether the link is reachable now ("Reach: 64 blocks. Now: in range, 12 blocks away."). Only a container you may use takes drops (claims and team rules count). A chest must be in a loaded area: one at your base unloads once you are far enough away, even within reach. When the container is full, out of range, not loaded or gone, the drops go to your inventory, then to your feet, and the action bar says why ("Rift Link: out of range. Drops go to you."), each reason at most once every 5 seconds.
+Sneak and use the drill on a chest, barrel, drawer controller or [Rift Vault](../machines/rift_vault.md) to link it; do it again on the same container to unlink. The tooltip and the Chest tile show the link. There is no distance limit. The drill sets the dimensions and the extra power each block mined while linked costs:
+
+| Drill | Reaches a chest in | Extra power a block |
+|---|---|---|
+| Drake | its own dimension | +20% (high) |
+| Wyvern | its own dimension | +10% (medium) |
+| Draconic | any dimension, a little energy per item when crossing | +5% (low) |
+| Chaotic | any dimension, no fee | none |
+
+A Rift Vault is reached from anywhere, in any dimension, by every drill, for no fee (server config `linkVaultAnywhere`). A chest must be in a loaded area: the link never loads it, and one at your base unloads once you are far enough away. For long distances, link a Rift Vault instead. The drill's tooltip and the Chest tile's tooltip show the reach and whether the link is reachable now ("Reach: this dimension. Now: reachable, 12 blocks away."). Only a container you may use takes drops (claims and team rules count). A server can still set a distance limit (`linkRange` in `[laserDrill.<tier>]`, 0 = none) and the dimensions per drill (`linkDimensions`). When the container is full, in another dimension the drill doesn't reach, not loaded or gone, the drops go to your inventory, then to your feet, and the action bar says why ("Rift Link: in another dimension. Drops go to you."), each reason at most once every 5 seconds.
 
 Where drops go, in order: the Filter (below), Smelt, the Junk Filter voids what it lists, then the linked container, then Ender Collection, then your inventory (with the Magnet, or what the container didn't take), then your feet.
 
@@ -261,7 +270,7 @@ Sneak and use the drill while it aims at nothing (no block within its range): ev
 
 ### Tank Link
 
-Sneak and use the drill on a [Rift Tank](../machines/rift_tank.md) to link its channel; do it again on a tank of that channel to unlink. Lava and water sources the beam meets are pulled into the channel, a bucket each, before Freeze gets them; when the tank is full or out of reach, Freeze takes over (or the fluid stays). With an XP module and the Tank tile on "fluids and XP", the XP of what you mine goes into the channel's XP store, and the rest to you. It reaches as far as the Rift Link does, or anywhere while a tank on the channel holds a Remote Range card.
+Sneak and use the drill on a [Rift Tank](../machines/rift_tank.md) to link its channel; do it again on a tank of that channel to unlink. Lava and water sources the beam meets are pulled into the channel, a bucket each, before Freeze gets them; when the tank is full or out of reach, Freeze takes over (or the fluid stays). With an XP module and the Tank tile on "fluids and XP", the XP of what you mine goes into the channel's XP store, and the rest to you. It reaches as far as the Rift Link does (no distance limit; Drake and Wyvern their own dimension, Draconic and Chaotic any), or anywhere while a tank on the channel holds a Remote Range card.
 
 ### Shears
 

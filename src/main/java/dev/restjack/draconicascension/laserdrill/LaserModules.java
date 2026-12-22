@@ -592,8 +592,9 @@ public final class LaserModules {
 
     /**
      * The active modules that cost a share of every block: Range per module tier, Fortune, Silk Touch, Smelt, Magnet,
-     * XP, #416 Shears, Rift Link (only while it sends: Chest on and linked; to another dimension unless it is a Rift Vault), Filter
-     * and Draconic Speed. {@code dimension}: the player's (null: same as the link).
+     * XP, #416 Shears, Rift Link (only while it sends: Chest on and linked; #608 round 2: priced by the drill's tier, the same in
+     * every dimension), Filter and Draconic Speed. {@code dimension}: the player's (null: same as the link; no longer
+     * changes the price).
      */
     public static LaserDrillMath.Load load(ItemStack stack, @Nullable ModuleHost host, Fitted active, @Nullable String dimension) {
         if (host == null) return LaserDrillMath.Load.NONE;
@@ -602,7 +603,7 @@ public final class LaserModules {
             for (ModuleEntity<?> e : host.getEntitiesByType(rangeType()).toList()) range[tierOf(e.getModule().getModuleTechLevel())]++;
         int link = 0;
         LaserDrillLink.Link l = active.riftLink() ? LaserDrillLink.link(stack) : null;
-        if (l != null) link = l.vault().isEmpty() && dimension != null && !dimension.equals(l.dimension()) ? 2 : 1;
+        if (l != null) link = 1 + (stack.getItem() instanceof LaserDrillItem d ? LaserDrillMath.tier(d.tier) : 0);
         int speed = deOn(stack, host, ModuleTypes.SPEED) ? (int) host.getEntitiesByType(ModuleTypes.SPEED).count() : 0;
         return new LaserDrillMath.Load(range, active.fortune(), active.silk(), active.smelt() && !active.silk(), active.magnet(), active.xp(), link,
                 active.filter(), speed, active.shears());

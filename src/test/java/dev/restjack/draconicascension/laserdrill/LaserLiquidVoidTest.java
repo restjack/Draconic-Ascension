@@ -55,7 +55,7 @@ class LaserLiquidVoidTest {
                 "right after the Muffler");
         assertEquals(LaserModuleGuide.GROUPS.size() - 1, LaserModuleGuide.group(LaserModules.LIQUID_VOID), "in Extras");
         assertTrue(LaserModuleGuide.known().contains(LaserModules.LIQUID_VOID));
-        var changed = new LaserDrillMath.ModuleCosts(new int[4], new int[4], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7);
+        var changed = new LaserDrillMath.ModuleCosts(new int[4], new int[4], 0, 0, 0, 0, new int[4], 0, 0, 0, 0, 0, 0, 0, 7);
         assertEquals(new LaserModuleGuide.Line(LaserModuleGuide.KEY + "cost.liquid_void", List.of(7)),
                 LaserModuleGuide.cost(LaserModules.LIQUID_VOID, changed, LaserDrillMath.Extras.DEFAULT, 0, List.of(0)), "its own live number");
         assertEquals("tooltip.draconicascension.laser_liquid_void", LaserModuleGuide.tooltipKey(LaserModules.LIQUID_VOID));

@@ -40,8 +40,10 @@ import java.util.UUID;
  * controller, a Rift Vault: anything with an item handler) to link it; while Chest is on in the strip, the drops go
  * there. Sneak and use on the linked container again to unlink.
  * <p>
- * Reach by drill tier (config {@code linkRange}): Drake 64 blocks, Wyvern 256, Draconic the whole dimension, Chaotic any
- * dimension, for {@code crossDimensionFee} OP an item. A Rift Vault is linked by its channel, so a drill reaches it
+ * Reach by drill tier (#608 round 2, config {@code linkDimensions}): no distance limit; Drake and Wyvern their own
+ * dimension, Draconic any dimension for {@code crossDimensionFee} OP an item when crossing, Chaotic any dimension for no
+ * fee. A server may still set a distance limit ({@code linkRange} above 0). A plain container's area must be loaded
+ * (the link never loads a chunk). A Rift Vault is linked by its channel, so a drill reaches it
  * anywhere, for no fee (#608: every tier, config {@code linkVaultAnywhere}; Wyvern and up before). Only a container the player may still use takes drops: spawn protection, an owned DA
  * block's team rule, an FTB Chunks claim, a Vault channel's scope. Whatever the container doesn't take goes on through
  * the drill's other routes (the inventory, then the floor), with a note on the action bar ({@link LaserLinkInfo}).
@@ -167,7 +169,7 @@ public final class LaserDrillLink {
         Target t = target(p, tier, link);
         if (t.handler() == null) return new Result(stacks, t.status());
         ResourceHandler<ItemResource> target = t.handler();
-        long feePer = creative ? 0 : LaserDrillMath.linkFee(x, link.isVault(), same, 1);
+        long feePer = creative ? 0 : LaserDrillMath.linkFee(x, tier, link.isVault(), same, 1);
         LaserDrillItem drillItem = (LaserDrillItem) drill.getItem();
         List<ItemStack> left = new ArrayList<>();
         boolean full = false, broke = false;

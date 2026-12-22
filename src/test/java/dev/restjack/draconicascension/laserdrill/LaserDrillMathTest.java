@@ -278,26 +278,45 @@ class LaserDrillMathTest {
     @Test
     void riftLinkReach() {
         LaserDrillMath.Extras x = LaserDrillMath.Extras.DEFAULT;
-        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 0, false, true, 64 * 64));
-        assertEquals(LaserDrillMath.Reach.TOO_FAR, LaserDrillMath.reach(x, 0, false, true, 64 * 64 + 1));
-        assertEquals(LaserDrillMath.Reach.OTHER_DIMENSION, LaserDrillMath.reach(x, 0, false, false, 1));
-        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 1, false, true, 256 * 256));
-        assertEquals(LaserDrillMath.Reach.TOO_FAR, LaserDrillMath.reach(x, 1, false, true, 300 * 300));
-        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 2, false, true, 1e12), "Draconic: the whole dimension");
-        assertEquals(LaserDrillMath.Reach.OTHER_DIMENSION, LaserDrillMath.reach(x, 2, false, false, 0));
-        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 3, false, false, 0), "Chaotic: any dimension");
-        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 1, true, false, 0), "a Rift Vault from Wyvern up, anywhere");
-        // #608: a Drake drill reaches a Rift Vault from anywhere too, unless the config's linkVaultAnywhere is off for it
-        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 0, true, false, 0), "Drake: a Rift Vault in another dimension");
-        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(x, 0, true, true, 1e9), "Drake: a Rift Vault far away");
-        LaserDrillMath.Extras off = new LaserDrillMath.Extras(x.linkRange(), x.crossDimensionFee(), false, x.pingRange(), x.pingCost(),
+        LaserDrillMath.Reach ok = LaserDrillMath.Reach.OK, far = LaserDrillMath.Reach.TOO_FAR, other = LaserDrillMath.Reach.OTHER_DIMENSION;
+        // #608 round 2: no distance limit; Drake and Wyvern their own dimension, Draconic and Chaotic any
+        assertArrayEquals(new int[]{0, 0, 0, 0}, x.linkRange(), "no distance limit by default");
+        for (int t = 0; t < 4; t++) assertEquals(ok, LaserDrillMath.reach(x, t, false, true, 1e12), "tier " + t + ": anywhere in the dimension");
+        assertEquals(other, LaserDrillMath.reach(x, 0, false, false, 0), "Drake: not another dimension");
+        assertEquals(other, LaserDrillMath.reach(x, 1, false, false, 0), "Wyvern: not another dimension");
+        assertEquals(ok, LaserDrillMath.reach(x, 2, false, false, 0), "Draconic: any dimension");
+        assertEquals(ok, LaserDrillMath.reach(x, 3, false, false, 0), "Chaotic: any dimension");
+        assertEquals(LaserDrillMath.LinkDimensions.ANY_WITH_FEE, LaserDrillMath.dimensions(x, 2));
+        // a Rift Vault from anywhere, every tier (#608), unless the config's linkVaultAnywhere is off for it
+        assertEquals(ok, LaserDrillMath.reach(x, 0, true, false, 0), "Drake: a Rift Vault in another dimension");
+        assertEquals(ok, LaserDrillMath.reach(x, 0, true, true, 1e9), "Drake: a Rift Vault far away");
+        LaserDrillMath.Extras off = new LaserDrillMath.Extras(new int[]{64, 0, 0, 0}, x.crossDimensionFee(), false, x.pingRange(), x.pingCost(),
                 new boolean[]{false, true, true, true});
-        assertEquals(LaserDrillMath.Reach.OTHER_DIMENSION, LaserDrillMath.reach(off, 0, true, false, 0), "Drake off: not another dimension");
-        assertEquals(LaserDrillMath.Reach.TOO_FAR, LaserDrillMath.reach(off, 0, true, true, 65 * 65), "Drake off: its 64 blocks");
-        assertEquals(LaserDrillMath.Reach.OK, LaserDrillMath.reach(off, 1, true, false, 0), "Wyvern still anywhere");
-        assertEquals(0, LaserDrillMath.linkFee(x, false, true, 64), "same dimension is free");
-        assertEquals(0, LaserDrillMath.linkFee(x, true, false, 64), "a Rift Vault is free");
-        assertEquals(50 * 64, LaserDrillMath.linkFee(x, false, false, 64));
+        assertEquals(other, LaserDrillMath.reach(off, 0, true, false, 0), "Drake off: by the chest rules, not another dimension");
+        assertEquals(far, LaserDrillMath.reach(off, 0, true, true, 65 * 65), "Drake off, a server limit of 64: too far");
+        assertEquals(ok, LaserDrillMath.reach(off, 1, true, false, 0), "Wyvern still anywhere");
+        // a server's own limit: blocks in the same dimension only; -1 (old files) is no limit
+        LaserDrillMath.Extras lim = new LaserDrillMath.Extras(new int[]{64, -1, 100, 0}, 50, false);
+        assertEquals(ok, LaserDrillMath.reach(lim, 0, false, true, 64 * 64));
+        assertEquals(far, LaserDrillMath.reach(lim, 0, false, true, 64 * 64 + 1));
+        assertEquals(ok, LaserDrillMath.reach(lim, 1, false, true, 1e12), "-1 = no limit");
+        assertEquals(other, LaserDrillMath.reach(lim, 1, false, false, 0), "-1 no longer means any dimension");
+        assertEquals(ok, LaserDrillMath.reach(lim, 2, false, false, 0), "the limit doesn't count across dimensions");
+        assertEquals(64, LaserDrillMath.limit(lim, 0));
+        assertEquals(0, LaserDrillMath.limit(lim, 1));
+        // the fee: Draconic pays it when crossing, Chaotic doesn't; never in the same dimension or to a Rift Vault
+        assertEquals(0, LaserDrillMath.linkFee(x, 2, false, true, 64), "same dimension is free");
+        assertEquals(0, LaserDrillMath.linkFee(x, 2, true, false, 64), "a Rift Vault is free");
+        assertEquals(50 * 64, LaserDrillMath.linkFee(x, 2, false, false, 64), "Draconic to another dimension");
+        assertEquals(0, LaserDrillMath.linkFee(x, 3, false, false, 64), "Chaotic: no fee");
+        var dims = x.withDimensions(LaserDrillMath.LinkDimensions.ANY_WITH_FEE, LaserDrillMath.LinkDimensions.SAME,
+                LaserDrillMath.LinkDimensions.ANY, LaserDrillMath.LinkDimensions.SAME);
+        assertEquals(ok, LaserDrillMath.reach(dims, 0, false, false, 0), "a server can open Drake to every dimension");
+        assertEquals(50, LaserDrillMath.linkFee(dims, 0, false, false, 1), "with the fee");
+        assertEquals(0, LaserDrillMath.linkFee(dims, 2, false, false, 1));
+        assertEquals(other, LaserDrillMath.reach(dims, 3, false, false, 0));
+        assertEquals(LaserDrillMath.LinkDimensions.SAME, LaserDrillMath.dimensions(x.withDimensions((LaserDrillMath.LinkDimensions[]) null), 0),
+                "unset: the default");
     }
 
     @Test
@@ -442,8 +461,7 @@ class LaserDrillMathTest {
         assertEquals(25, C.smelt());
         assertEquals(5, C.magnet());
         assertEquals(5, C.xp());
-        assertEquals(10, C.riftLink());
-        assertEquals(20, C.riftLinkOtherDimension());
+        assertArrayEquals(new int[]{20, 10, 5, 0}, C.riftLink(), "#608 round 2: Rift Link by drill, high / medium / low / none");
         assertEquals(5, C.filter());
         assertEquals(10, C.speed());
         assertEquals(10, C.tankLink());
@@ -467,12 +485,13 @@ class LaserDrillMathTest {
 
     @Test
     void powerTotalAndEfficiencyLast() {
-        // the issue's example: Chaotic, Fortune III, Smelt, Rift Link, Magnet = 170%; with Chaotic Efficiency about 94%
-        LaserDrillMath.Load l = load(new int[4], 3, false, true, true, false, 1, false, 0);
-        assertEquals(70, LaserDrillMath.extraPercent(C, l));
-        assertEquals(3_400, LaserDrillMath.perBlock(2_000, 70, 0), "170% of 2,000");
-        assertEquals(1_870, LaserDrillMath.perBlock(2_000, 70, 45), "Efficiency last: 3,400 less 45%");
-        assertEquals(94, LaserDrillMath.perBlock(100, 70, 45), "about 94% of the base");
+        // the issue's example: Chaotic, Fortune III, Smelt, Rift Link (#608 round 2: free on Chaotic), Magnet = 160%;
+        // with Chaotic Efficiency 88%
+        LaserDrillMath.Load l = load(new int[4], 3, false, true, true, false, 4, false, 0);
+        assertEquals(60, LaserDrillMath.extraPercent(C, l));
+        assertEquals(3_200, LaserDrillMath.perBlock(2_000, 60, 0), "160% of 2,000");
+        assertEquals(1_760, LaserDrillMath.perBlock(2_000, 60, 45), "Efficiency last: 3,200 less 45%");
+        assertEquals(88, LaserDrillMath.perBlock(100, 60, 45), "88% of the base");
         // Efficiency comes off the total, not the base: 600 x 1.10 x 0.85 = 561, not 600 x 0.85 + 60
         assertEquals(561, LaserDrillMath.perBlock(600, 10, 15));
         assertEquals(LaserDrillMath.perBlock(600, 10, 45), LaserDrillMath.perBlock(600, 10, 99), "Efficiency capped at -45%");
@@ -488,7 +507,14 @@ class LaserDrillMathTest {
         assertEquals(30, LaserDrillMath.extraPercent(C, load(new int[4], 9, false, false, false, false, 0, false, 0)), "Fortune caps at III");
         assertEquals(10, LaserDrillMath.extraPercent(C, load(new int[4], 0, true, false, false, false, 0, false, 0)), "Silk Touch");
         assertEquals(5 + 5, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, true, 0, true, 0)), "XP and Filter");
-        assertEquals(20, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 2, false, 0)), "Rift Link to another dimension");
+        // #608 round 2: the Rift Link by drill tier (1 Drake to 4 Chaotic), the same in every dimension
+        assertEquals(20, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 1, false, 0)), "Rift Link, Drake: high");
+        assertEquals(10, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 2, false, 0)), "Rift Link, Wyvern: medium");
+        assertEquals(5, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 3, false, 0)), "Rift Link, Draconic: low");
+        assertEquals(0, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 4, false, 0)), "Rift Link, Chaotic: none");
+        assertEquals(120, LaserDrillMath.workCost(600, 20, 0), "Drake: 120 OP on a 600 OP block");
+        assertEquals(90, LaserDrillMath.workCost(900, 10, 0), "Wyvern: 90 OP on a 900 OP block");
+        assertEquals(70, LaserDrillMath.workCost(1_400, 5, 0), "Draconic: 70 OP on a 1,400 OP block, lower in OP too");
         assertEquals(80, LaserDrillMath.extraPercent(C, load(new int[4], 0, false, false, false, false, 0, false, 8)), "8 Speed modules");
         assertEquals(0, LaserDrillMath.workPercent(C, 0, 0, 0, 0, 0));
         assertEquals(2 * 10 + 10 + 3 * 5 + 5, LaserDrillMath.workPercent(C, 2, 1, 3, 1, 0), "Tank Link, Freeze, Fill, Light per thing done");
