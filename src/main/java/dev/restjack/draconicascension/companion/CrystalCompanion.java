@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.companion;
 
 import dev.restjack.draconicascension.ui.Feedback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -24,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -41,11 +43,14 @@ import net.minecraft.world.entity.animal.golem.SnowGolem;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.Npc;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
@@ -54,6 +59,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 import org.jspecify.annotations.Nullable;
 
+import java.util.EnumSet;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -71,6 +77,11 @@ import java.util.UUID;
  * stands (wanders a few blocks around its guard point and attacks hostile mobs that come in, like an Iron Golem; it
  * never follows or teleports to its owner then), a bone sets it back to <b>Follow</b> (never fights). The target
  * filter ({@link CompanionRules#mayTarget}) keeps it off players, pets, villagers, golems, companions and creepers.
+ * <p>
+ * Part 4: a hoe makes it a <b>Farmer</b> and a hopper a <b>Collector</b>, each linked to the nearest chest within
+ * {@link CompanionRules#LINK_REACH} blocks ({@link #orderRole}). Both stay at their chest (its area is their home, like
+ * a guard's) and work it ({@link CompanionWork}); far from the chest they follow their owner. It never tramples
+ * farmland, in any role.
  */
 public class CrystalCompanion extends TamableAnimal {
     private @Nullable UUID companionId;
@@ -85,6 +96,20 @@ public class CrystalCompanion extends TamableAnimal {
     private boolean listed;
     /** An old copy: the list says the companion has moved on (its item, core or seed is newer). Runtime only. */
     private boolean stale;
+    /** The linked chest of a Farmer or Collector (part 4), kept when the role changes; null when none was linked. */
+    private @Nullable GlobalPos chest;
+    /** XP points a Collector has picked up for its owner (given to them when they come near). */
+    private int storedXp;
+    /** True while a worker is at its chest (same dimension, near enough); checked once a second. */
+    private boolean atWork;
+    /** The Farmer and Collector's work (server side). */
+    public final CompanionWork work = new CompanionWork(this);
+
+    /** Ticks left of the farm pose (client, from entity event 10). */
+    private int farmTicks;
+    /** Entity event: the farm pose (head down, seeds from the snout). Vanilla's sheep eat-grass number, unused here. */
+    private static final byte EVENT_FARM = 10;
+    private static final int FARM_TICKS = 16;
 
     /** Ticks left of the pounce pose (client, from entity event 4). */
     private int pounceTicks;
@@ -135,23 +160,26 @@ public class CrystalCompanion extends TamableAnimal {
                 return role.fights() && super.canUse();
             }
         });
-        // Follow and Fighter follow the owner; a guard stays at its point (no follow, no teleport)
+        // part 4: a Farmer or Collector walks to its next job and does it
+        this.goalSelector.addGoal(6, new WorkGoal());
+        // Follow and Fighter follow the owner; a guard stays at its point and a worker at its chest (no follow, no
+        // teleport); a worker far from its chest follows
         this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 10.0F, 2.0F) {
             @Override
             public boolean canUse() {
-                return role != CompanionRules.Role.GUARD && super.canUse();
+                return staysHome() == null && super.canUse();
             }
 
             @Override
             public boolean canContinueToUse() {
-                return role != CompanionRules.Role.GUARD && super.canContinueToUse();
+                return staysHome() == null && super.canContinueToUse();
             }
         });
-        // a guard outside its area walks back (the guard area is the mob's home, so strolls stay inside it too)
+        // a guard (or worker) outside its area walks back (the area is the mob's home, so strolls stay inside it too)
         this.goalSelector.addGoal(7, new MoveTowardsRestrictionGoal(this, 1.0) {
             @Override
             public boolean canUse() {
-                return role == CompanionRules.Role.GUARD && super.canUse();
+                return staysHome() != null && super.canUse();
             }
         });
         this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.8));
@@ -201,7 +229,8 @@ public class CrystalCompanion extends TamableAnimal {
 
     /**
      * Sets the role. Guard guards where it stands now (a second shield click moves the point here). Stands it up and
-     * drops any target, so a role change takes effect at once.
+     * drops any target, so a role change takes effect at once. A Farmer or Collector works at its linked chest
+     * ({@link #link}).
      */
     public void setRole(CompanionRules.Role newRole) {
         role = newRole;
@@ -210,17 +239,105 @@ public class CrystalCompanion extends TamableAnimal {
         setInSittingPose(false);
         setTarget(null);
         navigation.stop();
+        work.reset();
+        updateAtWork();
         applyGuardArea();
     }
 
-    /** The guard area is the mob's home: vanilla strolls stay inside it and target goals skip mobs outside it. */
+    /** Links the chest a Farmer or Collector works at (part 4). */
+    public void link(@Nullable GlobalPos newChest) {
+        chest = newChest;
+        work.reset();
+        updateAtWork();
+        applyGuardArea();
+    }
+
+    /** The linked chest, or null. */
+    public @Nullable GlobalPos chest() {
+        return chest;
+    }
+
+    public int storedXp() {
+        return storedXp;
+    }
+
+    void setStoredXp(int xp) {
+        storedXp = Math.max(0, Math.min(xp, CompanionRules.XP_MAX));
+    }
+
+    /** Where a worker stands with its chest (none, too far, or at work); the rest of the status is {@link CompanionWork#status}. */
+    CompanionRules.WorkStatus workPlace(ServerLevel level) {
+        boolean same = chest != null && chest.dimension().equals(level.dimension());
+        return CompanionRules.workStatus(chest != null, same, same ? chest.pos().distToCenterSqr(position()) : 0);
+    }
+
+    private void updateAtWork() {
+        atWork = role.works() && level() instanceof ServerLevel sl && workPlace(sl) == CompanionRules.WorkStatus.WORKING;
+    }
+
+    /** The point it stays near (a guard's point, a working Farmer's or Collector's chest), or null when it follows. */
+    private @Nullable BlockPos staysHome() {
+        if (role == CompanionRules.Role.GUARD) return guardPos;
+        return atWork && chest != null ? chest.pos() : null;
+    }
+
+    /**
+     * The area is the mob's home: vanilla strolls stay inside it and target goals skip mobs outside it. A guard's is
+     * its guard radius around its point, a worker's its work radius (and 2 blocks to reach the edge) around its chest.
+     */
     private void applyGuardArea() {
         if (isLeashed()) return; // a lead sets its own home; the next check after unleashing puts the area back
-        if (role == CompanionRules.Role.GUARD && guardPos != null) {
-            int r = CompanionConfig.guardRadius();
-            if (!hasHome() || !getHomePosition().equals(guardPos) || getHomeRadius() != r) setHomeTo(guardPos, r);
+        BlockPos home = staysHome();
+        if (home != null) {
+            int r = role == CompanionRules.Role.GUARD ? CompanionConfig.guardRadius() : CompanionConfig.workRadius() + 2;
+            if (!hasHome() || !getHomePosition().equals(home) || getHomeRadius() != r) setHomeTo(home, r);
         } else if (hasHome()) {
             clearHome();
+        }
+    }
+
+    /** The farm pose: head down, seeds (or bone meal) from its snout. */
+    void farmPose(Item seed) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        sl.broadcastEntityEvent(this, EVENT_FARM);
+        CompanionWork.snoutParticles(sl, this, seed);
+    }
+
+    /** Never tramples farmland, in any role (a Farmer walks over its field). */
+    @Override
+    public boolean canTrample(ServerLevel level, BlockState state, BlockPos pos, double fallDistance) {
+        return false;
+    }
+
+    /** Part 4: a Farmer or Collector walks to its job and does it; holds the move flag so strolls wait. */
+    private final class WorkGoal extends Goal {
+        WorkGoal() {
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return role.works() && atWork && !isOrderedToSit() && work.hasJob();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (level() instanceof ServerLevel sl) work.step(sl);
+        }
+
+        @Override
+        public void stop() {
+            navigation.stop();
         }
     }
 
@@ -228,7 +345,9 @@ public class CrystalCompanion extends TamableAnimal {
     static CompanionRules.@Nullable Role roleFor(ItemStack stack) {
         CompanionRules.RoleItem kind = stack.is(ItemTags.SWORDS) ? CompanionRules.RoleItem.SWORD
                 : stack.is(Tags.Items.TOOLS_SHIELD) ? CompanionRules.RoleItem.SHIELD
-                : stack.is(Tags.Items.BONES) ? CompanionRules.RoleItem.BONE : CompanionRules.RoleItem.OTHER;
+                : stack.is(Tags.Items.BONES) ? CompanionRules.RoleItem.BONE
+                : stack.is(ItemTags.HOES) ? CompanionRules.RoleItem.HOE
+                : stack.is(Items.HOPPER) ? CompanionRules.RoleItem.HOPPER : CompanionRules.RoleItem.OTHER;
         return CompanionRules.roleFor(kind);
     }
 
@@ -281,8 +400,10 @@ public class CrystalCompanion extends TamableAnimal {
             var ref = getOwnerReference();
             stale = !CompanionIds.get(level.getServer()).adopt(companionId(), gen, ref == null ? null : ref.getUUID(), level, blockPosition());
         }
+        if (role.works()) work.tick(level);
         // once a second: keep the guard area in step with the config and a lead, and let go of a target that left it
         if ((tickCount + getId()) % 20 != 0) return;
+        updateAtWork();
         applyGuardArea();
         LivingEntity target = getTarget();
         if (target != null && role == CompanionRules.Role.GUARD && guardPos != null
@@ -337,7 +458,7 @@ public class CrystalCompanion extends TamableAnimal {
         var ref = getOwnerReference();
         Component name = getCustomName();
         return new CompanionData(companionId(), tier, health, name == null ? "" : name.getString(),
-                ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName(), role, gen);
+                ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName(), role, gen, Optional.ofNullable(chest));
     }
 
     /** Sets up a creature placed from its item by {@code player}, who owns it from now on. */
@@ -353,6 +474,8 @@ public class CrystalCompanion extends TamableAnimal {
         // a guard guards where it is placed (call after the creature is moved to its spot)
         role = data.role();
         guardPos = role == CompanionRules.Role.GUARD ? blockPosition() : null;
+        chest = data.chest().orElse(null);
+        updateAtWork();
         applyGuardArea();
     }
 
@@ -371,6 +494,8 @@ public class CrystalCompanion extends TamableAnimal {
         setPersistenceRequired();
         role = data.role();
         guardPos = role == CompanionRules.Role.GUARD ? blockPosition() : null;
+        chest = data.chest().orElse(null);
+        updateAtWork();
         applyGuardArea();
         setGen(newGen);
     }
@@ -391,6 +516,8 @@ public class CrystalCompanion extends TamableAnimal {
         output.putString("Role", role.id);
         output.putLong("CompanionGen", gen);
         if (guardPos != null) output.store("GuardPos", BlockPos.CODEC, guardPos);
+        if (chest != null) output.store("Chest", GlobalPos.CODEC, chest);
+        if (storedXp > 0) output.putInt("StoredXp", storedXp);
     }
 
     @Override
@@ -402,6 +529,9 @@ public class CrystalCompanion extends TamableAnimal {
         ownerName = input.getStringOr("OwnerName", "");
         role = CompanionRules.Role.fromId(input.getStringOr("Role", CompanionRules.Role.FOLLOW.id));
         guardPos = role == CompanionRules.Role.GUARD ? input.read("GuardPos", BlockPos.CODEC).orElse(blockPosition()) : null;
+        chest = input.read("Chest", GlobalPos.CODEC).orElse(null);
+        storedXp = Math.max(0, input.getIntOr("StoredXp", 0));
+        updateAtWork();
         applyGuardArea();
     }
 
@@ -442,8 +572,22 @@ public class CrystalCompanion extends TamableAnimal {
             return InteractionResult.SUCCESS;
         }
         if (level().isClientSide()) return InteractionResult.SUCCESS;
+        if (newRole.works()) {
+            // part 4: links the nearest chest within reach; with none, the old link if its chest is still there
+            ServerLevel sl = (ServerLevel) level();
+            BlockPos near = CompanionWork.nearestChest(sl, blockPosition(), CompanionRules.LINK_REACH);
+            GlobalPos to = near != null ? GlobalPos.of(sl.dimension(), near)
+                    : chest != null && chest.dimension().equals(sl.dimension()) && CompanionWork.handlerAt(sl, chest.pos()) != null
+                    && chest.pos().distToCenterSqr(position()) <= (double) CompanionRules.WORK_REACH * CompanionRules.WORK_REACH ? chest : null;
+            if (to == null) {
+                Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.no_chest", CompanionRules.LINK_REACH);
+                return InteractionResult.SUCCESS_SERVER;
+            }
+            chest = to;
+        }
         setRole(newRole);
-        Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.crystal_companion.role." + newRole.id, CompanionConfig.guardRadius());
+        int radius = newRole.works() ? CompanionConfig.workRadius() : CompanionConfig.guardRadius();
+        Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.crystal_companion.role." + newRole.id, radius);
         playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, newRole == CompanionRules.Role.FIGHTER ? 0.8F : 1.4F);
         return InteractionResult.SUCCESS_SERVER;
     }
@@ -475,6 +619,8 @@ public class CrystalCompanion extends TamableAnimal {
         ItemStack stack = new ItemStack(Companions.ITEM.get());
         stack.set(Companions.DATA.get(), toData(getHealth()).withGen(next, getHealth()));
         if (isLeashed()) dropLeash();
+        if (storedXp > 0 && level() instanceof ServerLevel sl) ExperienceOrb.award(sl, player.position(), storedXp); // a Collector's XP: to its owner
+        storedXp = 0;
         discard();
         if (!player.getInventory().add(stack)) player.drop(stack, false);
         playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.2F);
@@ -495,6 +641,8 @@ public class CrystalCompanion extends TamableAnimal {
             long next = CompanionIds.get(server.getServer()).move(toData(0F), CompanionIdRules.State.CORE, null);
             ItemEntity drop = spawnAtLocation(server, CompanionLoop.stack(CompanionLoop.CORE, toData(0F).withGen(next, 0F)));
             if (drop != null) drop.setUnlimitedLifetime();
+            if (storedXp > 0) ExperienceOrb.award(server, position(), storedXp); // a Collector's XP drops where it fell
+            storedXp = 0;
         }
     }
 
@@ -532,6 +680,7 @@ public class CrystalCompanion extends TamableAnimal {
         sitTicks = isInSittingPose() ? sitTicks + 1 : 0;
         if (level().isClientSide()) {
             if (pounceTicks > 0) pounceTicks--;
+            if (farmTicks > 0) farmTicks--;
             tailAngleO = tailAngle;
             float moving = (float) getDeltaMovement().horizontalDistanceSqr();
             float target = CompanionRules.tail(getHealth(), getMaxHealth(), isInSittingPose(), moving > 0.0004F).angle;
@@ -587,6 +736,8 @@ public class CrystalCompanion extends TamableAnimal {
             cancelShake();
         } else if (id == EVENT_POUNCE) {
             pounceTicks = POUNCE_TICKS;
+        } else if (id == EVENT_FARM) {
+            farmTicks = FARM_TICKS;
         } else {
             super.handleEntityEvent(id);
         }
@@ -608,6 +759,13 @@ public class CrystalCompanion extends TamableAnimal {
 
     public int sitTicks() {
         return sitTicks;
+    }
+
+    /** The farm pose's weight (part 4): 0 to 1 and back over the pose, head down to the crop. */
+    public float farm(float partial) {
+        if (farmTicks <= 0) return 0F;
+        float t = 1F - Math.max(0F, farmTicks - partial) / FARM_TICKS;
+        return Mth.sin(t * Mth.PI);
     }
 
     /** The pounce pose's weight, 1 at the start of a leap or bite down to 0. */

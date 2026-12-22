@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 /**
  * #613: the Crystal Companion's tail mood, limit, owner rule, place health, glow and idle picks (part 1); the roles,
  * the item that sets each role, the guard chase limit and the target filter (part 2); the regrow cost and the heal
- * rules (part 3; the id list's rules are in {@code CompanionIdRulesTest}). The item data's
+ * rules (part 3); the Farmer and Collector's rules (part 4: ripe, seed source, bone meal pace, pickup filter, the
+ * scan order; the id list's rules are in {@code CompanionIdRulesTest}). The item data's
  * round trip needs the game's codecs, so it is a GameTest ({@code companion_data_round_trip}).
  */
 class CompanionRulesTest {
@@ -79,10 +80,15 @@ class CompanionRulesTest {
     void rolesSaveByName() {
         for (CompanionRules.Role r : CompanionRules.Role.values()) assertEquals(r, CompanionRules.Role.fromId(r.id));
         assertEquals(CompanionRules.Role.FOLLOW, CompanionRules.Role.fromId(""), "a part 1 save");
-        assertEquals(CompanionRules.Role.FOLLOW, CompanionRules.Role.fromId("farmer"), "an unknown role");
+        assertEquals(CompanionRules.Role.FOLLOW, CompanionRules.Role.fromId("baker"), "an unknown role");
         assertFalse(CompanionRules.Role.FOLLOW.fights());
         assertTrue(CompanionRules.Role.FIGHTER.fights());
         assertTrue(CompanionRules.Role.GUARD.fights());
+        // part 4: the workers never fight, and only they work at a chest
+        assertFalse(CompanionRules.Role.FARMER.fights());
+        assertFalse(CompanionRules.Role.COLLECTOR.fights());
+        for (CompanionRules.Role r : CompanionRules.Role.values())
+            assertEquals(r == CompanionRules.Role.FARMER || r == CompanionRules.Role.COLLECTOR, r.works(), r.id);
     }
 
     /** One item per role (the issue's "role cycling": a right-click sets a role straight away, no cycle to learn). */
@@ -91,6 +97,8 @@ class CompanionRulesTest {
         assertEquals(CompanionRules.Role.FIGHTER, CompanionRules.roleFor(CompanionRules.RoleItem.SWORD));
         assertEquals(CompanionRules.Role.GUARD, CompanionRules.roleFor(CompanionRules.RoleItem.SHIELD));
         assertEquals(CompanionRules.Role.FOLLOW, CompanionRules.roleFor(CompanionRules.RoleItem.BONE));
+        assertEquals(CompanionRules.Role.FARMER, CompanionRules.roleFor(CompanionRules.RoleItem.HOE));
+        assertEquals(CompanionRules.Role.COLLECTOR, CompanionRules.roleFor(CompanionRules.RoleItem.HOPPER));
         assertNull(CompanionRules.roleFor(CompanionRules.RoleItem.OTHER), "other items go on to vanilla");
         // every role can be reached, and setting one twice keeps it
         java.util.Set<CompanionRules.Role> reached = java.util.EnumSet.noneOf(CompanionRules.Role.class);
@@ -180,5 +188,93 @@ class CompanionRulesTest {
         assertEquals(14F, CompanionRules.healed(10, 30, CompanionRules.SHARD_HEAL), "a shard heals 4");
         assertEquals(30F, CompanionRules.healed(28, 30, CompanionRules.SHARD_HEAL), "never above max");
         assertEquals(10F, CompanionRules.healed(10, 30, -5), "a negative heal does nothing");
+    }
+
+    // ---- part 4 ----
+
+    @Test
+    void ripeOnlyAtFullAge() {
+        assertTrue(CompanionRules.ripe(7, 7), "wheat at 7");
+        assertFalse(CompanionRules.ripe(6, 7), "wheat at 6 is young");
+        assertTrue(CompanionRules.ripe(3, 3), "beetroot or nether wart at 3");
+        assertFalse(CompanionRules.ripe(0, 0), "no age at all: never");
+        assertTrue(CompanionRules.wantsBonemeal(0, 7));
+        assertFalse(CompanionRules.wantsBonemeal(7, 7), "a ripe crop gets no bone meal");
+        for (int age = 0; age <= 7; age++)
+            assertNotEquals(CompanionRules.ripe(age, 7), CompanionRules.wantsBonemeal(age, 7), "a crop is either ripe or young: " + age);
+    }
+
+    @Test
+    void replantsFromTheChestFirst() {
+        assertEquals(CompanionRules.SeedFrom.CHEST, CompanionRules.seedFrom(5, 2));
+        assertEquals(CompanionRules.SeedFrom.CHEST, CompanionRules.seedFrom(1, 0));
+        assertEquals(CompanionRules.SeedFrom.DROPS, CompanionRules.seedFrom(0, 3), "no seeds in the chest: from the harvest");
+        assertEquals(CompanionRules.SeedFrom.NONE, CompanionRules.seedFrom(0, 0), "none at all: the spot stays empty");
+    }
+
+    @Test
+    void bonemealIsSparing() {
+        assertFalse(CompanionRules.bonemealReady(150, 100, CompanionRules.BONEMEAL_EVERY));
+        assertTrue(CompanionRules.bonemealReady(200, 100, CompanionRules.BONEMEAL_EVERY));
+        assertTrue(CompanionRules.bonemealReady(0, Long.MIN_VALUE / 2, CompanionRules.BONEMEAL_EVERY), "the first one at once");
+        assertTrue(CompanionRules.BONEMEAL_EVERY >= 60, "no more than one every few seconds");
+    }
+
+    static CompanionRules.Loose loose(boolean delay, boolean thrown, int age, boolean prevent, boolean tag, boolean holder) {
+        return new CompanionRules.Loose(delay, thrown, age, prevent, tag, holder);
+    }
+
+    @Test
+    void pickupFilter() {
+        assertTrue(CompanionRules.mayCollect(loose(false, false, 0, false, false, false)), "a mob drop, at once");
+        assertFalse(CompanionRules.mayCollect(loose(true, false, 500, false, false, false)), "a pickup delay");
+        assertFalse(CompanionRules.mayCollect(loose(false, true, 20, false, false, false)), "a player just threw it");
+        assertTrue(CompanionRules.mayCollect(loose(false, true, CompanionRules.THROWN_GRACE, false, false, false)), "thrown a while ago");
+        assertFalse(CompanionRules.mayCollect(loose(false, false, 500, true, false, false)), "PreventRemoteMovement, as for magnets");
+        assertFalse(CompanionRules.mayCollect(loose(false, false, 500, false, true, false)), "in the never-collect tag");
+        assertFalse(CompanionRules.mayCollect(loose(false, false, 500, false, false, true)), "a companion's own core or item");
+        assertEquals("PreventRemoteMovement", CompanionRules.PREVENT_REMOTE_MOVEMENT, "the name other mods use");
+    }
+
+    @Test
+    void xpIsHeldUpToTheLimit() {
+        assertEquals(7, CompanionRules.xpTaken(0, 7));
+        assertEquals(0, CompanionRules.xpTaken(CompanionRules.XP_MAX - 3, 7), "whole orbs only");
+        assertEquals(3, CompanionRules.xpTaken(CompanionRules.XP_MAX - 3, 3));
+        assertEquals(0, CompanionRules.xpTaken(0, 0));
+    }
+
+    @Test
+    void workPlace() {
+        assertEquals(CompanionRules.WorkStatus.NO_CHEST, CompanionRules.workStatus(false, true, 0));
+        assertEquals(CompanionRules.WorkStatus.WORKING, CompanionRules.workStatus(true, true, 100));
+        assertEquals(CompanionRules.WorkStatus.TOO_FAR, CompanionRules.workStatus(true, false, 0), "another dimension");
+        int r = CompanionRules.WORK_REACH;
+        assertEquals(CompanionRules.WorkStatus.WORKING, CompanionRules.workStatus(true, true, (double) r * r));
+        assertEquals(CompanionRules.WorkStatus.TOO_FAR, CompanionRules.workStatus(true, true, (double) r * r + 1));
+        for (CompanionRules.WorkStatus s : CompanionRules.WorkStatus.values()) assertEquals(s, CompanionRules.WorkStatus.fromId(s.id));
+    }
+
+    /** The scan covers every block of the area once per pass, the chest's level first, at a bounded cost per scan. */
+    @Test
+    void scanCoversTheAreaOnce() {
+        int r = CompanionRules.WORK_RADIUS, h = CompanionRules.FARM_HEIGHT;
+        int total = CompanionRules.areaBlocks(r, h);
+        assertEquals(17 * 17 * 5, total);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < total; i++) {
+            int[] o = CompanionRules.areaOffset(i, r, h);
+            assertTrue(Math.abs(o[0]) <= r && Math.abs(o[2]) <= r && Math.abs(o[1]) <= h, java.util.Arrays.toString(o));
+            assertTrue(seen.add(o[0] + "," + o[1] + "," + o[2]), "twice: " + java.util.Arrays.toString(o));
+            if (i < 17 * 17) assertEquals(0, o[1], "the chest's level first");
+        }
+        int cursor = 0, scans = 0;
+        do {
+            cursor = CompanionRules.nextCursor(cursor, CompanionRules.SCAN_MAX, total);
+            scans++;
+        } while (cursor != 0);
+        assertEquals((total + CompanionRules.SCAN_MAX - 1) / CompanionRules.SCAN_MAX, scans, "a full pass in a few scans");
+        assertTrue(scans * CompanionRules.SCAN_EVERY <= 200, "a whole pass within 10 seconds at the largest default");
+        assertEquals(0, CompanionRules.pouchSlots(3), "no pouch before part 5");
     }
 }

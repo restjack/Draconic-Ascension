@@ -203,3 +203,59 @@ are marked (pick).
 - **Config** `[crystalCompanion]`: `regrowEnergy` (1,000,000), `regrowSeconds` (30), `healEnergy` (1,000), read live.
 - **Not in part 3:** Jade lines for the core and seed items, a command to clear a stuck id (an op tool for part 6 if
   one is ever needed), upgrades in the charger (part 5).
+
+## Part 4
+
+The Farmer and Collector roles with a linked chest. The owner said "go with suggestions"; the picks are marked (pick).
+
+- **Roles** (`CompanionRules.Role` `FARMER`, `COLLECTOR`; saved by name like the others): a hoe (`#minecraft:hoes`)
+  makes it a Farmer, a hopper a Collector (pick: a hopper reads as "into a chest"; a bundle has many colours). Neither
+  fights (`fights()` is now Fighter and Guard only) and neither follows its owner while at work.
+- **Linking** (pick: the role item links, no second step): the same right-click links the nearest block that holds
+  items (any block with the item capability: a chest, barrel, or a modded store) within 4 blocks
+  (`LINK_REACH`) of the companion, so the owner walks it next to the chest and clicks. With none near, the old link is
+  kept if its chest is still there and within reach; else the order is refused with an action bar line and the role
+  stays. A second click next to another chest moves the link. The link (`GlobalPos`: dimension and position) is saved
+  on the creature (`Chest`) and in the item data (`chest`), so the item, the core, the seed and a regrowth keep it; it
+  is kept when the role changes (a hoe again uses it if no other chest is near).
+- **At work:** the chest's area is the mob's home (the work radius + 2, so it reaches the edge), like a guard's; strolls
+  stay inside and it walks back when pushed out. More than 32 blocks (`WORK_REACH`) from its chest or in another
+  dimension (picked up and let out elsewhere), it follows its owner like Follow until it is back within 32 blocks,
+  then goes back to work (pick). Sitting pauses the work. A broken chest pauses it ("its chest is gone" in Jade).
+- **Farmer** (`CompanionWork`): the area is `[crystalCompanion] workRadius` (8, 2 to 16) around the chest and 2 blocks
+  above and below it. Crops (pick): every `CropBlock` (wheat, carrots, potatoes, beetroot, other mods' crops built on
+  it, DA's Chaos crop) and nether wart; not cocoa (needs a facing on a log), melons, pumpkins, sugar cane or the pitcher
+  plant (left for later). Ripe = the crop's max age. It walks to the nearest ripe crop and, within 2 blocks, harvests
+  it: a block break as the owner (a fake player with the owner's id), refused by spawn protection, claims, Ward
+  Crystals and a cancelled break event, the Crystal Quarry's checks (`QuarryWorld.waitAt`, `QuarryWorld.cancelled`);
+  a refused crop is skipped until the next full scan and Jade says "a claim stops it here". The drops (the crop's loot,
+  no tool) go into the chest; what does not fit lands on top of the chest. It plants the same crop again (its
+  pick-block item: wheat seeds, a carrot, nether wart) from the chest, else from the harvest's drops (pick), else
+  leaves the spot empty. It only swaps the crop block, so the farmland stays, and it never tramples farmland in any
+  role (`canTrample` false). **Bone meal** (pick: sparingly): when no crop is ripe, one bone meal from the chest on the
+  nearest young crop, at most one every 5 seconds (`BONEMEAL_EVERY`); never on nether wart. **Farm pose:** entity event
+  10 (the sheep's eat-grass number) dips the head for 16 ticks while the server sends item pieces of the seed (or bone
+  meal) from its snout.
+- **Farming switch** (the owner's "switch to turn farming off on servers"): `[crystalCompanion] farming`, on by
+  default (pick, as the owner said), read live; off, Farmers wait at their chest and Jade says "farming is off". The
+  whole feature stays behind `crystalCompanion`. GameTests set a switch on the companion (`work.testFarming`), never
+  the config.
+- **Collector:** every second it looks for dropped items in its area (the chest's square, 3 blocks up and down), walks
+  to the nearest and, within 2 blocks, puts it into the chest; what does not fit stays on the ground and Jade says the
+  chest is full. The filter (`CompanionRules.mayCollect`, unit-tested): never an item whose pickup delay runs, one a
+  player threw less than 5 seconds ago, one flagged `PreventRemoteMovement` in its persistent data (the flag other
+  mods' magnets honour), one in the item tag `draconicascension:companion_never_collects` (empty, for packs), or a
+  companion's own item, core or seed (left where its owner looks for it). **XP** (pick): a chest can't hold XP and the
+  Rift Magnet's XP tank is its own, so the Collector takes whole XP orbs into itself (up to 10,000 points, `StoredXp`)
+  and gives them to its owner straight into their XP bar when they come within 4 blocks (not as an orb: one the owner
+  can't pick up, as a spectator, would only be taken again); picking it up drops them as an orb at the owner's feet; on death they drop where it fell. Jade shows the points held.
+- **Carry pouch:** skipped (tiers are part 5); `CompanionRules.pouchSlots(tier)` is the hook, 0 for now.
+- **Cost** (the server bench check): a Farmer scans at most 512 blocks (`SCAN_MAX`) every 40 ticks (`SCAN_EVERY`), so
+  the default area (17 x 17 x 5 = 1,445 blocks) is covered in 3 scans (6 seconds); the crops found are kept in a set,
+  and every second it picks a job from the set (a block-state read per known crop). A Collector does one entity box
+  search a second. Jobs need walking, so at most about one harvest or pick-up a second. A job it can't reach in 10
+  seconds is skipped: a crop until the next full scan, an item or orb for 30 seconds. Notes in docs/BENCH.md, "Crystal Companion work".
+- **Jade:** the role with the work radius, the linked chest's position, what it is doing (working, no chest, chest
+  gone, too far, farming off, a claim, chest full, sitting) and the XP held. The item and core tooltips show the
+  linked chest.
+- **Not in part 4:** a carry pouch, cocoa and stem crops, a filter for the Collector, putting XP into a tank.

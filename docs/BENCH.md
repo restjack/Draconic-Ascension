@@ -469,3 +469,30 @@ The whole 15x15 dry run in one go (called directly, 40 runs) went from 8.8-9.0 m
 kinds 3.0-3.2 ms (was 6.1), so the kinds now cost next to nothing; the holes up to 1,024 0.7-0.8 ms (was 1.3). A
 first try with 2,048 area spots a tick (and before the stop-block palette check) gave the area count 1.7 ms a tick on
 average, over the target, so its share went to 1,024.
+
+## Crystal Companion work (#613 part 4)
+
+The Farmer and Collector work on long intervals, so a companion costs about what a tamed wolf does (its goals are
+vanilla) plus this:
+
+- **Farmer:** a scan of at most 512 blocks of its area every 40 ticks (the default area, 17 x 17 x 5 = 1,445 blocks,
+  in 3 scans); the crops it found are kept in a set, and once a second it picks its next job from the set (one block
+  state read per known crop). One harvest or bone meal at a time, at walking pace; bone meal at most once every 5
+  seconds.
+- **Collector:** one entity box search a second (its area around the chest), and the pickup filter on each item in it.
+- Both read their chest's item capability once a second for their status.
+
+Method: GameTest `companion_work_cost` puts a Farmer at a full field of young wheat (17 x 17 around its chest, 284
+crops, no bone meal, so it scans and picks every second without walking away) and a Collector next to 40 items it may
+not take (each flagged `PreventRemoteMovement`, so the filter runs on all 40 every second), both without AI, and times
+their work for 400 ticks. It checks the scans stay within their budget (at most 512 blocks per 40 ticks) and logs
+"DA-PERF companion_work". Timing on a shared build server is noisy.
+
+| What | Result (build server, three runs) |
+|---|---|
+| Farmer, 284 known crops | mean 0.014-0.021 ms a tick, longest 0.7-2.5 ms (the first scan, with the JIT still cold) |
+| Collector, 40 items in its area | mean 0.003-0.006 ms a tick, longest 0.2-0.9 ms |
+| Blocks scanned | 4,847 in 400 ticks (about 12 a tick) |
+
+`workRadius` (2 to 16) sets the area; at 16 the area is 33 x 33 x 5 = 5,445 blocks, still 512 a scan (11 scans for a
+pass).

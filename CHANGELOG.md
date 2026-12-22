@@ -30,6 +30,13 @@ moved here from the README (#475) as they were written there, without the Added 
   Amethyst shards heal a hurt companion by 4, and a powered charger heals companions near it slowly and on top of it
   fast. The world now keeps a list of every companion, so a copied item, core or seed is refused and the per-player
   limit counts companions in unloaded chunks too (#613).
+- **Crystal Companion**, part 4: Farmer and Collector. Next to a chest, right-click your companion with a hoe to make
+  it a **Farmer**: it harvests fully grown crops up to 8 blocks around the chest into the chest, plants them again
+  with seeds from the chest, uses the chest's bone meal sparingly and never tramples farmland; claims and spawn
+  protection stop it. Right-click it with a hopper to make it a **Collector**: it picks up dropped items around the
+  chest and puts them in it, and holds XP orbs for you until you come near. It skips items just thrown by a player and
+  items other mods mark as not for magnets. The chest stays linked through pick-up, death and regrowth; Jade shows the
+  chest and what it is doing. Server settings: `farming` (on) and `workRadius` (8) (#613).
 
 ## [1.12.0] - 2026-12-22
 

@@ -14,7 +14,8 @@ import net.minecraft.util.Mth;
  * The Crystal Companion's model (#613): cuboids from the model sheet (16 px = 1 block, model space: y down, ground at
  * 24, the front towards -z). Body 6x6x10, head 6x6x6 (a little higher and further forward than the sheet, so the chest
  * heart shows below it), snout 4x3x3, ears 2x2x1, legs 2x6x2, tail 2x2x6, nine crystal shards (2x4x2 and 2x3x2) and a
- * 1x2x1 shard on each leg. Poses: walk, sit, lie down, idle sniff and stretch, the shake, and the pounce (part 2).
+ * 1x2x1 shard on each leg. Poses: walk, sit, lie down, idle sniff and stretch, the shake, the pounce (part 2) and the
+ * farm pose (part 4).
  * The texture layout (64x64) is drawn by {@code tools/make_crystal_companion.py}: keep both in step.
  */
 public class CompanionModel extends EntityModel<CompanionRenderState> {
@@ -103,6 +104,7 @@ public class CompanionModel extends EntityModel<CompanionRenderState> {
         }
 
         if (s.pounce > 0 && !s.sitting) pounce(s.pounce);
+        if (s.farm > 0 && !s.sitting) farm(s.farm);
 
         // the wolf's shake after swimming
         body.zRot = s.bodyRoll(-0.16F);
@@ -144,6 +146,18 @@ public class CompanionModel extends EntityModel<CompanionRenderState> {
         leftFrontLeg.z -= e * 1.0F;
         rightHindLeg.xRot = leftHindLeg.xRot = 0.9F * e;
         tail.xRot += e * 0.5F;
+    }
+
+    /**
+     * The farm pose (part 4): the head dips to the crop and gives a little shake, as it drops seeds from its snout (the
+     * seeds are particles from the server); front a little down. {@code w} 0 to 1 and back over the pose.
+     */
+    private void farm(float w) {
+        head.xRot += w * (0.9F + Mth.sin(w * Mth.PI * 6F) * 0.08F);
+        head.y += w * 1.0F;
+        head.z -= w * 0.5F;
+        body.xRot += w * 0.12F;
+        tail.xRot += w * 0.3F;
     }
 
     /** Rear down, front legs straight, hind legs folded forward under it. */

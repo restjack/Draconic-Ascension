@@ -15,7 +15,7 @@ item_ids:
 
 **Not craftable yet on most servers.** This feature is still being built, so its recipe is switched off by default. Server owners: `/da feature crystalCompanion on` (ops), or set `crystalCompanion = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`. Companions already out stay.
 
-A **Crystal Companion** is a crystal creature that follows you like a tamed wolf: a dark stone body with purple crystal shards, cyan eyes and a glowing heart on its chest. It follows, sits, swims, fights for you or guards a spot, and when it dies it can be grown back; farming and tiers come later.
+A **Crystal Companion** is a crystal creature that follows you like a tamed wolf: a dark stone body with purple crystal shards, cyan eyes and a glowing heart on its chest. It follows, sits, swims, fights for you, guards a spot, farms or collects items at a chest, and when it dies it can be grown back; tiers come later.
 
 <Recipe id="draconicascension:crystal_companion/crystal_companion" fallbackText="The Crystal Companion recipe is switched off on this server." />
 
@@ -39,6 +39,17 @@ Right-click your companion with one of these items to give it a job. It keeps it
 
 A fighting companion never attacks players, its owner, pets, villagers, golems, other companions or creepers, so it never sets a creeper off next to your base. It can be hurt and can die, like any mob.
 
+## Farmer and Collector
+
+These two work at a chest. Stand your companion within 4 blocks of the chest (or any block that holds items, such as a barrel) and right-click it:
+
+- **Farmer** (a hoe): it works the crops up to 8 blocks around the chest, two blocks above or below it. It harvests a crop when it is fully grown and puts the harvest in the chest, then plants the same crop again, with a seed from the chest (or from the harvest if the chest has none). It uses bone meal from the chest on young crops, one every 5 seconds at most. It leaves young crops alone and never tramples farmland. Wheat, carrots, potatoes, beetroot, nether wart and other mods' crops of the same kind are farmed; melons, pumpkins, cocoa and sugar cane are not.
+- **Collector** (a hopper): it picks up items dropped up to 8 blocks around the chest and puts them in it, which is handy at a farm or a mob grinder. It also takes XP orbs and holds them for you (up to 10,000 points): come within 4 blocks of it and you get them. Picking it up gives them to you as well.
+
+When the chest is full, the rest of a harvest lands on top of the chest, and the Collector leaves items where they are. A worker stays near its chest and does not follow you. Let it out more than 32 blocks from its chest (or in another dimension) and it follows you until it is back near its chest. Right-click it with the hoe or hopper again next to another chest to move it there. It keeps its chest when you pick it up, when it dies (in its core) and when it regrows. Jade shows its chest and what it is doing.
+
+A Farmer harvests as you: where a claim, spawn protection or a Ward Crystal stops you from breaking blocks, it stops too. A Collector leaves items that were just thrown by a player, items another mod marked as not to be moved by magnets, and companion items, cores and seeds.
+
 ## Healing
 
 - **Amethyst shards:** right-click a hurt companion with an amethyst shard: it heals 4 health and eats the shard.
@@ -58,4 +69,4 @@ A companion that dies is never lost.
 
 Each companion has its own id, and the world keeps a list of every companion and where it is: out, picked up, a core or a seed. A copy of a companion's item, core or seed (from a duplication bug or creative) is refused while the companion is out, and an old copy is refused after the companion has moved on, so there is only ever one of each companion. Companions in unloaded chunks count towards the limit too.
 
-The server sets how many one player may have out at once: 3 by default (`maxPerPlayer` in the `[crystalCompanion]` section of `config/draconicascension-server.toml`). The same section sets its bite damage (`damage`, 5 by default; a tamed wolf deals 4), the guard radius (`guardRadius`, 8 blocks), and the charger's costs: `regrowEnergy` (1M OP for Draconium, 4 times more per tier), `regrowSeconds` (30) and `healEnergy` (1,000 OP per health point).
+The server sets how many one player may have out at once: 3 by default (`maxPerPlayer` in the `[crystalCompanion]` section of `config/draconicascension-server.toml`). The same section sets its bite damage (`damage`, 5 by default; a tamed wolf deals 4), the guard radius (`guardRadius`, 8 blocks), the Farmer and Collector's radius (`workRadius`, 8 blocks), a switch to turn farming off (`farming`, on by default), and the charger's costs: `regrowEnergy` (1M OP for Draconium, 4 times more per tier), `regrowSeconds` (30) and `healEnergy` (1,000 OP per health point).
