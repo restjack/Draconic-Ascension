@@ -48,6 +48,7 @@ public class CompanionRenderer extends MobRenderer<CrystalCompanion, CompanionRe
         state.sitting = entity.isInSittingPose();
         state.lying = state.sitting && entity.sitTicks() > CompanionRules.LIE_DOWN_AFTER;
         state.tailAngle = entity.tailAngle(partial);
+        state.pounce = entity.pounce(partial);
         state.shakeAnim = entity.shakeAnim(partial);
         state.wetShade = entity.wetShade(partial);
         state.night = entity.level().isDarkOutside() ? 1F : 0F;

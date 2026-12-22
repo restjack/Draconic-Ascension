@@ -1,8 +1,9 @@
 package dev.restjack.draconicascension.companion;
 
 /**
- * Crystal Companion rules that need no game (#613 part 1): the tail mood, the per-player limit, the health a placed
- * creature starts with, and the chest heart's glow. Plain Java, so they are unit-tested ({@code CompanionRulesTest}).
+ * Crystal Companion rules that need no game (#613): the tail mood, the per-player limit, the health a placed creature
+ * starts with and the chest heart's glow (part 1); the roles, the item that sets each, and the target filter (part 2).
+ * Plain Java, so they are unit-tested ({@code CompanionRulesTest}).
  */
 public final class CompanionRules {
     private CompanionRules() {}
@@ -84,4 +85,91 @@ public final class CompanionRules {
 
     /** Sitting longer than this (ticks) lies it down. */
     public static final int LIE_DOWN_AFTER = 600;
+
+    // ---- roles (part 2) ----
+
+    /** What the creature does. Saved on the creature and on its item by {@link #id}. */
+    public enum Role {
+        /** Follows its owner like a tamed wolf and never fights (part 1's only role, and the default). */
+        FOLLOW("follow"),
+        /** Follows its owner and defends them like a tamed wolf: attacks what hurts its owner and what its owner attacks. */
+        FIGHTER("fighter"),
+        /** Stays at the spot where it was set and attacks hostile mobs that come near it, like an Iron Golem. */
+        GUARD("guard");
+
+        /** The saved name and the lang key part. */
+        public final String id;
+
+        Role(String id) {
+            this.id = id;
+        }
+
+        /** The role saved as {@code id}; Follow for an unknown or missing one, so an old save loads as part 1 left it. */
+        public static Role fromId(String id) {
+            for (Role r : values()) if (r.id.equals(id)) return r;
+            return FOLLOW;
+        }
+
+        /** True when this role fights at all. */
+        public boolean fights() {
+            return this != FOLLOW;
+        }
+    }
+
+    /** The kinds of held item that set a role when the owner right-clicks the creature with them. */
+    public enum RoleItem { SWORD, SHIELD, BONE, OTHER }
+
+    /**
+     * The role a right-click with {@code item} sets: a sword makes it a Fighter, a shield makes it guard where it stands,
+     * a bone sets it back to Follow. Null for any other item (it goes on to vanilla: name tags, leads).
+     */
+    public static Role roleFor(RoleItem item) {
+        return switch (item) {
+            case SWORD -> Role.FIGHTER;
+            case SHIELD -> Role.GUARD;
+            case BONE -> Role.FOLLOW;
+            case OTHER -> null;
+        };
+    }
+
+    /** First-tier melee damage, against a tamed wolf's 4. */
+    public static final double BASE_DAMAGE = 5.0;
+
+    /** The guard radius in blocks, around the guard point. */
+    public static final int GUARD_RADIUS = 8;
+
+    /** A target this far past the guard radius (blocks) is let go, so a guard never chases far from its point. */
+    public static final int GUARD_CHASE_SLACK = 4;
+
+    /** True when a target {@code distSqr} (squared blocks) from the guard point is too far to keep chasing. */
+    public static boolean beyondGuard(double distSqr, int radius) {
+        double r = radius + GUARD_CHASE_SLACK;
+        return distSqr > r * r;
+    }
+
+    /**
+     * What the target filter needs to know about a would-be target.
+     *
+     * @param mob       a mob at all (not an armor stand or other non-mob living thing)
+     * @param player    a player, in any game mode
+     * @param owner     its own owner
+     * @param tamed     someone's pet: a tamed animal or horse (so also its owner's other pets)
+     * @param villager  a villager or wandering trader
+     * @param golem     an Iron Golem or Snow Golem
+     * @param companion another Crystal Companion
+     * @param creeper   a creeper (never attacked, so it can't blow up next to its owner's base)
+     */
+    public record Target(boolean mob, boolean player, boolean owner, boolean tamed, boolean villager, boolean golem,
+                         boolean companion, boolean creeper) {}
+
+    /**
+     * The target filter: may a creature with {@code role} attack {@code t}? Follow never attacks. Fighter and Guard
+     * attack mobs, but never players (also on PvP servers), its owner, pets, villagers, golems, other companions or
+     * creepers.
+     */
+    public static boolean mayTarget(Role role, Target t) {
+        if (!role.fights()) return false;
+        if (t.player() || t.owner() || !t.mob()) return false;
+        return !(t.tamed() || t.villager() || t.golem() || t.companion() || t.creeper());
+    }
 }

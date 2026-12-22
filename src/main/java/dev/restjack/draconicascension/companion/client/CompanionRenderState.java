@@ -14,6 +14,8 @@ public class CompanionRenderState extends LivingEntityRenderState {
     public float night;
     public CompanionRules.Idle idle = CompanionRules.Idle.NONE;
     public float idleWeight;
+    /** 1 at the start of a pounce or bite, easing to 0 (#613 part 2). */
+    public float pounce;
 
     /** The wolf's shake roll. */
     public float bodyRoll(float offset) {

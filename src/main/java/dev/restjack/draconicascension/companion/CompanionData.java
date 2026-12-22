@@ -12,8 +12,9 @@ import java.util.UUID;
 
 /**
  * One Crystal Companion's data, kept on its item while it is picked up (#613): its id, tier, health, name and owner.
- * The id is made once and never changes; it is what the no-duplicate rule (part 3) checks. Later parts add the role,
- * upgrades and linked chest here.
+ * The id is made once and never changes; it is what the no-duplicate rule (part 3) checks. Part 2 adds the role (a
+ * guard point is not kept: a guard placed again guards where it is placed). Later parts add upgrades and a linked
+ * chest here.
  *
  * @param id        the creature's own id
  * @param tier      0 Draconium (the only tier in part 1)
@@ -21,15 +22,20 @@ import java.util.UUID;
  * @param name      the name from a name tag, "" for none
  * @param owner     the owner's player id; empty for a new, never placed item
  * @param ownerName the owner's name when last seen, for the tooltip
+ * @param role      what it does (part 2); Follow when missing, as on a part 1 item
  */
-public record CompanionData(UUID id, int tier, float health, String name, Optional<UUID> owner, String ownerName) {
+public record CompanionData(UUID id, int tier, float health, String name, Optional<UUID> owner, String ownerName,
+                            CompanionRules.Role role) {
+    private static final Codec<CompanionRules.Role> ROLE_CODEC = Codec.STRING.xmap(CompanionRules.Role::fromId, r -> r.id);
+
     public static final Codec<CompanionData> CODEC = RecordCodecBuilder.create(i -> i.group(
             UUIDUtil.CODEC.fieldOf("id").forGetter(CompanionData::id),
             Codec.INT.optionalFieldOf("tier", 0).forGetter(CompanionData::tier),
             Codec.FLOAT.optionalFieldOf("health", 0F).forGetter(CompanionData::health),
             Codec.STRING.optionalFieldOf("name", "").forGetter(CompanionData::name),
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(CompanionData::owner),
-            Codec.STRING.optionalFieldOf("owner_name", "").forGetter(CompanionData::ownerName)
+            Codec.STRING.optionalFieldOf("owner_name", "").forGetter(CompanionData::ownerName),
+            ROLE_CODEC.optionalFieldOf("role", CompanionRules.Role.FOLLOW).forGetter(CompanionData::role)
     ).apply(i, CompanionData::new));
 
     public static final StreamCodec<ByteBuf, CompanionData> STREAM_CODEC = StreamCodec.composite(
@@ -39,17 +45,19 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
             ByteBufCodecs.STRING_UTF8, CompanionData::name,
             ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), CompanionData::owner,
             ByteBufCodecs.STRING_UTF8, CompanionData::ownerName,
+            ByteBufCodecs.STRING_UTF8.map(CompanionRules.Role::fromId, r -> r.id), CompanionData::role,
             CompanionData::new);
 
     public CompanionData {
         name = name == null ? "" : name;
         ownerName = ownerName == null ? "" : ownerName;
         owner = owner == null ? Optional.empty() : owner;
+        role = role == null ? CompanionRules.Role.FOLLOW : role;
     }
 
-    /** A new creature's data: a fresh id, first tier, full health, no name, no owner yet. */
+    /** A new creature's data: a fresh id, first tier, full health, no name, no owner yet, Follow. */
     public static CompanionData fresh() {
-        return new CompanionData(UUID.randomUUID(), 0, 0F, "", Optional.empty(), "");
+        return new CompanionData(UUID.randomUUID(), 0, 0F, "", Optional.empty(), "", CompanionRules.Role.FOLLOW);
     }
 
     /** True when {@code player} may place or command a creature with this data: no owner yet, or the same owner. */

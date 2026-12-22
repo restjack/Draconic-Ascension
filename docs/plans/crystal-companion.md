@@ -31,7 +31,7 @@ leaves the game working.
 - **Right-click** (owner, empty hand): sit or stand.
 - **Shift-right-click** (owner, empty hand): pick it up into the inventory as its item, with all its data. This is also
   the way to dismiss it on purpose.
-- **Right-click with an item** (later parts): heal it, or set its role.
+- **Right-click with an item:** set its role (part 2: sword, shield or bone), or heal it (part 3).
 - Only the owner can pick it up or give it orders. Name tags work.
 - **Whistle or remote** (part 6): calls it back to its owner from anywhere.
 
@@ -116,3 +116,28 @@ companion through each tier.
 - **Config:** `crystalCompanion` switch for the recipe, off by default until the owner has tried it in game; `[crystalCompanion] maxPerPlayer` in the server file. Until
   part 3 the limit counts the player's creatures in loaded chunks.
 - A guide page, a Jade line, the CHANGELOG line.
+
+## Part 2
+
+- **Roles** (`CompanionRules.Role`, saved on the creature as `Role` and on its item as `role`; a part 1 item or save
+  loads as Follow): **Follow** (the default, never fights), **Fighter**, **Guard area**.
+- **Setting the role:** the owner right-clicks the creature with an item: a sword (`#minecraft:swords`) makes it a
+  Fighter, a shield (`#c:tools/shield`) makes it guard where it stands, a bone (`#c:bones`) sets it back to Follow. One
+  item per role, so there is no cycle to learn. A stranger gets the "belongs to" message. The action bar says the new
+  role; the item tooltip and Jade show it (Jade adds the guard radius).
+- **Fighter:** the tamed wolf's goals: attacks what hurts its owner, what its owner attacks and what hurts it; leaps
+  (the wolf's 0.4) and bites. A pounce pose plays on each leap and bite (entity event 4). Damage 5 at the first tier
+  (a tamed wolf deals 4), from `[crystalCompanion] damage`, read on each bite. No tier effects yet (part 5).
+- **Guard area:** the guard point is the block it stood on when the role was set (saved as `GuardPos`). The point and
+  `[crystalCompanion] guardRadius` (8, from 2 to 16) are the mob's home, so vanilla strolls stay inside, target goals
+  skip mobs outside it, the bite does not chase out of it, and it walks back when outside (Iron Golem style). It looks
+  for hostile mobs (`Enemy`) with the Iron Golem's target goal (a scan about every 5 ticks, line of sight needed) and
+  fights back when hurt. A target more than 4 blocks past the radius is dropped (checked once a second). It never
+  follows or teleports to its owner while guarding. Picked up and placed again, it guards where it is placed. A lead
+  takes over its home while leashed; the area comes back within a second of unleashing.
+- **Target filter** (`CompanionRules.mayTarget`, a pure predicate): Follow never attacks. Fighter and Guard attack mobs
+  only, never players (also on PvP servers), their owner, pets (any owned animal, so also the owner's other pets),
+  villagers and wandering traders, Iron and Snow Golems, other companions, or creepers (never targeted, so a fight never
+  sets one off at the base; stepping away from a hissing creeper is left for later). It runs in `canAttack`,
+  `wantsToAttack` and `setTarget`, so no goal can get past it.
+- **Combat:** it takes damage and can die; the part 1 death drop stays until part 3. No healing yet (part 3).

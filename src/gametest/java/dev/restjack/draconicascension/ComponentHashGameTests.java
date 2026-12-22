@@ -98,7 +98,7 @@ public final class ComponentHashGameTests {
         m.put("shield_options", new dev.restjack.draconicascension.shield.ShieldOptions(false, 4, false, false, 2, false, false)); // #506, #509
         m.put("chrono_burst", new dev.restjack.draconicascension.chrono.ChronoBurstData(1_200L, 1_800L)); // #513
         m.put("crystal_companion", new dev.restjack.draconicascension.companion.CompanionData(new java.util.UUID(1, 2), 0, 12.5F, "Shardy",
-                java.util.Optional.of(new java.util.UUID(3, 4)), "Owner")); // #613
+                java.util.Optional.of(new java.util.UUID(3, 4)), "Owner", dev.restjack.draconicascension.companion.CompanionRules.Role.GUARD)); // #613
         m.put("tablet_id", id);
         m.put("tablet_op", 1_000L);
         m.put("rift_card", new LinkCard.Data(id, "name", 42L, 1, "at", 2, false));
