@@ -31,7 +31,7 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
 /**
  * Crystal Companion registration (#613 part 1): the entity {@code crystal_companion}, its item (the creature while
  * picked up) and the item's data component. Part 3: the Dormant Crystal Core and Crystal Seed items and the Companion
- * Charger block. The recipe is behind the {@code crystalCompanion} feature switch; the
+ * Charger block. Part 5: the upgrade recipe type. The recipe is behind the {@code crystalCompanion} feature switch; the
  * entity and item are always registered, like every switched feature. Numbers in [crystalCompanion] of the server
  * config ({@link CompanionConfig}).
  */
@@ -45,6 +45,7 @@ public final class Companions {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MODID);
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, MODID);
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPES = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MODID);
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
 
     /** About 1 block tall and 1.5 long; the box is a little narrower so it fits through a one-block gap. */
@@ -81,8 +82,13 @@ public final class Companions {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CompanionChargerTile>> CHARGER_TILE = TILES.register("companion_charger",
             () -> new BlockEntityType<>(CompanionChargerTile::new, CHARGER.get()));
 
+    /** Part 5: the crafting upgrade (a picked-up companion and its tier's materials make it one tier up). */
+    public static final DeferredHolder<net.minecraft.world.item.crafting.RecipeSerializer<?>, net.minecraft.world.item.crafting.RecipeSerializer<CompanionUpgradeRecipe>> UPGRADE_RECIPE =
+            RECIPES.register("companion_upgrade", () -> CompanionUpgradeRecipe.SERIALIZER);
+
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
+        RECIPES.register(modBus);
         ITEMS.register(modBus);
         BLOCKS.register(modBus);
         TILES.register(modBus);

@@ -4,11 +4,14 @@ Usage: python -I tools/make_crystal_companion.py [--scale N]
 --scale 2 or 4 draws only the Companion Charger's block faces at that size into the HD pack source (make_hd_pack.py).
 Plain Python (tools/pngio.py: zlib and struct, no Pillow). DA's own art, drawn here pixel by pixel.
 
-The creature is the first tier (Draconium): a dark stone body, purple to blue-violet crystal shards with cyan tips, cyan
-eyes and a cyan chest heart. The 64x64 layout matches CompanionModel (each box's usual cube unwrap at its texOffs):
-keep the BOXES table and the model in step.
-  textures/entity/crystal_companion/draconium.png       the creature
-  textures/entity/crystal_companion/draconium_glow.png  the glow layer: eyes, heart and shards only, full bright
+The creature has one texture pair per tier (part 5), all on the same 64x64 layout as CompanionModel (each box's usual
+cube unwrap at its texOffs; keep the BOXES table and the model in step); the body is dark stone on every tier:
+  Draconium  purple to blue-violet shards with cyan tips, cyan eyes and chest heart
+  Wyvern     magenta shards, pink eyes and heart, gold-bronze trim bands (brow, collar, legs)
+  Draconic   orange-gold shards, gold eyes and heart, darker gold trim bands
+  Chaos      red shards, red eyes and heart, glowing red cracks in the stone
+  textures/entity/crystal_companion/<tier>.png       the creature
+  textures/entity/crystal_companion/<tier>_glow.png  the glow layer: eyes, heart and shards (and Chaos's cracks), full bright
   textures/item/crystal_companion.png, models/item/crystal_companion.json, items/crystal_companion.json
 Part 3 (the death and regrowth loop):
   textures/item/companion_core.png, companion_seed.png (with their item models and definitions)
@@ -47,6 +50,18 @@ CRYSTAL = [(96, 58, 178), (118, 82, 214), (126, 116, 236), (122, 170, 250), (168
 CYAN = (96, 238, 255)
 CYAN_LIGHT = (200, 252, 255)
 NOSE = (16, 13, 22)
+
+# part 5: the tiers' colours. crystal: base to tip; eye and eye_light: eyes and heart; trim: the bands (two shades) or
+# None; cracks: glowing cracks in the stone (base colour, glow colour) or None
+TIERS = {
+    "draconium": {"crystal": CRYSTAL, "eye": CYAN, "eye_light": CYAN_LIGHT, "trim": None, "cracks": None},
+    "wyvern": {"crystal": [(118, 28, 132), (164, 48, 186), (206, 78, 222), (236, 128, 242), (255, 200, 255)],
+               "eye": (255, 112, 236), "eye_light": (255, 214, 250), "trim": [(150, 104, 44), (214, 164, 78)], "cracks": None},
+    "draconic": {"crystal": [(168, 78, 10), (212, 118, 18), (240, 160, 30), (255, 200, 62), (255, 238, 150)],
+                 "eye": (255, 206, 72), "eye_light": (255, 244, 200), "trim": [(124, 84, 30), (184, 134, 52)], "cracks": None},
+    "chaos": {"crystal": [(104, 10, 16), (156, 20, 26), (208, 36, 40), (240, 82, 70), (255, 172, 152)],
+              "eye": (255, 64, 52), "eye_light": (255, 196, 186), "trim": None, "cracks": ((150, 22, 20), (255, 62, 40))},
+}
 
 
 def noise(x, y, salt=0):
@@ -94,32 +109,70 @@ def paint_stone(px, name):
         fill(px, rect, lambda x, y, w, h, r=rect: stone(r[0] + x, r[1] + y))
 
 
-def crystal_row(y, h):
+def crystal_row(y, h, crystal=CRYSTAL):
     """Crystal colour for row y of h on a shard's side, tip (row 0) to base."""
     t = 1 - y / max(1, h - 1)
-    return CRYSTAL[min(len(CRYSTAL) - 1, int(t * (len(CRYSTAL) - 1) + 0.5))]
+    return crystal[min(len(crystal) - 1, int(t * (len(crystal) - 1) + 0.5))]
 
 
-def paint_shard(px, glow, name):
+def paint_shard(px, glow, name, crystal=CRYSTAL):
     f = faces(name)
     for side in ("west", "north", "east", "south"):
         rect = f[side]
         def side_colour(x, y, w, h):
-            c = crystal_row(y, h)
+            c = crystal_row(y, h, crystal)
             if x == 0:  # a darker edge gives the shard its facets
                 c = tuple(int(v * 0.8) for v in c)
             return c
         fill(px, rect, side_colour)
-        fill(glow, rect, lambda x, y, w, h: crystal_row(y, h) + ((150 if y == 0 else 95),))
-    fill(px, f["up"], lambda x, y, w, h: CRYSTAL[-1])
-    fill(glow, f["up"], lambda x, y, w, h: CRYSTAL[-1] + (170,))
-    fill(px, f["down"], lambda x, y, w, h: CRYSTAL[0])
+        fill(glow, rect, lambda x, y, w, h: crystal_row(y, h, crystal) + ((150 if y == 0 else 95),))
+    fill(px, f["up"], lambda x, y, w, h: crystal[-1])
+    fill(glow, f["up"], lambda x, y, w, h: crystal[-1] + (170,))
+    fill(px, f["down"], lambda x, y, w, h: crystal[0])
 
 
-def draw_creature():
+def paint_cracks(px, glow, cracks):
+    """Chaos: thin glowing cracks in the stone of the body, head and legs: a zig-zag line per face, picked by noise."""
+    base, light = cracks
+    for name in ("body", "head", "leg", "tail"):
+        for side, (x0, y0, w, h) in faces(name).items():
+            if side == "down":
+                continue
+            x = int(noise(x0, y0, 11) * w)
+            for y in range(h):
+                if noise(x0 + x, y0 + y, 13) < 0.8:
+                    px[(x0 + x, y0 + y)] = base
+                    glow[(x0 + x, y0 + y)] = light + (210,)
+                x = max(0, min(w - 1, x + (1 if noise(x0, y0 + y, 17) < 0.5 else -1)))
+
+
+def paint_trim(px, trim):
+    """Wyvern and Draconic: gold-bronze bands on the brow, round the collar and round each leg above the paw."""
+    dark, light = trim
+    x0, y0, w, h = faces("head")["north"]
+    for c in range(w):
+        px[(x0 + c, y0)] = light if c in (0, w - 1) else dark
+    for side, col in (("west", BOXES["body"][4] - 2), ("east", 1)):
+        x0, y0, w, h = faces("body")[side]
+        for y in range(h):
+            px[(x0 + col, y0 + y)] = light if y in (0, h - 1) else dark
+    x0, y0, w, h = faces("body")["up"]
+    for c in range(w):
+        px[(x0 + c, y0 + 1)] = dark
+    for side in ("west", "north", "east", "south"):
+        x0, y0, w, h = faces("leg")[side]
+        for x in range(w):
+            px[(x0 + x, y0 + 3)] = light if x == 0 else dark
+
+
+def draw_creature(tier="draconium"):
+    pal = TIERS[tier]
+    crystal, eye, eye_light = pal["crystal"], pal["eye"], pal["eye_light"]
     px, glow = {}, {}
     for name in ("body", "head", "snout", "ear", "leg", "tail"):
         paint_stone(px, name)
+    if pal["cracks"]:
+        paint_cracks(px, glow, pal["cracks"])
 
     # chest heart on the body's front, below where the head hangs (rows 3 to 5)
     heart = [".X..X.", ".XXXX.", "..XX.."]
@@ -127,26 +180,26 @@ def draw_creature():
     for r, row in enumerate(heart):
         for c, ch in enumerate(row):
             if ch == "X":
-                col = CYAN_LIGHT if (r == 1 and c in (2, 3)) else CYAN
+                col = eye_light if (r == 1 and c in (2, 3)) else eye
                 px[(x0 + c, y0 + 3 + r)] = col
                 glow[(x0 + c, y0 + 3 + r)] = col + (255,)
     # a faint crystal seam along the spine (top face, middle columns)
     x0, y0, w, h = faces("body")["up"]
     for y in range(h):
         if noise(y, 7, 3) < 0.5:
-            px[(x0 + 2 + (y % 2), y0 + y)] = CRYSTAL[1]
+            px[(x0 + 2 + (y % 2), y0 + y)] = crystal[1]
 
     # eyes: the head's front, row 1, two pixels each side; one on each side face at the front edge
     x0, y0, w, h = faces("head")["north"]
     for c in (0, 1, 4, 5):
-        px[(x0 + c, y0 + 1)] = CYAN
-        glow[(x0 + c, y0 + 1)] = CYAN + (255,)
+        px[(x0 + c, y0 + 1)] = eye
+        glow[(x0 + c, y0 + 1)] = eye + (255,)
     for c in range(6):
         px[(x0 + c, y0 + 0)] = STONE[3]  # brow
     for side, col in (("west", 5), ("east", 0)):
         x0, y0, w, h = faces("head")[side]
-        px[(x0 + col, y0 + 1)] = CYAN
-        glow[(x0 + col, y0 + 1)] = CYAN + (255,)
+        px[(x0 + col, y0 + 1)] = eye
+        glow[(x0 + col, y0 + 1)] = eye + (255,)
     # nose: the snout's front, top middle
     x0, y0, w, h = faces("snout")["north"]
     px[(x0 + 1, y0)] = NOSE
@@ -160,9 +213,9 @@ def draw_creature():
         x0, y0, w, h = faces("leg")[side]
         for y in (4, 5):
             for x in range(w):
-                px[(x0 + x, y0 + y)] = CRYSTAL[1] if (x + y) % 2 else CRYSTAL[2]
+                px[(x0 + x, y0 + y)] = crystal[1] if (x + y) % 2 else crystal[2]
     x0, y0, w, h = faces("leg")["down"]
-    fill(px, (x0, y0, w, h), lambda x, y, w, h: CRYSTAL[1])
+    fill(px, (x0, y0, w, h), lambda x, y, w, h: crystal[1])
 
     # tail: crystal towards the tip (west face: tip on the left; east face: tip on the right)
     for side, tip_left in (("west", True), ("east", False), ("up", True), ("down", True)):
@@ -172,12 +225,14 @@ def draw_creature():
                 # 0 at the tip; on the top and bottom faces the rows run along the tail, tip first
                 along = y if side in ("up", "down") else (x if tip_left else w - 1 - x)
                 if along < 2:
-                    px[(x0 + x, y0 + y)] = CRYSTAL[2 if along == 0 else 1]
+                    px[(x0 + x, y0 + y)] = crystal[2 if along == 0 else 1]
     x0, y0, w, h = faces("tail")["south"]
-    fill(px, (x0, y0, w, h), lambda x, y, w, h: CRYSTAL[3])
+    fill(px, (x0, y0, w, h), lambda x, y, w, h: crystal[3])
+    if pal["trim"]:
+        paint_trim(px, pal["trim"])
 
     for name in ("shard_big", "shard_small", "leg_shard"):
-        paint_shard(px, glow, name)
+        paint_shard(px, glow, name, crystal)
     return px, glow
 
 
@@ -372,10 +427,11 @@ def main():
             pngio.write_png(os.path.join(hdkit.tex_dir(scale, "block"), "companion_charger_" + face + ".png"), 16 * scale, 16 * scale, px_)
         print("wrote the Companion Charger textures at scale %d" % scale)
         return
-    px, glow = draw_creature()
     tex = os.path.join(ASSETS, "textures", "entity", "crystal_companion")
-    pngio.write_png(os.path.join(tex, "draconium.png"), W, H, px)
-    pngio.write_png(os.path.join(tex, "draconium_glow.png"), W, H, glow)
+    for tier in TIERS:
+        px, glow = draw_creature(tier)
+        pngio.write_png(os.path.join(tex, tier + ".png"), W, H, px)
+        pngio.write_png(os.path.join(tex, tier + "_glow.png"), W, H, glow)
     pngio.write_png(os.path.join(ASSETS, "textures", "item", "crystal_companion.png"), 16, 16, draw_icon())
     write_json(os.path.join(ASSETS, "models", "item", "crystal_companion.json"),
                {"parent": "minecraft:item/generated", "textures": {"layer0": MOD + ":item/crystal_companion"}})

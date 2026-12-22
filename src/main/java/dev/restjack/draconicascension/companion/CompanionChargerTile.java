@@ -5,10 +5,15 @@ import com.brandon3055.brandonscore.blocks.TileBCore;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -30,20 +35,33 @@ import java.util.List;
  * full health, once there is room (two free blocks), the world's list allows it ({@link CompanionIds}: an old copy or a
  * companion already out is refused) and its owner is under the per-player limit.
  * <p>
+ * <p>
+ * Part 5, upgrades: it also takes a picked-up companion or a Dormant Crystal Core. With the next tier's upgrade
+ * material added ({@link CompanionUpgrade#material}: right-click it with the material while it holds one) it regrows the
+ * companion one tier up, at that tier's cost; without the material only a seed regrows (at its own tier), and a core or
+ * picked-up companion waits for the material. Name, role, chest, pouch and owner stay; the id list's generation moves
+ * on when the holder goes in, so an old copy of it is refused from then on.
+ * <p>
  * Healing: once a second it looks for hurt companions within {@link CompanionRules#HEAL_RADIUS} blocks and heals one
  * point every 5 seconds near it, every second on top of it, for {@code healEnergy} OP a point. One box search a
  * second, nothing else.
  */
 public class CompanionChargerTile extends TileBCore {
     public final OPStorage opStorage;
-    /** The seed inside, or null. */
+    /** The companion inside (a seed, core or picked-up companion), or null. */
     private @Nullable CompanionData seed;
+    /** What it came in as: {@link CompanionLoop#SEED}, {@link CompanionLoop#CORE} or {@link CompanionLoop#ITEM}. */
+    private String kind = CompanionLoop.SEED;
+    /** The upgrade material added (part 5), or EMPTY. */
+    private ItemStack material = ItemStack.EMPTY;
+    /** The registries of the world being loaded, for the pouch's items (before the level is set). */
+    private @Nullable HolderLookup.Provider loadLookup;
     /** Ticks of regrowth done (with power). */
     private int progress;
     private Status status = Status.EMPTY;
 
     /** What the charger is doing, for the right-click line. */
-    public enum Status { EMPTY, GROWING, NO_POWER, NO_SPACE, LIMIT, REFUSED }
+    public enum Status { EMPTY, GROWING, UPGRADING, NEEDS_MATERIAL, NO_POWER, NO_SPACE, LIMIT, REFUSED }
 
     public CompanionChargerTile(BlockPos pos, BlockState state) {
         super(Companions.CHARGER_TILE.get(), pos, state);
@@ -66,6 +84,27 @@ public class CompanionChargerTile extends TileBCore {
         return progress;
     }
 
+    /** What the companion inside came in as (seed, core or item). */
+    public String kind() {
+        return kind;
+    }
+
+    /** The upgrade material inside, or EMPTY. */
+    public ItemStack material() {
+        return material;
+    }
+
+    /** The tier it regrows at: one up with the material in, else its own. */
+    public int targetTier() {
+        if (seed == null) return 0;
+        return material.isEmpty() ? seed.tier() : CompanionRules.clampTier(seed.tier() + 1);
+    }
+
+    /** True when it can grow now: a seed always (at its tier), a core or picked-up companion only with its material. */
+    private boolean canGrow() {
+        return seed != null && (CompanionLoop.SEED.equals(kind) || !material.isEmpty());
+    }
+
     public Status status() {
         return status;
     }
@@ -77,7 +116,7 @@ public class CompanionChargerTile extends TileBCore {
 
     /** Energy one tick of regrowth takes for the seed inside (0 when empty). */
     public long perTick() {
-        return seed == null ? 0 : CompanionRules.regrowPerTick(CompanionRules.regrowEnergy(CompanionConfig.regrowEnergy(), seed.tier()), regrowTicks());
+        return seed == null ? 0 : CompanionRules.regrowPerTick(CompanionRules.regrowEnergy(CompanionConfig.regrowEnergy(), targetTier()), regrowTicks());
     }
 
     /** GameTests: jump the regrowth to {@code ticks} done, so a test needs not wait the whole time. */
@@ -105,15 +144,19 @@ public class CompanionChargerTile extends TileBCore {
 
     private void grow(ServerLevel sl, long now) {
         int ticks = regrowTicks();
+        if (!canGrow()) {
+            status = Status.NEEDS_MATERIAL;
+            return;
+        }
         if (progress < ticks) {
-            long per = CompanionRules.regrowPerTick(CompanionRules.regrowEnergy(CompanionConfig.regrowEnergy(), seed.tier()), ticks);
+            long per = CompanionRules.regrowPerTick(CompanionRules.regrowEnergy(CompanionConfig.regrowEnergy(), targetTier()), ticks);
             if (opStorage.getOPStored() < per) {
                 status = Status.NO_POWER;
                 return;
             }
             if (per > 0) opStorage.modifyEnergyStored(-per);
             progress++;
-            status = Status.GROWING;
+            status = material.isEmpty() ? Status.GROWING : Status.UPGRADING;
             if (progress % 5 == 0) {
                 Vec3 top = Vec3.atBottomCenterOf(worldPosition.above());
                 sl.sendParticles(ParticleTypes.REVERSE_PORTAL, top.x, top.y + 0.2, top.z, 4, 0.25, 0.1, 0.25, 0.02);
@@ -149,12 +192,16 @@ public class CompanionChargerTile extends TileBCore {
         creature.snapTo(at.x, at.y, at.z, sl.getRandom().nextFloat() * 360F, 0F);
         creature.yHeadRot = creature.getYRot();
         creature.yBodyRot = creature.getYRot();
-        creature.regrow(seed, seed.gen());
+        boolean upgraded = !material.isEmpty();
+        CompanionData out = seed.withTier(targetTier());
+        creature.regrow(out, out.gen());
         if (!sl.addFreshEntity(creature)) return;
         CompanionIds ids = CompanionIds.get(sl.getServer());
-        creature.setGen(ids.move(seed, CompanionIdRules.State.ALIVE, null));
-        ids.seen(seed.id(), sl, top);
+        creature.setGen(ids.move(out, CompanionIdRules.State.ALIVE, null));
+        ids.seen(out.id(), sl, top);
         seed = null;
+        material = ItemStack.EMPTY;
+        kind = CompanionLoop.SEED;
         progress = 0;
         status = Status.EMPTY;
         setChanged();
@@ -162,52 +209,135 @@ public class CompanionChargerTile extends TileBCore {
         sl.sendParticles(ParticleTypes.GLOW, at.x, at.y + 0.5, at.z, 15, 0.4, 0.4, 0.4, 0.05);
         sl.playSound(null, top, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.2F, 0.9F);
         sl.playSound(null, top, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.8F, 1.5F);
+        if (upgraded) {
+            sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.x, at.y + 0.6, at.z, 30, 0.4, 0.6, 0.4, 0.2);
+            sl.playSound(null, top, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.8F, 1.2F);
+        }
     }
 
-    /** A player puts a seed in. The world's list must allow it (no copy of a companion that moved on or is out). */
+    /** The holder kind of {@code stack}: seed, core or a picked-up companion item; null for anything else. */
+    static @Nullable String kindOf(ItemStack stack) {
+        if (stack.is(Companions.SEED.get())) return CompanionLoop.SEED;
+        if (stack.is(Companions.CORE.get())) return CompanionLoop.CORE;
+        if (stack.is(Companions.ITEM.get())) return CompanionLoop.ITEM;
+        return null;
+    }
+
+    private static CompanionIdRules.State state(String kind) {
+        return switch (kind) {
+            case CompanionLoop.CORE -> CompanionIdRules.State.CORE;
+            case CompanionLoop.ITEM -> CompanionIdRules.State.ITEM;
+            default -> CompanionIdRules.State.SEED;
+        };
+    }
+
+    /**
+     * A player puts a seed, a core or a picked-up companion in. The world's list must allow it (no copy of a companion
+     * that moved on or is out); the holder moves on to the next generation, so a copy of it is refused from now on. A
+     * core or companion item at the highest tier is refused: only a seed regrows without an upgrade.
+     */
     public void insert(Player player, ItemStack stack) {
         if (seed != null) {
             Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.companion_charger.full");
             return;
         }
+        String k = kindOf(stack);
         CompanionData data = stack.get(Companions.DATA.get());
-        if (data == null) {
+        if (data == null || k == null) {
             Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.companion_charger.empty_seed");
             return;
         }
-        Component no = level instanceof ServerLevel sl ? CompanionItem.listRefusal(sl.getServer(), data) : null;
+        if (!CompanionLoop.SEED.equals(k) && CompanionRules.upgradeTo(data.tier()) < 0) {
+            Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.companion_charger.max_tier");
+            return;
+        }
+        if (!(level instanceof ServerLevel sl)) return;
+        Component no = CompanionItem.listRefusal(sl.getServer(), data);
         if (no != null) {
             Feedback.bar(player, Feedback.line(Feedback.Kind.FAIL, no));
             return;
         }
-        seed = data;
+        long gen = CompanionIds.get(sl.getServer()).move(data, state(k), null);
+        seed = data.withGen(gen, data.health());
+        kind = k;
+        material = ItemStack.EMPTY;
         progress = 0;
-        status = Status.GROWING;
         stack.shrink(1); // always, also in creative: one companion, one holder
         setChanged();
-        long cost = CompanionRules.regrowEnergy(CompanionConfig.regrowEnergy(), data.tier());
-        Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.companion_charger.inserted", NumberFormat.shortNum(cost), NumberFormat.duration(CompanionConfig.regrowSeconds()));
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (CompanionLoop.SEED.equals(k)) {
+            status = Status.GROWING;
+            long cost = CompanionRules.regrowEnergy(CompanionConfig.regrowEnergy(), data.tier());
+            Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.companion_charger.inserted", NumberFormat.shortNum(cost), NumberFormat.duration(CompanionConfig.regrowSeconds()));
+        } else {
+            status = Status.NEEDS_MATERIAL;
+            Feedback.bar(player, Feedback.Kind.INFO, "msg.draconicascension.companion_charger.add_material", CompanionUpgrade.materialName(CompanionRules.upgradeTo(data.tier())));
+        }
     }
 
-    /** Sneak-right-click with an empty hand: the seed comes back out; the regrowth so far is lost. */
+    /**
+     * Part 5: a player adds the upgrade material for the companion inside: the next tier's material
+     * ({@link CompanionUpgrade#material}). One is used (not in creative); the regrowth starts again at the higher tier's
+     * cost. Returns false when the stack is not an upgrade material at all (the click goes on).
+     */
+    public boolean addMaterial(Player player, ItemStack stack) {
+        int forTier = CompanionUpgrade.materialTier(stack);
+        if (forTier < 0) return false;
+        if (seed == null) {
+            Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.companion_charger.material_first");
+            return true;
+        }
+        if (!material.isEmpty()) {
+            Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.companion_charger.has_material");
+            return true;
+        }
+        int target = CompanionRules.upgradeTo(seed.tier());
+        if (target < 0) {
+            Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.companion_charger.max_tier");
+            return true;
+        }
+        if (!stack.is(CompanionUpgrade.material(target))) {
+            Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.companion_charger.wrong_material", CompanionUpgrade.materialName(target));
+            return true;
+        }
+        material = stack.copyWithCount(1);
+        stack.consume(1, player);
+        progress = 0;
+        status = Status.UPGRADING;
+        setChanged();
+        long cost = CompanionRules.regrowEnergy(CompanionConfig.regrowEnergy(), target);
+        Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.companion_charger.upgrading",
+                Component.translatable("tooltip.draconicascension.crystal_companion.tier." + CompanionRules.tierName(target)),
+                NumberFormat.shortNum(cost), NumberFormat.duration(CompanionConfig.regrowSeconds()));
+        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 1.4F);
+        return true;
+    }
+
+    /**
+     * Sneak-right-click with an empty hand: the seed (core, companion item) comes back out, with the upgrade material;
+     * the regrowth so far is lost.
+     */
     public void takeOut(Player player) {
         if (seed == null) {
             tellStatus(player);
             return;
         }
-        ItemStack s = CompanionLoop.stack(CompanionLoop.SEED, seed);
+        ItemStack s = CompanionLoop.stack(kind, seed);
+        ItemStack m = material;
         seed = null;
+        material = ItemStack.EMPTY;
+        kind = CompanionLoop.SEED;
         progress = 0;
         status = Status.EMPTY;
         setChanged();
         if (!player.getInventory().add(s)) player.drop(s, false);
+        if (!m.isEmpty() && !player.getInventory().add(m)) player.drop(m, false);
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     /** The right-click line: what it is doing. */
     public void tellStatus(Player player) {
-        Feedback.bar(player, status == Status.EMPTY || status == Status.GROWING ? Feedback.Kind.INFO : Feedback.Kind.FAIL,
+        Feedback.bar(player, fine(status) ? Feedback.Kind.INFO : Feedback.Kind.FAIL,
                 statusKey(status), statusArg(status, percent(), perTick()));
     }
 
@@ -216,11 +346,18 @@ public class CompanionChargerTile extends TileBCore {
         return switch (st) {
             case EMPTY -> "msg.draconicascension.companion_charger.status.empty";
             case GROWING -> "msg.draconicascension.companion_charger.status.growing";
+            case UPGRADING -> "msg.draconicascension.companion_charger.status.upgrading";
+            case NEEDS_MATERIAL -> "msg.draconicascension.companion_charger.status.needs_material";
             case NO_POWER -> "msg.draconicascension.companion_charger.status.no_power";
             case NO_SPACE -> "msg.draconicascension.companion_charger.status.no_space";
             case LIMIT -> "msg.draconicascension.companion_charger.status.limit";
             case REFUSED -> "msg.draconicascension.companion_charger.status.refused";
         };
+    }
+
+    /** True for the statuses that are not a problem (empty, growing, upgrading). */
+    public static boolean fine(Status st) {
+        return st == Status.EMPTY || st == Status.GROWING || st == Status.UPGRADING;
     }
 
     /** The status line's argument: the percent while growing, the energy a tick while waiting for power. */
@@ -257,12 +394,14 @@ public class CompanionChargerTile extends TileBCore {
 
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        // broken: the seed drops (it never despawns and comes back from the void)
+        // broken: the seed (core, companion item) drops (it never despawns and comes back from the void), and the material
         if (seed != null && level instanceof ServerLevel sl) {
-            ItemEntity drop = new ItemEntity(sl, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, CompanionLoop.stack(CompanionLoop.SEED, seed));
+            ItemEntity drop = new ItemEntity(sl, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, CompanionLoop.stack(kind, seed));
             drop.setUnlimitedLifetime();
             sl.addFreshEntity(drop);
+            if (!material.isEmpty()) sl.addFreshEntity(new ItemEntity(sl, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, material));
             seed = null;
+            material = ItemStack.EMPTY;
         }
         super.preRemoveSideEffects(pos, state);
     }
@@ -280,7 +419,24 @@ public class CompanionChargerTile extends TileBCore {
         super.writeExtraNBT(tag);
         tag.putLong("da_op", opStorage.getOPStored());
         tag.putInt("da_progress", progress);
-        if (seed != null) CompanionData.CODEC.encodeStart(NbtOps.INSTANCE, seed).result().ifPresent(t -> tag.put("da_seed", t));
+        if (seed != null) {
+            CompanionData.CODEC.encodeStart(ops(), seed).result().ifPresent(t -> tag.put("da_seed", t));
+            tag.putString("da_kind", kind);
+        }
+        if (!material.isEmpty()) tag.putString("da_material", BuiltInRegistries.ITEM.getKey(material.getItem()).toString());
+    }
+
+    /** NBT with the registries (the pouch's items can carry enchantments and the like). */
+    private RegistryOps<net.minecraft.nbt.Tag> ops() {
+        HolderLookup.Provider p = level != null ? level.registryAccess()
+                : loadLookup != null ? loadLookup : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        return RegistryOps.create(NbtOps.INSTANCE, p);
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        loadLookup = input.lookup();
+        super.loadAdditional(input);
     }
 
     @Override
@@ -291,7 +447,12 @@ public class CompanionChargerTile extends TileBCore {
         opStorage.modifyEnergyStored(e - opStorage.getOPStored());
         progress = Math.max(0, tag.getIntOr("da_progress", 0));
         var t = tag.get("da_seed");
-        seed = t == null ? null : CompanionData.CODEC.parse(NbtOps.INSTANCE, t).result().orElse(null);
-        status = seed == null ? Status.EMPTY : Status.GROWING;
+        seed = t == null ? null : CompanionData.CODEC.parse(ops(), t).result().orElse(null);
+        String k = tag.getStringOr("da_kind", CompanionLoop.SEED);
+        kind = CompanionLoop.CORE.equals(k) || CompanionLoop.ITEM.equals(k) ? k : CompanionLoop.SEED;
+        String m = tag.getStringOr("da_material", "");
+        Identifier mid = m.isEmpty() ? null : Identifier.tryParse(m);
+        material = mid == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(mid).map(ItemStack::new).orElse(ItemStack.EMPTY);
+        status = seed == null ? Status.EMPTY : !canGrow() ? Status.NEEDS_MATERIAL : material.isEmpty() ? Status.GROWING : Status.UPGRADING;
     }
 }

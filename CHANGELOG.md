@@ -37,6 +37,14 @@ moved here from the README (#475) as they were written there, without the Added 
   chest and puts them in it, and holds XP orbs for you until you come near. It skips items just thrown by a player and
   items other mods mark as not for magnets. The chest stays linked through pick-up, death and regrowth; Jade shows the
   chest and what it is doing. Server settings: `farming` (on) and `workRadius` (8) (#613).
+- **Crystal Companion**, part 5: tiers. A companion now grows through Draconium, Wyvern, Draconic and Chaos: bigger
+  (up to 1.5 times), more crystals in the tier's colour, more health, a harder bite, a wider work area and, for a
+  Farmer or Collector, a carry pouch (3, 6 or 9 slots) for what the chest can't take. Upgrade it one tier in the
+  Companion Charger (put in the picked-up companion, its core or seed, then the next tier's Wyvern, Awakened or
+  Chaotic Core, for power) or in a crafting table (the companion, the core and four tier ingots or fragments); it keeps
+  its name, role and chest. A Wyvern bite slows, a Draconic bite knocks back, a Chaos bite deals chaos damage through
+  armour, and Draconic and Chaos companions survive one deadly blow a day (last stand). Jade and the tooltip show the
+  last stand and the pouch (#613).
 
 ## [1.12.0] - 2026-12-22
 

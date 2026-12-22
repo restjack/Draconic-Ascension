@@ -60,7 +60,7 @@ leaves the game working.
 ## Upgrades (part 5)
 
 Put it (picked up, as its item, core or seed) in the charger with the upgrade material, or in a crafting table. Both
-fit, since a picked-up creature is an item.
+fit, since a picked-up creature is an item. Built in part 5: see "Part 5" below.
 
 ## Data model
 
@@ -259,3 +259,72 @@ The Farmer and Collector roles with a linked chest. The owner said "go with sugg
   gone, too far, farming off, a claim, chest full, sitting) and the XP held. The item and core tooltips show the
   linked chest.
 - **Not in part 4:** a carry pouch, cocoa and stem crops, a filter for the Collector, putting XP into a tank.
+
+## Part 5
+
+Tiers, upgrades, the tier bites, the last stand and the carry pouch. The owner said "go with suggestions"; the picks
+are marked (pick).
+
+- **The tier table** (`CompanionRules.TIERS`, one row per tier, unit-tested; pick: the numbers):
+
+  | Tier | Size | Health | Bite (x `damage`) | Speed | Work radius | Pouch | Bite effect | Last stand |
+  |---|---|---|---|---|---|---|---|---|
+  | Draconium | 1.0 | 30 | 1.0 (5) | 0.30 | +0 | 0 | none | no |
+  | Wyvern | 1.15 | 40 | 1.4 (7) | 0.31 | +2 | 3 | Slowness I, 2 s | no |
+  | Draconic | 1.3 | 55 | 2.0 (10) | 0.32 | +4 | 6 | knockback 1.0 | yes |
+  | Chaos | 1.5 | 75 | 2.8 (14) | 0.33 | +6 | 9 | chaos damage, knockback 1.0 | yes |
+
+  Only the first tier's bite and the work radius are server settings (`damage`, `workRadius`); the tiers multiply or add
+  to them (pick: one table in code, no new config keys). The tier is synced to the client (entity data) and sets the
+  max health, speed and the vanilla scale attribute, so the hitbox and the model grow together (pick: the scale
+  attribute, not a new entity type per tier). Health is kept on an upgrade and capped at the max.
+- **Look:** the same model with a shard set per tier (`CompanionModel.TIER_SHARDS`, the higher tiers' parts shown by
+  tier): Draconium 9 body shards (the sparse layout), Wyvern 11 (a shard on each flank), Draconic 13 (a second pair
+  along the back, the dense "double crystal" look), Chaos 14 (a big spine shard). One texture pair per tier from
+  `tools/make_crystal_companion.py`, all on the same layout, dark stone on every tier: Draconium purple with cyan
+  eyes and heart (unchanged), Wyvern magenta with gold-bronze trim bands on the brow, collar and legs, Draconic
+  orange-gold (pick: with darker gold bands, as in the concept picture), Chaos red with glowing red cracks in the stone
+  (on the glow layer). The eyes and heart take the tier's colour (pick). The item icon stays one icon for all tiers
+  (pick; the tooltip says the tier).
+- **Upgrade materials** (pick): one tag per tier, `draconicascension:companion_upgrade/wyvern` (a Wyvern Core),
+  `.../draconic` (an Awakened Core) and `.../chaos` (a Chaotic Core), so packs can change them. Tiers go one at a time.
+- **Charger upgrade** (`CompanionChargerTile`): the charger now also takes a picked-up companion or a Dormant Crystal
+  Core (pick: both, as the owner listed; a core skips the water ritual only when it is upgraded). Right-click with the
+  holder, then right-click with the next tier's core (one is used; not in creative). It then regrows one tier up for
+  the higher tier's regrow cost (part 3's x4 per tier: 4M, 16M, 64M OP by default) over the same 30 seconds, at full
+  health, keeping the id, name, role, chest, pouch, last stand and owner. A seed with no material regrows at its own
+  tier as before; a core or picked-up companion with no material waits ("waiting for the upgrade material"). The wrong
+  tier's core is refused with a line naming the right one; a Chaos core or companion item is refused (nothing above).
+  Adding the material restarts the progress (pick: no cheap first ticks). Sneak-right-click takes the holder out as
+  what it came in as, with the material. Breaking the charger drops both. A holder that goes in moves on on the id list
+  (pick, also for seeds now), so a copy of it is refused from then on.
+- **Crafting upgrade** (`CompanionUpgradeRecipe`, type `draconicascension:companion_upgrade`, files
+  `recipe/crystal_companion/upgrade_<tier>.json` behind `crystalCompanion`): shapeless, the picked-up companion of the
+  tier below, the tier's core and four tier materials (pick: Draconium Ingots, Awakened Draconium Ingots, Large Chaos
+  Fragments; more than the charger since it needs no power). Only a picked-up companion item (not a core or seed: pick,
+  the owner's "crafting table" was for the picked-up creature). The preview refuses a companion the id list refuses;
+  taking the result moves the list on (`CompanionItem.onCraftedBy`), so the old item and any copy are old copies from
+  then on and can't be upgraded or placed. The list is not asked while the take works out the leftovers, so the grid is
+  always used up as shown. Crafting by a machine with no player (no `onCraftedBy`) still uses the companion up, so no
+  copy is made. JEI shows it in the crafting category (`DAJeiCompanionUpgrade`), with an example companion.
+- **Bites** (`CrystalCompanion.doHurtTarget`): Wyvern Slowness I for 2 seconds (pick: small); Draconic an extra
+  knockback of 1.0 on each bite; Chaos deals its bite as `draconicascension:companion_chaos` damage (pick: DA's own
+  damage type with its own death line, put in DE's `draconicevolution:chaotic` tag and the vanilla `bypasses_armor`
+  tag; DE's own chaos type is its implosion, with the wrong death line), and the Draconic knockback, with red sparks.
+- **Last stand** (pick: Draconic and Chaos only, as the issue's "higher tiers"): once per in-game day (24,000 ticks of
+  world time since the last use, `LAST_STAND_COOLDOWN`), a killing blow leaves it at 1 health, clears its effects and
+  gives Resistance IV for 5 seconds, with totem and end-rod particles, a chime and an action bar line to its owner.
+  Not against damage that bypasses invulnerability (the void, /kill), and never for an old copy. The time is saved on
+  the creature (`LastStand`) and in the data (`last_stand`), so picking it up, its core and its seed keep it; a world
+  whose clock is behind the saved time (moved to another world) counts it as ready. Jade and the tooltip show "ready"
+  or "ready in ...".
+- **Carry pouch** (pick: 0, 3, 6, 9 slots): a Farmer's harvest and a Collector's pick-up that the chest can't take go
+  into the pouch first, the rest as before (on top of the chest, or left on the ground). Once a second, while at work,
+  the pouch is emptied into the chest as far as it has room. A non-worker keeps its pouch but does not use it. It is
+  saved on the creature (`Pouch`) and in the data (`pouch`, the vanilla container contents), so picking it up and the
+  charger keep it. On death its items drop where it died and the core's pouch is empty (pick: never in two places).
+  Jade shows the slots used for a worker; the tooltip the items held.
+- **Cost:** no new scans. The largest work radius is now 22 blocks (16 + 6): a full Farmer pass is about 20 scans of
+  512 blocks (40 seconds), the same cost a second.
+- **Not in part 5:** an item icon per tier, a tier shown in the item's name, upgrades by Fusion Crafting (the owner
+  picked the charger and the crafting table), a filter for the pouch.

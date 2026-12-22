@@ -21,7 +21,7 @@ import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade lines for the Crystal Companion (#613): its tier, role (with the guard radius) and owner. Jade's own health
+ * Jade lines for the Crystal Companion (#613): its tier (part 5: and its last stand, and a worker's pouch), role (with the guard radius) and owner. Jade's own health
  * line stays. Part 4: a Farmer's or Collector's linked chest, what it is doing, and the XP a Collector holds. The server sends the owner's name, since a client only knows the owner's id. Part 3: the Companion
  * Charger: what it is doing (the right-click line) and its stored energy.
  */
@@ -75,7 +75,7 @@ final class DAJadeCompanion {
             } catch (IllegalArgumentException e) {
                 st = CompanionChargerTile.Status.EMPTY;
             }
-            boolean fine = st == CompanionChargerTile.Status.EMPTY || st == CompanionChargerTile.Status.GROWING;
+            boolean fine = CompanionChargerTile.fine(st);
             tooltip.add(Component.translatable(CompanionChargerTile.statusKey(st), CompanionChargerTile.statusArg(st, t.getIntOr("pct", 0), t.getLongOr("per", 0)))
                     .withStyle(fine ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
@@ -93,11 +93,18 @@ final class DAJadeCompanion {
             if (!(accessor.getEntity() instanceof CrystalCompanion c)) return;
             CompoundTag t = new CompoundTag();
             t.putInt("tier", c.tier());
+            if (CompanionRules.stats(c.tier()).lastStand())
+                t.putLong("standLeft", CompanionRules.lastStandLeft(c.level().getGameTime(), c.lastStand()));
             t.putString("owner", c.ownerName());
             t.putString("role", c.role().id);
             if (c.role() == CompanionRules.Role.GUARD) t.putInt("radius", CompanionConfig.guardRadius());
             if (c.role().works()) {
-                t.putInt("radius", CompanionConfig.workRadius());
+                t.putInt("radius", c.workRadius());
+                int slots = CompanionRules.pouchSlots(c.tier());
+                if (slots > 0) {
+                    t.putInt("pouch", c.pouchUsed());
+                    t.putInt("pouchMax", slots);
+                }
                 if (c.chest() != null) {
                     var p = c.chest().pos();
                     t.putString("chest", p.getX() + ", " + p.getY() + ", " + p.getZ());
@@ -122,6 +129,14 @@ final class DAJadeCompanion {
             int tier = Math.max(0, Math.min(t.getIntOr("tier", 0), CompanionRules.TIER_NAMES.length - 1));
             tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.tier",
                     Component.translatable("tooltip.draconicascension.crystal_companion.tier." + CompanionRules.TIER_NAMES[tier])).withStyle(ChatFormatting.DARK_PURPLE));
+            // part 5: the last stand (Draconic and Chaos)
+            if (t.contains("standLeft")) {
+                long left = t.getLongOr("standLeft", 0);
+                tooltip.add((left <= 0 ? Component.translatable("tooltip.draconicascension.crystal_companion.last_stand.ready")
+                        : Component.translatable("tooltip.draconicascension.crystal_companion.last_stand.wait",
+                        dev.restjack.draconicascension.ui.NumberFormat.duration((left + 19) / 20)))
+                        .withStyle(left <= 0 ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            }
             CompanionRules.Role role = CompanionRules.Role.fromId(t.getStringOr("role", ""));
             Component roleName = Component.translatable("tooltip.draconicascension.crystal_companion.role." + role.id);
             tooltip.add(role == CompanionRules.Role.GUARD || role.works()
@@ -137,6 +152,8 @@ final class DAJadeCompanion {
                                 : "jade.draconicascension.crystal_companion.work." + st.id)
                         .withStyle(st == CompanionRules.WorkStatus.WORKING ? ChatFormatting.LIGHT_PURPLE
                                 : st == CompanionRules.WorkStatus.SITTING ? ChatFormatting.GRAY : ChatFormatting.RED));
+                if (t.contains("pouchMax"))
+                    tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.pouch", t.getIntOr("pouch", 0), t.getIntOr("pouchMax", 0)).withStyle(ChatFormatting.GRAY));
                 int xp = t.getIntOr("xp", 0);
                 if (xp > 0) tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.xp", xp).withStyle(ChatFormatting.GREEN));
             }

@@ -99,8 +99,9 @@ public class CompanionItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tip, TooltipFlag flag) {
         String k = "tooltip.draconicascension.crystal_companion.";
         CompanionData data = stack.get(Companions.DATA.get());
-        String tier = CompanionRules.TIER_NAMES[data == null ? 0 : Math.max(0, Math.min(data.tier(), CompanionRules.TIER_NAMES.length - 1))];
-        float max = CompanionRules.BASE_HEALTH;
+        int tierNo = data == null ? 0 : CompanionRules.clampTier(data.tier());
+        String tier = CompanionRules.tierName(tierNo);
+        float max = CompanionRules.stats(tierNo).health();
         float health = CompanionRules.placeHealth(data == null ? 0 : data.health(), max);
         var tips = new ShiftTooltip();
         // short: who it is and how it is; details: tier and how to let it out
@@ -113,9 +114,42 @@ public class CompanionItem extends Item {
         tips.add(Component.translatable(k + "role", Component.translatable(k + "role." + role.id)).withStyle(ChatFormatting.GRAY));
         if (data != null) chestLine(data).ifPresent(tips::add);
         tips.detail(Component.translatable(k + "tier", Component.translatable(k + "tier." + tier)).withStyle(ChatFormatting.DARK_PURPLE));
+        if (data != null) tierLines(data, context, true).forEach(tips::detail);
         tips.detail(Component.translatable(k + "place").withStyle(ChatFormatting.DARK_GRAY));
         tips.detail(Component.translatable(k + "roles").withStyle(ChatFormatting.DARK_GRAY));
         tips.into(tip);
+    }
+
+    /**
+     * Part 5: the last stand (ready or how long until it is) and the pouch's items, for the tooltips; with
+     * {@code upgrade}, how to get the next tier (the picked-up companion's tooltip: it goes in a charger or a crafting
+     * table).
+     */
+    static java.util.List<Component> tierLines(CompanionData data, TooltipContext context, boolean upgrade) {
+        String k = "tooltip.draconicascension.crystal_companion.";
+        var out = new java.util.ArrayList<Component>();
+        if (CompanionRules.stats(data.tier()).lastStand()) {
+            Level level = context.level();
+            long now = level == null ? 0 : level.getGameTime();
+            long left = level == null ? 0 : CompanionRules.lastStandLeft(now, data.lastStand());
+            out.add((left <= 0 ? Component.translatable(k + "last_stand.ready")
+                    : Component.translatable(k + "last_stand.wait", dev.restjack.draconicascension.ui.NumberFormat.duration((int) (left / 20))))
+                    .withStyle(left <= 0 ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        }
+        int items = 0;
+        for (ItemStack s : data.pouchItems()) items += s.getCount();
+        if (items > 0) out.add(Component.translatable(k + "pouch", items).withStyle(ChatFormatting.GRAY));
+        int next = CompanionRules.upgradeTo(data.tier());
+        if (upgrade && next > 0) out.add(Component.translatable(k + "upgrade", Component.translatable(k + "tier." + CompanionRules.tierName(next)),
+                CompanionUpgrade.materialName(next)).withStyle(ChatFormatting.DARK_GRAY));
+        return out;
+    }
+
+    /** Part 5: a crafted upgrade taken from the grid moves on on the id list ({@link CompanionUpgrade#crafted}). */
+    @Override
+    public void onCraftedBy(ItemStack stack, Player player) {
+        super.onCraftedBy(stack, player);
+        CompanionUpgrade.crafted(stack, player);
     }
 
     /** Part 4: the linked chest of a Farmer or Collector, for the tooltips. */

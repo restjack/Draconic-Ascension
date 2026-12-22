@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "draconicevolution"
+    },
+    {
+      "type": "draconicascension:config",
+      "key": "crystalCompanion"
+    }
+  ],
+  "type": "draconicascension:companion_upgrade",
+  "tier": 1,
+  "ingredients": [
+    "#draconicascension:companion_upgrade/wyvern",
+    "draconicevolution:draconium_ingot",
+    "draconicevolution:draconium_ingot",
+    "draconicevolution:draconium_ingot",
+    "draconicevolution:draconium_ingot"
+  ]
+}

@@ -15,7 +15,7 @@ item_ids:
 
 **Not craftable yet on most servers.** This feature is still being built, so its recipe is switched off by default. Server owners: `/da feature crystalCompanion on` (ops), or set `crystalCompanion = true` in the `[features]` section of `config/draconicascension-common.toml`, then run `/reload`. Companions already out stay.
 
-A **Crystal Companion** is a crystal creature that follows you like a tamed wolf: a dark stone body with purple crystal shards, cyan eyes and a glowing heart on its chest. It follows, sits, swims, fights for you, guards a spot, farms or collects items at a chest, and when it dies it can be grown back; tiers come later.
+A **Crystal Companion** is a crystal creature that follows you like a tamed wolf: a dark stone body with purple crystal shards, cyan eyes and a glowing heart on its chest. It follows, sits, swims, fights for you, guards a spot, farms or collects items at a chest, and when it dies it can be grown back. It grows through four tiers, from Draconium to Chaos.
 
 <Recipe id="draconicascension:crystal_companion/crystal_companion" fallbackText="The Crystal Companion recipe is switched off on this server." />
 
@@ -65,8 +65,32 @@ A companion that dies is never lost.
 
 <Recipe id="draconicascension:crystal_companion/companion_charger" fallbackText="The Companion Charger recipe is switched off on this server." />
 
+## Tiers and upgrades
+
+Every companion starts at **Draconium**. Each tier up it grows bigger, gets more crystals in its tier's colour, and gets stronger:
+
+| Tier | Look | Size | Health | Bite | Work area | Pouch | Extra |
+|---|---|---|---|---|---|---|---|
+| Draconium | purple | 1x | 30 | 5 | 8 blocks | none | |
+| Wyvern | magenta, gold-bronze bands | 1.15x | 40 | 7 | 10 blocks | 3 slots | its bite slows |
+| Draconic | orange-gold | 1.3x | 55 | 10 | 12 blocks | 6 slots | its bite knocks back; last stand |
+| Chaos | red, glowing cracks | 1.5x | 75 | 14 | 14 blocks | 9 slots | chaos damage through armour, knockback; last stand |
+
+The bite and the work area grow from the server's settings (`damage` and `workRadius`); the table shows the defaults.
+
+There are two ways to upgrade a companion one tier. It keeps its name, role, chest, pouch and owner either way.
+
+- **In the Companion Charger:** right-click the charger with your picked-up companion (or its core, or its seed), then right-click it with the next tier's core: a **Wyvern Core**, an **Awakened Core** or a **Chaotic Core**. With power it regrows on top of the charger one tier up, for that tier's cost (4 times more each tier: 4M OP for Wyvern by default). A picked-up companion or a core waits in the charger until it has its core; a seed alone just regrows at its own tier. To let a picked-up companion out on top of a charger without upgrading it, sneak while you place it.
+- **In a crafting table:** your picked-up companion, the next tier's core and four tier materials (Draconium Ingots for Wyvern, Awakened Draconium Ingots for Draconic, Large Chaos Fragments for Chaos). No power needed.
+
+<Recipe id="draconicascension:crystal_companion/upgrade_wyvern" fallbackText="The upgrade recipes are switched off on this server." />
+
+**Last stand:** a Draconic or Chaos companion survives one deadly blow a day: it stays at 1 health with a moment of strong resistance and a burst of light. Jade and the tooltip show when it is ready again. It does not save it from the void.
+
+**Carry pouch:** a Wyvern or higher Farmer or Collector keeps what its chest can't take in a small pouch, and puts it into the chest as soon as there is room. The pouch stays with it when you pick it up. If it dies, the pouch's items drop where it fell, next to its core.
+
 ## One of each
 
 Each companion has its own id, and the world keeps a list of every companion and where it is: out, picked up, a core or a seed. A copy of a companion's item, core or seed (from a duplication bug or creative) is refused while the companion is out, and an old copy is refused after the companion has moved on, so there is only ever one of each companion. Companions in unloaded chunks count towards the limit too.
 
-The server sets how many one player may have out at once: 3 by default (`maxPerPlayer` in the `[crystalCompanion]` section of `config/draconicascension-server.toml`). The same section sets its bite damage (`damage`, 5 by default; a tamed wolf deals 4), the guard radius (`guardRadius`, 8 blocks), the Farmer and Collector's radius (`workRadius`, 8 blocks), a switch to turn farming off (`farming`, on by default), and the charger's costs: `regrowEnergy` (1M OP for Draconium, 4 times more per tier), `regrowSeconds` (30) and `healEnergy` (1,000 OP per health point).
+The server sets how many one player may have out at once: 3 by default (`maxPerPlayer` in the `[crystalCompanion]` section of `config/draconicascension-server.toml`). The same section sets its bite damage (`damage`, 5 by default; a tamed wolf deals 4), the guard radius (`guardRadius`, 8 blocks), the Farmer and Collector's radius (`workRadius`, 8 blocks; higher tiers add to both), a switch to turn farming off (`farming`, on by default), and the charger's costs: `regrowEnergy` (1M OP for Draconium, 4 times more per tier), `regrowSeconds` (30) and `healEnergy` (1,000 OP per health point).

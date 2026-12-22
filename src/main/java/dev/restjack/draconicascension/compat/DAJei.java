@@ -107,6 +107,8 @@ public class DAJei implements IModPlugin {
     @Override
     public void registerVanillaCategoryExtensions(mezz.jei.api.registration.IVanillaCategoryExtensionRegistration registration) {
         registration.getCraftingCategory().addExtension(dev.restjack.draconicascension.reset.ModularResetRecipe.class, new DAJeiReset());
+        // #613 part 5: the Crystal Companion's crafting upgrade
+        registration.getCraftingCategory().addExtension(dev.restjack.draconicascension.companion.CompanionUpgradeRecipe.class, new DAJeiCompanionUpgrade());
     }
 
     @Override

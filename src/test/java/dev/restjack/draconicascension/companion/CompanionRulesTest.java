@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
  * #613: the Crystal Companion's tail mood, limit, owner rule, place health, glow and idle picks (part 1); the roles,
  * the item that sets each role, the guard chase limit and the target filter (part 2); the regrow cost and the heal
  * rules (part 3); the Farmer and Collector's rules (part 4: ripe, seed source, bone meal pace, pickup filter, the
- * scan order; the id list's rules are in {@code CompanionIdRulesTest}). The item data's
+ * scan order; the id list's rules are in {@code CompanionIdRulesTest}); the tier table, the upgrade step and the last
+ * stand's day (part 5). The item data's
  * round trip needs the game's codecs, so it is a GameTest ({@code companion_data_round_trip}).
  */
 class CompanionRulesTest {
@@ -275,6 +276,72 @@ class CompanionRulesTest {
         } while (cursor != 0);
         assertEquals((total + CompanionRules.SCAN_MAX - 1) / CompanionRules.SCAN_MAX, scans, "a full pass in a few scans");
         assertTrue(scans * CompanionRules.SCAN_EVERY <= 200, "a whole pass within 10 seconds at the largest default");
-        assertEquals(0, CompanionRules.pouchSlots(3), "no pouch before part 5");
+    }
+
+    // ---- part 5: tiers ----
+
+    @Test
+    void tierTableRisesEveryTier() {
+        assertEquals(4, CompanionRules.TIERS.length, "Draconium, Wyvern, Draconic, Chaos");
+        assertEquals(CompanionRules.TIER_NAMES.length, CompanionRules.TIERS.length, "a name per tier");
+        assertEquals(CompanionRules.BASE_HEALTH, CompanionRules.stats(0).health(), "the first tier keeps part 1's health");
+        assertEquals(1.0, CompanionRules.stats(0).damageMul(), "the first tier bites for the server's damage");
+        assertEquals(0, CompanionRules.stats(0).workBonus(), "the first tier works the server's radius");
+        float[] scales = {1.0F, 1.15F, 1.3F, 1.5F};
+        int[] pouch = {0, 3, 6, 9};
+        for (int t = 0; t < 4; t++) {
+            assertEquals(scales[t], CompanionRules.stats(t).scale(), 1e-6, "the owner's sizes");
+            assertEquals(pouch[t], CompanionRules.pouchSlots(t), "pouch slots");
+            if (t == 0) continue;
+            CompanionRules.TierStats lo = CompanionRules.stats(t - 1), hi = CompanionRules.stats(t);
+            assertTrue(hi.health() > lo.health(), "more health at tier " + t);
+            assertTrue(hi.damageMul() > lo.damageMul(), "a harder bite at tier " + t);
+            assertTrue(hi.speed() > lo.speed(), "faster at tier " + t);
+            assertTrue(hi.workBonus() > lo.workBonus(), "a wider work area at tier " + t);
+        }
+        assertTrue(CompanionRules.MAX_POUCH >= CompanionRules.pouchSlots(CompanionRules.MAX_TIER), "the creature's pouch holds the biggest tier's");
+        assertEquals(7.0, CompanionRules.damage(5.0, 1), 1e-9, "Wyvern: 1.4 times the server's damage");
+        assertEquals(14.0, CompanionRules.damage(5.0, 3), 1e-9, "Chaos: 2.8 times");
+        assertEquals(14, CompanionRules.workRadius(8, 3), "Chaos works 6 blocks further");
+        assertEquals(CompanionRules.stats(3), CompanionRules.stats(9), "an unknown tier reads as the nearest");
+        assertEquals(CompanionRules.stats(0), CompanionRules.stats(-1));
+        assertEquals("chaos", CompanionRules.tierName(3));
+    }
+
+    @Test
+    void tierBites() {
+        assertEquals(CompanionRules.Bite.PLAIN, CompanionRules.stats(0).bite());
+        assertEquals(CompanionRules.Bite.SLOW, CompanionRules.stats(1).bite(), "Wyvern slows");
+        assertEquals(CompanionRules.Bite.KNOCKBACK, CompanionRules.stats(2).bite(), "Draconic knocks back");
+        assertEquals(CompanionRules.Bite.CHAOS, CompanionRules.stats(3).bite(), "Chaos deals chaos damage");
+    }
+
+    @Test
+    void upgradeGoesOneTierUp() {
+        assertEquals(1, CompanionRules.upgradeTo(0));
+        assertEquals(2, CompanionRules.upgradeTo(1));
+        assertEquals(3, CompanionRules.upgradeTo(2));
+        assertEquals(-1, CompanionRules.upgradeTo(3), "Chaos is the top");
+        assertEquals(-1, CompanionRules.upgradeTo(7), "nothing past the top");
+        // the charger's cost of an upgrade is the target tier's regrow cost: 4 times per tier
+        long base = CompanionRules.REGROW_ENERGY;
+        assertEquals(base * 4, CompanionRules.regrowEnergy(base, CompanionRules.upgradeTo(0)));
+        assertEquals(base * 64, CompanionRules.regrowEnergy(base, CompanionRules.upgradeTo(2)));
+    }
+
+    @Test
+    void lastStandOncePerDay() {
+        long day = CompanionRules.LAST_STAND_COOLDOWN;
+        assertEquals(24_000L, day, "one in-game day");
+        assertFalse(CompanionRules.lastStandReady(0, 1000, CompanionRules.NEVER), "Draconium has none");
+        assertFalse(CompanionRules.lastStandReady(1, 1000, CompanionRules.NEVER), "Wyvern has none");
+        assertTrue(CompanionRules.lastStandReady(2, 1000, CompanionRules.NEVER), "Draconic: never used, ready");
+        assertTrue(CompanionRules.lastStandReady(3, 0, CompanionRules.NEVER), "Chaos: ready at the world's first tick");
+        assertFalse(CompanionRules.lastStandReady(2, 5000 + day - 1, 5000), "used: not again within the day");
+        assertTrue(CompanionRules.lastStandReady(2, 5000 + day, 5000), "ready a day later");
+        assertTrue(CompanionRules.lastStandReady(3, 100, 5000), "the clock went back (another world): ready, never stuck");
+        assertEquals(day - 10, CompanionRules.lastStandLeft(5010, 5000));
+        assertEquals(0, CompanionRules.lastStandLeft(5000 + day + 5, 5000));
+        assertEquals(0, CompanionRules.lastStandLeft(10, CompanionRules.NEVER));
     }
 }

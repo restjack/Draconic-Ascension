@@ -18,6 +18,8 @@ public class CompanionRenderState extends LivingEntityRenderState {
     public float pounce;
     /** 0 to 1 and back over the farm pose (#613 part 4): head down, seeds from the snout. */
     public float farm;
+    /** 0 Draconium to 3 Chaos (#613 part 5): the shard set and the texture. */
+    public int tier;
 
     /** The wolf's shake roll. */
     public float bodyRoll(float offset) {
