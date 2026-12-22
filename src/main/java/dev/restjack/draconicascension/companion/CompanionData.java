@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.companion;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -13,8 +14,8 @@ import java.util.UUID;
 /**
  * One Crystal Companion's data, kept on its item while it is picked up (#613): its id, tier, health, name and owner.
  * The id is made once and never changes; it is what the no-duplicate rule (part 3) checks. Part 2 adds the role (a
- * guard point is not kept: a guard placed again guards where it is placed). Later parts add upgrades and a linked
- * chest here.
+ * guard point is not kept: a guard placed again guards where it is placed). Part 4 adds the linked chest of a Farmer or
+ * Collector. Later parts add upgrades here.
  *
  * @param id        the creature's own id
  * @param tier      0 Draconium (the only tier in part 1)
@@ -25,9 +26,10 @@ import java.util.UUID;
  * @param role      what it does (part 2); Follow when missing, as on a part 1 item
  * @param gen       the holder's generation for the no-duplicate list (part 3, {@link CompanionIdRules}); 0 on an
  *                  item from before the list
+ * @param chest     the linked chest of a Farmer or Collector (part 4), with its dimension; empty when none was linked
  */
 public record CompanionData(UUID id, int tier, float health, String name, Optional<UUID> owner, String ownerName,
-                            CompanionRules.Role role, long gen) {
+                            CompanionRules.Role role, long gen, Optional<GlobalPos> chest) {
     private static final Codec<CompanionRules.Role> ROLE_CODEC = Codec.STRING.xmap(CompanionRules.Role::fromId, r -> r.id);
 
     public static final Codec<CompanionData> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -38,7 +40,8 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(CompanionData::owner),
             Codec.STRING.optionalFieldOf("owner_name", "").forGetter(CompanionData::ownerName),
             ROLE_CODEC.optionalFieldOf("role", CompanionRules.Role.FOLLOW).forGetter(CompanionData::role),
-            Codec.LONG.optionalFieldOf("gen", 0L).forGetter(CompanionData::gen)
+            Codec.LONG.optionalFieldOf("gen", 0L).forGetter(CompanionData::gen),
+            GlobalPos.CODEC.optionalFieldOf("chest").forGetter(CompanionData::chest)
     ).apply(i, CompanionData::new));
 
     public static final StreamCodec<ByteBuf, CompanionData> STREAM_CODEC = StreamCodec.composite(
@@ -50,6 +53,7 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
             ByteBufCodecs.STRING_UTF8, CompanionData::ownerName,
             ByteBufCodecs.STRING_UTF8.map(CompanionRules.Role::fromId, r -> r.id), CompanionData::role,
             ByteBufCodecs.VAR_LONG, CompanionData::gen,
+            ByteBufCodecs.optional(GlobalPos.STREAM_CODEC), CompanionData::chest,
             CompanionData::new);
 
     public CompanionData {
@@ -57,6 +61,12 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
         ownerName = ownerName == null ? "" : ownerName;
         owner = owner == null ? Optional.empty() : owner;
         role = role == null ? CompanionRules.Role.FOLLOW : role;
+        chest = chest == null ? Optional.empty() : chest;
+    }
+
+    /** Data with no linked chest (parts 1 to 3). */
+    public CompanionData(UUID id, int tier, float health, String name, Optional<UUID> owner, String ownerName, CompanionRules.Role role, long gen) {
+        this(id, tier, health, name, owner, ownerName, role, gen, Optional.empty());
     }
 
     /** Data from before the no-duplicate list (generation 0). */
@@ -66,7 +76,7 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
 
     /** The same companion held by a holder of generation {@code newGen}, at full health (0) or {@code newHealth}. */
     public CompanionData withGen(long newGen, float newHealth) {
-        return new CompanionData(id, tier, newHealth, name, owner, ownerName, role, newGen);
+        return new CompanionData(id, tier, newHealth, name, owner, ownerName, role, newGen, chest);
     }
 
     /** A new creature's data: a fresh id, first tier, full health, no name, no owner yet, Follow. */

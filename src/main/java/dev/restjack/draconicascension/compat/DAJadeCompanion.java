@@ -22,7 +22,7 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade lines for the Crystal Companion (#613): its tier, role (with the guard radius) and owner. Jade's own health
- * line stays. The server sends the owner's name, since a client only knows the owner's id. Part 3: the Companion
+ * line stays. Part 4: a Farmer's or Collector's linked chest, what it is doing, and the XP a Collector holds. The server sends the owner's name, since a client only knows the owner's id. Part 3: the Companion
  * Charger: what it is doing (the right-click line) and its stored energy.
  */
 final class DAJadeCompanion {
@@ -96,6 +96,15 @@ final class DAJadeCompanion {
             t.putString("owner", c.ownerName());
             t.putString("role", c.role().id);
             if (c.role() == CompanionRules.Role.GUARD) t.putInt("radius", CompanionConfig.guardRadius());
+            if (c.role().works()) {
+                t.putInt("radius", CompanionConfig.workRadius());
+                if (c.chest() != null) {
+                    var p = c.chest().pos();
+                    t.putString("chest", p.getX() + ", " + p.getY() + ", " + p.getZ());
+                }
+                if (c.level() instanceof net.minecraft.server.level.ServerLevel sl) t.putString("work", c.work.status(sl).id);
+                if (c.storedXp() > 0) t.putInt("xp", c.storedXp());
+            }
             data.put(KEY, t);
         }
 
@@ -115,9 +124,22 @@ final class DAJadeCompanion {
                     Component.translatable("tooltip.draconicascension.crystal_companion.tier." + CompanionRules.TIER_NAMES[tier])).withStyle(ChatFormatting.DARK_PURPLE));
             CompanionRules.Role role = CompanionRules.Role.fromId(t.getStringOr("role", ""));
             Component roleName = Component.translatable("tooltip.draconicascension.crystal_companion.role." + role.id);
-            tooltip.add(role == CompanionRules.Role.GUARD
-                    ? Component.translatable("jade.draconicascension.crystal_companion.role_guard", roleName, t.getIntOr("radius", CompanionRules.GUARD_RADIUS)).withStyle(ChatFormatting.GRAY)
+            tooltip.add(role == CompanionRules.Role.GUARD || role.works()
+                    ? Component.translatable("jade.draconicascension.crystal_companion.role_guard", roleName,
+                            t.getIntOr("radius", role.works() ? CompanionRules.WORK_RADIUS : CompanionRules.GUARD_RADIUS)).withStyle(ChatFormatting.GRAY)
                     : Component.translatable("jade.draconicascension.crystal_companion.role", roleName).withStyle(ChatFormatting.GRAY));
+            if (role.works()) {
+                String chest = t.getStringOr("chest", "");
+                if (!chest.isEmpty())
+                    tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.chest", chest).withStyle(ChatFormatting.GRAY));
+                CompanionRules.WorkStatus st = CompanionRules.WorkStatus.fromId(t.getStringOr("work", ""));
+                tooltip.add(Component.translatable(st == CompanionRules.WorkStatus.WORKING ? "ui.draconicascension.status.working"
+                                : "jade.draconicascension.crystal_companion.work." + st.id)
+                        .withStyle(st == CompanionRules.WorkStatus.WORKING ? ChatFormatting.LIGHT_PURPLE
+                                : st == CompanionRules.WorkStatus.SITTING ? ChatFormatting.GRAY : ChatFormatting.RED));
+                int xp = t.getIntOr("xp", 0);
+                if (xp > 0) tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.xp", xp).withStyle(ChatFormatting.GREEN));
+            }
             Component owner = JadeLines.ownerDetail(true, t.getStringOr("owner", ""));
             if (owner != null) tooltip.add(owner);
         }

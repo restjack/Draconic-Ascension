@@ -16,6 +16,8 @@ public class CompanionRenderState extends LivingEntityRenderState {
     public float idleWeight;
     /** 1 at the start of a pounce or bite, easing to 0 (#613 part 2). */
     public float pounce;
+    /** 0 to 1 and back over the farm pose (#613 part 4): head down, seeds from the snout. */
+    public float farm;
 
     /** The wolf's shake roll. */
     public float bodyRoll(float offset) {

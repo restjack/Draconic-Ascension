@@ -111,9 +111,18 @@ public class CompanionItem extends Item {
                 : Component.translatable(k + "new").withStyle(ChatFormatting.GRAY));
         CompanionRules.Role role = data == null ? CompanionRules.Role.FOLLOW : data.role();
         tips.add(Component.translatable(k + "role", Component.translatable(k + "role." + role.id)).withStyle(ChatFormatting.GRAY));
+        if (data != null) chestLine(data).ifPresent(tips::add);
         tips.detail(Component.translatable(k + "tier", Component.translatable(k + "tier." + tier)).withStyle(ChatFormatting.DARK_PURPLE));
         tips.detail(Component.translatable(k + "place").withStyle(ChatFormatting.DARK_GRAY));
         tips.detail(Component.translatable(k + "roles").withStyle(ChatFormatting.DARK_GRAY));
         tips.into(tip);
+    }
+
+    /** Part 4: the linked chest of a Farmer or Collector, for the tooltips. */
+    static java.util.Optional<Component> chestLine(CompanionData data) {
+        if (!data.role().works() || data.chest().isEmpty()) return java.util.Optional.empty();
+        BlockPos p = data.chest().get().pos();
+        return java.util.Optional.of(Component.translatable("tooltip.draconicascension.crystal_companion.chest", p.getX() + ", " + p.getY() + ", " + p.getZ())
+                .withStyle(ChatFormatting.GRAY));
     }
 }

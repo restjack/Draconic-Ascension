@@ -7,7 +7,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /**
  * config/draconicascension-server.toml, section [crystalCompanion] (#613): how many Crystal Companions one player may
  * have out at once (read when a player places one), the Fighter and Guard numbers (read on each bite and every
- * second), and the Companion Charger's regrow and heal costs (part 3, read each tick), so none needs a restart.
+ * second), the Companion Charger's regrow and heal costs (part 3, read each tick), and the Farmer and Collector's
+ * farming switch and work radius (part 4, read on each scan), so none needs a restart.
  */
 public final class CompanionConfig {
     private CompanionConfig() {}
@@ -18,6 +19,8 @@ public final class CompanionConfig {
     public static final ModConfigSpec.IntValue GUARD_RADIUS;
     public static final ModConfigSpec.LongValue REGROW_ENERGY, HEAL_ENERGY;
     public static final ModConfigSpec.IntValue REGROW_SECONDS;
+    public static final ModConfigSpec.BooleanValue FARMING;
+    public static final ModConfigSpec.IntValue WORK_RADIUS;
 
     /** The default limit. */
     public static final int DEFAULT_MAX = 3;
@@ -36,6 +39,10 @@ public final class CompanionConfig {
                 .defineInRange("regrowSeconds", CompanionRules.REGROW_SECONDS, 1, 3600);
         HEAL_ENERGY = B.comment("Companion Charger: energy (OP) for each health point it heals a companion nearby (8 blocks, slowly) or on top of it (fast).")
                 .defineInRange("healEnergy", CompanionRules.HEAL_ENERGY, 0L, Long.MAX_VALUE / 1024);
+        FARMING = B.comment("Farmer companions harvest, replant and bonemeal crops. False turns farming off on this server (Farmers then wait at their chest).")
+                .define("farming", true);
+        WORK_RADIUS = B.comment("Farmer and Collector: how far (blocks) around its linked chest a companion works.")
+                .defineInRange("workRadius", CompanionRules.WORK_RADIUS, 2, 16);
         B.pop();
     }
 
@@ -67,5 +74,15 @@ public final class CompanionConfig {
     /** The guard radius, or the default before the file is loaded. */
     public static int guardRadius() {
         return ConfigFiles.SERVER.isLoaded() ? GUARD_RADIUS.get() : CompanionRules.GUARD_RADIUS;
+    }
+
+    /** True when Farmers may farm on this server (default on), or the default before the file is loaded. */
+    public static boolean farming() {
+        return !ConfigFiles.SERVER.isLoaded() || FARMING.get();
+    }
+
+    /** The Farmer and Collector's work radius, or the default before the file is loaded. */
+    public static int workRadius() {
+        return ConfigFiles.SERVER.isLoaded() ? WORK_RADIUS.get() : CompanionRules.WORK_RADIUS;
     }
 }

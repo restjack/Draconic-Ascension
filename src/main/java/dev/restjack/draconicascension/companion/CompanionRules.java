@@ -95,7 +95,11 @@ public final class CompanionRules {
         /** Follows its owner and defends them like a tamed wolf: attacks what hurts its owner and what its owner attacks. */
         FIGHTER("fighter"),
         /** Stays at the spot where it was set and attacks hostile mobs that come near it, like an Iron Golem. */
-        GUARD("guard");
+        GUARD("guard"),
+        /** Part 4: works the crops around its linked chest: harvests ripe ones, replants and bonemeals from the chest. */
+        FARMER("farmer"),
+        /** Part 4: picks up dropped items and XP orbs around its linked chest; the items go into the chest. */
+        COLLECTOR("collector");
 
         /** The saved name and the lang key part. */
         public final String id;
@@ -110,24 +114,32 @@ public final class CompanionRules {
             return FOLLOW;
         }
 
-        /** True when this role fights at all. */
+        /** True when this role fights at all (Fighter and Guard; the workers never fight). */
         public boolean fights() {
-            return this != FOLLOW;
+            return this == FIGHTER || this == GUARD;
+        }
+
+        /** True for the roles that work at a linked chest (part 4): Farmer and Collector. */
+        public boolean works() {
+            return this == FARMER || this == COLLECTOR;
         }
     }
 
     /** The kinds of held item that set a role when the owner right-clicks the creature with them. */
-    public enum RoleItem { SWORD, SHIELD, BONE, OTHER }
+    public enum RoleItem { SWORD, SHIELD, BONE, HOE, HOPPER, OTHER }
 
     /**
      * The role a right-click with {@code item} sets: a sword makes it a Fighter, a shield makes it guard where it stands,
-     * a bone sets it back to Follow. Null for any other item (it goes on to vanilla: name tags, leads).
+     * a bone sets it back to Follow; part 4: a hoe makes it a Farmer and a hopper a Collector, each linked to the nearest
+     * chest. Null for any other item (it goes on to vanilla: name tags, leads).
      */
     public static Role roleFor(RoleItem item) {
         return switch (item) {
             case SWORD -> Role.FIGHTER;
             case SHIELD -> Role.GUARD;
             case BONE -> Role.FOLLOW;
+            case HOE -> Role.FARMER;
+            case HOPPER -> Role.COLLECTOR;
             case OTHER -> null;
         };
     }
@@ -222,5 +234,156 @@ public final class CompanionRules {
     /** Health after healing {@code amount}, never above {@code max}. */
     public static float healed(float health, float max, float amount) {
         return Math.min(max, health + Math.max(0, amount));
+    }
+
+    // ---- Farmer and Collector (part 4) ----
+
+    /** The work radius in blocks around the linked chest (Farmer and Collector). */
+    public static final int WORK_RADIUS = 8;
+    /** Blocks above and below the chest's level that a Farmer looks at for crops. */
+    public static final int FARM_HEIGHT = 2;
+    /** A hoe or hopper links the nearest container this many blocks (or fewer) from the companion. */
+    public static final int LINK_REACH = 4;
+    /** Further than this from its chest (or in another dimension), a worker follows its owner instead of working. */
+    public static final int WORK_REACH = 32;
+    /** Ticks between a Farmer's crop scans. */
+    public static final int SCAN_EVERY = 40;
+    /** Most blocks one crop scan looks at; the whole area is covered over a few scans. */
+    public static final int SCAN_MAX = 512;
+    /** Ticks between picking the next job (a crop to harvest or bonemeal, an item to pick up). */
+    public static final int JOB_EVERY = 20;
+    /** Ticks between two bone meals: a Farmer uses bone meal sparingly. */
+    public static final int BONEMEAL_EVERY = 100;
+    /** How close (blocks, to the block's middle or the item) it must be to do a job. */
+    public static final double JOB_REACH = 2.0;
+    /** A job it can't reach in this many ticks is given up until the next full scan. */
+    public static final int JOB_GIVE_UP = 200;
+    /** An item or orb given up (out of reach, or the chest was full) is tried again after this many ticks. */
+    public static final int SKIP_CLEAR = 600;
+    /** A player's own thrown item is left alone this long (ticks), so they can drop things near a Collector. */
+    public static final int THROWN_GRACE = 100;
+    /** Most XP points a Collector holds for its owner. */
+    public static final int XP_MAX = 10_000;
+    /** The owner gets the held XP within this many blocks of the Collector. */
+    public static final double XP_GIVE_REACH = 4.0;
+    /** The persistent data flag other mods' magnets honour: an item with it is never pulled (Botania, and others). */
+    public static final String PREVENT_REMOTE_MOVEMENT = "PreventRemoteMovement";
+
+    /** Why a worker is or is not working, for Jade and the action bar. */
+    public enum WorkStatus {
+        /** At work. */
+        WORKING("working"),
+        /** No chest linked (a hoe or hopper links one). */
+        NO_CHEST("no_chest"),
+        /** The linked chest is gone (broken, or no longer holds items). */
+        CHEST_MISSING("chest_missing"),
+        /** Its chest is in another dimension or too far away: it follows its owner until it is back near it. */
+        TOO_FAR("too_far"),
+        /** The server turned farming off ({@code farming = false}). */
+        FARMING_OFF("farming_off"),
+        /** A claim or protection stopped its last harvest. */
+        PROTECTED("protected"),
+        /** The chest is full: the Collector leaves the items where they are. */
+        CHEST_FULL("chest_full"),
+        /** Ordered to sit: it waits. */
+        SITTING("sitting");
+
+        public final String id;
+
+        WorkStatus(String id) {
+            this.id = id;
+        }
+
+        public static WorkStatus fromId(String id) {
+            for (WorkStatus s : values()) if (s.id.equals(id)) return s;
+            return NO_CHEST;
+        }
+    }
+
+    /**
+     * Where a worker stands with its chest: none linked, too far ({@code sameDimension} false, or more than
+     * {@link #WORK_REACH} blocks away, {@code distSqr} squared), or at work.
+     */
+    public static WorkStatus workStatus(boolean linked, boolean sameDimension, double distSqr) {
+        if (!linked) return WorkStatus.NO_CHEST;
+        if (!sameDimension || distSqr > (double) WORK_REACH * WORK_REACH) return WorkStatus.TOO_FAR;
+        return WorkStatus.WORKING;
+    }
+
+    /** A crop of {@code age} out of {@code maxAge} is ripe (harvested) only at its full age. */
+    public static boolean ripe(int age, int maxAge) {
+        return maxAge > 0 && age >= maxAge;
+    }
+
+    /** A crop that is not ripe yet may get bone meal. */
+    public static boolean wantsBonemeal(int age, int maxAge) {
+        return maxAge > 0 && age < maxAge;
+    }
+
+    /** True when a Farmer may use bone meal again: {@link #BONEMEAL_EVERY} ticks after the last one. */
+    public static boolean bonemealReady(long now, long last, int every) {
+        return now - last >= every;
+    }
+
+    /** Where the seed to replant comes from: the chest first, else the harvest's own drops, else none (left empty). */
+    public enum SeedFrom { CHEST, DROPS, NONE }
+
+    /** The seed source when the chest holds {@code inChest} of the crop's seed and the harvest dropped {@code inDrops}. */
+    public static SeedFrom seedFrom(int inChest, int inDrops) {
+        if (inChest > 0) return SeedFrom.CHEST;
+        return inDrops > 0 ? SeedFrom.DROPS : SeedFrom.NONE;
+    }
+
+    /** What the Collector's pickup filter needs to know about a dropped item. */
+    public record Loose(boolean pickupDelay, boolean thrownByPlayer, int age, boolean preventRemoteMovement,
+                        boolean neverCollectTag, boolean companionHolder) {}
+
+    /**
+     * The Collector's pickup filter. Never: an item whose pickup delay runs (a player just dropped it, or a mod set it
+     * never to be picked up), a player's thrown item younger than {@link #THROWN_GRACE} ticks, an item flagged
+     * {@code PreventRemoteMovement} (the other magnets' rule), an item in the {@code companion_never_collects} tag, or
+     * a companion's own item, core or seed (left where its owner looks for it).
+     */
+    public static boolean mayCollect(Loose e) {
+        if (e.pickupDelay() || e.preventRemoteMovement() || e.neverCollectTag() || e.companionHolder()) return false;
+        return !(e.thrownByPlayer() && e.age() < THROWN_GRACE);
+    }
+
+    /** How many XP points of an orb worth {@code points} a Collector holding {@code stored} takes: all, or none when full. */
+    public static int xpTaken(int stored, int points) {
+        if (points <= 0) return 0;
+        return (long) stored + points <= XP_MAX ? points : 0;
+    }
+
+    /** The blocks a Farmer's area holds: a square of {@code radius} around the chest, {@code 2 * height + 1} high. */
+    public static int areaBlocks(int radius, int height) {
+        int side = 2 * Math.max(0, radius) + 1;
+        return side * side * (2 * Math.max(0, height) + 1);
+    }
+
+    /**
+     * The block a scan cursor {@code i} stands for, as {dx, dy, dz} from the chest, in an area of {@code radius} and
+     * {@code height}: rows of x, then z, then the layers from the chest's level outwards (so the likely layer is first).
+     */
+    public static int[] areaOffset(int i, int radius, int height) {
+        int side = 2 * radius + 1, layer = side * side;
+        int l = Math.floorMod(i, areaBlocks(radius, height)) / layer, in = Math.floorMod(i, layer);
+        int dy = l == 0 ? 0 : (l % 2 == 1 ? -(l + 1) / 2 : l / 2);
+        return new int[]{in % side - radius, dy, in / side - radius};
+    }
+
+    /** The cursor after one scan of at most {@code max} blocks from {@code cursor}; a full pass wraps to 0. */
+    public static int nextCursor(int cursor, int max, int total) {
+        if (total <= 0) return 0;
+        int next = cursor + Math.max(1, max);
+        return next >= total ? 0 : next;
+    }
+
+    /**
+     * Part 5 hook: the slots of a worker's carry pouch at {@code tier} (higher tiers get a small one). None yet: a
+     * Farmer puts each harvest straight into its chest, and a Collector each item it picks up.
+     */
+    public static int pouchSlots(int tier) {
+        return 0;
     }
 }

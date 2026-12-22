@@ -54,6 +54,7 @@ public class CompanionCoreItem extends Item {
             if (!data.name().isEmpty()) tips.add(Component.translatable(k + "name", data.name()).withStyle(ChatFormatting.GRAY));
             if (data.owner().isPresent()) tips.add(Component.translatable(k + "owner", data.ownerName()).withStyle(ChatFormatting.GRAY));
             tips.add(Component.translatable(k + "role", Component.translatable(k + "role." + data.role().id)).withStyle(ChatFormatting.GRAY));
+            CompanionItem.chestLine(data).ifPresent(tips::add);
             String tier = CompanionRules.TIER_NAMES[Math.max(0, Math.min(data.tier(), CompanionRules.TIER_NAMES.length - 1))];
             tips.detail(Component.translatable(k + "tier", Component.translatable(k + "tier." + tier)).withStyle(ChatFormatting.DARK_PURPLE));
         }

@@ -1,0 +1,550 @@
+package dev.restjack.draconicascension.companion;
+
+import dev.restjack.draconicascension.quarry.QuarryWorld;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BoneMealItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import org.jspecify.annotations.Nullable;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * The Farmer and Collector's work at a linked chest (#613 part 4), one per companion, server side only.
+ * <p>
+ * <b>Cost:</b> a Farmer looks at its area (the work radius around the chest, {@link CompanionRules#FARM_HEIGHT} layers
+ * above and below) at most {@link CompanionRules#SCAN_MAX} blocks every {@link CompanionRules#SCAN_EVERY} ticks and
+ * keeps the crops it found in a set; every {@link CompanionRules#JOB_EVERY} ticks it picks the nearest ripe crop (or a
+ * young one for bone meal, at most once every {@link CompanionRules#BONEMEAL_EVERY} ticks) from that set. A Collector
+ * does one entity box search every {@link CompanionRules#JOB_EVERY} ticks. Both walk to the job and do it when close.
+ * <p>
+ * <b>Rules:</b> a harvest is a block break as the owner (a fake player with the owner's id), so spawn protection,
+ * claims, Ward Crystals and other mods' break checks stop it, as for the Crystal Quarry ({@link QuarryWorld#waitAt},
+ * {@link QuarryWorld#cancelled}). The drops go into the chest (what does not fit lands on top of it); the seed to
+ * replant comes from the chest, else from the drops. The Collector's filter is {@link CompanionRules#mayCollect}.
+ */
+public final class CompanionWork {
+    /** Items in this tag are never picked up by a Collector (empty by default, for packs). */
+    public static final TagKey<Item> NEVER_COLLECTS = TagKey.create(Registries.ITEM,
+            Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "companion_never_collects"));
+
+    private enum Kind { HARVEST, BONEMEAL, ITEM, XP }
+
+    private final CrystalCompanion c;
+    /** Crop positions found by the scans (packed block positions). */
+    private final LongOpenHashSet crops = new LongOpenHashSet();
+    /** Crops given up (out of reach, or protected) until the next full pass. */
+    private final LongOpenHashSet skipped = new LongOpenHashSet();
+    /** Items and orbs given up, until the list is cleared (every {@link CompanionRules#SKIP_CLEAR} ticks). */
+    private final IntOpenHashSet skippedEntities = new IntOpenHashSet();
+    private int cursor;
+    private int scannedRadius = -1;
+    private @Nullable GlobalPos scannedChest;
+    private @Nullable Kind job;
+    private @Nullable BlockPos jobPos;
+    private @Nullable Entity jobEntity;
+    private int jobTicks;
+    private long lastBonemeal = Long.MIN_VALUE / 2;
+    /** PROTECTED or CHEST_FULL from the last job, cleared by the next one that works. */
+    private CompanionRules.@Nullable WorkStatus note;
+    /** The status as of the last check (once a second). */
+    private CompanionRules.@Nullable WorkStatus last;
+
+    /** GameTests only: overrides the server's farming switch for this companion (null: the config). */
+    public @Nullable Boolean testFarming;
+    /** GameTests only: a smaller work radius for this companion, so it stays inside its test (null: the config). */
+    public @Nullable Integer testRadius;
+    /** For the bench note and the GameTests: blocks looked at by the scans, and jobs done. */
+    public long scannedBlocks, jobsDone;
+
+    CompanionWork(CrystalCompanion c) {
+        this.c = c;
+    }
+
+    /** Forgets the area (a new chest or role): the next scans start again. */
+    void reset() {
+        crops.clear();
+        skipped.clear();
+        skippedEntities.clear();
+        cursor = 0;
+        scannedChest = null;
+        clearJob();
+        note = null;
+        last = null;
+    }
+
+    private void clearJob() {
+        job = null;
+        jobPos = null;
+        jobEntity = null;
+        jobTicks = 0;
+    }
+
+    /** For GameTest failure messages: the job and the status as last checked. */
+    public String describe() {
+        return "job " + job + " at " + (jobPos != null ? jobPos : jobEntity) + " for " + jobTicks + " ticks, status " + last + ", note " + note
+                + ", done " + jobsDone + ", companion at " + c.position();
+    }
+
+    public boolean hasJob() {
+        return job != null;
+    }
+
+    boolean farming() {
+        return testFarming != null ? testFarming : CompanionConfig.farming();
+    }
+
+    /** The crops found so far (for the GameTests and Jade). */
+    public int cropsKnown() {
+        return crops.size();
+    }
+
+    /** Why it is or is not working now. */
+    public CompanionRules.WorkStatus status(ServerLevel level) {
+        CompanionRules.WorkStatus base = c.workPlace(level);
+        if (base != CompanionRules.WorkStatus.WORKING) return base;
+        if (chest(level) == null) return CompanionRules.WorkStatus.CHEST_MISSING;
+        if (c.isOrderedToSit()) return CompanionRules.WorkStatus.SITTING;
+        if (c.role() == CompanionRules.Role.FARMER && !farming()) return CompanionRules.WorkStatus.FARMING_OFF;
+        return note != null ? note : CompanionRules.WorkStatus.WORKING;
+    }
+
+    /** The linked chest's item handler, or null when it is gone, unloaded or in another dimension. */
+    @Nullable ResourceHandler<ItemResource> chest(ServerLevel level) {
+        GlobalPos g = c.chest();
+        if (g == null || !g.dimension().equals(level.dimension()) || !level.isLoaded(g.pos())) return null;
+        return handlerAt(level, g.pos());
+    }
+
+    /** The item handler of the block at {@code pos} (any side), or null when it holds no items. */
+    static @Nullable ResourceHandler<ItemResource> handlerAt(ServerLevel level, BlockPos pos) {
+        ResourceHandler<ItemResource> h = level.getCapability(Capabilities.Item.BLOCK, pos, null);
+        return h != null ? h : level.getCapability(Capabilities.Item.BLOCK, pos, Direction.UP);
+    }
+
+    /** The nearest block that holds items within {@code reach} blocks of {@code at}, or null when there is none. */
+    static @Nullable BlockPos nearestChest(ServerLevel level, BlockPos at, int reach) {
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-reach, -reach, -reach), at.offset(reach, reach, reach))) {
+            double d = p.distSqr(at);
+            if (d > (double) reach * reach || d >= bestD) continue;
+            if (!level.getBlockState(p).hasBlockEntity() || handlerAt(level, p) == null) continue;
+            best = p.immutable();
+            bestD = d;
+        }
+        return best;
+    }
+
+    // ---- each server tick (from the companion) ----
+
+    void tick(ServerLevel level) {
+        int t = c.tickCount + c.getId();
+        // the status (a capability look-up for the chest) once a second; a job stops within a second of a change
+        if (t % 20 == 0 || last == null) last = status(level);
+        CompanionRules.WorkStatus s = last;
+        boolean working = s == CompanionRules.WorkStatus.WORKING || s == CompanionRules.WorkStatus.PROTECTED || s == CompanionRules.WorkStatus.CHEST_FULL;
+        if (!working) {
+            if (job != null) {
+                clearJob();
+                c.getNavigation().stop();
+            }
+            return;
+        }
+        GlobalPos g = c.chest();
+        int r = testRadius != null ? testRadius : CompanionConfig.workRadius();
+        if (!g.equals(scannedChest) || r != scannedRadius) {
+            reset();
+            scannedChest = g;
+            scannedRadius = r;
+        }
+        if (c.role() == CompanionRules.Role.COLLECTOR && t % 20 == 0) giveXp(level);
+        if (c.role() == CompanionRules.Role.FARMER && t % CompanionRules.SCAN_EVERY == 0) scan(level, g.pos(), r);
+        if (t % CompanionRules.SKIP_CLEAR == 0) skippedEntities.clear();
+        if (job != null) {
+            if (++jobTicks > CompanionRules.JOB_GIVE_UP) giveUp();
+        } else if (t % CompanionRules.JOB_EVERY == 0) {
+            if (c.role() == CompanionRules.Role.FARMER) pickCrop(level);
+            else pickLoose(level, g.pos(), r);
+        }
+    }
+
+    /** One step of a scan: up to {@link CompanionRules#SCAN_MAX} blocks of the area; the crops go in the set. */
+    private void scan(ServerLevel level, BlockPos chest, int r) {
+        int h = CompanionRules.FARM_HEIGHT, total = CompanionRules.areaBlocks(r, h);
+        int end = Math.min(total, cursor + CompanionRules.SCAN_MAX);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = cursor; i < end; i++) {
+            int[] o = CompanionRules.areaOffset(i, r, h);
+            p.set(chest.getX() + o[0], chest.getY() + o[1], chest.getZ() + o[2]);
+            if (!level.isLoaded(p)) continue;
+            if (isCrop(level.getBlockState(p))) crops.add(p.asLong());
+            else crops.remove(p.asLong());
+        }
+        scannedBlocks += end - cursor;
+        cursor = CompanionRules.nextCursor(cursor, CompanionRules.SCAN_MAX, total);
+        if (cursor == 0) skipped.clear(); // a full pass: try the given-up crops again
+    }
+
+    // ---- crops ----
+
+    /** A crop a Farmer works: any crop block (vanilla's and other mods' that build on it) and nether wart. */
+    public static boolean isCrop(BlockState s) {
+        return s.getBlock() instanceof CropBlock || s.getBlock() instanceof NetherWartBlock;
+    }
+
+    /** A crop at its full age. */
+    public static boolean isRipe(BlockState s) {
+        if (s.getBlock() instanceof CropBlock crop) return CompanionRules.ripe(crop.getAge(s), crop.getMaxAge());
+        if (s.getBlock() instanceof NetherWartBlock) return CompanionRules.ripe(s.getValue(NetherWartBlock.AGE), NetherWartBlock.MAX_AGE);
+        return false;
+    }
+
+    /** A young crop that bone meal grows (nether wart takes none). */
+    public static boolean wantsBonemeal(ServerLevel level, BlockPos pos, BlockState s) {
+        return s.getBlock() instanceof CropBlock crop && CompanionRules.wantsBonemeal(crop.getAge(s), crop.getMaxAge())
+                && crop.isValidBonemealTarget(level, pos, s);
+    }
+
+    /** The item that plants this crop: the crop's own pick-block item (wheat seeds, a carrot, nether wart ...). */
+    public static Item seedFor(ServerLevel level, BlockPos pos, BlockState s) {
+        return s.getCloneItemStack(level, pos, false).getItem();
+    }
+
+    private void pickCrop(ServerLevel level) {
+        if (!farming()) return;
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        BlockPos young = null;
+        double youngD = Double.MAX_VALUE;
+        boolean meal = CompanionRules.bonemealReady(level.getGameTime(), lastBonemeal, CompanionRules.BONEMEAL_EVERY);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (LongIterator it = crops.iterator(); it.hasNext(); ) {
+            long l = it.nextLong();
+            if (skipped.contains(l)) continue;
+            p.set(l);
+            if (!level.isLoaded(p)) continue;
+            BlockState s = level.getBlockState(p);
+            if (!isCrop(s)) {
+                it.remove();
+                continue;
+            }
+            double d = c.distanceToSqr(Vec3.atCenterOf(p));
+            if (isRipe(s)) {
+                if (d < bestD) {
+                    best = p.immutable();
+                    bestD = d;
+                }
+            } else if (meal && d < youngD && wantsBonemeal(level, p, s)) {
+                young = p.immutable();
+                youngD = d;
+            }
+        }
+        if (best != null) start(Kind.HARVEST, best, null);
+        else if (young != null && count(chest(level), Items.BONE_MEAL) > 0) start(Kind.BONEMEAL, young, null);
+    }
+
+    // ---- loose items and XP ----
+
+    private void pickLoose(ServerLevel level, BlockPos chest, int r) {
+        AABB box = new AABB(chest).inflate(r, CompanionRules.FARM_HEIGHT + 1, r);
+        Entity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, box, e -> e.isAlive() && !skippedEntities.contains(e.getId()) && collects(e))) {
+            double d = c.distanceToSqr(e);
+            if (d < bestD) {
+                best = e;
+                bestD = d;
+            }
+        }
+        if (c.storedXp() < CompanionRules.XP_MAX)
+            for (ExperienceOrb o : level.getEntitiesOfClass(ExperienceOrb.class, box, o -> o.isAlive() && !skippedEntities.contains(o.getId()))) {
+                double d = c.distanceToSqr(o);
+                if (d < bestD) {
+                    best = o;
+                    bestD = d;
+                }
+            }
+        if (best != null) start(best instanceof ExperienceOrb ? Kind.XP : Kind.ITEM, null, best);
+    }
+
+    /** The Collector's pickup filter for {@code e} ({@link CompanionRules#mayCollect}). */
+    public static boolean collects(ItemEntity e) {
+        ItemStack s = e.getItem();
+        if (s.isEmpty()) return false;
+        return CompanionRules.mayCollect(new CompanionRules.Loose(e.hasPickUpDelay(), e.getOwner() instanceof Player, e.getAge(),
+                e.getPersistentData().getBooleanOr(CompanionRules.PREVENT_REMOTE_MOVEMENT, false), s.is(NEVER_COLLECTS),
+                s.get(Companions.DATA.get()) != null));
+    }
+
+    /**
+     * The owner near the Collector gets its held XP, straight into their XP bar (not as an orb, which the Collector
+     * would only take again if they can't pick it up). Not a fake player or a spectator.
+     */
+    private void giveXp(ServerLevel level) {
+        int xp = c.storedXp();
+        if (xp <= 0 || !(c.getOwner() instanceof Player owner) || owner instanceof FakePlayer || owner.isSpectator() || owner.level() != level) return;
+        if (owner.distanceToSqr(c) > CompanionRules.XP_GIVE_REACH * CompanionRules.XP_GIVE_REACH) return;
+        owner.giveExperiencePoints(xp);
+        c.setStoredXp(0);
+        c.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.3F, 1.0F);
+    }
+
+    // ---- doing a job (from the work goal) ----
+
+    private void start(Kind kind, @Nullable BlockPos pos, @Nullable Entity e) {
+        job = kind;
+        jobPos = pos;
+        jobEntity = e;
+        jobTicks = 0;
+    }
+
+    private void giveUp() {
+        if (jobPos != null) skipped.add(jobPos.asLong());
+        if (jobEntity != null) skippedEntities.add(jobEntity.getId());
+        clearJob();
+        c.getNavigation().stop();
+    }
+
+    /** Walks to the job and does it when close. Called each tick by the work goal while there is a job. */
+    void step(ServerLevel level) {
+        if (job == null) return;
+        Vec3 at;
+        if (jobEntity != null) {
+            if (!jobEntity.isAlive()) {
+                clearJob();
+                return;
+            }
+            at = jobEntity.position();
+        } else {
+            at = Vec3.atBottomCenterOf(jobPos);
+        }
+        c.getLookControl().setLookAt(at.x, at.y, at.z);
+        double dx = at.x - c.getX(), dz = at.z - c.getZ(), dy = at.y - c.getY();
+        double reach = CompanionRules.JOB_REACH;
+        if (dx * dx + dz * dz <= reach * reach && Math.abs(dy) <= 2.0) {
+            c.getNavigation().stop();
+            Kind k = job;
+            BlockPos pos = jobPos;
+            Entity e = jobEntity;
+            clearJob();
+            boolean done = switch (k) {
+                case HARVEST -> harvest(level, pos);
+                case BONEMEAL -> bonemeal(level, pos);
+                case ITEM -> collect(level, (ItemEntity) e);
+                case XP -> absorb((ExperienceOrb) e);
+            };
+            if (done) jobsDone++;
+            return;
+        }
+        if (jobTicks % 10 == 1 || c.getNavigation().isDone()) {
+            if (jobEntity != null) c.getNavigation().moveTo(jobEntity, 1.0);
+            else c.getNavigation().moveTo(at.x, at.y, at.z, 1.0);
+        }
+    }
+
+    /** True when the owner (a fake player with the owner's id) may not break the block: spawn protection, claims, wards. */
+    private boolean refused(ServerLevel level, BlockPos pos, BlockState s, FakePlayer as) {
+        UUID owner = c.getOwnerReference() == null ? null : c.getOwnerReference().getUUID();
+        return QuarryWorld.waitAt(level, pos, owner, as) != null || QuarryWorld.cancelled(level, pos, s, as);
+    }
+
+    private FakePlayer as(ServerLevel level) {
+        UUID owner = c.getOwnerReference() == null ? null : c.getOwnerReference().getUUID();
+        return QuarryWorld.as(level, owner, c.ownerName());
+    }
+
+    /**
+     * Harvests the ripe crop at {@code pos}: the drops go into the chest (the rest lands on top of it), and the same
+     * crop is planted again from the chest's seeds, else from the drops. Never on farmland it would trample: it only
+     * swaps the crop block, the farmland below stays.
+     */
+    boolean harvest(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (!isRipe(s) || !farming()) return false;
+        ResourceHandler<ItemResource> chest = chest(level);
+        if (chest == null) return false;
+        FakePlayer as = as(level);
+        if (refused(level, pos, s, as)) {
+            skipped.add(pos.asLong());
+            note = CompanionRules.WorkStatus.PROTECTED;
+            return false;
+        }
+        List<ItemStack> drops = new ArrayList<>(Block.getDrops(s, level, pos, null, as, ItemStack.EMPTY));
+        Item seed = seedFor(level, pos, s);
+        BlockState plant = s.getBlock().defaultBlockState();
+        level.levelEvent(2001, pos, Block.getId(s)); // the break sound and pieces
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        boolean planted = false;
+        if (seed != Items.AIR && plant.canSurvive(level, pos)) {
+            int inDrops = 0;
+            for (ItemStack d : drops) if (d.is(seed)) inDrops += d.getCount();
+            switch (CompanionRules.seedFrom(count(chest, seed), inDrops)) {
+                case CHEST -> planted = take(chest, seed);
+                case DROPS -> {
+                    for (ItemStack d : drops)
+                        if (d.is(seed)) {
+                            d.shrink(1);
+                            planted = true;
+                            break;
+                        }
+                }
+                case NONE -> { }
+            }
+            if (planted) level.setBlock(pos, plant, Block.UPDATE_ALL);
+        }
+        store(level, chest, drops);
+        note = null;
+        c.farmPose(seed);
+        return true;
+    }
+
+    /** Uses one bone meal from the chest on the young crop at {@code pos}; never more than one each few seconds. */
+    boolean bonemeal(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (!farming() || !wantsBonemeal(level, pos, s)) return false;
+        ResourceHandler<ItemResource> chest = chest(level);
+        if (chest == null) return false;
+        if (refused(level, pos, s, as(level))) {
+            skipped.add(pos.asLong());
+            note = CompanionRules.WorkStatus.PROTECTED;
+            return false;
+        }
+        lastBonemeal = level.getGameTime();
+        try (Transaction tx = Transaction.openRoot()) {
+            if (chest.extract(ItemResource.of(Items.BONE_MEAL), 1, tx) != 1) return false;
+            if (!BoneMealItem.growCrop(new ItemStack(Items.BONE_MEAL), level, pos)) return false;
+            tx.commit();
+        }
+        level.levelEvent(1505, pos, 15); // the green sparkles
+        note = null;
+        c.farmPose(Items.BONE_MEAL);
+        return true;
+    }
+
+    /** Puts the item into the chest; what does not fit stays on the ground (and the chest shows as full). */
+    boolean collect(ServerLevel level, ItemEntity e) {
+        if (!e.isAlive() || !collects(e)) return false;
+        ResourceHandler<ItemResource> chest = chest(level);
+        if (chest == null) return false;
+        ItemStack s = e.getItem();
+        int moved = ResourceHandlerUtil.insertStacking(chest, ItemResource.of(s), s.getCount(), null);
+        if (moved <= 0) {
+            skippedEntities.add(e.getId());
+            note = CompanionRules.WorkStatus.CHEST_FULL;
+            return false;
+        }
+        if (moved >= s.getCount()) e.discard();
+        else {
+            e.setItem(s.copyWithCount(s.getCount() - moved));
+            skippedEntities.add(e.getId());
+        }
+        note = moved >= s.getCount() ? null : CompanionRules.WorkStatus.CHEST_FULL;
+        level.playSound(null, c.getX(), c.getY(), c.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.3F, 1.2F);
+        return true;
+    }
+
+    /** Takes a whole XP orb into the Collector, held for its owner. */
+    boolean absorb(ExperienceOrb o) {
+        if (!o.isAlive()) return false;
+        int points = (int) Math.min(Integer.MAX_VALUE, (long) o.getValue() * orbCount(o));
+        int taken = CompanionRules.xpTaken(c.storedXp(), points);
+        if (taken <= 0) {
+            skippedEntities.add(o.getId());
+            return false;
+        }
+        c.setStoredXp(c.storedXp() + taken);
+        o.discard();
+        c.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.2F, 1.4F);
+        return true;
+    }
+
+    private static Field orbCount;
+
+    /** A merged orb counts several times (the field is private; as the Rift Magnet does). Falls back to 1. */
+    private static int orbCount(ExperienceOrb orb) {
+        try {
+            if (orbCount == null) {
+                Field f = ExperienceOrb.class.getDeclaredField("count");
+                f.setAccessible(true);
+                orbCount = f;
+            }
+            return Math.max(1, orbCount.getInt(orb));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return 1;
+        }
+    }
+
+    // ---- the chest ----
+
+    static int count(@Nullable ResourceHandler<ItemResource> h, Item item) {
+        if (h == null) return 0;
+        long n = 0;
+        for (int i = 0; i < h.size(); i++) if (h.getResource(i).is(item)) n += h.getAmountAsLong(i);
+        return (int) Math.min(Integer.MAX_VALUE, n);
+    }
+
+    private static boolean take(ResourceHandler<ItemResource> h, Item item) {
+        try (Transaction tx = Transaction.openRoot()) {
+            if (h.extract(ItemResource.of(item), 1, tx) != 1) return false;
+            tx.commit();
+            return true;
+        }
+    }
+
+    /** Puts the stacks into the chest; what does not fit is dropped on top of the chest. */
+    private void store(ServerLevel level, ResourceHandler<ItemResource> chest, List<ItemStack> stacks) {
+        BlockPos at = c.chest().pos();
+        for (ItemStack s : stacks) {
+            if (s.isEmpty()) continue;
+            int moved = ResourceHandlerUtil.insertStacking(chest, ItemResource.of(s), s.getCount(), null);
+            if (moved < s.getCount()) {
+                Block.popResource(level, at.above(), s.copyWithCount(s.getCount() - moved));
+                note = CompanionRules.WorkStatus.CHEST_FULL;
+            }
+        }
+    }
+
+    /** The farm pose's seeds from the snout: a few item pieces in front of the head. */
+    static void snoutParticles(ServerLevel level, CrystalCompanion c, Item seed) {
+        if (seed == Items.AIR) return;
+        float yaw = c.getYHeadRot() * Mth.DEG_TO_RAD;
+        double x = c.getX() - Mth.sin(yaw) * 0.55, z = c.getZ() + Mth.cos(yaw) * 0.55, y = c.getY() + c.getBbHeight() * 0.55;
+        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, seed), x, y, z, 6, 0.08, 0.04, 0.08, 0.05);
+    }
+}
