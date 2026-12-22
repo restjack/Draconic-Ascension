@@ -23,6 +23,7 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 | [Soulbound Module](../equipment/soulbound.md) | Wyvern | The piece stays with you when you die | `soulbound` (on) |
 | [Portal Pedestal](../equipment/dislocator_pedestal.md) | Drake to Chaotic | Walk-through portals to saved points | `pedestal` (on) |
 | [Portal Tablet](../equipment/dislocator_tablet.md) | Drake to Chaotic | A handheld pedestal: a portal in front of you | `tablet` (on) |
+| [Crystal Companion](../equipment/crystal_companion.md) | Draconium | A crystal creature that follows you like a tamed wolf | `crystalCompanion` (**off**) |
 | Restore Module (on the laser drill page) | Wyvern | Puts back dug-away ground where the world seed had it; also needs `laserDrill` | `laserRestore` (on) |
 
 ## Changes to Draconic
@@ -32,4 +33,4 @@ What Draconic Ascension adds to Draconic's **Tools, Armour & Modules** section, 
 
 ## Off by default
 
-No feature on this page is off.
+- `crystalCompanion`: the Crystal Companion is still being built. Placed companions stay when it is off.
