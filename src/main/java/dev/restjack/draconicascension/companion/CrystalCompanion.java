@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.companion;
 
 import dev.restjack.draconicascension.ui.Feedback;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -11,20 +12,35 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
+import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.animal.golem.SnowGolem;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.Npc;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -34,23 +50,39 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The Crystal Companion (#613 part 1): a tamable crystal creature that follows its owner like a wolf. Vanilla goals only
- * (float, sit, follow the owner, a short stroll, look at players and mobs, look around), so its server cost is a
- * wolf's. No fighting and no breeding yet.
+ * The Crystal Companion (#613): a tamable crystal creature that follows its owner like a wolf. Vanilla goals only, so
+ * its server cost is a wolf's (or an Iron Golem's while guarding); target scans run on the vanilla goal intervals. No
+ * breeding.
  * <p>
  * Right-click (owner, empty hand): sit or stand. Shift-right-click (owner, empty hand): picked up into the inventory as
- * its item with its id, name and health ({@link #toData}). On death it drops that item (until part 3's core).
+ * its item with its id, name, health and role ({@link #toData}). On death it drops that item (until part 3's core).
+ * <p>
+ * Roles (part 2, {@link CompanionRules.Role}), set by the owner's right-click with an item: a sword makes it a
+ * <b>Fighter</b> (defends its owner like a tamed wolf, with a pounce), a shield makes it <b>guard</b> the spot where it
+ * stands (wanders a few blocks around its guard point and attacks hostile mobs that come in, like an Iron Golem; it
+ * never follows or teleports to its owner then), a bone sets it back to <b>Follow</b> (never fights). The target
+ * filter ({@link CompanionRules#mayTarget}) keeps it off players, pets, villagers, golems, companions and creepers.
  */
 public class CrystalCompanion extends TamableAnimal {
     private @Nullable UUID companionId;
     private int tier;
     private String ownerName = "";
+    private CompanionRules.Role role = CompanionRules.Role.FOLLOW;
+    /** Where a guard guards; null unless the role is Guard. */
+    private @Nullable BlockPos guardPos;
+
+    /** Ticks left of the pounce pose (client, from entity event 4). */
+    private int pounceTicks;
+    /** Entity event: the pounce pose (a leap or a bite). Not used by any vanilla living entity this extends. */
+    private static final byte EVENT_POUNCE = 4;
+    private static final int POUNCE_TICKS = 10;
 
     // the wolf's shake after leaving water, counted on both sides (the server starts it with event 8)
     private boolean isWet, isShaking;
@@ -68,18 +100,180 @@ public class CrystalCompanion extends TamableAnimal {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createAnimalAttributes().add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.MAX_HEALTH, CompanionRules.BASE_HEALTH);
+        return Animal.createAnimalAttributes().add(Attributes.MOVEMENT_SPEED, 0.3F).add(Attributes.MAX_HEALTH, CompanionRules.BASE_HEALTH)
+                .add(Attributes.ATTACK_DAMAGE, CompanionRules.BASE_DAMAGE);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
-        this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 10.0F, 2.0F));
+        // fighting (Fighter and Guard): the wolf's pounce and bite; the bite never chases outside a guard's area
+        this.goalSelector.addGoal(4, new LeapAtTargetGoal(this, 0.4F) {
+            @Override
+            public boolean canUse() {
+                return role.fights() && super.canUse();
+            }
+
+            @Override
+            public void start() {
+                super.start();
+                level().broadcastEntityEvent(CrystalCompanion.this, EVENT_POUNCE);
+            }
+        });
+        this.goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.0, true) {
+            @Override
+            public boolean canUse() {
+                return role.fights() && super.canUse();
+            }
+        });
+        // Follow and Fighter follow the owner; a guard stays at its point (no follow, no teleport)
+        this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 10.0F, 2.0F) {
+            @Override
+            public boolean canUse() {
+                return role != CompanionRules.Role.GUARD && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return role != CompanionRules.Role.GUARD && super.canContinueToUse();
+            }
+        });
+        // a guard outside its area walks back (the guard area is the mob's home, so strolls stay inside it too)
+        this.goalSelector.addGoal(7, new MoveTowardsRestrictionGoal(this, 1.0) {
+            @Override
+            public boolean canUse() {
+                return role == CompanionRules.Role.GUARD && super.canUse();
+            }
+        });
         this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 6.0F, 0.01F));
         this.goalSelector.addGoal(11, new RandomLookAroundGoal(this));
+
+        // targets, each through the filter (canAttack, wantsToAttack, setTarget)
+        this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                return role == CompanionRules.Role.FIGHTER && super.canUse();
+            }
+        });
+        this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                return role == CompanionRules.Role.FIGHTER && super.canUse();
+            }
+        });
+        this.targetSelector.addGoal(3, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                return role.fights() && super.canUse();
+            }
+        });
+        // a guard looks for hostile mobs in its area like an Iron Golem (a scan every few ticks, the golem's interval)
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 5, true, false,
+                (target, level) -> target instanceof Enemy) {
+            @Override
+            public boolean canUse() {
+                return role == CompanionRules.Role.GUARD && super.canUse();
+            }
+        });
+    }
+
+    // ---- roles and the target filter (part 2) ----
+
+    public CompanionRules.Role role() {
+        return role;
+    }
+
+    /** The guard point, or null when not guarding. */
+    public @Nullable BlockPos guardPos() {
+        return guardPos;
+    }
+
+    /**
+     * Sets the role. Guard guards where it stands now (a second shield click moves the point here). Stands it up and
+     * drops any target, so a role change takes effect at once.
+     */
+    public void setRole(CompanionRules.Role newRole) {
+        role = newRole;
+        guardPos = newRole == CompanionRules.Role.GUARD ? blockPosition() : null;
+        setOrderedToSit(false);
+        setInSittingPose(false);
+        setTarget(null);
+        navigation.stop();
+        applyGuardArea();
+    }
+
+    /** The guard area is the mob's home: vanilla strolls stay inside it and target goals skip mobs outside it. */
+    private void applyGuardArea() {
+        if (isLeashed()) return; // a lead sets its own home; the next check after unleashing puts the area back
+        if (role == CompanionRules.Role.GUARD && guardPos != null) {
+            int r = CompanionConfig.guardRadius();
+            if (!hasHome() || !getHomePosition().equals(guardPos) || getHomeRadius() != r) setHomeTo(guardPos, r);
+        } else if (hasHome()) {
+            clearHome();
+        }
+    }
+
+    /** The role a right-click with {@code stack} sets, or null when the item sets none. */
+    static CompanionRules.@Nullable Role roleFor(ItemStack stack) {
+        CompanionRules.RoleItem kind = stack.is(ItemTags.SWORDS) ? CompanionRules.RoleItem.SWORD
+                : stack.is(Tags.Items.TOOLS_SHIELD) ? CompanionRules.RoleItem.SHIELD
+                : stack.is(Tags.Items.BONES) ? CompanionRules.RoleItem.BONE : CompanionRules.RoleItem.OTHER;
+        return CompanionRules.roleFor(kind);
+    }
+
+    /** What the target filter needs to know about {@code e}. */
+    public CompanionRules.Target describe(LivingEntity e) {
+        boolean tamed = e instanceof OwnableEntity pet && pet.getOwnerReference() != null;
+        var ref = getOwnerReference();
+        boolean owner = e == getOwner() || ref != null && ref.getUUID().equals(e.getUUID());
+        return new CompanionRules.Target(e instanceof Mob, e instanceof Player, owner, tamed, e instanceof Npc,
+                e instanceof IronGolem || e instanceof SnowGolem, e instanceof CrystalCompanion, e instanceof Creeper);
+    }
+
+    /** The target filter for this creature's role. */
+    public boolean mayTarget(LivingEntity e) {
+        return e != this && CompanionRules.mayTarget(role, describe(e));
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return mayTarget(target) && super.canAttack(target);
+    }
+
+    @Override
+    public boolean wantsToAttack(LivingEntity target, LivingEntity owner) {
+        return mayTarget(target);
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        // the last guard: whatever sets a target, the filter has the final word
+        super.setTarget(target != null && mayTarget(target) ? target : null);
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        // the damage is read live from the server config, so a change needs no restart
+        var damage = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (damage != null) damage.setBaseValue(CompanionConfig.damage());
+        boolean hurt = super.doHurtTarget(level, target);
+        if (hurt) level.broadcastEntityEvent(this, EVENT_POUNCE);
+        return hurt;
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        // once a second: keep the guard area in step with the config and a lead, and let go of a target that left it
+        if ((tickCount + getId()) % 20 != 0) return;
+        applyGuardArea();
+        LivingEntity target = getTarget();
+        if (target != null && role == CompanionRules.Role.GUARD && guardPos != null
+                && CompanionRules.beyondGuard(target.distanceToSqr(Vec3.atBottomCenterOf(guardPos)), CompanionConfig.guardRadius()))
+            setTarget(null);
     }
 
     // ---- data ----
@@ -112,7 +306,7 @@ public class CrystalCompanion extends TamableAnimal {
         var ref = getOwnerReference();
         Component name = getCustomName();
         return new CompanionData(companionId(), tier, health, name == null ? "" : name.getString(),
-                ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName());
+                ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName(), role);
     }
 
     /** Sets up a creature placed from its item by {@code player}, who owns it from now on. */
@@ -125,6 +319,10 @@ public class CrystalCompanion extends TamableAnimal {
         setHealth(CompanionRules.placeHealth(data.health(), getMaxHealth()));
         if (!data.name().isEmpty()) setCustomName(Component.literal(data.name()));
         setPersistenceRequired();
+        // a guard guards where it is placed (call after the creature is moved to its spot)
+        role = data.role();
+        guardPos = role == CompanionRules.Role.GUARD ? blockPosition() : null;
+        applyGuardArea();
     }
 
     /** The item that holds this creature. */
@@ -140,6 +338,8 @@ public class CrystalCompanion extends TamableAnimal {
         output.store("CompanionId", UUIDUtil.CODEC, companionId());
         output.putInt("Tier", tier);
         output.putString("OwnerName", ownerName);
+        output.putString("Role", role.id);
+        if (guardPos != null) output.store("GuardPos", BlockPos.CODEC, guardPos);
     }
 
     @Override
@@ -148,13 +348,19 @@ public class CrystalCompanion extends TamableAnimal {
         companionId = input.read("CompanionId", UUIDUtil.CODEC).orElse(null);
         tier = input.getIntOr("Tier", 0);
         ownerName = input.getStringOr("OwnerName", "");
+        role = CompanionRules.Role.fromId(input.getStringOr("Role", CompanionRules.Role.FOLLOW.id));
+        guardPos = role == CompanionRules.Role.GUARD ? input.read("GuardPos", BlockPos.CODEC).orElse(blockPosition()) : null;
+        applyGuardArea();
     }
 
     // ---- controls ----
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        // items (name tags, leads) go on to vanilla; orders are given with an empty main hand
+        // a sword, shield or bone sets the role; other items (name tags, leads) go on to vanilla; orders are given with
+        // an empty main hand
+        CompanionRules.Role newRole = hand == InteractionHand.MAIN_HAND && isTame() ? roleFor(player.getItemInHand(hand)) : null;
+        if (newRole != null) return orderRole(player, newRole);
         if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) return super.mobInteract(player, hand);
         if (!isTame()) return super.mobInteract(player, hand);
         if (!ownedBy(player)) {
@@ -172,6 +378,20 @@ public class CrystalCompanion extends TamableAnimal {
         jumping = false;
         navigation.stop();
         setTarget(null);
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /** The owner's right-click with a role item: sets the role and says so on the action bar. */
+    private InteractionResult orderRole(Player player, CompanionRules.Role newRole) {
+        if (!ownedBy(player)) {
+            if (!level().isClientSide())
+                Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.not_yours", ownerName());
+            return InteractionResult.SUCCESS;
+        }
+        if (level().isClientSide()) return InteractionResult.SUCCESS;
+        setRole(newRole);
+        Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.crystal_companion.role." + newRole.id, CompanionConfig.guardRadius());
+        playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, newRole == CompanionRules.Role.FIGHTER ? 0.8F : 1.4F);
         return InteractionResult.SUCCESS_SERVER;
     }
 
@@ -221,6 +441,7 @@ public class CrystalCompanion extends TamableAnimal {
         super.tick();
         sitTicks = isInSittingPose() ? sitTicks + 1 : 0;
         if (level().isClientSide()) {
+            if (pounceTicks > 0) pounceTicks--;
             tailAngleO = tailAngle;
             float moving = (float) getDeltaMovement().horizontalDistanceSqr();
             float target = CompanionRules.tail(getHealth(), getMaxHealth(), isInSittingPose(), moving > 0.0004F).angle;
@@ -274,6 +495,8 @@ public class CrystalCompanion extends TamableAnimal {
             shakeAnimO = 0;
         } else if (id == 56) {
             cancelShake();
+        } else if (id == EVENT_POUNCE) {
+            pounceTicks = POUNCE_TICKS;
         } else {
             super.handleEntityEvent(id);
         }
@@ -295,6 +518,11 @@ public class CrystalCompanion extends TamableAnimal {
 
     public int sitTicks() {
         return sitTicks;
+    }
+
+    /** The pounce pose's weight, 1 at the start of a leap or bite down to 0. */
+    public float pounce(float partial) {
+        return pounceTicks <= 0 ? 0F : Math.max(0F, pounceTicks - partial) / POUNCE_TICKS;
     }
 
     // ---- no breeding ----

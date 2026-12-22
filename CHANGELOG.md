@@ -17,6 +17,12 @@ moved here from the README (#475) as they were written there, without the Added 
   to make it sit or stand, sneak and right-click to pick it up again with its name and health. Only its owner can give
   it orders. It swims, never drowns and shakes off the water; its tail shows its mood and its chest heart glows. If it
   dies it drops its item again. Most per player: 3, set by the server (#613).
+- **Crystal Companion**, part 2: roles. Right-click your companion with a sword to make it a **Fighter** (it defends
+  you like a tamed wolf and pounces at what hurts you or what you attack), with a shield to make it **guard** the spot
+  where it stands (it attacks hostile mobs that come within 8 blocks, like an Iron Golem, and stays there), or with a
+  bone to make it just follow you. It never attacks players, pets, villagers, golems, other companions or creepers.
+  It keeps its role when picked up. Jade and the tooltip show the role. Bite damage (5) and the guard radius are
+  server settings (#613).
 
 ## [1.12.0] - 2026-12-22
 

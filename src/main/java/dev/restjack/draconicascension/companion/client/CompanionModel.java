@@ -14,8 +14,8 @@ import net.minecraft.util.Mth;
  * The Crystal Companion's model (#613): cuboids from the model sheet (16 px = 1 block, model space: y down, ground at
  * 24, the front towards -z). Body 6x6x10, head 6x6x6 (a little higher and further forward than the sheet, so the chest
  * heart shows below it), snout 4x3x3, ears 2x2x1, legs 2x6x2, tail 2x2x6, nine crystal shards (2x4x2 and 2x3x2) and a
- * 1x2x1 shard on each leg. The texture layout (64x64) is drawn by {@code tools/make_crystal_companion.py}: keep both in
- * step.
+ * 1x2x1 shard on each leg. Poses: walk, sit, lie down, idle sniff and stretch, the shake, and the pounce (part 2).
+ * The texture layout (64x64) is drawn by {@code tools/make_crystal_companion.py}: keep both in step.
  */
 public class CompanionModel extends EntityModel<CompanionRenderState> {
     private final ModelPart body, head, tail, rightHindLeg, leftHindLeg, rightFrontLeg, leftFrontLeg;
@@ -102,6 +102,8 @@ public class CompanionModel extends EntityModel<CompanionRenderState> {
             idle(s);
         }
 
+        if (s.pounce > 0 && !s.sitting) pounce(s.pounce);
+
         // the wolf's shake after swimming
         body.zRot = s.bodyRoll(-0.16F);
         head.zRot = s.bodyRoll(0F);
@@ -124,6 +126,24 @@ public class CompanionModel extends EntityModel<CompanionRenderState> {
             head.y += w * 1.5F;
             head.xRot -= w * 0.3F;
         }
+    }
+
+    /**
+     * The pounce (part 2): front down and reaching, front legs thrown forward, hind legs pushing back, head low and
+     * forward, tail up. {@code w} 1 at the start of a leap or bite, eased out by the renderer.
+     */
+    private void pounce(float w) {
+        float e = Mth.sin(w * Mth.HALF_PI); // fast in, slow out
+        body.xRot += e * 0.3F;
+        body.y += e * 0.5F;
+        head.xRot += e * 0.35F;
+        head.y += e * 1.2F;
+        head.z -= e * 1.5F;
+        rightFrontLeg.xRot = leftFrontLeg.xRot = -1.1F * e;
+        rightFrontLeg.z -= e * 1.0F;
+        leftFrontLeg.z -= e * 1.0F;
+        rightHindLeg.xRot = leftHindLeg.xRot = 0.9F * e;
+        tail.xRot += e * 0.5F;
     }
 
     /** Rear down, front legs straight, hind legs folded forward under it. */

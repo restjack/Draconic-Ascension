@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 /**
  * The Crystal Companion item (#613): the creature while it is in an inventory. Right-click a block to place it. A new
  * (crafted) one has no data and becomes a new creature owned by whoever places it; a picked-up one holds its
- * creature's id, name, health and owner ({@link CompanionData}) and only its owner can place it. Placing always uses
+ * creature's id, name, health, owner and role ({@link CompanionData}) and only its owner can place it. Placing always uses
  * the item up, so the creature and its item never both exist.
  */
 public class CompanionItem extends Item {
@@ -85,8 +85,11 @@ public class CompanionItem extends Item {
         tips.add(data != null && data.owner().isPresent()
                 ? Component.translatable(k + "owner", data.ownerName()).withStyle(ChatFormatting.GRAY)
                 : Component.translatable(k + "new").withStyle(ChatFormatting.GRAY));
+        CompanionRules.Role role = data == null ? CompanionRules.Role.FOLLOW : data.role();
+        tips.add(Component.translatable(k + "role", Component.translatable(k + "role." + role.id)).withStyle(ChatFormatting.GRAY));
         tips.detail(Component.translatable(k + "tier", Component.translatable(k + "tier." + tier)).withStyle(ChatFormatting.DARK_PURPLE));
         tips.detail(Component.translatable(k + "place").withStyle(ChatFormatting.DARK_GRAY));
+        tips.detail(Component.translatable(k + "roles").withStyle(ChatFormatting.DARK_GRAY));
         tips.into(tip);
     }
 }

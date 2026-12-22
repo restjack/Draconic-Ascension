@@ -249,7 +249,7 @@ public final class CompanionGameTests {
 
     /** The item data survives a save: the game's codec, as an item in a chest or inventory is written. */
     static void dataRoundTrip(GameTestHelper h) {
-        CompanionData d = new CompanionData(UUID.randomUUID(), 0, 12.5F, "Shardy", Optional.of(UUID.randomUUID()), "Owner");
+        CompanionData d = new CompanionData(UUID.randomUUID(), 0, 12.5F, "Shardy", Optional.of(UUID.randomUUID()), "Owner", CompanionRules.Role.FIGHTER);
         ItemStack stack = new ItemStack(Companions.ITEM.get());
         stack.set(Companions.DATA.get(), d);
         var ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);

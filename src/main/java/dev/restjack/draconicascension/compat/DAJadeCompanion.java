@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.compat;
 
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.companion.CompanionConfig;
 import dev.restjack.draconicascension.companion.CompanionRules;
 import dev.restjack.draconicascension.companion.CrystalCompanion;
 import net.minecraft.ChatFormatting;
@@ -16,8 +17,8 @@ import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
 
 /**
- * Jade lines for the Crystal Companion (#613): its tier and owner. Jade's own health line stays. The server sends the
- * owner's name, since a client only knows the owner's id.
+ * Jade lines for the Crystal Companion (#613): its tier, role (with the guard radius) and owner. Jade's own health
+ * line stays. The server sends the owner's name, since a client only knows the owner's id.
  */
 final class DAJadeCompanion {
     private DAJadeCompanion() {}
@@ -42,6 +43,8 @@ final class DAJadeCompanion {
             CompoundTag t = new CompoundTag();
             t.putInt("tier", c.tier());
             t.putString("owner", c.ownerName());
+            t.putString("role", c.role().id);
+            if (c.role() == CompanionRules.Role.GUARD) t.putInt("radius", CompanionConfig.guardRadius());
             data.put(KEY, t);
         }
 
@@ -59,6 +62,11 @@ final class DAJadeCompanion {
             int tier = Math.max(0, Math.min(t.getIntOr("tier", 0), CompanionRules.TIER_NAMES.length - 1));
             tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.tier",
                     Component.translatable("tooltip.draconicascension.crystal_companion.tier." + CompanionRules.TIER_NAMES[tier])).withStyle(ChatFormatting.DARK_PURPLE));
+            CompanionRules.Role role = CompanionRules.Role.fromId(t.getStringOr("role", ""));
+            Component roleName = Component.translatable("tooltip.draconicascension.crystal_companion.role." + role.id);
+            tooltip.add(role == CompanionRules.Role.GUARD
+                    ? Component.translatable("jade.draconicascension.crystal_companion.role_guard", roleName, t.getIntOr("radius", CompanionRules.GUARD_RADIUS)).withStyle(ChatFormatting.GRAY)
+                    : Component.translatable("jade.draconicascension.crystal_companion.role", roleName).withStyle(ChatFormatting.GRAY));
             Component owner = JadeLines.ownerDetail(true, t.getStringOr("owner", ""));
             if (owner != null) tooltip.add(owner);
         }
