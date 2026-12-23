@@ -130,8 +130,25 @@ final class WeaveScreenState {
                 e.addProperty("bad", sl.broken);
                 use.add(e);
             }
+            for (WeaveGates.Card c : t.logic.cards) { // #670: a logic card takes its inputs and gives its output
+                int[][] ends = {{c.s.a(), 0, c.st.readA}, {c.s.b(), 0, c.st.readB}, {c.s.out(), 1, c.st.output}};
+                for (int[] e : ends) {
+                    if (e[0] < 0) continue;
+                    JsonObject j = new JsonObject();
+                    j.addProperty("c", e[0]);
+                    j.addProperty("o", e[1] == 0);
+                    j.addProperty("k", WeaveCard.REDSTONE);
+                    j.addProperty("b", "item.draconicascension.weave_logic_card");
+                    j.addProperty("h", t == tile);
+                    j.addProperty("w", false);
+                    j.addProperty("v", e[2]);
+                    j.addProperty("bad", t.logic.stateCode(c) >= 2);
+                    use.add(j);
+                }
+            }
         }
         o.add("use", use);
+        tile.logic.screen(o); // #670: the Logic view
         JsonArray ch = new JsonArray(), cn = new JsonArray();
         for (int i = 0; i < WeaveLogic.COLOURS; i++) {
             ch.add(tile.channels[i]);

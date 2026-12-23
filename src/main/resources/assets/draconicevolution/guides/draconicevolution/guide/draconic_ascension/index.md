@@ -19,6 +19,7 @@ Every feature is on by default except the ones below, which are still being buil
 
 - `crystalCompanion`: [Crystal Companion](../equipment/crystal_companion.md)
 - `weaveBuiltIn`: [Crystal Weave](../machines/crystal_weave.md), Ward Crystals and quarry crystals on the Weave without an I/O
+- `weaveLogic`: [Crystal Weave](../machines/crystal_weave.md), Weave Logic Cards (gates, timers, counters) in a Weave I/O
 
 ## Everywhere
 

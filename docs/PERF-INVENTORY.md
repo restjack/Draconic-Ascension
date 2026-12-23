@@ -19,7 +19,7 @@ when a block or item that draws or ticks is in no kind (`bench/PerfPlan.kinds()`
 | | Count | Draw or tick | In a bench kind |
 |---|---|---|---|
 | Blocks | 279 | 140 | 157 |
-| Items (not block items) | 114 | 23 | 5 |
+| Items (not block items) | 115 | 23 | 5 |
 
 The 277 block items share their block's row.
 
@@ -413,6 +413,7 @@ The 277 block items share their block's row.
 | `weave_design_card` | - | - | no (nothing to measure) |
 | `weave_fluid_card` | - | - | no (nothing to measure) |
 | `weave_item_card` | - | - | no (nothing to measure) |
+| `weave_logic_card` | - | - | no (nothing to measure) |
 | `weave_redstone_card` | - | - | no (nothing to measure) |
 | `wyvern_chaos_lance` | beam (Rift beam effect) | - | yes: lance_beams |
 | `wyvern_dislocator_tablet` | - | in inventory | skipped: ticks only while a player carries it (one player in a bench); no world cost per placed block |

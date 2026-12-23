@@ -111,6 +111,7 @@ final class WeaveSave {
             }
             t.put("bi", bl);
         }
+        tile.logic.write(t); // #670: the logic cards and their state
         if (!tile.loose.isEmpty()) { // old card items not dropped yet (saved before the first tick): kept until they drop
             ListTag ll = new ListTag();
             for (ItemStack it : tile.loose) ll.add(StringTag.valueOf(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(it.getItem()) + "*" + it.getCount()));
@@ -138,6 +139,7 @@ final class WeaveSave {
             tile.resetParts();
             if (t.getList("io").isPresent()) readSides(t.getList("io").get());
             else t.getList("sides").ifPresent(this::readOldSides); // #187: a save from before the new side model
+            tile.logic.read(t); // #670
             tile.threads.clear();
             tile.loose.clear();
             tile.builtIns.clear();

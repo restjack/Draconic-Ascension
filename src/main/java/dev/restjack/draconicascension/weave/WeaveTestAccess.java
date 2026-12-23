@@ -28,6 +28,27 @@ public final class WeaveTestAccess {
         if (tile.getLevel() != null) tile.signal = tile.getLevel().hasNeighborSignal(tile.getBlockPos());
     }
 
+    /** #670 GameTests: put a logic card with settings {@code s} in, as a right-click with the card does. */
+    public void logicForTest(ServerPlayer p, WeaveGates.Settings s) {
+        ItemStack it = new ItemStack(Weave.LOGIC_CARD.get());
+        WeaveLogicCardItem.setSettings(it, s);
+        tile.logic.insert(it, p);
+    }
+
+    /** #670 GameTests: the logic cards in slot order (the live list). */
+    public java.util.List<WeaveGates.Card> logicCards() {
+        return tile.logic.cards;
+    }
+
+    /** #670 GameTests: a Logic view click on card {@code i} ({@code ggate}, {@code gn}, {@code gtake} ...). */
+    public void logicClick(ServerPlayer p, String a, int i, int d) {
+        com.google.gson.JsonObject m = new com.google.gson.JsonObject();
+        m.addProperty("a", a);
+        m.addProperty("i", i);
+        m.addProperty("d", d);
+        tile.action(p, m);
+    }
+
     /** #223 tests: waiting to recompute its network. */
     public boolean dirtyForTest() {
         return tile.dirty;

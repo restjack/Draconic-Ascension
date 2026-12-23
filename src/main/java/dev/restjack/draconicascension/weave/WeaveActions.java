@@ -24,7 +24,8 @@ final class WeaveActions {
 
     private static final Set<String> ACTIONS = Set.of("mode", "col", "inv", "th", "tog", "pu", "de", "take", "auto", "name", "cname", "cmp", "lock", "unlink",
             "pr", "rr", "sk", "fmo", "fadd", "fdel", "fclr", "face", "sp", "pw", "keep", "paste", "cut", "dcopy", "dpaste", "dkeep",
-            "lsave", "lpaste", "lren", "ldel", "lcard", "lfrom", "red", "bon", "bcol", "bunlink");
+            "lsave", "lpaste", "lren", "ldel", "lcard", "lfrom", "red", "bon", "bcol", "bunlink",
+            "ggate", "ga", "gb", "gout", "gn", "gop", "gtake");
 
     /**
      * A click from the screen. Rows: {@code i} 0..5 a side, then the threads (#189). A row's message also names the type
@@ -91,6 +92,10 @@ final class WeaveActions {
             }
             case "bon", "bcol", "bunlink" -> { // #669: a built-in block's ports on a Relay
                 builtInAction(a, i, msg, d);
+                return;
+            }
+            case "ggate", "ga", "gb", "gout", "gn", "gop", "gtake" -> { // #670: a logic card in this I/O
+                tile.logic.action(player, a, msg, d, big);
                 return;
             }
             case "unlink" -> {

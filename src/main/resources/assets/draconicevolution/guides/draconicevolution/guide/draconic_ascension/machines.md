@@ -27,6 +27,7 @@ What Draconic Ascension adds to Draconic's **Machines** section, and what it cha
 | [Chrono Crystal](../machines/chrono_crystal.md) | Drake to Chaotic, Creative | Speeds up machines and growing blocks in a cube around it | `chronoCrystal` (on) |
 | [Crystal Weave](../machines/crystal_weave.md) | Drake to Chaotic | Redstone on 16 colour channels between linked crystals | `crystalWeave` (on) |
 | [Weave built-in crystals](../machines/crystal_weave.md) | Ward Crystal, Crystal Quarry | Those blocks join the Weave without an I/O | `weaveBuiltIn` (**off**) |
+| [Weave Logic Cards](../machines/crystal_weave.md) | One card for every gate | AND, OR, XOR, NOT, Timer, Counter, Compare and Latch on the Weave's redstone colours | `weaveLogic` (**off**) |
 | [Rift Tanks](../machines/rift_tank.md) | Drake to Chaotic | Tanks with the same colours share their fluids | `riftTank` (on) |
 | [Decorative Blocks](../machines/decorative_blocks.md) | Drake to Chaotic | Building blocks, fences and walls, lights, lamps, lanterns, a trophy pedestal | `decorative` (on) |
 | [Vault](../machines/rift_vault.md), Vault Tablet, Vault Terminal | Drake to Chaotic | Chests whose items live on a channel; open them from afar | `riftVault` (on) |
@@ -42,3 +43,4 @@ The vault page also covers the Vault Colour Key, the Vault Upgrade Kits and the 
 ## Off by default
 
 - `weaveBuiltIn`: Ward Crystals and quarry crystals joining the Crystal Weave without an I/O is still being tried. Links made while it was on stay saved when it is off, and carry nothing.
+- `weaveLogic`: Weave Logic Cards are still being tried. Cards already in an I/O stay there when it is off, and give nothing.

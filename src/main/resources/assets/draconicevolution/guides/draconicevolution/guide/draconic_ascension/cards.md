@@ -41,4 +41,5 @@ These go in the Upgrades row of a [Soul Spawner](../machines/soul_spawner_tiers.
 
 - <ItemLink id="draconicascension:rift_link_card" />: bind it to yourself and pair it with a Draconic or Chaotic [Rift Charger](../energy_network/rift_charger.md) to be charged away from it.
 - <ItemLink id="draconicascension:weave_design_card" />: holds one [Crystal Weave](../machines/crystal_weave.md) design, to paste on another Weave I/O or Tap.
+- <ItemLink id="draconicascension:weave_logic_card" />: a logic gate (AND, OR, XOR, NOT, Timer, Counter, Compare, Latch) in a Weave I/O's logic slot, on the [Crystal Weave](../machines/crystal_weave.md)'s redstone colours (off on most servers: `weaveLogic`).
 - <ItemLink id="draconicascension:weave_redstone_card" />, <ItemLink id="draconicascension:weave_item_card" />, <ItemLink id="draconicascension:weave_fluid_card" />: old Weave cards, no longer crafted. One in a crystal becomes a thread when the world loads (see the Crystal Weave page).

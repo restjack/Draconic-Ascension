@@ -147,6 +147,10 @@ public class DAJadeWeave implements IWailaPlugin {
             net.minecraft.nbt.ListTag names = new net.minecraft.nbt.ListTag();
             for (String b : tb) names.add(net.minecraft.nbt.StringTag.valueOf(b));
             tag.put("thb", names);
+            if (t.logicSlots() > 0) { // #670: the logic cards: settings, what each reads, its output and state
+                tag.putInt("lgs", t.logicSlots());
+                tag.putIntArray("lg", t.logicParts());
+            }
             // #188: each link: dx, dy, dz, the strand count, then type, colour, flags each (ab = from this crystal)
             List<Integer> lk = new ArrayList<>();
             net.minecraft.core.BlockPos me = t.getBlockPos();
@@ -211,6 +215,7 @@ public class DAJadeWeave implements IWailaPlugin {
                 boolean flowing = red ? th[i + 4] > 0 : th[i + 2] == WeaveSides.IN && th[i + 4] > 0;
                 tooltip.add(line.copy().withStyle(th[i + 5] != 0 ? ChatFormatting.RED : flowing ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
             }
+            logic(tooltip, accessor, f); // #670
             // #228: Weave energy is local; say so when an end's only partner is over a link
             int efar = f.getIntOr("efar", 0);
             if (efar > 0) tooltip.add(Component.translatable(k + "energy_local").withStyle(ChatFormatting.GOLD));
@@ -267,6 +272,40 @@ public class DAJadeWeave implements IWailaPlugin {
                 tooltip.add(Component.translatable(k + "link", name, dist, what).withStyle(ch.isEmpty() ? ChatFormatting.GRAY : JadeLines.FLOW_COLOUR));
             }
             if (hidden > 0) tooltip.add(Component.translatable(k + "links.more", hidden).withStyle(ChatFormatting.GRAY));
+        }
+
+        /**
+         * #670: one line per logic card ("AND: Red and Blue to Green · reads 15 and 0 · off"): aqua while its output is
+         * on, grey while off, gold while the clock guard holds it, red when it does not run (over the cap, or the
+         * switch is off). Up to {@link #LINK_LINES} cards; the rest with details.
+         */
+        private static void logic(ITooltip tooltip, BlockAccessor accessor, CompoundTag f) {
+            int[] g = f.getIntArray("lg").orElse(new int[0]);
+            if (g.length == 0) return;
+            dev.restjack.draconicascension.weave.WeaveGates.Gate[] gates = dev.restjack.draconicascension.weave.WeaveGates.Gate.values();
+            int n = g.length / 11, shown = 0;
+            tooltip.add(Component.translatable("jade.draconicascension.weave.logic.head", n, f.getIntOr("lgs", n)).withStyle(ChatFormatting.GRAY));
+            for (int i = 0; i + 10 < g.length; i += 11) {
+                if (shown >= LINK_LINES && !accessor.showDetails()) {
+                    tooltip.add(Component.translatable("jade.draconicascension.weave.logic.more", n - shown).withStyle(ChatFormatting.GRAY));
+                    break;
+                }
+                shown++;
+                var s = new dev.restjack.draconicascension.weave.WeaveGates.Settings(gates[Math.clamp(g[i], 0, gates.length - 1)], g[i + 1], g[i + 2], g[i + 3], g[i + 4], g[i + 5]);
+                int state = g[i + 10];
+                MutableComponent line = dev.restjack.draconicascension.weave.WeaveLogicCardItem.describe(s).copy();
+                if (state >= 2) line = Component.translatable(state == 3 ? "jade.draconicascension.weave.logic.switched_off" : "jade.draconicascension.weave.logic.capped", line);
+                else {
+                    // the screen's words for what it reads and gives (Logic view)
+                    String w = "screen.draconicascension.weave.logic.st.";
+                    Component reads = s.gate().usesB() && s.b() >= 0 ? Component.translatable(w + "reads2", g[i + 6], g[i + 7]) : Component.translatable(w + "reads", g[i + 6]);
+                    Component onOff = Component.translatable(w + (g[i + 8] > 0 ? "on" : "off"));
+                    line = Component.translatable("jade.draconicascension.weave.logic.line", line, reads, s.gate() == dev.restjack.draconicascension.weave.WeaveGates.Gate.COUNTER
+                            ? Component.translatable("jade.draconicascension.weave.logic.count", g[i + 9], s.n(), onOff) : onOff);
+                    if (state == 1) line = Component.translatable("jade.draconicascension.weave.held", line);
+                }
+                tooltip.add(line.withStyle(state >= 2 ? ChatFormatting.RED : state == 1 ? ChatFormatting.GOLD : g[i + 8] > 0 ? JadeLines.FLOW_COLOUR : ChatFormatting.GRAY));
+            }
         }
 
         /** Links shown without details, and channels named per link (the rest as "+N"). */

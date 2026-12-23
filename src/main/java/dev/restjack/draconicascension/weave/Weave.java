@@ -71,6 +71,10 @@ public final class Weave {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> DESIGNS = DATA.register("weave_designs",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
+    /** #670: a Weave Logic Card's settings ({@link WeaveLogicCardItem}), kept when the card comes out of an I/O. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> LOGIC = DATA.register("weave_logic",
+            () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+
     /** Index = tier; RELAYS then IOS. */
     public static final List<DeferredHolder<Block, WeaveBlock>> RELAYS = new ArrayList<>(), IOS = new ArrayList<>();
     public static final List<DeferredHolder<Item, ItemBlockBCore>> ITEM_LIST = new ArrayList<>();
@@ -152,6 +156,10 @@ public final class Weave {
     public static final DeferredHolder<Item, WeaveDesignCardItem> DESIGN_CARD = ITEMS.register("weave_design_card",
             id -> new WeaveDesignCardItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16)));
 
+    /** #670: the Weave Logic Card, one item for every gate; switch {@code weaveLogic}. */
+    public static final DeferredHolder<Item, WeaveLogicCardItem> LOGIC_CARD = ITEMS.register("weave_logic_card",
+            id -> new WeaveLogicCardItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16)));
+
     private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPES =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, MODID);
     /** #318: copy a written design card onto blank ones in a crafting grid. */
@@ -178,6 +186,7 @@ public final class Weave {
                 ITEM_LIST.forEach(item -> e.accept(item.get()));
                 KITS.stream().skip(1).forEach(k -> e.accept(k.get())); // #320
                 e.accept(DESIGN_CARD.get()); // #318
+                e.accept(LOGIC_CARD.get()); // #670
                 // #189: the cards stay registered (old ones still load) but are not in the tab: threads replaced them
             }
         });
