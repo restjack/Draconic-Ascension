@@ -110,30 +110,30 @@ public final class WeaveTapGameTests {
         h.assertTrue(!io.rowOn(0) && !io.rowOn(3), "Off sides stay Off");
         // #189: the item card is now a thread (items Out, Stock), its item waiting to drop
         h.assertTrue(io.threadCount() == 1 && io.card(6).colour() == GREEN, "the item card's thread");
-        WeaveTile.DirState td = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT);
+        WeaveTestAccess.DirState td = io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT);
         WeaveCard.Flow f = td.flow();
         h.assertTrue(td.on() && f.mode() == WeaveLogic.STOCK && f.priority() == 3 && f.roundRobin() && f.stock() == 32
                 && f.filter().equals(List.of("minecraft:cobblestone")), "the thread's flow " + f);
-        h.assertTrue(io.threadFace(0) == Direction.EAST.ordinal(), "the thread's face");
-        h.assertTrue(io.looseCount() == 1, "the card item drops at the crystal: " + io.looseCount());
+        h.assertTrue(io.test().threadFace(0) == Direction.EAST.ordinal(), "the thread's face");
+        h.assertTrue(io.test().looseCount() == 1, "the card item drops at the crystal: " + io.test().looseCount());
         for (Direction d : Direction.values())
             for (boolean fluid : new boolean[]{false, true})
-                h.assertTrue(io.sidePartState(d, fluid)[0] == 0, "side " + d + (fluid ? " fluids" : " items") + " Off");
+                h.assertTrue(io.test().sidePartState(d, fluid)[0] == 0, "side " + d + (fluid ? " fluids" : " items") + " Off");
     }
 
     /** A side's item and fluid parts keep mode, colour, face and flow through a save. */
     static void partsSave(GameTestHelper h) {
         WeaveTile io = WeaveGameTests.place(h, true, 2, new BlockPos(2, 1, 2));
-        io.sidePartForTest(Direction.WEST, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT).withPriority(4));
-        io.sidePartForTest(Direction.UP, true, GREEN, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.STOCK).withStock(8000));
+        io.test().sidePartForTest(Direction.WEST, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT).withPriority(4));
+        io.test().sidePartForTest(Direction.UP, true, GREEN, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.STOCK).withStock(8000));
         CompoundTag tag = new CompoundTag();
         io.writeExtraNBT(tag);
         WeaveTile other = WeaveGameTests.place(h, true, 2, new BlockPos(2, 1, 0));
         other.readExtraNBT(tag);
-        int[] w = other.sidePartState(Direction.WEST, false), u = other.sidePartState(Direction.UP, true);
+        int[] w = other.test().sidePartState(Direction.WEST, false), u = other.test().sidePartState(Direction.UP, true);
         h.assertTrue(w[0] == 1 && w[1] == WeaveLogic.OUT && w[2] == BLUE && w[3] == Direction.EAST.ordinal(), "items West " + java.util.Arrays.toString(w));
         h.assertTrue(u[0] == 1 && u[1] == WeaveLogic.STOCK && u[2] == GREEN, "fluids Up " + java.util.Arrays.toString(u));
-        h.assertTrue(other.sidePartState(Direction.EAST, false)[0] == 0, "untouched side Off");
+        h.assertTrue(other.test().sidePartState(Direction.EAST, false)[0] == 0, "untouched side Off");
         h.succeed();
     }
 
@@ -150,16 +150,16 @@ public final class WeaveTapGameTests {
         WeaveTile relay = WeaveGameTests.place(h, false, 0, new BlockPos(4, 1, 5));
         WeaveTile tap = tap(h, 0, tapAt, Direction.NORTH); // faces chest B
         h.assertTrue(tap.tap() && tap.tapSide() == Direction.NORTH.ordinal(), "the Tap faces north");
-        io.sidePartForTest(Direction.EAST, false, BLUE, WeaveCard.Flow.DEFAULT);
-        tap.sidePartForTest(Direction.NORTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
-        io.linkForTest(relay);
-        tap.linkForTest(relay);
+        io.test().sidePartForTest(Direction.EAST, false, BLUE, WeaveCard.Flow.DEFAULT);
+        tap.test().sidePartForTest(Direction.NORTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        io.test().linkForTest(relay);
+        tap.test().linkForTest(relay);
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
                     // the I/O's own 10-tick timer may already have moved: measure this move only
                     int before = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
-                    io.moveForTest();
+                    io.test().moveForTest();
                     int moved = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) - before;
                     h.assertTrue(moved == WeaveLogic.ITEMS_PER_MOVE[0], "one Drake move took " + moved);
                 })

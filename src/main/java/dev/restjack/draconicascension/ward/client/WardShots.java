@@ -30,7 +30,7 @@ public final class WardShots {
 
     private static final String K = "screen.draconicascension.ward_crystal.";
     private static final String[] TABS = {"map", "spawns", "rules", "stats", "power", "wards", "players"};
-    private static final Class<?> VIEW = view();
+    private static final Class<?> VIEW = WardView.class;
     private static final BlockPos POS = new BlockPos(120, 64, -340);
     private static final int TIER = 2, VR = WardLogic.viewRadius(WardLogic.Tuning.DEFAULT.range()[TIER]), N = 2 * VR + 1;
     private static final BlockPos TEAM_CRYSTAL = new BlockPos(-24, 68, -260); // chunk offset (-9, 5): just off the map, its wards reach in
@@ -67,14 +67,6 @@ public final class WardShots {
                     .withColor(com.brandon3055.brandonscore.BCConfig.darkMode ? 0x55E055 : 0x0F6A14));
         }));
         return list;
-    }
-
-    private static Class<?> view() {
-        try {
-            return Class.forName(WardScreen.class.getName() + "$View");
-        } catch (ClassNotFoundException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static void page(Screen screen, int tab) {

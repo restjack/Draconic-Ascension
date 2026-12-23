@@ -7,7 +7,7 @@ import java.util.Locale;
 
 /**
  * #318: Weave design cards and the Crystal Binder's saved designs, in plain Java so the rules can be unit-tested. A card
- * or a list entry is a design tag ({@link WeaveTile#copyDesign}) as it is, plus its name ({@link #NAME}). Every key of the
+ * or a list entry is a design tag ({@link WeaveDesigns#copyDesign}) as it is, plus its name ({@link #NAME}). Every key of the
  * design stays, so a version 2 design keeps the player's facing ({@code pf}, #319) and a version 1 design (no
  * {@code pf}) still pastes to the same world sides.
  * <p>

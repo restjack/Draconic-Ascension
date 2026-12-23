@@ -50,7 +50,7 @@ public final class GadgetShots {
                         s -> ((GadgetScreen) s).receive(WeaveIoShotData.designState())),
                 new ScreenExport.Shot("weave_io_saved_designs", SidePanel.exportOpen("settings", () -> io(WeaveSides.ITEMS, WeaveIoShotData.NORTH)), s -> {
                     ((GadgetScreen) s).receive(WeaveIoShotData.designState());
-                    ((WeaveView) ((GadgetScreen) s).view()).exportList(WeaveIoShotData.PICKED);
+                    ((WeaveView) ((GadgetScreen) s).view()).designList.exportList(WeaveIoShotData.PICKED);
                 }),
                 // #491: the Weave Tap (facing a Chest) on its Items tab, with the Control tab (#487) in its side column
                 new ScreenExport.Shot("weave_tap", GadgetShots::tap, s -> ((GadgetScreen) s).receive(WeaveIoShotData.tapState())));

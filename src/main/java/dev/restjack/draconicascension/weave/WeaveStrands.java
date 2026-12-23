@@ -279,10 +279,10 @@ public final class WeaveStrands {
         net.minecraft.network.chat.Component line = null;
         if (s.face() >= PICKED) {
             if (level.isLoaded(s.pos()) && level.getBlockEntity(s.pos()) instanceof WeaveTile t)
-                line = t.scrollPicked(sp, s.face() - PICKED, Integer.signum(s.d()));
+                line = t.threadOps.scrollPicked(sp, s.face() - PICKED, Integer.signum(s.d()));
         } else for (BlockPos io : WeaveNet.watchers(level, s.pos())) {
             if (!level.isLoaded(io) || !(level.getBlockEntity(io) instanceof WeaveTile t) || t.threadOn(s.pos(), s.face()) == null) continue;
-            line = t.scrollThread(sp, s.pos(), s.face(), s.d() < 0 ? -1 : 1, s.colour());
+            line = t.threadOps.scrollThread(sp, s.pos(), s.face(), s.d() < 0 ? -1 : 1, s.colour());
             break;
         }
         if (line != null) dev.restjack.draconicascension.ui.Feedback.bar(sp, dev.restjack.draconicascension.ui.Feedback.Kind.ROW,

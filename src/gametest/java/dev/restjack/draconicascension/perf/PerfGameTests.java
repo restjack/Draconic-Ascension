@@ -184,9 +184,9 @@ public final class PerfGameTests {
             h.setBlock(at, Weave.IOS.get(0).get());
             WeaveTile t = h.getBlockEntity(at, WeaveTile.class);
             h.setBlock(at.west(), Blocks.REDSTONE_LAMP);
-            t.sideForTest(Direction.WEST, true, red);
-            if (i == 0) t.sideForTest(Direction.EAST, false, red);
-            if (last != null) last.linkForTest(t);
+            t.test().sideForTest(Direction.WEST, true, red);
+            if (i == 0) t.test().sideForTest(Direction.EAST, false, red);
+            if (last != null) last.test().linkForTest(t);
             last = t;
             ios.add(t);
         }

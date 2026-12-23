@@ -53,9 +53,9 @@ public final class WeaveGameTests {
         WeaveTile b = place(h, true, 0, new BlockPos(7, 1, 4));
         BlockPos source = new BlockPos(2, 1, 4), lamp = new BlockPos(6, 1, 4);
         h.setBlock(lamp, Blocks.REDSTONE_LAMP);
-        a.sideForTest(Direction.EAST, false, RED);
-        b.sideForTest(Direction.WEST, true, RED);
-        a.linkForTest(b);
+        a.test().sideForTest(Direction.EAST, false, RED);
+        b.test().sideForTest(Direction.WEST, true, RED);
+        a.test().linkForTest(b);
         h.startSequence()
                 .thenIdle(3)
                 .thenExecute(() -> h.assertFalse(lit(h, lamp), "lamp on before any signal"))
@@ -79,9 +79,9 @@ public final class WeaveGameTests {
         WeaveTile b = place(h, true, 0, new BlockPos(7, 1, 4));
         BlockPos lamp = new BlockPos(6, 1, 4);
         h.setBlock(lamp, Blocks.REDSTONE_LAMP);
-        a.wirelessForTest(h.absolutePos(lever), RED);
-        b.sideForTest(Direction.WEST, true, RED);
-        a.linkForTest(b);
+        a.test().wirelessForTest(h.absolutePos(lever), RED);
+        b.test().sideForTest(Direction.WEST, true, RED);
+        a.test().linkForTest(b);
         h.startSequence()
                 .thenIdle(3)
                 .thenExecute(() -> h.setBlock(lever, h.getBlockState(lever).setValue(LeverBlock.POWERED, true)))
@@ -102,12 +102,12 @@ public final class WeaveGameTests {
         BlockPos lampA = new BlockPos(1, 1, 5), lampB = new BlockPos(7, 1, 5);
         h.setBlock(lampA, Blocks.REDSTONE_LAMP);
         h.setBlock(lampB, Blocks.REDSTONE_LAMP);
-        a.sideForTest(Direction.NORTH, false, RED);
-        a.sideForTest(Direction.SOUTH, true, BLUE);
-        b.sideForTest(Direction.NORTH, false, BLUE);
-        b.sideForTest(Direction.SOUTH, true, RED);
-        a.linkForTest(r);
-        r.linkForTest(b);
+        a.test().sideForTest(Direction.NORTH, false, RED);
+        a.test().sideForTest(Direction.SOUTH, true, BLUE);
+        b.test().sideForTest(Direction.NORTH, false, BLUE);
+        b.test().sideForTest(Direction.SOUTH, true, RED);
+        a.test().linkForTest(r);
+        r.test().linkForTest(b);
         h.startSequence()
                 .thenIdle(3)
                 .thenExecute(() -> h.setBlock(new BlockPos(1, 1, 3), Blocks.REDSTONE_BLOCK))
@@ -134,9 +134,9 @@ public final class WeaveGameTests {
         h.setBlock(new BlockPos(4, 1, 3), Blocks.REDSTONE_WIRE); // 14 into the I/O's north side
         h.setBlock(new BlockPos(4, 1, 8), Blocks.REDSTONE_BLOCK);
         for (int z = 5; z <= 7; z++) h.setBlock(new BlockPos(4, 1, z), Blocks.REDSTONE_WIRE); // 13 into its south side
-        a.sideForTest(Direction.NORTH, false, RED);
-        a.sideForTest(Direction.SOUTH, false, RED);
-        a.sideForTest(Direction.EAST, true, RED);
+        a.test().sideForTest(Direction.NORTH, false, RED);
+        a.test().sideForTest(Direction.SOUTH, false, RED);
+        a.test().sideForTest(Direction.EAST, true, RED);
         BlockPos abs = h.absolutePos(at);
         h.succeedWhen(() -> {
             int n = Direction.NORTH.ordinal(), s = Direction.SOUTH.ordinal();
@@ -160,7 +160,7 @@ public final class WeaveGameTests {
         h.setBlock(lever.below(), Blocks.STONE);
         h.setBlock(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
         h.setBlock(lamp, Blocks.REDSTONE_LAMP);
-        a.linkForTest(b);
+        a.test().linkForTest(b);
         int east = Direction.EAST.ordinal(), west = Direction.WEST.ordinal();
         h.startSequence()
                 .thenWaitUntil(() -> {
@@ -186,8 +186,8 @@ public final class WeaveGameTests {
     static void clockGuard(GameTestHelper h) {
         WeaveTile a = place(h, true, 0, new BlockPos(2, 1, 2));
         BlockPos source = new BlockPos(3, 1, 2);
-        a.sideForTest(Direction.EAST, false, RED);
-        a.sideForTest(Direction.WEST, true, RED);
+        a.test().sideForTest(Direction.EAST, false, RED);
+        a.test().sideForTest(Direction.WEST, true, RED);
         int[] tick = {0};
         h.onEachTick(() -> h.setBlock(source, ++tick[0] % 2 == 0 ? Blocks.REDSTONE_BLOCK : Blocks.AIR));
         h.succeedWhen(() -> h.assertTrue(a.cardHeld(Direction.WEST.ordinal()), "the Out side was not held after " + tick[0] + " ticks"));
@@ -196,7 +196,7 @@ public final class WeaveGameTests {
     /** The first editor claims an unowned I/O; a stranger's clicks then change nothing; the owner's lock is owner-only. */
     static void teamLock(GameTestHelper h) {
         WeaveTile a = place(h, true, 0, new BlockPos(2, 1, 2));
-        a.sideForTest(Direction.EAST, false, RED);
+        a.test().sideForTest(Direction.EAST, false, RED);
         ServerPlayer owner = player(h), stranger = player(h);
         int east = Direction.EAST.ordinal();
         click(a, owner, "mode", east);

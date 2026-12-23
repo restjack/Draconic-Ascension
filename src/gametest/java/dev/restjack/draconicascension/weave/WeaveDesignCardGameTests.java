@@ -84,7 +84,7 @@ public final class WeaveDesignCardGameTests {
     static void write(GameTestHelper h) {
         BlockPos aAt = new BlockPos(2, 1, 2);
         WeaveTile a = WeaveGameTests.place(h, true, 1, aAt);
-        a.sideModeForTest(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.MODE_IN, BLUE, BLUE);
+        a.test().sideModeForTest(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.MODE_IN, BLUE, BLUE);
         ServerPlayer p = WeaveGameTests.player(h);
         p.setItemInHand(InteractionHand.MAIN_HAND, cards(3));
         sneakClick(h, p, a);
@@ -114,10 +114,10 @@ public final class WeaveDesignCardGameTests {
         WeaveTile b = WeaveGameTests.place(h, true, 1, bAt);
         WeaveTile c = WeaveGameTests.place(h, true, 1, cAt);
         ServerPlayer pa = WeaveGameTests.player(h), pb = WeaveGameTests.player(h);
-        a.ownerForTest(pa.getUUID());
-        c.ownerForTest(pa.getUUID());
-        b.ownerForTest(pb.getUUID());
-        a.sideModeForTest(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.MODE_IN, BLUE, BLUE);
+        a.test().ownerForTest(pa.getUUID());
+        c.test().ownerForTest(pa.getUUID());
+        b.test().ownerForTest(pb.getUUID());
+        a.test().sideModeForTest(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.MODE_IN, BLUE, BLUE);
 
         pb.setItemInHand(InteractionHand.MAIN_HAND, cards(1));
         sneakClick(h, pb, a);
@@ -130,10 +130,10 @@ public final class WeaveDesignCardGameTests {
 
         pb.setItemInHand(InteractionHand.MAIN_HAND, pa.getMainHandItem().copy()); // handed over
         act(b, pb, "dpaste");
-        WeaveTile.DirState in = b.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN);
+        WeaveTestAccess.DirState in = b.test().dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN);
         h.assertTrue(in.on() && in.colour() == BLUE, "pasted on B's crystal: " + in);
         act(c, pb, "dpaste");
-        h.assertTrue(!c.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "not on A's crystal");
+        h.assertTrue(!c.test().dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "not on A's crystal");
         h.succeed();
     }
 
@@ -142,10 +142,10 @@ public final class WeaveDesignCardGameTests {
         BlockPos aAt = new BlockPos(1, 1, 1), bAt = new BlockPos(5, 1, 5);
         WeaveTile a = WeaveGameTests.place(h, true, 1, aAt);
         WeaveTile b = WeaveGameTests.place(h, true, 1, bAt);
-        a.sideModeForTest(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.MODE_IN, BLUE, BLUE);
+        a.test().sideModeForTest(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.MODE_IN, BLUE, BLUE);
         ServerPlayer p = WeaveGameTests.player(h);
         p.setYRot(180); // facing north
-        CompoundTag d = a.copyDesign(p);
+        CompoundTag d = a.designs.copyDesign(p);
         d.remove("pf");
         d.putInt("v", 1);
         ItemStack card = cards(1);
@@ -153,8 +153,8 @@ public final class WeaveDesignCardGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, card);
         p.setYRot(-90); // facing east: a version 2 design would turn
         act(b, p, "dpaste");
-        h.assertTrue(b.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "the same world side");
-        h.assertTrue(!b.dirState(WeaveSides.ITEMS, Direction.WEST, WeaveSides.IN).on(), "not turned");
+        h.assertTrue(b.test().dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "the same world side");
+        h.assertTrue(!b.test().dirState(WeaveSides.ITEMS, Direction.WEST, WeaveSides.IN).on(), "not turned");
         h.succeed();
     }
 
@@ -163,7 +163,7 @@ public final class WeaveDesignCardGameTests {
         BlockPos aAt = new BlockPos(1, 1, 1), bAt = new BlockPos(5, 1, 1);
         WeaveTile a = WeaveGameTests.place(h, true, 1, aAt);
         WeaveTile b = WeaveGameTests.place(h, true, 1, bAt);
-        a.sideModeForTest(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.MODE_IN, BLUE, BLUE);
+        a.test().sideModeForTest(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.MODE_IN, BLUE, BLUE);
         ServerPlayer p = WeaveGameTests.player(h);
         p.setItemInHand(InteractionHand.MAIN_HAND, binder());
         ItemStack bind = p.getMainHandItem();
@@ -182,7 +182,7 @@ public final class WeaveDesignCardGameTests {
         h.assertTrue(names(l).equals(List.of("Furnace row", "Design 1")), "renamed: " + names(l));
 
         act(b, p, "lpaste", 0, "Furnace row", null);
-        h.assertTrue(b.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "pasted from the list");
+        h.assertTrue(b.test().dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "pasted from the list");
 
         act(a, p, "ldel", 1, "Smelter", null); // a stale row: nothing
         h.assertTrue(Weave.designList(bind).size() == 2, "a stale delete does nothing");

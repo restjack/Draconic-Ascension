@@ -80,7 +80,7 @@ class TeamWordingTest {
         }
         String all = Files.readString(LANG);
         assertEquals(false, all.contains("Team views"), "the old Ward word is gone");
-        String screen = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ward/client/WardScreen.java"));
+        String screen = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ward/client/WardView.java"));
         assertEquals(true, screen.contains("Component.translatable(sc.key())"), "the Ward strip reads the shared scope keys");
         assertEquals(false, screen.contains("\"share.\""), "no Ward-only scope words");
     }

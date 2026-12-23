@@ -37,7 +37,7 @@ public final class WeaveThreadGameTests {
     }
 
     private static void click(GameTestHelper h, WeaveTile io, ServerPlayer p, BlockPos rel, Direction face) {
-        io.binderForTest(p, h.absolutePos(rel), face, null);
+        io.test().binderForTest(p, h.absolutePos(rel), face, null);
     }
 
     /**
@@ -55,16 +55,16 @@ public final class WeaveThreadGameTests {
         ServerPlayer p = WeaveGameTests.player(h);
         click(h, io, p, chest, Direction.UP);
         h.assertTrue(io.threadCount() == 1, "chest thread made");
-        WeaveTile.DirState c = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN);
-        h.assertTrue(c.on() && !io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "a chest: items In");
+        WeaveTestAccess.DirState c = io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.IN);
+        h.assertTrue(c.on() && !io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "a chest: items In");
         click(h, io, p, lamp, Direction.UP);
         h.assertTrue(io.threadCount() == 1, "a lamp gets no thread");
         click(h, io, p, furnace, Direction.UP);
         click(h, io, p, furnace, Direction.DOWN);
         click(h, io, p, furnace, Direction.NORTH);
         h.assertTrue(io.threadCount() == 4, "three furnace threads: " + io.threadCount());
-        WeaveTile.DirState top = io.threadDir(1, WeaveSides.ITEMS, WeaveSides.OUT), bottom = io.threadDir(2, WeaveSides.ITEMS, WeaveSides.IN),
-                side = io.threadDir(3, WeaveSides.ITEMS, WeaveSides.OUT);
+        WeaveTestAccess.DirState top = io.test().threadDir(1, WeaveSides.ITEMS, WeaveSides.OUT), bottom = io.test().threadDir(2, WeaveSides.ITEMS, WeaveSides.IN),
+                side = io.test().threadDir(3, WeaveSides.ITEMS, WeaveSides.OUT);
         h.assertTrue(top.on() && top.colour() == c.colour(), "top: items Out on the chest's colour " + top.colour() + " vs " + c.colour());
         h.assertTrue(bottom.on() && bottom.colour() != top.colour(), "bottom: items In on another colour");
         h.assertTrue(side.on() && side.flow().filterMode() == 1 && side.flow().filter().equals(List.of(WeaveThreads.FUEL_TAG)), "side: fuel " + side.flow());
@@ -90,14 +90,14 @@ public final class WeaveThreadGameTests {
         h.setBlock(a, Blocks.CHEST);
         h.setBlock(b, Blocks.CHEST);
         ((Container) h.getBlockEntity(a, ChestBlockEntity.class)).setItem(0, new ItemStack(Items.COBBLESTONE, 40));
-        io.binderForTest(WeaveGameTests.player(h), h.absolutePos(a), Direction.UP, null);
-        int colour = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).colour();
-        io.sidePartForTest(Direction.SOUTH, false, colour, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        io.test().binderForTest(WeaveGameTests.player(h), h.absolutePos(a), Direction.UP, null);
+        int colour = io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).colour();
+        io.test().sidePartForTest(Direction.SOUTH, false, colour, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
                     int before = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
-                    io.moveForTest();
+                    io.test().moveForTest();
                     int moved = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) - before;
                     int half = WeaveSides.perMove(false, 0, WeaveSides.HALF);
                     h.assertTrue(moved == half && half < WeaveLogic.ITEMS_PER_MOVE[0], "one move took " + moved + ", Half is " + half);
@@ -111,25 +111,25 @@ public final class WeaveThreadGameTests {
         WeaveTile io = WeaveGameTests.place(h, true, 0, ioAt);
         h.setBlock(a, Blocks.CHEST);
         ServerPlayer p = WeaveGameTests.player(h);
-        io.binderForTest(p, h.absolutePos(a), Direction.UP, null);
+        io.test().binderForTest(p, h.absolutePos(a), Direction.UP, null);
         h.assertTrue(WeaveTile.threadsOnto(h.getLevel(), h.absolutePos(a)).size() == 1, "Jade on the chest lists the thread");
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    io.moveForTest();
+                    io.test().moveForTest();
                     h.assertTrue(io.threadRows().get(0)[4] == 0, "the chest's thread works");
                     h.setBlock(a, Blocks.BARREL);
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    io.moveForTest();
+                    io.test().moveForTest();
                     h.assertTrue(io.threadRows().get(0)[4] == 1, "a barrel instead of the chest: broken");
-                    io.binderForTest(p, h.absolutePos(a), Direction.UP, null);
+                    io.test().binderForTest(p, h.absolutePos(a), Direction.UP, null);
                     h.assertTrue(io.threadCount() == 1, "fixing makes no second thread");
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    io.moveForTest();
+                    io.test().moveForTest();
                     h.assertTrue(io.threadRows().get(0)[4] == 0, "fixed: the thread uses the barrel");
                 })
                 .thenSucceed();
@@ -144,14 +144,14 @@ public final class WeaveThreadGameTests {
         c.remove("fl");
         c.putString("item", "draconicascension:weave_redstone_card");
         io.readExtraNBT(root);
-        h.assertTrue(io.threadCount() == 1 && io.threadFace(0) == Direction.EAST.ordinal(), "one thread on the card's face");
-        h.assertTrue(io.threadTarget(0).equals(h.absolutePos(lever)), "on the card's block");
-        WeaveTile.DirState d = io.threadDir(0, WeaveSides.REDSTONE, WeaveSides.IN);
+        h.assertTrue(io.threadCount() == 1 && io.test().threadFace(0) == Direction.EAST.ordinal(), "one thread on the card's face");
+        h.assertTrue(io.test().threadTarget(0).equals(h.absolutePos(lever)), "on the card's block");
+        WeaveTestAccess.DirState d = io.test().threadDir(0, WeaveSides.REDSTONE, WeaveSides.IN);
         h.assertTrue(d.on() && d.colour() == GREEN, "redstone In on green: " + d);
-        h.assertTrue(!io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on() && !io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "no items");
-        h.assertTrue(io.looseCount() == 1, "the card waits to drop");
+        h.assertTrue(!io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on() && !io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "no items");
+        h.assertTrue(io.test().looseCount() == 1, "the card waits to drop");
         h.succeedWhen(() -> {
-            h.assertTrue(io.looseCount() == 0, "the card dropped");
+            h.assertTrue(io.test().looseCount() == 0, "the card dropped");
             AABB box = new AABB(h.absolutePos(ioAt)).inflate(3);
             h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, box, e -> e.getItem().is(Weave.REDSTONE_CARD.get())).size() == 1,
                     "the Weave Wireless Card lies at the crystal");
@@ -173,38 +173,38 @@ public final class WeaveThreadGameTests {
         click(h, io, p, chest, Direction.UP);
         click(h, io, p, lever, Direction.UP);
         h.assertTrue(io.threadCount() == 2, "two threads: " + io.threadCount());
-        h.assertTrue(io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on(), "the lever: redstone In");
+        h.assertTrue(io.test().threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on(), "the lever: redstone In");
         BlockPos chestAbs = h.absolutePos(chest);
 
         // on the chest's face
-        h.assertTrue(io.scrollThread(p, chestAbs, Direction.UP.ordinal(), 1, false) != null, "scroll on the face answers");
-        h.assertTrue(io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on() && !io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "chest In -> Out");
-        int c = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).colour();
-        io.scrollThread(p, chestAbs, Direction.UP.ordinal(), 1, true);
-        int c2 = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).colour();
+        h.assertTrue(io.threadOps.scrollThread(p, chestAbs, Direction.UP.ordinal(), 1, false) != null, "scroll on the face answers");
+        h.assertTrue(io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on() && !io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "chest In -> Out");
+        int c = io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).colour();
+        io.threadOps.scrollThread(p, chestAbs, Direction.UP.ordinal(), 1, true);
+        int c2 = io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).colour();
         h.assertTrue(c2 == WeaveLogic.nextColour(WeaveConfig.tuning(), 1, c, 1) && c2 != c, "sneak-scroll: next colour " + c + " -> " + c2);
         h.assertTrue(WeaveLogic.colourAllowed(WeaveConfig.tuning(), 1, c2), "a colour the tier allows");
-        h.assertTrue(io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "the colour step keeps the mode");
+        h.assertTrue(io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "the colour step keeps the mode");
 
         // on the crystal: thread 2 (the lever)
-        h.assertTrue(io.scrollPicked(p, 1, 0) != null, "picking shows the thread");
-        h.assertTrue(io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on(), "picking changes nothing");
-        io.scrollPicked(p, 1, 1);
-        h.assertTrue(!io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on() && !io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.OUT).on(), "lever In -> Off");
-        io.scrollPicked(p, 1, 1);
-        h.assertTrue(io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on() && !io.threadDir(1, WeaveSides.REDSTONE, WeaveSides.OUT).on(),
+        h.assertTrue(io.threadOps.scrollPicked(p, 1, 0) != null, "picking shows the thread");
+        h.assertTrue(io.test().threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on(), "picking changes nothing");
+        io.threadOps.scrollPicked(p, 1, 1);
+        h.assertTrue(!io.test().threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on() && !io.test().threadDir(1, WeaveSides.REDSTONE, WeaveSides.OUT).on(), "lever In -> Off");
+        io.threadOps.scrollPicked(p, 1, 1);
+        h.assertTrue(io.test().threadDir(1, WeaveSides.REDSTONE, WeaveSides.IN).on() && !io.test().threadDir(1, WeaveSides.REDSTONE, WeaveSides.OUT).on(),
                 "lever Off -> In (a thread never gives power)");
-        h.assertTrue(io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "the other thread is untouched");
-        h.assertTrue(io.scrollPicked(p, 2, 1) == null && io.scrollPicked(p, -1, 1) == null, "no thread 3");
+        h.assertTrue(io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on(), "the other thread is untouched");
+        h.assertTrue(io.threadOps.scrollPicked(p, 2, 1) == null && io.threadOps.scrollPicked(p, -1, 1) == null, "no thread 3");
 
         // the packet from a player holding the Binder next to the crystal: thread 1 (the chest) Out -> Off
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("draconicevolution:crystal_binder"))));
         BlockPos abs = h.absolutePos(ioAt);
         p.snapTo(abs.getX() + 1.5, abs.getY(), abs.getZ() + 0.5);
         WeaveStrands.scroll(p, new WeaveStrands.Scroll(abs, WeaveStrands.PICKED, 1, false));
-        h.assertTrue(!io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on() && !io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "packet: chest Out -> Off");
+        h.assertTrue(!io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).on() && !io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "packet: chest Out -> Off");
         WeaveStrands.scroll(p, new WeaveStrands.Scroll(abs, WeaveStrands.PICKED, 0, false));
-        h.assertTrue(!io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "packet with d 0 only shows");
+        h.assertTrue(!io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "packet with d 0 only shows");
         h.succeed();
     }
 
@@ -224,17 +224,17 @@ public final class WeaveThreadGameTests {
         h.setBlock(a, Blocks.CHEST);
         h.setBlock(b, Blocks.CHEST);
         ((Container) h.getBlockEntity(a, ChestBlockEntity.class)).setItem(0, new ItemStack(Items.COBBLESTONE, 64));
-        io.binderForTest(WeaveGameTests.player(h), chestAbs, Direction.UP, null);
+        io.test().binderForTest(WeaveGameTests.player(h), chestAbs, Direction.UP, null);
         h.assertTrue(io.threadCount() == 1, "thread made");
-        io.ownerForTest(java.util.UUID.randomUUID());
-        int colour = io.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).colour();
-        io.sidePartForTest(Direction.NORTH, false, colour, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        io.test().ownerForTest(java.util.UUID.randomUUID());
+        int colour = io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).colour();
+        io.test().sidePartForTest(Direction.NORTH, false, colour, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
         int[] before = new int[1];
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
                     int n = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
-                    io.moveForTest();
+                    io.test().moveForTest();
                     h.assertTrue(WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) > n, "the thread moves items before the ward");
                     h.assertTrue(io.threadRows().get(0)[4] == 0, "the thread works");
                     h.setBlock(ward, dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get());
@@ -248,14 +248,14 @@ public final class WeaveThreadGameTests {
                     h.assertTrue(io.threadParts().get(0)[5] == 2, "Jade on the crystal: protected");
                     h.assertTrue(WeaveTile.threadsOnto(h.getLevel(), chestAbs).get(0)[5] == 2, "Jade on the chest: protected");
                     before[0] = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
-                    io.moveForTest();
+                    io.test().moveForTest();
                     h.assertTrue(WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) == before[0], "a protected thread moves nothing");
                     h.setBlock(ward, Blocks.AIR);
                 })
                 .thenWaitUntil(() -> h.assertTrue(io.threadRows().get(0)[4] == 0, "the ward went: the thread works again"))
                 .thenExecute(() -> {
                     int n = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
-                    io.moveForTest();
+                    io.test().moveForTest();
                     h.assertTrue(WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) > n, "it moves items again");
                     h.assertTrue(!io.statusLine().key().equals(WeaveLogic.SUM + "protected"), "status line no longer protected");
                 })

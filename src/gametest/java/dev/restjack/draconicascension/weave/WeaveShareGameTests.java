@@ -55,15 +55,15 @@ public final class WeaveShareGameTests {
         v.setVoidCap(0);
         CompactCoreTile[] cores = new CompactCoreTile[3];
         for (int i = 1; i < OUTS.length; i++) cores[i - 1] = WeaveEnergyGameTests.core(h, IO.relative(OUTS[i]), false);
-        io.sideModeForTest(WeaveSides.ENERGY, Direction.NORTH, WeaveSides.MODE_IN, YELLOW, YELLOW);
-        for (Direction d : OUTS) io.sideModeForTest(WeaveSides.ENERGY, d, WeaveSides.MODE_OUT, YELLOW, YELLOW);
+        io.test().sideModeForTest(WeaveSides.ENERGY, Direction.NORTH, WeaveSides.MODE_IN, YELLOW, YELLOW);
+        for (Direction d : OUTS) io.test().sideModeForTest(WeaveSides.ENERGY, d, WeaveSides.MODE_OUT, YELLOW, YELLOW);
         long budget = WeaveConfig.energyPerMove(0, false);
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
                     long s0 = src.storeStored(), v0 = ate(v);
                     long[] c0 = Arrays.stream(cores).mapToLong(CompactCoreTile::storeStored).toArray();
-                    io.moveForTest();
+                    io.test().moveForTest();
                     long[] got = new long[4];
                     got[0] = ate(v) - v0;
                     for (int i = 0; i < 3; i++) got[i + 1] = cores[i].storeStored() - c0[i];
@@ -91,15 +91,15 @@ public final class WeaveShareGameTests {
         h.setBlock(from, Blocks.CHEST);
         h.getBlockEntity(from, ChestBlockEntity.class).setItem(0, new ItemStack(Items.COBBLESTONE, 64));
         for (Direction d : OUTS) h.setBlock(IO.relative(d), Blocks.CHEST);
-        io.sidePartForTest(Direction.NORTH, false, YELLOW, WeaveCard.Flow.DEFAULT);
-        for (Direction d : OUTS) io.sidePartForTest(d, false, YELLOW, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        io.test().sidePartForTest(Direction.NORTH, false, YELLOW, WeaveCard.Flow.DEFAULT);
+        for (Direction d : OUTS) io.test().sidePartForTest(d, false, YELLOW, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
         int budget = WeaveSides.perMove(false, 0, WeaveSides.MAX);
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
                     int s0 = count(h, from);
                     int[] c0 = Arrays.stream(OUTS).mapToInt(d -> count(h, IO.relative(d))).toArray();
-                    io.moveForTest();
+                    io.test().moveForTest();
                     int[] got = new int[OUTS.length];
                     for (int i = 0; i < got.length; i++) got[i] = count(h, IO.relative(OUTS[i])) - c0[i];
                     int sum = Arrays.stream(got).sum();

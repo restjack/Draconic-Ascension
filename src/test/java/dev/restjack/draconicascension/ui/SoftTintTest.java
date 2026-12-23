@@ -110,7 +110,7 @@ class SoftTintTest {
         for (String line : monitor.split("\n"))
             assertFalse(line.contains("x + 7") && line.contains("StatusBox.argb("), "a card's state word through cardWord: " + line.strip());
         assertTrue(monitor.contains("StatusBox.softColour(StatusBox.argb(state), tint)"));
-        String ward = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ward/client/WardScreen.java"));
+        String ward = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ward/client/WardView.java"));
         assertTrue(ward.contains("StatusBox.softColour(running() ? text : ListColours.on(ListColours.DARK_DIM), tint)"));
     }
 

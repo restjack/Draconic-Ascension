@@ -61,7 +61,7 @@ public final class Weave {
     /** #189: a thread's settings copied onto a Crystal Binder; new threads made with it take them. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> THREAD_CLIP = DATA.register("weave_thread_clip",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
-    /** #81: a Weave I/O's or Tap's whole setup (a design, {@link WeaveTile#copyDesign}) on a Crystal Binder, for Paste in another crystal's screen. */
+    /** #81: a Weave I/O's or Tap's whole setup (a design, {@link WeaveDesigns#copyDesign}) on a Crystal Binder, for Paste in another crystal's screen. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> DESIGN = DATA.register("weave_design",
             () -> DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
     /**
@@ -221,7 +221,7 @@ public final class Weave {
                 GlobalPos saved = stack.get(BINDER.get());
                 if (saved != null && saved.dimension() == level.dimension() && level.isLoaded(saved.pos())
                         && level.getBlockEntity(saved.pos()) instanceof WeaveTile src) {
-                    var clip = src.copyThread(e.getPos(), e.getHitVec().getDirection().ordinal());
+                    var clip = src.threadOps.copyThread(e.getPos(), e.getHitVec().getDirection().ordinal());
                     if (clip != null) { // #189: copy this thread's settings
                         cancel(e);
                         if (e.getEntity() instanceof ServerPlayer sp && CLICK_GUARD.firstClick(sp.getUUID(), e.getPos().asLong(), level.getGameTime())) {
@@ -243,7 +243,7 @@ public final class Weave {
             if (!(e.getEntity() instanceof ServerPlayer sp)) return;
             // #81: an I/O or Tap also puts its design on the Binder (a held click copies once)
             if (!CLICK_GUARD.firstClick(sp.getUUID(), e.getPos().asLong(), level.getGameTime())) return; // a held click
-            var design = ((WeaveTile) be).copyDesign(sp);
+            var design = ((WeaveTile) be).designs.copyDesign(sp);
             if (design != null) {
                 putDesign(stack, design);
                 Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.weave.design.saved",
@@ -269,7 +269,7 @@ public final class Weave {
         if (weave) src.toggleLink((WeaveTile) be, sp);
         else { // #189: a thread to the face clicked (with the copied settings when the Binder holds a copy)
             CustomData clip = stack.get(THREAD_CLIP.get());
-            src.binderThread(sp, e.getPos().immutable(), e.getHitVec().getDirection(), clip == null ? null : clip.copyTag());
+            src.threadOps.binderThread(sp, e.getPos().immutable(), e.getHitVec().getDirection(), clip == null ? null : clip.copyTag());
         }
     }
 

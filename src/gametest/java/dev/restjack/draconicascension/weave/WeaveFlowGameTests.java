@@ -46,15 +46,15 @@ public final class WeaveFlowGameTests {
         h.getBlockEntity(from, net.minecraft.world.level.block.entity.ChestBlockEntity.class).setItem(0, new ItemStack(Items.COBBLESTONE, 20));
         WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
         WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
-        a.moverForTest(false, h.absolutePos(from), Direction.WEST, BLUE, WeaveCard.Flow.DEFAULT);
-        b.moverForTest(false, h.absolutePos(to), Direction.EAST, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
-        a.linkForTest(b);
+        a.test().moverForTest(false, h.absolutePos(from), Direction.WEST, BLUE, WeaveCard.Flow.DEFAULT);
+        b.test().moverForTest(false, h.absolutePos(to), Direction.EAST, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        a.test().linkForTest(b);
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
                     // the I/O's own 10-tick timer may already have moved once: measure this move only
                     int before = count(h, to, Items.COBBLESTONE);
-                    a.moveForTest();
+                    a.test().moveForTest();
                     int moved = count(h, to, Items.COBBLESTONE) - before;
                     int half = WeaveSides.perMove(false, 0, WeaveSides.HALF); // #189: card ends are threads now, at most Half
                     // Half is a budget per 10-tick window: if the timer already moved, this move adds nothing in the same
@@ -77,10 +77,10 @@ public final class WeaveFlowGameTests {
         src.setItem(1, new ItemStack(Items.COBBLESTONE, 40));
         WeaveTile a = WeaveGameTests.place(h, true, 1, new BlockPos(1, 1, 4));
         WeaveTile b = WeaveGameTests.place(h, true, 1, new BlockPos(7, 1, 4));
-        a.moverForTest(false, h.absolutePos(from), Direction.WEST, BLUE, WeaveCard.Flow.DEFAULT);
-        b.moverForTest(false, h.absolutePos(to), Direction.EAST, BLUE,
+        a.test().moverForTest(false, h.absolutePos(from), Direction.WEST, BLUE, WeaveCard.Flow.DEFAULT);
+        b.test().moverForTest(false, h.absolutePos(to), Direction.EAST, BLUE,
                 new WeaveCard.Flow(WeaveLogic.STOCK, 0, false, 16, 1, List.of("minecraft:cobblestone")));
-        a.linkForTest(b);
+        a.test().linkForTest(b);
         h.startSequence()
                 .thenIdle(2)
                 .thenWaitUntil(() -> h.assertTrue(count(h, to, Items.COBBLESTONE) >= 16, "stocking: " + count(h, to, Items.COBBLESTONE)))
@@ -100,12 +100,12 @@ public final class WeaveFlowGameTests {
         h.setBlock(to, Blocks.CAULDRON);
         WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
         WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
-        a.moverForTest(true, h.absolutePos(from), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT);
-        b.moverForTest(true, h.absolutePos(to), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
-        a.linkForTest(b);
+        a.test().moverForTest(true, h.absolutePos(from), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT);
+        b.test().moverForTest(true, h.absolutePos(to), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        a.test().linkForTest(b);
         h.startSequence()
                 .thenIdle(2)
-                .thenExecute(a::moveForTest)
+                .thenExecute(a.test()::moveForTest)
                 .thenExecute(() -> {
                     h.assertTrue(h.getBlockState(to).is(Blocks.WATER_CAULDRON), "water did not arrive: " + h.getBlockState(to));
                     h.assertTrue(h.getBlockState(from).is(Blocks.CAULDRON), "source not empty: " + h.getBlockState(from));
@@ -126,9 +126,9 @@ public final class WeaveFlowGameTests {
         h.setBlock(to, Blocks.CAULDRON);
         WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
         WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
-        a.moverForTest(true, h.absolutePos(from), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT);
-        b.moverForTest(true, h.absolutePos(to), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
-        a.linkForTest(b);
+        a.test().moverForTest(true, h.absolutePos(from), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT);
+        b.test().moverForTest(true, h.absolutePos(to), Direction.UP, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        a.test().linkForTest(b);
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
@@ -138,7 +138,7 @@ public final class WeaveFlowGameTests {
                             "water not put in the tank");
                 })
                 // the I/O's own 10-tick timer may already have moved this window: either way, after this move the cauldron is full
-                .thenExecute(a::moveForTest)
+                .thenExecute(a.test()::moveForTest)
                 .thenExecute(() -> {
                     h.assertTrue(h.getBlockState(to).is(Blocks.WATER_CAULDRON), "water did not arrive: " + h.getBlockState(to));
                     long left = tank.channel().store.drain(net.neoforged.neoforge.transfer.fluid.FluidResource.of(net.minecraft.world.level.material.Fluids.WATER), Long.MAX_VALUE, true);

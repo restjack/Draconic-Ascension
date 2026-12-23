@@ -33,7 +33,7 @@ import java.util.function.Consumer;
  * energy) become more items of this class with their own {@code type}.
  * <p>#189: Weave Threads replace the cards. The items stay registered (old stacks keep loading) but have no recipe
  * and no creative tab entry; a card clicked on an I/O, or found in an old save, becomes a thread
- * ({@link WeaveTile#insert}, {@link WeaveThreads#cardEnd}). Its settings record ({@link Settings}) is still the side's.
+ * ({@link WeaveThreadOps#insert}, {@link WeaveThreads#cardEnd}). Its settings record ({@link Settings}) is still the side's.
  */
 public class WeaveCard extends Item {
     public static final String REDSTONE = "redstone", ITEM = "item", FLUID = "fluid";

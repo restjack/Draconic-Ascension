@@ -35,7 +35,7 @@ class InfoStatsTest {
             "celestial/client/CelestialScreen.java", "generator/client/GeneratorScreen.java", "fusion/FusionConductorGui.java",
             "nexus/client/NexusScreen.java", "grinder/client/GrinderScreen.java", "solar/client/SolarScreen.java",
             "tank/client/TankScreen.java", "monitor/CoreMonitorGui.java", "catalyst/client/CatalystScreen.java",
-            "fieldcrystal/client/FieldCrystalScreen.java", "ward/client/WardScreen.java", "riftcharge/client/ChargerScreen.java");
+            "fieldcrystal/client/FieldCrystalScreen.java", "ward/client/WardView.java", "riftcharge/client/ChargerScreen.java");
     private static final List<String> GADGETS = List.of("gadget/client/CompactCoreView.java", "gadget/client/WeaveView.java",
             "gadget/client/TabletView.java");
 
