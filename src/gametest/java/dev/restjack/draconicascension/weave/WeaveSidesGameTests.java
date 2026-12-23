@@ -47,11 +47,11 @@ public final class WeaveSidesGameTests {
         WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
         WeaveTile r = WeaveGameTests.place(h, false, 0, new BlockPos(4, 1, 4));
         WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
-        a.sideModeForTest(I, Direction.EAST, WeaveSides.MODE_IN, RED, RED);
-        b.sideModeForTest(I, Direction.WEST, WeaveSides.MODE_OUT, RED, RED);
-        b.sideModeForTest(R, Direction.UP, WeaveSides.MODE_IN, BLUE, BLUE);
-        a.linkForTest(r);
-        r.linkForTest(b);
+        a.test().sideModeForTest(I, Direction.EAST, WeaveSides.MODE_IN, RED, RED);
+        b.test().sideModeForTest(I, Direction.WEST, WeaveSides.MODE_OUT, RED, RED);
+        b.test().sideModeForTest(R, Direction.UP, WeaveSides.MODE_IN, BLUE, BLUE);
+        a.test().linkForTest(r);
+        r.test().linkForTest(b);
         var level = h.getLevel();
         List<WeaveLinkChannels.Strand> want = List.of(new WeaveLinkChannels.Strand(I, RED, true, false));
         h.startSequence()
@@ -63,7 +63,7 @@ public final class WeaveSidesGameTests {
                     h.assertTrue(WeaveStrands.on(level, b.getBlockPos(), r.getBlockPos()).equals(List.of(new WeaveLinkChannels.Strand(I, RED, false, true))),
                             "seen from B it comes in");
                 })
-                .thenExecute(() -> a.sideModeForTest(I, Direction.EAST, WeaveSides.OFF, RED, RED))
+                .thenExecute(() -> a.test().sideModeForTest(I, Direction.EAST, WeaveSides.OFF, RED, RED))
                 .thenWaitUntil(() -> h.assertTrue(WeaveStrands.on(level, a.getBlockPos(), r.getBlockPos()).isEmpty(), "no In: no strand"))
                 .thenSucceed();
     }
@@ -111,33 +111,33 @@ public final class WeaveSidesGameTests {
 
     private static void check185(GameTestHelper h, WeaveTile io) {
         // redstone (from before #185): Up In green, North Out blue with every Out option
-        h.assertTrue(io.sideMode(R, Direction.UP.ordinal()) == WeaveSides.MODE_IN && io.dirState(R, Direction.UP, IN).colour() == GREEN, "Up redstone In green");
-        WeaveTile.DirState n = io.dirState(R, Direction.NORTH, OUT);
+        h.assertTrue(io.sideMode(R, Direction.UP.ordinal()) == WeaveSides.MODE_IN && io.test().dirState(R, Direction.UP, IN).colour() == GREEN, "Up redstone In green");
+        WeaveTestAccess.DirState n = io.test().dirState(R, Direction.NORTH, OUT);
         WeaveCard.Settings s = n.settings();
         h.assertTrue(io.sideMode(R, Direction.NORTH.ordinal()) == WeaveSides.MODE_OUT && n.colour() == BLUE && s.invert() && s.threshold() == 5
                 && s.toggle() && s.pulse() == 4 && s.delay() == 3 && n.set(), "North redstone Out " + s);
         h.assertTrue(n.power() == WeaveSides.POWER_SAME, "an old Out passes the strength as before");
         // East items Out
-        WeaveTile.DirState e = io.dirState(I, Direction.EAST, OUT);
+        WeaveTestAccess.DirState e = io.test().dirState(I, Direction.EAST, OUT);
         h.assertTrue(io.sideMode(I, Direction.EAST.ordinal()) == WeaveSides.MODE_OUT && e.on() && e.colour() == BLUE && e.face() == Direction.UP.ordinal(),
                 "East items Out blue, face Up: " + e);
         h.assertTrue(e.flow().priority() == 4 && e.flow().roundRobin() && e.flow().filterMode() == 2
                 && e.flow().filter().equals(List.of("minecraft:dirt", "#c:ingots")) && e.speed() == WeaveSides.MAX, "East items Out flow " + e.flow());
-        h.assertTrue(io.dirState(I, Direction.EAST, IN).face() == Direction.UP.ordinal(), "the face is the side's (both directions)");
+        h.assertTrue(io.test().dirState(I, Direction.EAST, IN).face() == Direction.UP.ordinal(), "the face is the side's (both directions)");
         // West items In, fluids Stock
-        WeaveTile.DirState w = io.dirState(I, Direction.WEST, IN);
+        WeaveTestAccess.DirState w = io.test().dirState(I, Direction.WEST, IN);
         h.assertTrue(io.sideMode(I, Direction.WEST.ordinal()) == WeaveSides.MODE_IN && w.colour() == YELLOW && w.flow().priority() == -2
                 && w.flow().mode() == WeaveLogic.IN, "West items In " + w);
-        WeaveTile.DirState wf = io.dirState(F, Direction.WEST, OUT);
+        WeaveTestAccess.DirState wf = io.test().dirState(F, Direction.WEST, OUT);
         h.assertTrue(io.sideMode(F, Direction.WEST.ordinal()) == WeaveSides.MODE_OUT && wf.colour() == GREEN && wf.flow().mode() == WeaveLogic.STOCK
                 && wf.flow().stock() == 8000, "West fluids Stock on Out " + wf);
         // South items: Off, its Out settings kept
-        WeaveTile.DirState so = io.dirState(I, Direction.SOUTH, OUT);
+        WeaveTestAccess.DirState so = io.test().dirState(I, Direction.SOUTH, OUT);
         h.assertTrue(io.sideMode(I, Direction.SOUTH.ordinal()) == WeaveSides.OFF && !so.on() && so.colour() == RED && so.flow().filterMode() == 1
                 && so.flow().filter().equals(List.of("minecraft:stone")) && so.face() == Direction.NORTH.ordinal(), "South items kept, Off " + so);
         // untouched
         h.assertTrue(io.sideMode(I, Direction.DOWN.ordinal()) == WeaveSides.OFF && io.sideMode(F, Direction.EAST.ordinal()) == WeaveSides.OFF, "others Off");
-        h.assertTrue(io.threadCount() == 1 && io.threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).flow().mode() == WeaveLogic.STOCK, "the card's thread");
+        h.assertTrue(io.threadCount() == 1 && io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.OUT).flow().mode() == WeaveLogic.STOCK, "the card's thread");
     }
 
     private static ChestBlockEntity chest(GameTestHelper h, BlockPos at) {
@@ -155,9 +155,9 @@ public final class WeaveSidesGameTests {
         chest(h, y).setItem(0, new ItemStack(Items.DIRT, 10));
         WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4)); // X on its east
         WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4)); // Y on its west
-        a.sideModeForTest(I, Direction.EAST, WeaveSides.BOTH, BLUE, GREEN);
-        b.sideModeForTest(I, Direction.WEST, WeaveSides.BOTH, GREEN, BLUE);
-        a.linkForTest(b);
+        a.test().sideModeForTest(I, Direction.EAST, WeaveSides.BOTH, BLUE, GREEN);
+        b.test().sideModeForTest(I, Direction.WEST, WeaveSides.BOTH, GREEN, BLUE);
+        a.test().linkForTest(b);
         h.succeedWhen(() -> {
             h.assertTrue(WeaveFlowGameTests.count(h, y, Items.COBBLESTONE) == 10, "cobblestone in Y: " + WeaveFlowGameTests.count(h, y, Items.COBBLESTONE));
             h.assertTrue(WeaveFlowGameTests.count(h, x, Items.DIRT) == 10, "dirt in X: " + WeaveFlowGameTests.count(h, x, Items.DIRT));
@@ -171,16 +171,16 @@ public final class WeaveSidesGameTests {
         chest(h, y);
         WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
         WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
-        a.sideModeForTest(I, Direction.EAST, WeaveSides.MODE_IN, BLUE, BLUE);
-        b.sideModeForTest(I, Direction.WEST, WeaveSides.MODE_OUT, BLUE, BLUE);
-        a.speedForTest(I, Direction.EAST, IN, WeaveSides.QUARTER);
-        a.linkForTest(b);
+        a.test().sideModeForTest(I, Direction.EAST, WeaveSides.MODE_IN, BLUE, BLUE);
+        b.test().sideModeForTest(I, Direction.WEST, WeaveSides.MODE_OUT, BLUE, BLUE);
+        a.test().speedForTest(I, Direction.EAST, IN, WeaveSides.QUARTER);
+        a.test().linkForTest(b);
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
                     // the I/O's own 10-tick timer may already have moved: measure this move only
                     int before = WeaveFlowGameTests.count(h, y, Items.COBBLESTONE);
-                    a.moveForTest();
+                    a.test().moveForTest();
                     int moved = WeaveFlowGameTests.count(h, y, Items.COBBLESTONE) - before;
                     int want = WeaveSides.perMove(false, 0, WeaveSides.QUARTER);
                     h.assertTrue(want == 2 && moved == want, "a Quarter Drake move took " + moved + ", wanted " + want);
@@ -197,15 +197,15 @@ public final class WeaveSidesGameTests {
         chest(h, y);
         WeaveTile a = WeaveGameTests.place(h, true, 1, new BlockPos(1, 1, 4));
         WeaveTile b = WeaveGameTests.place(h, true, 1, new BlockPos(7, 1, 4));
-        a.sideModeForTest(I, Direction.EAST, WeaveSides.MODE_IN, GREEN, GREEN);
-        b.sideModeForTest(I, Direction.WEST, WeaveSides.MODE_OUT, GREEN, GREEN);
+        a.test().sideModeForTest(I, Direction.EAST, WeaveSides.MODE_IN, GREEN, GREEN);
+        b.test().sideModeForTest(I, Direction.WEST, WeaveSides.MODE_OUT, GREEN, GREEN);
         var p = WeaveGameTests.player(h); // the first click makes this player the owner
         WeaveGameTests.clickDir(b, p, Direction.WEST.ordinal(), I, OUT, "fadd", "minecraft:dirt");
         WeaveGameTests.clickDir(b, p, Direction.WEST.ordinal(), I, OUT, "fmo", 2); // Deny
-        a.linkForTest(b);
+        a.test().linkForTest(b);
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(WeaveFlowGameTests.count(h, y, Items.COBBLESTONE) == 5,
-                        "cobblestone across: " + WeaveFlowGameTests.count(h, y, Items.COBBLESTONE) + ", Out " + b.dirState(I, Direction.WEST, OUT).flow()))
+                        "cobblestone across: " + WeaveFlowGameTests.count(h, y, Items.COBBLESTONE) + ", Out " + b.test().dirState(I, Direction.WEST, OUT).flow()))
                 .thenIdle(30)
                 .thenExecute(() -> h.assertTrue(WeaveFlowGameTests.count(h, y, Items.DIRT) == 0 && WeaveFlowGameTests.count(h, x, Items.DIRT) == 5,
                         "the denied dirt moved"))
@@ -219,10 +219,10 @@ public final class WeaveSidesGameTests {
         BlockPos lever = new BlockPos(2, 1, 4);
         h.setBlock(lever.below(), Blocks.STONE);
         h.setBlock(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.POWERED, true));
-        a.sideForTest(Direction.EAST, false, RED);
-        b.sideForTest(Direction.WEST, true, RED);
+        a.test().sideForTest(Direction.EAST, false, RED);
+        b.test().sideForTest(Direction.WEST, true, RED);
         WeaveGameTests.clickDir(b, WeaveGameTests.player(h), Direction.WEST.ordinal(), R, OUT, "pw", 8);
-        a.linkForTest(b);
+        a.test().linkForTest(b);
         h.succeedWhen(() -> h.assertTrue(b.sideOutput(Direction.WEST) == 8, "B gives " + b.sideOutput(Direction.WEST)));
     }
 }

@@ -41,7 +41,7 @@ public final class WeaveLinkGameTests {
         WeaveTile b = WeaveGameTests.place(h, false, 0, new BlockPos(2, 1, 2));
         WeaveTile a = WeaveGameTests.place(h, false, 0, new BlockPos(6, 1, 2));
         WeaveTile c = WeaveGameTests.place(h, false, 0, new BlockPos(2, 1, 6));
-        b.linkForTest(c); // a real link stays
+        b.test().linkForTest(c); // a real link stays
         b.links().add(a.getBlockPos());
         b.links().add(h.absolutePos(new BlockPos(6, 1, 6)));
         JsonObject o = b.screenState(WeaveGameTests.player(h));
@@ -93,15 +93,15 @@ public final class WeaveLinkGameTests {
         BlockPos chest = new BlockPos(1, 1, 1), lever = new BlockPos(7, 1, 7);
         h.setBlock(chest, Blocks.CHEST);
         h.setBlock(lever, Blocks.LEVER);
-        io.moverForTest(false, h.absolutePos(chest), Direction.UP, RED, WeaveCard.Flow.DEFAULT);
-        io.wirelessForTest(h.absolutePos(lever), DyeColor.BLUE.getId());
+        io.test().moverForTest(false, h.absolutePos(chest), Direction.UP, RED, WeaveCard.Flow.DEFAULT);
+        io.test().wirelessForTest(h.absolutePos(lever), DyeColor.BLUE.getId());
         h.startSequence()
-                .thenWaitUntil(() -> h.assertFalse(io.dirtyForTest(), "settled"))
+                .thenWaitUntil(() -> h.assertFalse(io.test().dirtyForTest(), "settled"))
                 .thenExecute(() -> {
                     h.getLevel().updateNeighborsAt(h.absolutePos(chest), Blocks.CHEST);
-                    h.assertFalse(io.dirtyForTest(), "a change at the item thread's chest starts no pass");
+                    h.assertFalse(io.test().dirtyForTest(), "a change at the item thread's chest starts no pass");
                     h.getLevel().updateNeighborsAt(h.absolutePos(lever), Blocks.LEVER);
-                    h.assertTrue(io.dirtyForTest(), "a change at the redstone thread's lever does");
+                    h.assertTrue(io.test().dirtyForTest(), "a change at the redstone thread's lever does");
                 })
                 .thenSucceed();
     }
@@ -131,11 +131,11 @@ public final class WeaveLinkGameTests {
                     ItemStack card = new ItemStack(Weave.ITEM_CARD.get());
                     WeaveCard.setRemote(card, new WeaveCard.Remote(GlobalPos.of(h.getLevel().dimension(), inAbs), RED, false, Direction.UP.ordinal(),
                             WeaveCard.Flow.DEFAULT));
-                    h.assertTrue(io.insert(card, p), "the card click is handled");
+                    h.assertTrue(io.threadOps.insert(card, p), "the card click is handled");
                     h.assertValueEqual(io.threadCount(), 0, "no thread onto the warded chest");
                     WeaveCard.setRemote(card, new WeaveCard.Remote(GlobalPos.of(h.getLevel().dimension(), outAbs), RED, false, Direction.UP.ordinal(),
                             WeaveCard.Flow.DEFAULT));
-                    io.insert(card, p);
+                    io.threadOps.insert(card, p);
                     h.assertValueEqual(io.threadCount(), 1, "a thread onto the chest outside the ward");
                 })
                 .thenSucceed();

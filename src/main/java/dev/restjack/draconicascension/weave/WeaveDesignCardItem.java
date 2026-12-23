@@ -100,7 +100,7 @@ public class WeaveDesignCardItem extends Item {
             return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         if (!Weave.CLICK_GUARD.firstClick(sp.getUUID(), ctx.getClickedPos().asLong(), ctx.getLevel().getGameTime())) return InteractionResult.SUCCESS;
-        CompoundTag d = t.copyDesign(sp);
+        CompoundTag d = t.designs.copyDesign(sp);
         if (d == null) {
             Feedback.bar(sp, Feedback.Kind.NOTICE, "msg.draconicascension.weave.design." + (t.io() ? "hidden" : "relay"));
             return InteractionResult.FAIL;

@@ -287,22 +287,22 @@ public final class DevShowcase {
             for (int i = 0; i + 1 < chain.size(); i++) {
                 WeaveTile a = chain.get(i), b = chain.get(i + 1);
                 if (a.links().contains(b.getBlockPos())) continue;
-                a.linkForTest(b);
+                a.test().linkForTest(b);
                 links++;
             }
         }
         for (BlockEntity be : tiles) {
             if (!(be instanceof WeaveTile w) || foreign(w.accessOwner(), p)) continue;
             if (w.accessOwner() == null) {
-                w.ownerForTest(p.getUUID());
+                w.test().ownerForTest(p.getUUID());
                 owners++;
             }
             if (!w.io() && !w.tap()) continue;
             for (Direction d : Direction.values()) {
                 if (w.tap() && d.ordinal() != w.tapSide()) continue;
                 var there = level.getBlockState(w.getBlockPos().relative(d)).getBlock();
-                if (there instanceof LeverBlock) w.sideForTest(d, false, RED);
-                else if (there instanceof RedstoneLampBlock) w.sideForTest(d, true, RED);
+                if (there instanceof LeverBlock) w.test().sideForTest(d, false, RED);
+                else if (there instanceof RedstoneLampBlock) w.test().sideForTest(d, true, RED);
                 else continue;
                 sides++;
             }

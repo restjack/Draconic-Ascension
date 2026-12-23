@@ -112,9 +112,9 @@ public final class ControlMoreGameTests {
         h.getBlockEntity(in, ChestBlockEntity.class).setItem(0, new ItemStack(Items.COBBLESTONE, 8));
         h.setBlock(io, Weave.IOS.get(0).get());
         WeaveTile t = h.getBlockEntity(io, WeaveTile.class);
-        t.moverForTest(false, h.absolutePos(in), Direction.EAST, BLUE, WeaveCard.Flow.DEFAULT);
-        t.moverForTest(false, h.absolutePos(out), Direction.WEST, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
-        t.redstoneForTest(code);
+        t.test().moverForTest(false, h.absolutePos(in), Direction.EAST, BLUE, WeaveCard.Flow.DEFAULT);
+        t.test().moverForTest(false, h.absolutePos(out), Direction.WEST, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        t.test().redstoneForTest(code);
         return t;
     }
 

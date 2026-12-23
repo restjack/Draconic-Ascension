@@ -38,15 +38,15 @@ public final class VaultWeaveGameTests {
         h.setBlock(chestAt, Blocks.CHEST);
         WeaveTile a = io(h, new BlockPos(1, 1, 4)), b = io(h, new BlockPos(7, 1, 4));
         int red = DyeColor.RED.getId();
-        a.sideModeForTest(WeaveSides.ITEMS, Direction.EAST, WeaveSides.MODE_IN, red, red);
-        b.sideModeForTest(WeaveSides.ITEMS, Direction.WEST, WeaveSides.MODE_OUT, red, red);
-        a.ownerForTest(UUID.randomUUID()); // a stranger first
-        b.ownerForTest(p.getUUID());
-        a.linkForTest(b);
+        a.test().sideModeForTest(WeaveSides.ITEMS, Direction.EAST, WeaveSides.MODE_IN, red, red);
+        b.test().sideModeForTest(WeaveSides.ITEMS, Direction.WEST, WeaveSides.MODE_OUT, red, red);
+        a.test().ownerForTest(UUID.randomUUID()); // a stranger first
+        b.test().ownerForTest(p.getUUID());
+        a.test().linkForTest(b);
         h.startSequence()
                 .thenIdle(30)
                 .thenExecute(() -> h.assertValueEqual(chest(h, chestAt), 0, "a stranger's I/O took from the vault"))
-                .thenExecute(() -> a.ownerForTest(p.getUUID()))
+                .thenExecute(() -> a.test().ownerForTest(p.getUUID()))
                 .thenWaitUntil(() -> h.assertValueEqual(chest(h, chestAt), 10, "cobblestone in the chest"))
                 .thenSucceed();
     }

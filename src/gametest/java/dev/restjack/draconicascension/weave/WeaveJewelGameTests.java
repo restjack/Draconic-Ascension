@@ -45,10 +45,10 @@ public final class WeaveJewelGameTests {
         WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
         WeaveTile c = WeaveGameTests.place(h, true, 0, new BlockPos(4, 1, 4));
         WeaveTile b = WeaveGameTests.place(h, true, 0, new BlockPos(7, 1, 4));
-        a.moverForTest(false, h.absolutePos(from), Direction.DOWN, BLUE, WeaveCard.Flow.DEFAULT);
-        b.moverForTest(false, h.absolutePos(to), Direction.DOWN, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
-        a.linkForTest(c);
-        c.linkForTest(b);
+        a.test().moverForTest(false, h.absolutePos(from), Direction.DOWN, BLUE, WeaveCard.Flow.DEFAULT);
+        b.test().moverForTest(false, h.absolutePos(to), Direction.DOWN, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
+        a.test().linkForTest(c);
+        c.test().linkForTest(b);
         long[] lastMove = {-1};
         h.startSequence()
                 .thenWaitUntil(() -> {
@@ -88,13 +88,13 @@ public final class WeaveJewelGameTests {
         BlockPos chest = new BlockPos(1, 2, 4);
         h.setBlock(chest, Blocks.CHEST);
         WeaveTile a = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 4));
-        a.moverForTest(false, h.absolutePos(chest), Direction.DOWN, RED, WeaveCard.Flow.DEFAULT);
-        a.redstoneForTest(RedstoneControl.STANDARD.code(RedstoneControl.Mode.ALWAYS_OFF));
+        a.test().moverForTest(false, h.absolutePos(chest), Direction.DOWN, RED, WeaveCard.Flow.DEFAULT);
+        a.test().redstoneForTest(RedstoneControl.STANDARD.code(RedstoneControl.Mode.ALWAYS_OFF));
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue((a.jewelUse() & WeaveJewels.OFF) != 0, "off bit not set: " + a.jewelUse()))
                 .thenExecute(() -> {
                     h.assertTrue(bit(a.jewelUse(), RED), "the colour in use is still sent while off");
-                    a.redstoneForTest(RedstoneControl.STANDARD.code(RedstoneControl.Mode.ALWAYS_ON));
+                    a.test().redstoneForTest(RedstoneControl.STANDARD.code(RedstoneControl.Mode.ALWAYS_ON));
                 })
                 .thenWaitUntil(() -> h.assertTrue((a.jewelUse() & WeaveJewels.OFF) == 0, "off bit still set: " + a.jewelUse()))
                 .thenSucceed();

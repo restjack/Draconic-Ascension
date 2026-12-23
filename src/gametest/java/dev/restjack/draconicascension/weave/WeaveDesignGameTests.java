@@ -62,12 +62,12 @@ public final class WeaveDesignGameTests {
         WeaveTile a = WeaveGameTests.place(h, true, 2, aAt);
         WeaveTile b = WeaveGameTests.place(h, true, 2, bAt);
         ServerPlayer p = withBinder(h);
-        a.sidePartForTest(Direction.SOUTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN).withPriority(4)
+        a.test().sidePartForTest(Direction.SOUTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN).withPriority(4)
                 .withFilterMode(1).withFilter(List.of("minecraft:cobblestone")));
-        a.sideModeForTest(WeaveSides.REDSTONE, Direction.WEST, WeaveSides.MODE_OUT, RED, RED);
+        a.test().sideModeForTest(WeaveSides.REDSTONE, Direction.WEST, WeaveSides.MODE_OUT, RED, RED);
         WeaveGameTests.clickDir(a, p, Direction.WEST.ordinal(), WeaveSides.REDSTONE, WeaveSides.OUT, "inv", true);
-        a.binderForTest(p, h.absolutePos(aAt.east(3)), Direction.UP, null);
-        a.binderForTest(p, h.absolutePos(aAt.north(2)), Direction.UP, null);
+        a.test().binderForTest(p, h.absolutePos(aAt.east(3)), Direction.UP, null);
+        a.test().binderForTest(p, h.absolutePos(aAt.north(2)), Direction.UP, null);
         h.assertTrue(a.threadCount() == 2, "A's two threads");
         JsonObject name = new JsonObject();
         name.addProperty("a", "cname");
@@ -80,16 +80,16 @@ public final class WeaveDesignGameTests {
         h.assertTrue(d != null && d.getIntOr("ns", 0) == 2 && d.getIntOr("nt", 0) == 2, "design on the Binder: " + d);
         act(b, p, "dpaste");
 
-        WeaveTile.DirState items = b.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN);
+        WeaveTestAccess.DirState items = b.test().dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN);
         h.assertTrue(items.on() && items.colour() == BLUE && items.flow().priority() == 4 && items.flow().filter().equals(List.of("minecraft:cobblestone")),
                 "items In south: " + items);
         h.assertTrue(items.face() == Direction.NORTH.ordinal(), "the touching face: " + items.face());
-        WeaveTile.DirState red = b.dirState(WeaveSides.REDSTONE, Direction.WEST, WeaveSides.OUT);
+        WeaveTestAccess.DirState red = b.test().dirState(WeaveSides.REDSTONE, Direction.WEST, WeaveSides.OUT);
         h.assertTrue(red.on() && red.colour() == RED && red.invert(), "redstone Out west, Inverted: " + red);
-        h.assertTrue(b.threadCount() == 1 && b.threadTarget(0).equals(h.absolutePos(bAt.east(3))), "only the east thread: " + b.threadCount());
-        h.assertTrue(b.threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "the thread's items In");
+        h.assertTrue(b.threadCount() == 1 && b.test().threadTarget(0).equals(h.absolutePos(bAt.east(3))), "only the east thread: " + b.threadCount());
+        h.assertTrue(b.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).on(), "the thread's items In");
         h.assertTrue("Ore".equals(b.channelName(BLUE)), "blue named on B: " + b.channelName(BLUE));
-        WeaveTile.Pasted again = b.applyDesign(d, false, p);
+        WeaveDesigns.Pasted again = b.designs.applyDesign(d, false, p);
         h.assertTrue(again.sides() == 2 && again.threads() == 1 && again.leftOut() == 1, "counts: " + again);
         h.assertTrue(b.threadCount() == 1, "pasting twice makes no second thread");
         h.succeed();
@@ -101,19 +101,19 @@ public final class WeaveDesignGameTests {
         WeaveTile a = WeaveGameTests.place(h, true, 2, aAt);
         WeaveTile b = WeaveGameTests.place(h, true, 2, bAt);
         ServerPlayer p = withBinder(h);
-        a.sideModeForTest(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.MODE_OUT, GREEN, GREEN);
-        a.sideModeForTest(WeaveSides.ITEMS, Direction.EAST, WeaveSides.MODE_OUT, GREEN, GREEN);
-        b.sideModeForTest(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.MODE_OUT, RED, RED);
+        a.test().sideModeForTest(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.MODE_OUT, GREEN, GREEN);
+        a.test().sideModeForTest(WeaveSides.ITEMS, Direction.EAST, WeaveSides.MODE_OUT, GREEN, GREEN);
+        b.test().sideModeForTest(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.MODE_OUT, RED, RED);
         act(a, p, "dcopy");
         act(a, p, "dkeep");
         h.assertTrue(Weave.keepColours(p.getMainHandItem()), "the toggle is on the Binder");
         act(b, p, "dpaste");
-        h.assertTrue(b.dirState(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.OUT).colour() == RED, "kept red");
-        WeaveTile.DirState east = b.dirState(WeaveSides.ITEMS, Direction.EAST, WeaveSides.OUT);
+        h.assertTrue(b.test().dirState(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.OUT).colour() == RED, "kept red");
+        WeaveTestAccess.DirState east = b.test().dirState(WeaveSides.ITEMS, Direction.EAST, WeaveSides.OUT);
         h.assertTrue(east.on() && east.colour() == GREEN, "east takes the design's green: " + east);
         act(a, p, "dkeep");
         act(b, p, "dpaste");
-        h.assertTrue(b.dirState(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.OUT).colour() == GREEN, "toggle off: the design's green");
+        h.assertTrue(b.test().dirState(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.OUT).colour() == GREEN, "toggle off: the design's green");
         h.succeed();
     }
 
@@ -127,14 +127,14 @@ public final class WeaveDesignGameTests {
         WeaveTile a = WeaveTapGameTests.tap(h, 1, aAt, Direction.NORTH);
         WeaveTile b = WeaveTapGameTests.tap(h, 1, bAt, Direction.EAST);
         ServerPlayer p = withBinder(h);
-        a.sidePartForTest(Direction.NORTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN));
-        a.binderForTest(p, h.absolutePos(aAt.north(4)), Direction.UP, null);
+        a.test().sidePartForTest(Direction.NORTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN));
+        a.test().binderForTest(p, h.absolutePos(aAt.north(4)), Direction.UP, null);
         act(a, p, "dcopy");
         act(b, p, "dpaste");
-        WeaveTile.DirState front = b.dirState(WeaveSides.ITEMS, Direction.EAST, WeaveSides.IN);
+        WeaveTestAccess.DirState front = b.test().dirState(WeaveSides.ITEMS, Direction.EAST, WeaveSides.IN);
         h.assertTrue(front.on() && front.colour() == BLUE && front.face() == Direction.WEST.ordinal(), "front to front: " + front);
-        h.assertTrue(!b.dirState(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.IN).on(), "nothing on a Tap's other side");
-        h.assertTrue(b.threadCount() == 1 && b.threadTarget(0).equals(h.absolutePos(bAt.east(4))), "the thread turned east");
+        h.assertTrue(!b.test().dirState(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.IN).on(), "nothing on a Tap's other side");
+        h.assertTrue(b.threadCount() == 1 && b.test().threadTarget(0).equals(h.absolutePos(bAt.east(4))), "the thread turned east");
         h.succeed();
     }
 
@@ -155,8 +155,8 @@ public final class WeaveDesignGameTests {
         WeaveTile b = WeaveGameTests.place(h, true, 2, bAt);
         WeaveTile c = WeaveGameTests.place(h, true, 2, cAt);
         ServerPlayer p = withBinder(h);
-        a.sidePartForTest(Direction.SOUTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN));
-        a.binderForTest(p, h.absolutePos(aAt.east(3)), Direction.UP, null);
+        a.test().sidePartForTest(Direction.SOUTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN));
+        a.test().binderForTest(p, h.absolutePos(aAt.east(3)), Direction.UP, null);
         p.setYRot(180); // facing north
         act(a, p, "dcopy");
         CompoundTag d = Weave.design(p.getMainHandItem());
@@ -164,17 +164,17 @@ public final class WeaveDesignGameTests {
 
         p.setYRot(-90); // facing east
         act(b, p, "dpaste");
-        WeaveTile.DirState west = b.dirState(WeaveSides.ITEMS, Direction.WEST, WeaveSides.IN);
+        WeaveTestAccess.DirState west = b.test().dirState(WeaveSides.ITEMS, Direction.WEST, WeaveSides.IN);
         h.assertTrue(west.on() && west.colour() == BLUE && west.face() == Direction.EAST.ordinal(), "south turned to west: " + west);
-        h.assertTrue(!b.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "nothing left on the south");
-        h.assertTrue(b.threadCount() == 1 && b.threadTarget(0).equals(h.absolutePos(bAt.south(3))), "the thread turned south: " + b.threadCount());
+        h.assertTrue(!b.test().dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "nothing left on the south");
+        h.assertTrue(b.threadCount() == 1 && b.test().threadTarget(0).equals(h.absolutePos(bAt.south(3))), "the thread turned south: " + b.threadCount());
 
         CompoundTag old = d.copy();
         old.remove("pf");
         old.putInt("v", 1);
-        c.applyDesign(old, false, p);
-        h.assertTrue(c.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "an old design: the same world side");
-        h.assertTrue(c.threadCount() == 1 && c.threadTarget(0).equals(h.absolutePos(cAt.east(3))), "an old design: the thread stays east");
+        c.designs.applyDesign(old, false, p);
+        h.assertTrue(c.test().dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "an old design: the same world side");
+        h.assertTrue(c.threadCount() == 1 && c.test().threadTarget(0).equals(h.absolutePos(cAt.east(3))), "an old design: the thread stays east");
         h.succeed();
     }
 }

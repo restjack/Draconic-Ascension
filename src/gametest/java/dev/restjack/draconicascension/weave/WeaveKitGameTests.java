@@ -73,16 +73,16 @@ public final class WeaveKitGameTests {
         WeaveTile a = WeaveGameTests.place(h, true, 0, at);
         WeaveTile r = WeaveGameTests.place(h, false, 0, relayAt);
         ServerPlayer p = WeaveGameTests.player(h);
-        a.sidePartForTest(Direction.SOUTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN).withPriority(4)
+        a.test().sidePartForTest(Direction.SOUTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN).withPriority(4)
                 .withFilterMode(1).withFilter(List.of("minecraft:cobblestone")));
-        a.sideModeForTest(WeaveSides.REDSTONE, Direction.WEST, WeaveSides.MODE_OUT, RED, RED);
+        a.test().sideModeForTest(WeaveSides.REDSTONE, Direction.WEST, WeaveSides.MODE_OUT, RED, RED);
         WeaveGameTests.clickDir(a, p, Direction.WEST.ordinal(), WeaveSides.REDSTONE, WeaveSides.OUT, "inv", true);
-        a.binderForTest(p, h.absolutePos(at.east(3)), Direction.UP, null);
-        a.linkForTest(r);
+        a.test().binderForTest(p, h.absolutePos(at.east(3)), Direction.UP, null);
+        a.test().linkForTest(r);
         act(a, p, "cname", BLUE, "Ore");
         act(a, p, "name", -1, "Base");
         act(a, p, "lock", -1, null);
-        a.binderForTest(p, h.absolutePos(far), Direction.UP, null);
+        a.test().binderForTest(p, h.absolutePos(far), Direction.UP, null);
         h.assertTrue(a.threadCount() == 1, "a Drake thread reached 9.9 blocks: " + a.threadCount());
 
         ItemStack kits = kit(1, 2);
@@ -91,12 +91,12 @@ public final class WeaveKitGameTests {
         WeaveTile b = h.getBlockEntity(at, WeaveTile.class);
         h.assertTrue(b != a && b.tier() == 1 && b.io(), "the new block entity's tier: " + b.tier());
         h.assertValueEqual(kits.getCount(), 1, "kits left");
-        WeaveTile.DirState items = b.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN);
+        WeaveTestAccess.DirState items = b.test().dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN);
         h.assertTrue(items.on() && items.colour() == BLUE && items.flow().priority() == 4 && items.flow().filter().equals(List.of("minecraft:cobblestone")),
                 "items In south kept: " + items);
-        WeaveTile.DirState red = b.dirState(WeaveSides.REDSTONE, Direction.WEST, WeaveSides.OUT);
+        WeaveTestAccess.DirState red = b.test().dirState(WeaveSides.REDSTONE, Direction.WEST, WeaveSides.OUT);
         h.assertTrue(red.on() && red.colour() == RED && red.invert(), "redstone Out west kept: " + red);
-        h.assertTrue(b.threadCount() == 1 && b.threadTarget(0).equals(h.absolutePos(at.east(3))), "the thread kept");
+        h.assertTrue(b.threadCount() == 1 && b.test().threadTarget(0).equals(h.absolutePos(at.east(3))), "the thread kept");
         h.assertTrue("Ore".equals(b.channelName(BLUE)) && "Base".equals(b.networkName()), "names kept: " + b.networkName());
         h.assertTrue(b.ownerName().equals(p.getGameProfile().name()), "owner kept: " + b.ownerName());
         h.assertTrue(b.screenState(p).get("lock").getAsBoolean(), "lock kept");
@@ -106,14 +106,14 @@ public final class WeaveKitGameTests {
         h.assertTrue(b.linkMax() == 4, "Wyvern links: " + b.linkMax());
         h.assertTrue(b.screenState(p).get("rrange").getAsInt() == 12 && b.screenState(p).get("rmax").getAsInt() == 4, "Wyvern thread numbers");
 
-        b.binderForTest(p, h.absolutePos(far), Direction.UP, null);
+        b.test().binderForTest(p, h.absolutePos(far), Direction.UP, null);
         h.assertTrue(b.threadCount() == 2, "a Wyvern thread reaches 9.9 blocks: " + b.threadCount());
 
         for (int tier = 2; tier <= 3; tier++) {
             h.assertValueEqual(use(h, p, at, kit(tier, 1)), InteractionResult.SUCCESS, "kit " + tier);
             WeaveTile c = h.getBlockEntity(at, WeaveTile.class);
             h.assertTrue(c.tier() == tier && c.threadCount() == 2 && "Ore".equals(c.channelName(BLUE)), "kept at tier " + tier);
-            h.assertTrue(c.dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "items In kept at tier " + tier);
+            h.assertTrue(c.test().dirState(WeaveSides.ITEMS, Direction.SOUTH, WeaveSides.IN).on(), "items In kept at tier " + tier);
         }
         h.assertTrue(h.getBlockState(at).is(Weave.IOS.get(3).get()), "a Chaotic I/O at the end");
         h.assertEntityNotPresent(EntityType.ITEM);
@@ -131,10 +131,10 @@ public final class WeaveKitGameTests {
         WeaveTile r = WeaveGameTests.place(h, false, 0, rAt);
         WeaveTile b = WeaveGameTests.place(h, true, 0, bAt);
         h.setBlock(lamp, Blocks.REDSTONE_LAMP);
-        a.sideForTest(Direction.EAST, false, RED);
-        b.sideForTest(Direction.WEST, true, RED);
-        a.linkForTest(r);
-        r.linkForTest(b);
+        a.test().sideForTest(Direction.EAST, false, RED);
+        b.test().sideForTest(Direction.WEST, true, RED);
+        a.test().linkForTest(r);
+        r.test().linkForTest(b);
         ServerPlayer p = WeaveGameTests.player(h);
         h.startSequence()
                 .thenExecute(() -> h.setBlock(source, Blocks.REDSTONE_BLOCK))
@@ -164,15 +164,15 @@ public final class WeaveKitGameTests {
         h.setBlock(at.north(), Blocks.CHEST);
         WeaveTile t = WeaveTapGameTests.tap(h, 0, at, Direction.NORTH);
         WeaveTile r = WeaveGameTests.place(h, false, 0, relayAt);
-        t.sidePartForTest(Direction.NORTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN));
-        t.linkForTest(r);
+        t.test().sidePartForTest(Direction.NORTH, false, BLUE, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.IN));
+        t.test().linkForTest(r);
         ServerPlayer p = WeaveGameTests.player(h);
         h.assertValueEqual(use(h, p, at, kit(1, 1)), InteractionResult.SUCCESS, "Wyvern kit on a Drake Tap");
         h.assertTrue(h.getBlockState(at).is(Weave.TAPS.get(1).get()), "not a Wyvern Tap: " + h.getBlockState(at));
         h.assertValueEqual(h.getBlockState(at).getValue(WeaveTapBlock.FACING), Direction.NORTH, "the Tap's facing");
         WeaveTile now = h.getBlockEntity(at, WeaveTile.class);
         h.assertTrue(now.tap() && now.tier() == 1 && now.tapSide() == Direction.NORTH.ordinal(), "a Wyvern Tap facing north");
-        WeaveTile.DirState items = now.dirState(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.IN);
+        WeaveTestAccess.DirState items = now.test().dirState(WeaveSides.ITEMS, Direction.NORTH, WeaveSides.IN);
         h.assertTrue(items.on() && items.colour() == BLUE, "items In kept: " + items);
         h.assertTrue(now.links().contains(h.absolutePos(relayAt)) && r.links().contains(h.absolutePos(at)), "the link both ways");
         h.assertTrue(WeaveNet.collect(r).contains(now), "the Relay's network holds the new Tap");
