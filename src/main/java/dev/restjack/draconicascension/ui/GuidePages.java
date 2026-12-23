@@ -34,6 +34,7 @@ public final class GuidePages {
             Map.entry("crystal_catalyst", "energy_network/crystal_catalyst.md"),
             Map.entry("dislocator_pedestal", "equipment/dislocator_pedestal.md"),
             Map.entry("dislocator_tablet", "equipment/dislocator_tablet.md"),
+            Map.entry("crystal_companion", "equipment/crystal_companion.md"), // #671: the companion's own screen
             Map.entry("sensor", "machines/draconic_sensor.md"),
             Map.entry("rift_magnet", "energy_network/rift_magnet.md"),
             Map.entry("weave", "machines/crystal_weave.md"),

@@ -12,6 +12,7 @@ cube unwrap at its texOffs; keep the BOXES table and the model in step); the bod
   Chaos      red shards, red eyes and heart, glowing red cracks in the stone
   textures/entity/crystal_companion/<tier>.png       the creature
   textures/entity/crystal_companion/<tier>_glow.png  the glow layer: eyes, heart and shards (and Chaos's cracks), full bright
+  textures/entity/crystal_companion/<tier>_no_collar.png  #671: the stone where the collar band is (the collar switched off)
   textures/item/crystal_companion.png, models/item/crystal_companion.json, items/crystal_companion.json
 Part 6: textures/entity/crystal_companion/dye.png and dye_glow.png (the crystals in grey, tinted by a dye in game), a
 collar band for Draconium and Chaos, and textures/item/companion_whistle.png with its model and definition.
@@ -435,6 +436,24 @@ def draw_charger(scale=1):
     return out
 
 
+def collar_pixels():
+    """#671: the texture pixels of the collar band (the neck part of the trim bands has the same ones)."""
+    out = []
+    for side, col in (("west", BOXES["body"][4] - 2), ("east", 1)):
+        x0, y0, w, h = faces("body")[side]
+        out += [(x0 + col, y0 + y) for y in range(h)]
+    x0, y0, w, h = faces("body")["up"]
+    out += [(x0 + c, y0 + 1) for c in range(w)]
+    return out
+
+
+def draw_no_collar(tier):
+    """#671: the collar switched off on the companion's screen: the stone (and a Chaos companion's cracks) where the
+    collar band is, drawn over the tier's texture."""
+    base, _ = draw_creature(tier, dict(TIERS[tier], collar=None, trim=None))
+    return {p: base[p] for p in collar_pixels() if p in base}
+
+
 def draw_dye_masks():
     """Part 6: the dye masks, one pair for every tier (the layout is the same): the crystal pixels of the creature in grey
     (drawn over the tier's texture, tinted with the dye) and the whole glow layer in grey (drawn in place of the tier's
@@ -487,6 +506,7 @@ def main():
         px, glow = draw_creature(tier)
         pngio.write_png(os.path.join(tex, tier + ".png"), W, H, px)
         pngio.write_png(os.path.join(tex, tier + "_glow.png"), W, H, glow)
+        pngio.write_png(os.path.join(tex, tier + "_no_collar.png"), W, H, draw_no_collar(tier))
     pngio.write_png(os.path.join(ASSETS, "textures", "item", "crystal_companion.png"), 16, 16, draw_icon())
     write_json(os.path.join(ASSETS, "models", "item", "crystal_companion.json"),
                {"parent": "minecraft:item/generated", "textures": {"layer0": MOD + ":item/crystal_companion"}})

@@ -321,6 +321,19 @@ The Chrono Crystal (#512, prefix `chrono`), default config numbers (base 8 OP a 
 | `chrono_creative` | The Creative one running: the cost rows say Free, the power line "Needs no power" |
 | `chrono_settings`, `chrono_info` | The Chaotic one's Settings (the look) and Info windows (what it does, the power rule, no stacking, the limits; owner, speed, largest radius, per block) |
 
+The Crystal Companion's screen (#671, prefix `crystal_companion`). The export has no world, so there is no companion: the 3D view shows its rune ring and drifting crystals only, and the state is made up:
+
+| Name | What |
+|---|---|
+| `crystal_companion_role` | A Draconic Fighter named Shard on the Role tab, fighting a Zombie: the five role tiles and the Fighter card (defend me, attack what I attack, attack hostiles nearby on, retreat at low health) |
+| `crystal_companion_farmer` | A Wyvern Farmer on the Role tab: work radius, crops (one left out), replant, bone meal, linked chest 3 blocks away, show area |
+| `crystal_companion_crops` | The same Farmer's crop list: wheat, carrots and potatoes ticked, beetroots left out |
+| `crystal_companion_filter` | A Chaos Collector's item filter: four items, Add held item, Clear |
+| `crystal_companion_behaviour` | A Draconium companion on the Behaviour tab: teleport to me (from 12 blocks), who can hurt it (Anyone) |
+| `crystal_companion_look` | A Draconic Guard on the Look tab with a colour of its own picked: the dye strip, the colour picker, glow, sounds, collar, name tag |
+| `crystal_companion_info` | The Chaos Collector on the Info tab: its numbers, the pouch with Take out, and the top tier |
+| `crystal_companion_settings`, `crystal_companion_info_window` | The Fighter's Settings window (the look; copy, paste and reset its settings) and Info window (what the screen does, the Guide) |
+
 The Chaos Lance (#374) has no screen; its icons have a shot of their own (#428):
 
 | Name | What |

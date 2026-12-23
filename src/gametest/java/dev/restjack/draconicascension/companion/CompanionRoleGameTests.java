@@ -129,10 +129,7 @@ public final class CompanionRoleGameTests {
     }
 
     static ItemStack pickUp(GameTestHelper h, CrystalCompanion c, FakePlayer p) {
-        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        p.setShiftKeyDown(true);
-        c.mobInteract(p, InteractionHand.MAIN_HAND);
-        p.setShiftKeyDown(false);
+        c.pickUp(p); // #671: the Pick up button of its screen (sneak and right-click opens the screen)
         h.assertTrue(c.isRemoved(), "picked up");
         for (ItemStack s : p.getInventory().getNonEquipmentItems())
             if (s.is(Companions.ITEM.get())) {

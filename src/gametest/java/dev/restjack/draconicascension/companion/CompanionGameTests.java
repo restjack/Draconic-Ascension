@@ -117,7 +117,7 @@ public final class CompanionGameTests {
         h.succeed();
     }
 
-    /** Shift-right-click: the same id, name and health come back as one item, and the creature is gone. */
+    /** Pick up: the same id, name and health come back as one item, and the creature is gone. */
     static void pickUpKeepsData(GameTestHelper h) {
         floor(h, 5);
         FakePlayer p = player(h);
@@ -126,9 +126,7 @@ public final class CompanionGameTests {
         c.setCustomName(Component.literal("Shardy"));
         c.setHealth(17F);
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        p.setShiftKeyDown(true);
-        c.mobInteract(p, InteractionHand.MAIN_HAND);
-        p.setShiftKeyDown(false);
+        c.pickUp(p); // #671: the Pick up button of its screen (sneak and right-click opens the screen)
         h.assertTrue(c.isRemoved(), "the creature leaves the world");
         h.assertValueEqual(companions(h, 5).stream().filter(e -> !e.isRemoved()).count(), 0L, "companions left");
         int found = 0;

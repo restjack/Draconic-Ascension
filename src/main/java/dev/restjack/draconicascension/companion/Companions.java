@@ -114,6 +114,8 @@ public final class Companions {
             e.registerBlockEntity(Capabilities.Energy.BLOCK, CHARGER_TILE.get(), (t, side) -> t.opStorage);
         });
         CompanionLoop.register();
+        modBus.addListener(CompanionNet::register); // #671: the settings screen
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> CompanionScreen.forget(e.getEntity().getUUID()));
         // #626: "last seen" is written at every level save and when the server stops, not only when a chunk unloads
         // while the server runs, so after a restart it never points to an old chunk
         NeoForge.EVENT_BUS.addListener((LevelEvent.Save e) -> {
