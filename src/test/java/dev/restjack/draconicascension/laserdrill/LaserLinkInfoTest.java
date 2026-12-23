@@ -72,5 +72,23 @@ class LaserLinkInfoTest {
         assertEquals(r + "blocks", LaserLinkInfo.rangeKey(lim, 0, false), "a server's limit");
         assertEquals(r + "blocks_any_fee", LaserLinkInfo.rangeKey(lim, 2, false));
         assertEquals(r + "blocks_any", LaserLinkInfo.rangeKey(lim, 3, false));
+        // #643: with linkVaultAnywhere off, a vault follows the chest rules but never pays the fee
+        LaserDrillMath.Extras off = new LaserDrillMath.Extras(x.linkRange(), x.crossDimensionFee(), false, x.pingRange(), x.pingCost(),
+                new boolean[]{false, false, false, false});
+        assertEquals(r + "any", LaserLinkInfo.rangeKey(off, 2, true), "Draconic vault: no fee words");
+        assertEquals(r + "any_fee", LaserLinkInfo.rangeKey(off, 2, false), "a Draconic chest still pays");
+        assertEquals(r + "dimension", LaserLinkInfo.rangeKey(off, 0, true), "Drake vault: this dimension");
+        LaserDrillMath.Extras limOff = new LaserDrillMath.Extras(new int[]{64, 0, 100, 200}, 50, false, x.pingRange(), x.pingCost(),
+                new boolean[]{false, false, false, false});
+        assertEquals(r + "blocks_any", LaserLinkInfo.rangeKey(limOff, 2, true), "a limited Draconic vault: no fee words");
+    }
+
+    @Test
+    void otherDimensionSaysOutOfReach() {
+        // #646: a tier that can't cross dimensions says so, not just where the link is
+        String other = LaserModuleGuideTest.LANG.get(LaserLinkInfo.REACH + "now.other_dimension").getAsString();
+        assertTrue(other.contains("out of reach"), other);
+        String elsewhere = LaserModuleGuideTest.LANG.get(LaserLinkInfo.REACH + "now.elsewhere").getAsString();
+        assertFalse(elsewhere.contains("out of reach"), "a tier that does cross dimensions");
     }
 }

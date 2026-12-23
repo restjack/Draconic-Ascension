@@ -172,7 +172,7 @@ public final class LaserCreativeGameTests {
         mineOne(h, p, s, Blocks.STONE);
         mineOne(h, p, s, Blocks.DIAMOND_ORE);
         h.assertValueEqual(energy(s), 0L, "still empty: nothing was used");
-        h.assertValueEqual(LaserModules.perBlock(s, LaserDrillMath.CHAOTIC, false, null), 0L, "0 a block, in survival too");
+        h.assertValueEqual(LaserModules.perBlock(s, LaserDrillMath.CHAOTIC, false), 0L, "0 a block, in survival too");
         h.assertTrue(!s.getItem().isBarVisible(s), "no energy bar");
         h.succeed();
     }

@@ -310,11 +310,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
      * text); the screen shows the speed on status line 2 in the box's own colour instead, so it is cut off here.
      */
     static Component withoutSpeed(Component c) {
-        List<Component> sib = c.getSiblings();
-        if (sib.isEmpty() || !sib.get(sib.size() - 1).getString().startsWith("\n")) return c;
-        net.minecraft.network.chat.MutableComponent out = c.plainCopy().setStyle(c.getStyle());
-        for (int i = 0; i < sib.size() - 1; i++) out.append(sib.get(i));
-        return out;
+        return TileFusionConductor.withoutSpeed(c);
     }
 
     /** A typed batch size (#150): BAD says so; otherwise the server gets the change, as with - / +. */

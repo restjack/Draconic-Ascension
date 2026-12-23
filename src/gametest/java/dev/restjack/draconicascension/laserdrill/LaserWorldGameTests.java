@@ -185,8 +185,8 @@ public final class LaserWorldGameTests {
         h.setBlock(above, Blocks.WATER);
         h.setBlock(other, flowing(Blocks.WATER));
         h.setBlock(behind, Blocks.WATER);
-        long full = energy(stack), block = LaserModules.perBlock(stack, 0, false, null);
-        h.assertValueEqual(LaserModules.perBlock(stack, 0, false, null), LaserModules.perBlock(drillWith(0), 0, false, null),
+        long full = energy(stack), block = LaserModules.perBlock(stack, 0, false);
+        h.assertValueEqual(LaserModules.perBlock(stack, 0, false), LaserModules.perBlock(drillWith(0), 0, false),
                 "nothing on every block");
         mineOne(h, p, stack, Blocks.STONE);
         for (BlockPos q : List.of(side, above, other)) h.assertBlockPresent(Blocks.AIR, q);

@@ -68,7 +68,8 @@ public final class LaserLinkMigration {
 
     /** The log line after an update that changed something. */
     public static String logLine(Result r) {
-        String s = "Config: Laser Drill linkRange moved from the old default to 0 (no distance limit) for " + String.join(", ", r.ranges());
+        String s = "Config: Laser Drill linkRange set to 0 (no distance limit) for " + String.join(", ", r.ranges())
+                + " (it was the old default, or -1)";
         if (!r.dimensions().isEmpty())
             s += "; linkRange -1 (any dimension) became linkDimensions = ANY_WITH_FEE for " + String.join(", ", r.dimensions());
         return s + " (#608, the owner's decision; this runs once; values you had changed are kept). Set them in [laserDrill.<tier>] of "

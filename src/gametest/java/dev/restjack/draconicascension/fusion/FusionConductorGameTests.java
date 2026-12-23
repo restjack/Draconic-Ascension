@@ -5,6 +5,8 @@ import dev.restjack.draconicascension.DAGameTests;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.ProblemReporter;
@@ -21,7 +23,8 @@ public final class FusionConductorGameTests {
     private FusionConductorGameTests() {}
 
     public static List<DAGameTests.Test> tests() {
-        return List.of(new DAGameTests.Test("fusion_conductor_old_status_key", DAGameTests.AIR_5x4x5, 20, FusionConductorGameTests::oldStatusKey));
+        return List.of(new DAGameTests.Test("fusion_conductor_old_status_key", DAGameTests.AIR_5x4x5, 20, FusionConductorGameTests::oldStatusKey),
+                new DAGameTests.Test("fusion_conductor_speed_line_once", DAGameTests.AIR_5x4x5, 20, FusionConductorGameTests::speedLineOnce));
     }
 
     private static final BlockPos AT = new BlockPos(2, 1, 2);
@@ -43,6 +46,27 @@ public final class FusionConductorGameTests {
         h.assertValueEqual(t.getKey(), FusionStatus.PREFIX + "foreign", "the old key loads as today's key");
         h.assertValueEqual(t.getArgs().length, 3, "with its arguments");
         h.assertValueEqual(String.valueOf(t.getArgs()[2]), "3", "in order");
+        h.succeed();
+    }
+
+    /**
+     * #654: the craft status's speed line comes from the lang key (not English in code), and is cut off again after
+     * the trip to Jade (saved as a text component), so Jade shows it once; no capacitor, no speed line.
+     */
+    static void speedLineOnce(GameTestHelper h) {
+        h.assertTrue(TileFusionConductor.speedLine(0) == null, "no capacitor: no speed line");
+        Component base = Component.translatable("fusion_status.draconicevolution.charging", 40.0);
+        h.assertTrue(TileFusionConductor.withSpeed(base, 0) == base, "no capacitor: the status as it is");
+        Component s = TileFusionConductor.withSpeed(base, 2);
+        Component last = s.getSiblings().get(s.getSiblings().size() - 1);
+        h.assertTrue(last.getString().startsWith("\n"), "the speed line is on its own line");
+        h.assertTrue(last.getSiblings().stream().anyMatch(c -> c.getContents() instanceof TranslatableContents t
+                && t.getKey().equals("screen.draconicascension.fusion_conductor.speed")), "the speed line is the lang text");
+        h.assertValueEqual(TileFusionConductor.withoutSpeed(s).getString(), base.getString(), "the status without its speed line");
+        var ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        Component sent = ComponentSerialization.CODEC.parse(ops, ComponentSerialization.CODEC.encodeStart(ops, s).getOrThrow()).getOrThrow();
+        h.assertValueEqual(TileFusionConductor.withoutSpeed(sent).getString(), base.getString(), "cut off after the trip to Jade too");
+        h.assertValueEqual(TileFusionConductor.withoutSpeed(base).getString(), base.getString(), "a status with no speed line stays");
         h.succeed();
     }
 }

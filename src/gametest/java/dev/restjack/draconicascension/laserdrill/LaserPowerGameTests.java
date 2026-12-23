@@ -190,10 +190,10 @@ public final class LaserPowerGameTests {
         install(fast, DEModules.CHAOTIC_SPEED.get());
         FakePlayer p = player(h, fast);
         long base = LaserDrillMath.cost(u(), 0, false);
-        h.assertValueEqual(LaserModules.perBlock(fast, 0, false, null), LaserDrillMath.perBlock(base, 10, 0), "on: +10% a block");
+        h.assertValueEqual(LaserModules.perBlock(fast, 0, false), LaserDrillMath.perBlock(base, 10, 0), "on: +10% a block");
         int onTicks = ticksToBreak(h, p, fast);
         LaserModules.setOn(fast, LaserModules.SPEED, false);
-        h.assertValueEqual(LaserModules.perBlock(fast, 0, false, null), base, "off: the base");
+        h.assertValueEqual(LaserModules.perBlock(fast, 0, false), base, "off: the base");
         int offTicks = ticksToBreak(h, p, fast);
         h.assertValueEqual(offTicks, LaserDrillMath.breakTicks(u(), 0, 1.5F, 0), "off: no speed bonus");
         h.assertTrue(onTicks < offTicks, "on was faster (" + onTicks + " < " + offTicks + ")");

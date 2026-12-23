@@ -50,4 +50,4 @@ A reactor explodes when its field runs out while it is hot. To save one: **keep 
 
 **Shut down on alarm** (Alerts page, off to start) presses the reactor's own **Shutdown** once when the alarm starts. Shutdown alone does not save a failing field: the field still needs its energy until the reactor is cold. The Monitor never stops the field's input.
 
-With CC: Tweaked, `getReactor()` on the **draconic_monitor** peripheral gives the last reading.
+With CC: Tweaked, `getReactor()` on the **draconic_monitor** peripheral gives the last reading. `getEta()` gives -1 for a reactor: it has no time to full or empty.

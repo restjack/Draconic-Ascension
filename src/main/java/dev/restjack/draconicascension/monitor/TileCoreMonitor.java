@@ -265,7 +265,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         // Only the panel that draws the screen polls the core and syncs the numbers; the rest of the screen just
         // mirrors its redstone output (on a 4x4 that is 1 poll and 1 sync a second instead of 16).
         if (!isOriginPanel()) {
-            TileCoreMonitor origin = originPanel();
+            TileCoreMonitor origin = cachedOrigin();
             if (origin != this) {
                 updateRedstone(origin);
                 return;
@@ -313,6 +313,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         limOut.set(core.limitOut.get());
         dev.restjack.draconicascension.ManagedBytes.set(limReserve, core.reserve.get());
         prunePylons(core);
+        fillPylons(core, false);
         dev.restjack.draconicascension.ManagedBytes.set(pylonCount, (byte) Math.min(127, core.pylons.size()));
         ringing.set(!paused.get() && CoreMonitorLogic.coreRinging(true, core.active.get(), core.stabilizersValid.get(), fillPercent(), alarmAt.get()));
         if (isOriginPanel()) checkAlerts(core.active.get(), core.stabilizersValid.get());
@@ -509,10 +510,92 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         comparatorMode.set(o.comparatorMode.get());
     }
 
+    /**
+     * #655: bumped whenever a panel loads or goes (placed, broken, chunk load or unload), so each panel's cached origin
+     * is looked up again only after a screen may have changed.
+     */
+    private static int panelsChanged;
+    /** Seconds between full lookups even with no change seen (a panel turned by a wrench changes no block entity). */
+    static final int ORIGIN_RECHECK = 30;
+    private @Nullable BlockPos originAt;
+    private int originGen = -1, originAge;
+
+    /**
+     * {@link #originPanel()} for the once-a-second mirror (#655): the screen walk (up to 64 panels) runs again only when
+     * a panel loaded or went since, the cached origin is no longer a bottom-left panel facing this way, or every
+     * {@link #ORIGIN_RECHECK} seconds; otherwise it is one block-entity lookup.
+     */
+    TileCoreMonitor cachedOrigin() {
+        if (originAt != null && originGen == panelsChanged && originAge++ < ORIGIN_RECHECK
+                && LoadedLookup.isLoaded(level, originAt) && level.getBlockEntity(originAt) instanceof TileCoreMonitor o && !o.isRemoved()
+                && o.getBlockState().getValue(CoreMonitor.FACING) == getBlockState().getValue(CoreMonitor.FACING) && o.isOriginPanel())
+            return o;
+        TileCoreMonitor o = originPanel();
+        originWalks++;
+        originAt = o.worldPosition;
+        originGen = panelsChanged;
+        originAge = 0;
+        return o;
+    }
+
+    /** How many times {@link #cachedOrigin()} walked the screen, for the GameTest (#655). */
+    int originWalks;
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide()) panelsChanged++;
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && !level.isClientSide()) panelsChanged++;
+    }
+
     /** The panel that draws this screen (bottom-left); the settings screen always edits that one. */
     public TileCoreMonitor originPanel() {
         for (TileCoreMonitor p : connectedPanels(level, worldPosition)) if (p.isOriginPanel()) return p;
         return this;
+    }
+
+    /** #652: the core whose empty pylon set this panel last filled (a new core object after a chunk reload is filled again). */
+    private @Nullable java.lang.ref.WeakReference<TileEnergyCore> pylonsFilled;
+    /** How far a pylon reaches for its core on each axis (its search box: 18 blocks past its glass, 18 each way). */
+    static final int PYLON_REACH = 36;
+
+    /**
+     * #652: Draconic does not save a core's pylon set, and a pylon adds itself only while the core is on, so after a
+     * restart or chunk reload a core that is off has none: 0 pylons, an empty Pylons page and no flip. When the set is
+     * empty, fill it from the loaded pylons around the core that are bound to it: once per core object, or
+     * {@code again} (the Pylons page asks while the core is off, so a pylon whose chunk loaded later is found too).
+     */
+    private void fillPylons(TileEnergyCore core, boolean again) {
+        if (!core.pylons.isEmpty()) return;
+        if (!again && pylonsFilled != null && pylonsFilled.get() == core) return;
+        pylonsFilled = new java.lang.ref.WeakReference<>(core);
+        core.pylons.addAll(boundPylons(core));
+    }
+
+    /** The pylons in loaded chunks near {@code core} that are bound to it; never loads a chunk. */
+    public static List<BlockPos> boundPylons(TileEnergyCore core) {
+        List<BlockPos> out = new ArrayList<>();
+        if (!(core.getLevel() instanceof ServerLevel sl)) return out;
+        BlockPos c = core.getBlockPos();
+        for (int cx = (c.getX() - PYLON_REACH) >> 4; cx <= (c.getX() + PYLON_REACH) >> 4; cx++) {
+            for (int cz = (c.getZ() - PYLON_REACH) >> 4; cz <= (c.getZ() + PYLON_REACH) >> 4; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = sl.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                // a copy: getCore() may make a block entity, which would change the map while it is walked
+                for (BlockEntity be : List.copyOf(chunk.getBlockEntities().values())) {
+                    if (be instanceof TileEnergyPylon p && !p.isRemoved() && Math.abs(p.getBlockPos().getY() - c.getY()) <= PYLON_REACH
+                            && Math.abs(p.getBlockPos().getX() - c.getX()) <= PYLON_REACH && Math.abs(p.getBlockPos().getZ() - c.getZ()) <= PYLON_REACH
+                            && p.getCore() == core)
+                        out.add(p.getBlockPos().immutable());
+                }
+            }
+        }
+        return out;
     }
 
     private static void prunePylons(TileEnergyCore core) {
@@ -1016,6 +1099,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
             case MSG_PYLON_FLIP -> {
                 BlockPos pos = data.readPos();
                 TileEnergyCore core = findCore();
+                if (core != null) fillPylons(core, false); // #652
                 if (core != null && core.pylons.contains(pos) && LoadedLookup.blockEntity(core.getLevel(), pos) instanceof TileEnergyPylon pylon && pylon.getCore() == core) {
                     pylon.toggleMode();
                     Feedback.bar(player, TileEnergyPylon.modeText(pylon.ioMode.get()));
@@ -1119,6 +1203,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, com.bra
         if (core != null) {
             Level cl = core.getLevel();
             prunePylons(core);
+            fillPylons(core, !core.active.get()); // #652
             for (BlockPos pos : core.pylons) {
                 if (LoadedLookup.blockEntity(cl, pos) instanceof TileEnergyPylon p) {
                     rows.add(new PylonRow(pos, p.ioMode.get().canReceive(), p.lastTickRate()));

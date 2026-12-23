@@ -214,8 +214,7 @@ public final class LaserDrillStrip implements GuiProvider {
             active = LaserModules.active(s);
             kinds = LaserModules.kinds(s);
             switchable = kinds.stream().filter(LaserModules.Kind::switchable).toList();
-            var lvl = Minecraft.getInstance().level;
-            perBlock = s.getItem() instanceof LaserDrillItem d ? LaserModules.perBlock(s, d.tier, false, lvl == null ? null : lvl.dimension().identifier().toString()) : 0;
+            perBlock = s.getItem() instanceof LaserDrillItem d ? LaserModules.perBlock(s, d.tier, false) : 0;
             readOf = s;
             readAt = now;
         }

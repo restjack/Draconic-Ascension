@@ -81,6 +81,13 @@ moved here from the README (#475) as they were written there, without the Added 
   upgrade line names the crafting table's four ingots or fragments, and the core and seed show their charger upgrade;
   the whistle says "Called 1 companion" (#627).
 - JEI: the example companions in the upgrade recipe can no longer be let out, put in a charger or upgraded (#629).
+- Laser Drill Rift Link: the reach line no longer says "fee per item" for a Rift Vault, which never pays a fee (#643),
+  and a link in another dimension that the drill's tier can't reach now says it is out of reach and drops come to you
+  (#646). Small clean-ups in the link code (#644).
+- Core Monitor: the Pylons page and pylon count work again for a core that is off after a restart or chunk reload, and
+  its pylons can be flipped (#652). On a Monitor watching a reactor, the computer's `getEta()` now gives -1 (#653).
+  Panels of a big screen no longer search the whole screen every second (#655).
+- Fusion Conductor: Jade shows the speed line once while crafting, and none with no capacitor (#654).
 
 ## [1.12.0] - 2026-12-22
 
