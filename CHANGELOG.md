@@ -100,6 +100,9 @@ moved here from the README (#475) as they were written there, without the Added 
   takes only whole items that fit (an item too big for the room left is refused, not eaten for less), and feeds
   players whole items, the biggest that fits what they are missing. Food stored before this update comes back once as
   cooked beef and dried kelp, as before (#662).
+- Ward Crystal: the food store refuses food with special effects (golden apples, chorus fruit, spider eyes, rotten
+  flesh, raw chicken, pufferfish and the like), since feeding gives only hunger and saturation. Such food already in a
+  crystal stays there, is not fed to anyone, and drops as itself when the crystal is broken (#662).
 - Crystal Companion: sneak + right-click with an empty hand now opens its screen instead of picking it up; Pick up is a
   button there. Other players now need the server's PvP on to hurt a companion (#671).
 - Ward Crystal: sneak + right-click with an empty hand now asks first ("Sneak-click again within 3 s to reset this
