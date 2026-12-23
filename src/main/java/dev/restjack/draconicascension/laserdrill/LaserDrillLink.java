@@ -81,12 +81,12 @@ public final class LaserDrillLink {
             }
         }
 
-        /** "Chest at 12 64 -3" (and the dimension when it is not the player's). */
         /** #402: just the linked container's name ("Chest"), for the short summary line. */
         public Component shortName() {
             return name.isEmpty() ? Component.translatable("msg.draconicascension.laser_drill.link.container") : Component.translatable(name);
         }
 
+        /** "Chest at 12 64 -3" (and the dimension when it is not the player's). */
         public Component describe(@Nullable String playerDimension) {
             BlockPos p = blockPos();
             Component what = name.isEmpty() ? Component.translatable("msg.draconicascension.laser_drill.link.container") : Component.translatable(name);
@@ -185,7 +185,7 @@ public final class LaserDrillLink {
                 else broke = true;
             }
         }
-        return new Result(left, left.isEmpty() ? Status.SENT : full ? Status.FULL : broke ? Status.NO_POWER : Status.FULL);
+        return new Result(left, left.isEmpty() ? Status.SENT : full || !broke ? Status.FULL : Status.NO_POWER);
     }
 
     /** The linked container's items and why there are none (SENT: reachable and allowed). */

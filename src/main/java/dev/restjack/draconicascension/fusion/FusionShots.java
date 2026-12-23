@@ -90,10 +90,8 @@ public final class FusionShots {
             tile.batchLeft.set(2);
             tile.powering.set(true);
             int tier = tile.tier();
-            tile.status.set(Component.empty()
-                    .append(Component.translatable("fusion_status.draconicevolution.charging", 40.0).withStyle(ChatFormatting.GREEN))
-                    .append(Component.literal("\nSpeed " + TileFusionConductor.speed(tier) + "x, energy "
-                            + TileFusionConductor.trim(TileFusionConductor.energyFactor(tier)) + "x").withStyle(ChatFormatting.DARK_PURPLE)));
+            tile.status.set(TileFusionConductor.withSpeed(
+                    Component.translatable("fusion_status.draconicevolution.charging", 40.0).withStyle(ChatFormatting.GREEN), tier));
             tile.progress.set(0.4F);
             tile.statusState.set(StatusState.WORKING.id);
             put(tile, 0, DEContent.INGOT_DRACONIUM_AWAKENED.get().getDefaultInstance().copyWithCount(18));

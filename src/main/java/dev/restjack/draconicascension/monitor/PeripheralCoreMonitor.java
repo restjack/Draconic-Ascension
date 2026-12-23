@@ -111,14 +111,12 @@ public class PeripheralCoreMonitor implements IPeripheral {
     @LuaFunction(mainThread = true)
     public final boolean stabilizersValid() throws LuaException { check(); return t().stabilizersOk.get(); }
 
-    /** Seconds until full (net > 0) or empty (net < 0); -1 if not changing or unlimited. */
+    /** Seconds until full (net > 0) or empty (net < 0); -1 if not changing, unlimited, or on a reactor monitor (#653). */
     @LuaFunction(mainThread = true)
     public final double getEta() throws LuaException {
         check();
-        long net = t().input.get() - t().output.get();
-        if (net == 0 || t().unlimited.get()) return -1;
-        long left = net > 0 ? t().capacity.get() - t().stored.get() : t().stored.get();
-        return left / (double) Math.abs(net) / 20D;
+        TileCoreMonitor m = t();
+        return CoreMonitorLogic.eta(m.watch(), m.unlimited.get(), m.stored.get(), m.capacity.get(), m.input.get() - m.output.get());
     }
 
     @LuaFunction(mainThread = true)

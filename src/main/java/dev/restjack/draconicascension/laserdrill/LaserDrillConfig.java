@@ -119,27 +119,31 @@ public final class LaserDrillConfig {
                             "The container's area must be loaded either way; the link never loads a chunk. Rift Vaults follow linkVaultAnywhere.")
                     .defineEnum("linkDimensions", x.linkDimensions()[t]);
             LINK_VAULT_ANYWHERE[t] = B.comment("Rift Link module: a linked Rift Vault is reached from anywhere, in any dimension, for no fee.",
-                    "false = a Rift Vault is only reached within linkRange, like a chest.").define("linkVaultAnywhere", x.vaultAnywhere()[t]);
+                    "false = a Rift Vault follows the chest rules (linkDimensions, linkRange), still with no fee.").define("linkVaultAnywhere", x.vaultAnywhere()[t]);
             PING_RANGE[t] = B.comment("Ore Ping module: how far it finds ores, in blocks.").defineInRange("orePingRange", x.pingRange()[t], 1, 48);
             B.pop();
         }
         LaserDrillMath.ModuleCosts c = LaserDrillMath.ModuleCosts.DEFAULT;
         B.comment("Energy for active modules: each module that is in the drill and switched on adds this many percent of the drill's",
                 "energy a block. Efficiency modules then take their share off the total. A module switched off on the settings strip costs nothing.").push("moduleCost");
-        String[] tiers = {"Drake", "Wyvern", "Draconic", "Chaotic"};
-        String[] range = {"rangeDrake", "rangeWyvern", "rangeDraconic", "rangeChaotic"}, fortune = {null, "fortuneWyvern", "fortuneDraconic", "fortuneChaotic"};
+        // display names and key suffixes, from TIER_NAMES ("drake" -> "Drake") so they can't drift from it
+        String[] tiers = new String[LaserDrillMath.TIERS];
+        for (int t = 0; t < tiers.length; t++)
+            tiers[t] = Character.toUpperCase(LaserDrillMath.TIER_NAMES[t].charAt(0)) + LaserDrillMath.TIER_NAMES[t].substring(1);
         for (int t = 0; t < LaserDrillMath.TIERS; t++) {
-            COST_RANGE[t] = B.comment(tiers[t] + " Laser Range module, each.").defineInRange(range[t], c.range()[t], 0, 1000);
-            if (t > 0) COST_FORTUNE[t] = B.comment(tiers[t] + " Fortune module.").defineInRange(fortune[t], c.fortune()[t], 0, 1000);
+            String range = "range" + tiers[t], fortune = "fortune" + tiers[t]; // rangeDrake, fortuneWyvern, ...
+            COST_RANGE[t] = B.comment(tiers[t] + " Laser Range module, each.").defineInRange(range, c.range()[t], 0, 1000);
+            if (t > 0) COST_FORTUNE[t] = B.comment(tiers[t] + " Fortune module.").defineInRange(fortune, c.fortune()[t], 0, 1000);
         }
         COST_SILK = B.comment("Silk Touch module.").defineInRange("silkTouch", c.silk(), 0, 1000);
         COST_SMELT = B.comment("Laser Smelt module.").defineInRange("smelt", c.smelt(), 0, 1000);
         COST_MAGNET = B.comment("Laser Magnet module (Magnet on).").defineInRange("laserMagnet", c.magnet(), 0, 1000);
         COST_XP = B.comment("Laser XP module.").defineInRange("xp", c.xp(), 0, 1000);
-        String[] link = {"riftLinkDrake", "riftLinkWyvern", "riftLinkDraconic", "riftLinkChaotic"};
-        for (int t = 0; t < LaserDrillMath.TIERS; t++)
+        for (int t = 0; t < LaserDrillMath.TIERS; t++) {
+            String link = "riftLink" + tiers[t]; // riftLinkDrake, ...
             COST_RIFT_LINK[t] = B.comment("Laser Rift Link module in a " + tiers[t] + " drill while it sends drops (Chest on, linked), in any dimension or to a Rift Vault.")
-                    .defineInRange(link[t], c.riftLink()[t], 0, 1000);
+                    .defineInRange(link, c.riftLink()[t], 0, 1000);
+        }
         COST_FILTER = B.comment("Filter module (Filter on).").defineInRange("filter", c.filter(), 0, 1000);
         COST_SHEARS = B.comment("Shears module (#416).").defineInRange("shears", c.shears(), 0, 1000);
         COST_SPEED = B.comment("Draconic Speed module, each.").defineInRange("speedModule", c.speed(), 0, 1000);

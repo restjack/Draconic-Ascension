@@ -317,7 +317,33 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         Component base = core.userStatus.get() == null ? Component.empty() : core.userStatus.get();
         int tier = tier();
         if (tier == 0 || !powerInjectors.get()) return base;
-        return Component.empty().append(base).append(Component.literal("\nSpeed " + speed(tier) + "x, energy " + trim(energyFactor(tier)) + "x").withStyle(ChatFormatting.DARK_PURPLE));
+        return withSpeed(base, tier);
+    }
+
+    /**
+     * The speed line for a capacitor of {@code tier} ("Speed 4x, energy 16x"), from the lang file so the screen, Jade
+     * and computers share one text; null with no capacitor (tier 0), where "Speed 1x" says nothing (#654).
+     */
+    public static @Nullable Component speedLine(int tier) {
+        if (tier <= 0) return null;
+        return Component.translatable("screen.draconicascension.fusion_conductor.speed", speed(tier), trim(energyFactor(tier)))
+                .withStyle(ChatFormatting.DARK_PURPLE);
+    }
+
+    /** A craft status with the speed line on a line of its own after it (the last part starts with "\n"). */
+    public static Component withSpeed(Component base, int tier) {
+        Component line = speedLine(tier);
+        if (line == null) return base;
+        return Component.empty().append(base).append(Component.literal("\n").withStyle(ChatFormatting.DARK_PURPLE).append(line));
+    }
+
+    /** The status without the speed line {@link #withSpeed} added (the screen and Jade show their own, #654). */
+    public static Component withoutSpeed(Component c) {
+        List<Component> sib = c.getSiblings();
+        if (sib.isEmpty() || !sib.get(sib.size() - 1).getString().startsWith("\n")) return c;
+        net.minecraft.network.chat.MutableComponent out = c.plainCopy().setStyle(c.getStyle());
+        for (int i = 0; i < sib.size() - 1; i++) out.append(sib.get(i));
+        return out;
     }
 
     public static String trim(double v) {

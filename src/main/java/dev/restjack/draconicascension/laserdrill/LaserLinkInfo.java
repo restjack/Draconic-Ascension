@@ -78,14 +78,14 @@ public final class LaserLinkInfo {
     /**
      * The reach's key (#608 round 2): "anywhere" (a vault the tier reaches anywhere); for a container "this dimension",
      * "any dimension (fee per item)" or "any dimension"; with a server's distance limit "N blocks" (same dimension
-     * only) or "N blocks, or another dimension".
+     * only) or "N blocks, or another dimension". #643: a Rift Vault never pays the fee, so it gets the no-fee words.
      */
     public static String rangeKey(LaserDrillMath.Extras x, int tier, boolean vault) {
         if (vault && LaserDrillMath.vaultAnywhere(x, tier)) return REACH + "range.anywhere";
         boolean limited = LaserDrillMath.limit(x, tier) > 0;
         return REACH + switch (LaserDrillMath.dimensions(x, tier)) {
             case SAME -> limited ? "range.blocks" : "range.dimension";
-            case ANY_WITH_FEE -> limited ? "range.blocks_any_fee" : "range.any_fee";
+            case ANY_WITH_FEE -> vault ? (limited ? "range.blocks_any" : "range.any") : limited ? "range.blocks_any_fee" : "range.any_fee";
             case ANY -> limited ? "range.blocks_any" : "range.any";
         };
     }
