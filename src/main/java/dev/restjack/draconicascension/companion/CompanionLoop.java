@@ -128,7 +128,7 @@ public final class CompanionLoop {
         core.setItem(stack(SEED, data.withGen(gen, 0F)));
         level.sendParticles(ParticleTypes.GLOW, at.x, at.y + 0.3, at.z, 20, 0.3, 0.3, 0.3, 0.05);
         level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.3, at.z, 10, 0.2, 0.4, 0.2, 0.03);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 1.0F, 1.2F);
+        level.playSound(null, at.x, at.y, at.z, CompanionSounds.SEED.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.BREWING_STAND_BREW, SoundSource.NEUTRAL, 0.8F, 1.4F);
         return true;
     }
@@ -139,7 +139,7 @@ public final class CompanionLoop {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_CLUSTER.defaultBlockState()), at.x, y, at.z, 40, 0.35, 0.35, 0.35, 0.2);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACKSTONE.defaultBlockState()), at.x, y, at.z, 15, 0.3, 0.3, 0.3, 0.15);
         level.sendParticles(ParticleTypes.END_ROD, at.x, y, at.z, 8, 0.3, 0.3, 0.3, 0.08);
-        level.playSound(null, at.x, y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.NEUTRAL, 1.2F, 0.8F);
-        level.playSound(null, at.x, y, at.z, SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 1.0F, 0.9F);
+        // the amethyst break is the creature's own death sound (CompanionSounds.DEATH); this is the shards scattering
+        level.playSound(null, at.x, y, at.z, CompanionSounds.SHATTER.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
     }
 }

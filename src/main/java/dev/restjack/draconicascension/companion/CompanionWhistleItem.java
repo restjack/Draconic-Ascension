@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -49,7 +48,7 @@ public class CompanionWhistleItem extends Item {
         }
         Calls c = call(sl.getServer(), player);
         player.getCooldowns().addCooldown(stack, CompanionRules.WHISTLE_COOLDOWN);
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 1.8F);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), CompanionSounds.WHISTLE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         String k = "msg.draconicascension.companion_whistle.";
         if (c.called() + c.stays() + c.otherDimension() + c.unloaded() + c.noRoom() == 0) {
             Feedback.bar(player, Feedback.Kind.INFO, k + "none");

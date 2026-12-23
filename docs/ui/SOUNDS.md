@@ -1,7 +1,7 @@
 # DA sounds (#140)
 
 Every sound DA plays, as the base for the volume and repeat check. DA ships **no sound files**: every sound is
-vanilla, played through vanilla or Brandon's Core, or one of DA's sound events (the Rift Vault's, the Weave's, the Laser Drill's hum), which point at vanilla
+vanilla, played through vanilla or Brandon's Core, or one of DA's sound events (the Rift Vault's, the Weave's, the Laser Drill's hum, the Crystal Companion's), which point at vanilla
 sounds (`assets/draconicascension/sounds.json`).
 
 Shared set: `ui.UiSounds` (#140) holds the click, the alarm bell and the repeat gap. `UiSoundsFilesTest` fails the
@@ -65,16 +65,24 @@ why.
 | Launch Pad launch (#357) | `LaunchPadBlock` | `entity.breeze.jump` + `block.amethyst_block.chime` | 0.7 / 0.9-1.3 and 0.4 / 1.2-1.6 by strength | once per launch; the same entity waits `cooldownTicks` (10) |
 | Launch Pad short of power (#357) | `LaunchPadBlock` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per entity standing on it |
 | Elevator Crystal trip (#358) | `ElevatorBlock` via `UiSounds.whoosh` | the teleport whoosh + `block.amethyst_block.chime` | whoosh as shared; chime 0.4 / 1.5 up, 1.1 down | at both ends, once per trip; the same player waits `cooldownTicks` (10) |
-| Crystal Companion let out (#613) | `CompanionItem` | `block.amethyst_block.resonate` | 1 / 1 | once per place |
-| Crystal Companion picked up (#613) | `CrystalCompanion` | `block.amethyst_block.chime` | 1 / 1.2 | once per pick-up |
+| Crystal Companion ambient (#613 polish) | `CrystalCompanion.getAmbientSound` | `entity.crystal_companion.ambient` (amethyst chime) | 0.4 / 1.2, times the tier pitch (all its own sounds: Draconium 1, Wyvern 0.93, Draconic 0.86, Chaos 0.79) | rare: at least 20 s apart (`CompanionRules.AMBIENT_INTERVAL`, vanilla mobs 4 s), then a random wait |
+| Crystal Companion hurt (#613 polish) | `CrystalCompanion.getHurtSound` | `entity.crystal_companion.hurt` (amethyst block hit or cluster hit, at random) | 0.8 / 1.1 and 0.8 / 1, tier pitch | once per hit (vanilla's hurt rules) |
+| Crystal Companion shatters (#613 part 3, polish) | `CrystalCompanion.deathSoundFor`, `CompanionLoop.shatter` | `entity.crystal_companion.death` (amethyst cluster break) + `entity.crystal_companion.shatter` (glass break) | 1 / 0.8 and 0.8 / 0.9, tier pitch on the first | once per death; none before a last stand (#618) |
+| Crystal Companion steps (#613 polish) | `CrystalCompanion.playStepSound` | `entity.crystal_companion.step` (amethyst cluster step) | 0.15 / 1.2, tier pitch | per step, like a wolf's |
+| Crystal Companion let out (#613) | `CompanionItem` | `entity.crystal_companion.place` (amethyst resonate) | 0.8 / 1, tier pitch | once per place |
+| Crystal Companion picked up (#613) | `CrystalCompanion` | `entity.crystal_companion.pick_up` (amethyst chime) | 0.9 / 1.2, tier pitch | once per pick-up |
+| Crystal Companion fed an amethyst shard (#613 part 3) | `CrystalCompanion` | `entity.crystal_companion.eat` (amethyst chime) | 0.8 / 1.6, tier pitch | once per shard |
+| Crystal Companion role set (#613 part 2) | `CrystalCompanion` | `entity.crystal_companion.role` (amethyst chime) | 0.9 / 0.8 Fighter, 1.4 the others, tier pitch | once per role change |
+| Crystal Companion last stand (#613 part 5) | `CrystalCompanion.tryLastStand` | `entity.crystal_companion.last_stand` (amethyst resonate, carries 24 blocks) + `block.beacon.power_select` | 1.5 (sounds.json 1) / 0.7, tier pitch; 1 / 1.6 | once per last stand (once a day) |
 | Crystal Companion shakes off water (#613) | `CrystalCompanion` | `entity.wolf.shake` | the wolf's volume / 1.1-1.3 | once per shake, after leaving water |
-| Crystal Companion shatters (#613 part 3) | `CompanionLoop` | `block.amethyst_cluster.break` + `block.glass.break` | 1.2 / 0.8 and 1 / 0.9 | once per death |
-| Crystal Companion fed an amethyst shard (#613 part 3) | `CrystalCompanion` | `block.amethyst_block.chime` | 1 / 1.6 | once per shard |
-| Core turns into a seed in water with glowstone (#613 part 3) | `CompanionLoop` | `block.amethyst_block.resonate` + `block.brewing_stand.brew` | 1 / 1.2 and 0.8 / 1.4 | once per ritual |
-| Companion Charger: seed put in, taken out, companion regrown (#613 part 3) | `CompanionChargerTile` | `block.amethyst_block.place`; `block.amethyst_block.hit`; `block.amethyst_block.resonate` + `block.beacon.power_select` | 1 / 1; 1 / 1; 1.2 / 0.9 and 0.8 / 1.5 | once per use; once per regrowth |
-| Collector puts an item away, takes an XP orb, gives its XP to its owner (#613 part 4) | `CompanionWork` | `entity.item.pickup`; `entity.experience_orb.pickup` | 0.3 / 1.2; 0.2 / 1.4; 0.3 / 1 | once per item or orb; once when the owner comes near |
-| Companion Whistle used (#613 part 6) | `CompanionWhistleItem` | `block.amethyst_block.resonate` | 1 / 1.8 | once per call (2 s cooldown) |
-| Crystal Companion dyed, washed, arrives at a whistle call (#613 part 6) | `CrystalCompanion` | `item.dye.use`; `item.bucket.empty`; `block.amethyst_block.chime` | 1 / 1; 1 / 1; 1 / 1.5 | once per dye or call |
+| Core turns into a seed in water with glowstone (#613 part 3) | `CompanionLoop` | `item.companion_core.seed` (amethyst resonate) + `block.brewing_stand.brew` | 1 / 1.2 and 0.8 / 1.4 | once per ritual |
+| Companion Charger: seed put in, taken out, upgrade started (#613 part 3, 5) | `CompanionChargerTile` | `block.companion_charger.insert` (amethyst place); `remove` (amethyst hit); `upgrade` (amethyst resonate) | 0.9 / 1; 0.9 / 1; 1 / 1.4 | once per use |
+| Companion Charger: companion regrown, upgrade done (#613 part 3, 5) | `CompanionChargerTile` | `block.companion_charger.regrown` (amethyst resonate) + `block.beacon.power_select`; upgrade done adds `block.companion_charger.upgraded` (amethyst chime) + `entity.player.levelup` | 1.2 (sounds.json 1) / 0.9 and 0.8 / 1.5; 1 / 0.8 and 0.5 / 1.2; the companion's tier pitch on the amethyst ones | once per regrowth |
+| Farmer harvests, Collector puts an item away or takes an XP orb (#613 part 4, polish) | `CompanionWork.workSound` | `entity.crystal_companion.farm` (medium amethyst bud place); `entity.crystal_companion.collect` (small amethyst bud place) | 0.35 / 1.2; 0.35 / 1.4, tier pitch (the crop's own break sound plays too) | at most once each 2 s per companion (`CompanionRules.WORK_SOUND_GAP`); was an item pick-up sound per item |
+| Collector gives its XP to its owner (#613 part 6) | `CompanionWork` | `entity.experience_orb.pickup` | 0.3 / 1 | once when the owner comes near |
+| Companion Whistle used (#613 part 6) | `CompanionWhistleItem` | `item.companion_whistle.use` (amethyst resonate) | 1 / 1.8 | once per call (2 s cooldown) |
+| Crystal Companion dyed, washed (#613 part 6) | `CrystalCompanion` | `item.dye.use`; `item.bucket.empty` | 1 / 1 | once per dye |
+| Crystal Companion arrives at a whistle call (#613 part 6) | `CrystalCompanion.callTo` | `entity.crystal_companion.arrive` (amethyst chime) | 0.9 / 1.5, tier pitch | once per call |
 | Elevator Crystal refused (#358) | `ElevatorBlock` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per player |
 | Chaos Lance shot (#374) | `ChaosLanceItem` | `block.beacon.power_select` at the player + `block.amethyst_block.resonate` where the beam stops | 0.5 / 1.4-1.85 by tier; 0.5 / 1.6 | once per shot; the same player waits `cooldownTicks` (20) |
 | Chaos Lance short of charge (#374) | `ChaosLanceItem` | `block.dispenser.fail` | 0.4 / 1.4 | at most once a second per player |
@@ -136,3 +144,6 @@ Vanilla sound types on the blocks; not changed here.
 11. Laser Drill (#403): a 7x7 dig plays one break sound, a bit louder than one block, not a stream; a second player
     near hears one sound per dig too. Mute on the Volume slice silences breaks, hum, fizzle and pings; unmute brings
     both levels back.
+12. Crystal Companion (#613 polish): the ambient chime at 0.4, no more than once every 20 s or so; a Chaos companion
+    sounds clearly deeper than a Draconium one; a Farmer at a big ripe field or a Collector at an item stream gives one
+    soft tick every 2 s, not a stream; footsteps on stone are heard close up only.
