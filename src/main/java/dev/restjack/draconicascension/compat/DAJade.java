@@ -128,12 +128,13 @@ public class DAJade implements IWailaPlugin {
             var ops = accessor.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
             Component status = f.get("status") == null ? Component.empty()
                     : ComponentSerialization.CODEC.parse(ops, f.get("status")).result().orElse(Component.empty());
-            for (String line : status.getString().split("\n")) if (!line.isBlank()) tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY)); // already translated
+            // #654: the craft status without its speed line; the speed line comes once, below
+            for (String line : TileFusionConductor.withoutSpeed(status).getString().split("\n"))
+                if (!line.isBlank()) tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY)); // already translated
             tooltip.add(JadeLines.stored(f.getLongOr("stored", 0), f.getLongOr("max", 0)));
-            int tier = f.getIntOr("tier", 0);
-            // the screen's speed line (capacitor tooltip)
-            tooltip.add(Component.translatable("screen.draconicascension.fusion_conductor.speed", TileFusionConductor.speed(tier),
-                    TileFusionConductor.trim(TileFusionConductor.energyFactor(tier))).withStyle(ChatFormatting.DARK_PURPLE));
+            // the screen's speed line (capacitor tooltip); none with no capacitor
+            Component speed = TileFusionConductor.speedLine(f.getIntOr("tier", 0));
+            if (speed != null) tooltip.add(speed);
             if (!f.getBooleanOr("power", true))
                 tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.injectors_off").withStyle(ChatFormatting.DARK_PURPLE));
             if (f.contains("lock")) tooltip.add(Component.translatable("jade.draconicascension.fusion_conductor.lock", BuiltInRegistries.ITEM.getValue(

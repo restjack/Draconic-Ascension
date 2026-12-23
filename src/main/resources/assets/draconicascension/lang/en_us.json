@@ -3122,7 +3122,7 @@
   "msg.draconicascension.laser_drill.reach.now.maybe_unloaded": "%s blocks away, only if its area is loaded (a Rift Vault works from anywhere)",
   "msg.draconicascension.laser_drill.reach.now.elsewhere": "in another dimension, only if its area is loaded (a Rift Vault works from anywhere)",
   "msg.draconicascension.laser_drill.reach.now.too_far": "out of range, %s blocks away",
-  "msg.draconicascension.laser_drill.reach.now.other_dimension": "in another dimension",
+  "msg.draconicascension.laser_drill.reach.now.other_dimension": "in another dimension, out of reach (drops come to you)",
   "draconicascension.configuration.linkVaultAnywhere": "Rift Link reaches a Rift Vault anywhere",
   "draconicascension.configuration.linkDimensions": "Rift Link dimensions",
   "screen.draconicascension.laser_drill_wheel.value.unlinked": "not linked",

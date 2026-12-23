@@ -57,6 +57,8 @@ class LaserLinkMigrationTest {
         assertEquals(ranges(0, 0, 0, 0), r);
         assertEquals(ranges("ANY_WITH_FEE", "SAME", "ANY_WITH_FEE", "ANY"), d, "Chaotic's -1 was its default: no fee now");
         assertTrue(LaserLinkMigration.logLine(m).contains("ANY_WITH_FEE"));
+        assertFalse(LaserLinkMigration.logLine(m).contains("from the old default"), "#644: -1 was not the old default on Drake");
+        assertTrue(LaserLinkMigration.logLine(m).contains("the old default, or -1"));
     }
 
     @Test

@@ -228,4 +228,15 @@ class CoreMonitorLogicTest {
         assertEquals(15, CoreMonitorLogic.signal(code, 50, 10, 0, true, true));
         assertEquals(0, CoreMonitorLogic.signal(code, 50, 10, 0, true, false));
     }
+
+    @Test
+    void etaIsMinusOneForAReactor() {
+        // #653: a reactor's numbers are saturation, generation and field input, so there is no time to full
+        assertEquals(-1, CoreMonitorLogic.eta(CoreMonitorLogic.WATCH_REACTOR, false, 100, 1000, 20));
+        assertEquals(-1, CoreMonitorLogic.eta(CoreMonitorLogic.WATCH_REACTOR, false, 100, 1000, -20));
+        assertEquals(45.0 / 20, CoreMonitorLogic.eta(CoreMonitorLogic.WATCH_CORE, false, 100, 1000, 20), 1e-9, "900 to go at 20 a tick");
+        assertEquals(5.0 / 20, CoreMonitorLogic.eta(CoreMonitorLogic.WATCH_COMPACT, false, 100, 1000, -20), 1e-9, "100 left at 20 a tick");
+        assertEquals(-1, CoreMonitorLogic.eta(CoreMonitorLogic.WATCH_CORE, false, 100, 1000, 0), "not changing");
+        assertEquals(-1, CoreMonitorLogic.eta(CoreMonitorLogic.WATCH_CORE, true, 100, 1000, 20), "unlimited");
+    }
 }

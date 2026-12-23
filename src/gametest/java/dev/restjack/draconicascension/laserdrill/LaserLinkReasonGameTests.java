@@ -137,14 +137,13 @@ public final class LaserLinkReasonGameTests {
                     LaserDrillLink.Status.UNLOADED, "Chaotic: a chest whose area isn't loaded still isn't reached");
 
             // power a block while linked, by drill tier (the live config's numbers)
-            String dim = h.getLevel().dimension().identifier().toString();
             int[] pct = LaserDrillConfig.moduleCosts().riftLink();
             for (int t = 0; t < 4; t++) {
                 ItemStack d = drillWith(t, "drake_laser_rift_link");
-                long plain = LaserModules.perBlock(d, t, false, dim);
+                long plain = LaserModules.perBlock(d, t, false);
                 d.set(LaserDrills.LINK.get(), link);
                 long base = LaserDrillMath.cost(LaserDrillConfig.tuning(), t, false);
-                h.assertValueEqual(LaserModules.perBlock(d, t, false, dim), LaserDrillMath.perBlock(base, pct[t], 0), "tier " + t + " linked");
+                h.assertValueEqual(LaserModules.perBlock(d, t, false), LaserDrillMath.perBlock(base, pct[t], 0), "tier " + t + " linked");
                 h.assertValueEqual(plain, LaserDrillMath.perBlock(base, 0, 0), "tier " + t + " not linked");
             }
             chest.clearContent();

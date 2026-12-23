@@ -593,10 +593,9 @@ public final class LaserModules {
     /**
      * The active modules that cost a share of every block: Range per module tier, Fortune, Silk Touch, Smelt, Magnet,
      * XP, #416 Shears, Rift Link (only while it sends: Chest on and linked; #608 round 2: priced by the drill's tier, the same in
-     * every dimension), Filter and Draconic Speed. {@code dimension}: the player's (null: same as the link; no longer
-     * changes the price).
+     * every dimension), Filter and Draconic Speed.
      */
-    public static LaserDrillMath.Load load(ItemStack stack, @Nullable ModuleHost host, Fitted active, @Nullable String dimension) {
+    public static LaserDrillMath.Load load(ItemStack stack, @Nullable ModuleHost host, Fitted active) {
         if (host == null) return LaserDrillMath.Load.NONE;
         int[] range = new int[4];
         if (active.rangeBonus() > 0)
@@ -620,12 +619,12 @@ public final class LaserModules {
     }
 
     /** #400: OP a block costs this drill now (0 in creative, #401 0 for the Creative drill): base, active modules, Efficiency last. */
-    public static long perBlock(ItemStack stack, int tier, boolean creative, @Nullable String dimension) {
+    public static long perBlock(ItemStack stack, int tier, boolean creative) {
         if (creative || LaserDrillBuiltIn.is(stack)) return 0;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             Fitted a = active(stack, host);
             return LaserDrillMath.perBlock(LaserDrillMath.cost(LaserDrillConfig.tuning(), tier, false),
-                    LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), load(stack, host, a, dimension)), a.efficiency());
+                    LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), load(stack, host, a)), a.efficiency());
         }
     }
 

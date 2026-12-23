@@ -135,7 +135,7 @@ public final class LaserModuleGameTests {
             h.assertTrue(LaserModules.fitted(drillWith(tier, "drake_laser_muffler")).muffler(), "fits the tier " + tier + " drill");
         ItemStack stack = drillWith(0, "drake_laser_muffler");
         h.assertTrue(LaserModules.active(stack).muffler(), "on when fitted");
-        h.assertValueEqual(LaserModules.perBlock(stack, 0, false, null), LaserModules.perBlock(drillWith(0), 0, false, null), "no energy a block");
+        h.assertValueEqual(LaserModules.perBlock(stack, 0, false), LaserModules.perBlock(drillWith(0), 0, false), "no energy a block");
         FakePlayer p = player(h, stack);
         BlockPos at = new BlockPos(4, 2, 4);
         h.setBlock(at, Blocks.STONE);
@@ -229,11 +229,11 @@ public final class LaserModuleGameTests {
         h.assertValueEqual(dropsOf(h, p, stack, Blocks.SHORT_GRASS), List.of("minecraft:short_grass"), "grass (the tag)");
         h.assertValueEqual(dropsOf(h, p, stack, Blocks.STONE), List.of("minecraft:cobblestone"), "stone as before");
 
-        long with = LaserModules.perBlock(stack, 0, false, null), without = LaserModules.perBlock(plain, 0, false, null);
+        long with = LaserModules.perBlock(stack, 0, false), without = LaserModules.perBlock(plain, 0, false);
         h.assertValueEqual(with, Math.round(without * 1.05), "+5% a block");
         h.assertTrue(LaserModules.setOn(stack, LaserModules.SHEARS, false), "switches off");
         h.assertTrue(!LaserModules.active(stack).shears(), "reads off");
-        h.assertValueEqual(LaserModules.perBlock(stack, 0, false, null), without, "off costs nothing");
+        h.assertValueEqual(LaserModules.perBlock(stack, 0, false), without, "off costs nothing");
         h.assertValueEqual(dropsOf(h, p, stack, Blocks.COBWEB), List.of("minecraft:string"), "off: string again");
         h.succeed();
     }

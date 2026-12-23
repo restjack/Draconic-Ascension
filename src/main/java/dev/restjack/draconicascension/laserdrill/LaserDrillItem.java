@@ -292,11 +292,10 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
         boolean ender = false, junk = false;
         LaserModules.Fitted fitted;
         LaserDrillMath.Load load;
-        String dim = level.dimension().identifier().toString();
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             // #400: what is fitted and switched on; a module switched off does nothing and costs nothing
             fitted = LaserModules.active(stack, host);
-            load = LaserModules.load(stack, host, fitted, dim);
+            load = LaserModules.load(stack, host, fitted);
             if (host != null) {
                 if (LaserModules.deOn(stack, host, ModuleTypes.AOE)) aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
                 if (host.hasInt(SIZE_PROP)) setting = host.getInt(SIZE_PROP).getValue();
@@ -1131,11 +1130,10 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
         // #400: the energy a block with the active modules, and how it is made up when modules change it
         long base = LaserDrillMath.cost(u, tier, false);
-        String dim = context.level() == null ? null : context.level().dimension().identifier().toString();
         int extra, eff;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             LaserModules.Fitted a = LaserModules.active(stack, host);
-            extra = LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), LaserModules.load(stack, host, a, dim));
+            extra = LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), LaserModules.load(stack, host, a));
             eff = Math.min(LaserDrillMath.MAX_EFFICIENCY, a.efficiency());
         }
         if (everything) { // #401

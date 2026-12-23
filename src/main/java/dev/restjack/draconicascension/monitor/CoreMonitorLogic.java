@@ -155,6 +155,17 @@ public final class CoreMonitorLogic {
 
     /** What a Monitor watches, saved as the byte "watch": 0 for every monitor saved before #107; 3 Reactor since #15. */
     public static final int WATCH_CORE = 0, WATCH_COMPACT = 1, WATCH_RIFT = 2, WATCH_REACTOR = 3;
+
+    /**
+     * Seconds until full ({@code net} > 0) or empty ({@code net} < 0) for the computer's getEta(); -1 when not changing,
+     * unlimited, or (#653) for a reactor, whose numbers are saturation, generation and field input, not a store (the
+     * screen shows no time for a reactor either).
+     */
+    public static double eta(int watch, boolean unlimited, long stored, long capacity, long net) {
+        if (watch == WATCH_REACTOR || net == 0 || unlimited) return -1;
+        long left = net > 0 ? capacity - stored : stored;
+        return left / (double) Math.abs(net) / 20D;
+    }
     /** Lang key ends and peripheral words, by watch. */
     public static final String[] WATCH_IDS = {"energy_core", "compact_core", "rift", "reactor"};
 
