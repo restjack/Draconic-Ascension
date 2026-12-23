@@ -87,7 +87,7 @@ final class QuarryRestorePass {
                     BlockPos p = pos.immutable();
                     ItemStack tool = QuarryWorld.tool(sl, m.fortune(), m.silk(), m.shears() && dev.restjack.draconicascension.laserdrill.LaserShears.shearable(bs));
                     List<ItemStack> drops = new ArrayList<>(QuarryWorld.drops(sl, p, bs, as, tool));
-                    tile.breakFx(sl, 0, p, bs);
+                    tile.mining.breakFx(sl, 0, p, bs);
                     sl.removeBlock(p, false);
                     if (cost > 0) tile.energy.modifyEnergyStored(-cost);
                     tile.mined.set(tile.mined.get() + 1);
@@ -137,7 +137,7 @@ final class QuarryRestorePass {
             if (cost > 0 && tile.energy.getOPStored() < cost) return State.NO_POWER;
             BlockPos p = q.immutable();
             for (ItemStack d : QuarryWorld.drops(sl, p, bs, as, QuarryWorld.tool(sl, m.fortune(), m.silk(), false))) tile.dropped(m, d);
-            tile.breakFx(sl, 0, p, bs); // #526
+            tile.mining.breakFx(sl, 0, p, bs); // #526
             sl.removeBlock(p, false);
             if (cost > 0) tile.energy.modifyEnergyStored(-cost);
             it.remove();
@@ -216,7 +216,7 @@ final class QuarryRestorePass {
             // #577: the edge seals left stay known until the piece is filled back (where the water was, they go then)
             c.index = i; // the cursor stepped on (Cursor.nextChunk): it stays on the piece, so its chunk stays held
             c.top = QuarryMath.Cursor.UNSET;
-            if (!tile.extraHeads.isEmpty()) tile.stripFillStart(part, i); // #595: each head fills back the strip it mined
+            if (!tile.extraHeads.isEmpty()) tile.mining.stripFillStart(part, i); // #595: each head fills back the strip it mined
             else {
                 tile.headRestore[h] = i;
                 tile.headRestoreY[h] = Integer.MIN_VALUE;
@@ -236,7 +236,7 @@ final class QuarryRestorePass {
         int i = tile.headRestore[h];
         Part part = pl.part(i);
         int[] cols = tile.records.get(i);
-        boolean shared = tile.stripFill();
+        boolean shared = tile.mining.stripFill();
         if (cols == null) { // nothing kept (the controller moved): on
             if (shared) { // #595: for every head of the piece, once
                 for (int g = 0; g < tile.headRestore.length; g++) if (tile.headRestore[g] == i) tile.headRestore[g] = -1;
