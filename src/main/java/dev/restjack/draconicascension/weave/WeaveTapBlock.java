@@ -51,9 +51,9 @@ public class WeaveTapBlock extends WeaveBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN));
     }
 
+    /** Facing only: not the Relay and I/O's {@link WeaveBlock#SINK} (#668: the Tap mounts on a face and never sinks). */
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        super.createBlockStateDefinition(builder);
         builder.add(FACING);
     }
 

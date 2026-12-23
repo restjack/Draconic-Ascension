@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/weave_sunk_11",
+  "textures": {
+    "particle": "#wside",
+    "wside": "draconicascension:block/field_crystal_side_drake",
+    "wtop": "draconicascension:block/field_crystal_top_drake",
+    "bottom": "draconicascension:block/crystal_bottom_drake",
+    "eside": "draconicascension:block/weave_emitter_side_drake",
+    "etop": "draconicascension:block/weave_emitter_top"
+  }
+}

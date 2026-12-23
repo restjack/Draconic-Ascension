@@ -1,0 +1,132 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "from": [
+        0,
+        -9,
+        0
+      ],
+      "to": [
+        16,
+        -4,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#wside",
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#wtop",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#bottom",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        -4,
+        5
+      ],
+      "to": [
+        11,
+        -2.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#eside",
+          "uv": [
+            5,
+            6.5,
+            11,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#eside",
+          "uv": [
+            5,
+            6.5,
+            11,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#eside",
+          "uv": [
+            5,
+            6.5,
+            11,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#eside",
+          "uv": [
+            5,
+            6.5,
+            11,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#etop",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}
