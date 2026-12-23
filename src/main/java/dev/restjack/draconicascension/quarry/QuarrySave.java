@@ -246,7 +246,7 @@ final class QuarrySave {
         tile.lastAt = item ? 0L : t.getLongOr("last_at", 0L);
         tile.hasLast.set(tile.lastSpec != null);
         tile.doneSpec = item ? null : t.getCompound("done_spec").map(this::loadSpec).orElse(null); // #527
-        tile.endRestore();
+        tile.pass.endRestore();
         if (t.getBooleanOr("job", false)) {
             // part 1 saves have no jspec: a Lane job
             tile.job = t.getCompound("jspec").map(QuarrySpecs::load).orElseGet(() -> Spec.DEFAULT.withLane(t.getIntOr("jdir", 0), t.getIntOr("jlength", 1),

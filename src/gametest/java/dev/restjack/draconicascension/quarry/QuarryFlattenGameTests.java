@@ -232,7 +232,7 @@ public final class QuarryFlattenGameTests {
                 .thenIdle(2)
                 .thenExecute(() -> {
                     var sl = h.getLevel();
-                    QuarryFlatten.Estimate e = t.flatEstimate(sl, t.setup());
+                    QuarryFlatten.Estimate e = t.pass.flatEstimate(sl, t.setup());
                     h.assertTrue(e != null, "a Flatten has an estimate");
                     h.assertValueEqual(e.cut(), 12L, "only the pillar is cut");
                     h.assertValueEqual(e.fill(), 1L, "only the dug column is filled");
