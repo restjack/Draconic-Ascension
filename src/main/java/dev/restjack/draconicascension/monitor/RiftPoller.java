@@ -38,7 +38,8 @@ final class RiftPoller implements MonitorPoller<UUID> {
         Alerts.Edge[] edges = {al.lowEdge, al.flowEdge, al.offlineEdge, al.sourceEdge};
         for (int i = 0; i < all.length; i++) {
             boolean bad = run && CoreMonitorLogic.riftBad(all[i], c, m.alarmAt.get(), m.flowBelow.get(), m.onOffline.get(), m.onSource.get());
-            if (edges[i].check(bad)) al.alert(al.riftText(all[i], c));
+            boolean clear = CoreMonitorLogic.riftClear(all[i], c, m.alarmAt.get(), m.flowBelow.get(), m.onOffline.get(), m.onSource.get());
+            if (edges[i].check(bad, clear, m.getLevel().getGameTime())) al.alert(al.riftText(all[i], c));
         }
         // #96: someone joined (one alert per new member; never on the first check after a load or a new channel)
         if (c.seen()) {

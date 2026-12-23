@@ -122,20 +122,53 @@ public final class Alerts {
         return out;
     }
 
+    /** #650: how far past the alarm level a value must come back before the alert can go out again, in percent points. */
+    public static final int MARGIN_PCT = 2;
+    /** #650: the shortest time between two alerts of one condition: 30 seconds, in ticks. */
+    public static final long COOLDOWN_TICKS = 30 * 20;
+
+    /** #650: is {@code value} back above {@code level} by the margin ("bad below" alarms)? */
+    public static boolean clearAbove(double value, double level, double margin) {
+        return value >= level + margin;
+    }
+
+    /** #650: is {@code value} back below {@code level} by the margin ("bad above" alarms)? */
+    public static boolean clearBelow(double value, double level, double margin) {
+        return value <= level - margin;
+    }
+
     /**
      * One watched condition ("below the alarm level", "a stabilizer is missing"). {@link #check} returns true once,
-     * when the condition turns bad; never on the first check (the block just loaded), never again until it was good in
-     * between. Not saved: after a load the first check only learns the state.
+     * when the condition turns bad; never on the first check (the block just loaded). #650: it goes out again only after
+     * the value was clear of the level by a margin (a value hovering at the level alerts once) and at least
+     * {@link #COOLDOWN_TICKS} after the last one. Not saved: after a load the first check only learns the state.
      */
     public static final class Edge {
-        private boolean primed, was;
+        private boolean primed, armed;
+        private long lastFire = Long.MIN_VALUE;
 
-        /** Feeds the condition now; true when an alert should go out. */
-        public boolean check(boolean bad) {
-            boolean fire = primed && bad && !was;
-            primed = true;
-            was = bad;
-            return fire;
+        /** A yes / no condition: clear as soon as it is not bad. {@code now}: the game time. */
+        public boolean check(boolean bad, long now) {
+            return check(bad, !bad, now);
+        }
+
+        /**
+         * Feeds the condition now; true when an alert should go out. {@code clear}: the value is past the margin (the
+         * alert may go out again the next time it turns bad); {@code now}: the game time, for the cool-down.
+         */
+        public boolean check(boolean bad, boolean clear, long now) {
+            if (!primed) {
+                primed = true;
+                armed = !bad;
+                return false;
+            }
+            if (bad && armed && (lastFire == Long.MIN_VALUE || now - lastFire >= COOLDOWN_TICKS || now < lastFire)) {
+                armed = false;
+                lastFire = now;
+                return true;
+            }
+            if (!bad && clear) armed = true;
+            return false;
         }
     }
 }

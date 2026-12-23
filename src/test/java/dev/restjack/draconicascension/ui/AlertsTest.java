@@ -44,15 +44,40 @@ class AlertsTest {
 
     @Test
     void edgeFiresOnceWhenItTurnsBad() {
+        long gap = Alerts.COOLDOWN_TICKS;
         Alerts.Edge e = new Alerts.Edge();
-        assertFalse(e.check(true), "first check after a load only learns the state");
-        assertFalse(e.check(true), "still bad: no second alert");
-        assertFalse(e.check(false));
-        assertTrue(e.check(true), "turned bad again");
-        assertFalse(e.check(true));
+        assertFalse(e.check(true, 0), "first check after a load only learns the state");
+        assertFalse(e.check(true, 20), "still bad: no second alert");
+        assertFalse(e.check(false, 40));
+        assertTrue(e.check(true, 60), "turned bad again");
+        assertFalse(e.check(true, 80));
         Alerts.Edge fresh = new Alerts.Edge();
-        assertFalse(fresh.check(false));
-        assertTrue(fresh.check(true));
+        assertFalse(fresh.check(false, 0));
+        assertTrue(fresh.check(true, 20));
+        assertFalse(fresh.check(false, 40));
+        assertFalse(fresh.check(true, 60), "#650: within 30 s of the last alert");
+        assertTrue(fresh.check(true, 20 + gap), "still bad once the cool-down is over: it goes out then");
+    }
+
+    @Test
+    void hoveringAtTheLevelAlertsOnce() {
+        // #650: an alarm at 10%, a fill moving between 9.9% and 10.2% for minutes: one alert
+        Alerts.Edge e = new Alerts.Edge();
+        double[] fill = {9.9, 10.2, 9.9, 10.1, 9.8, 10.2, 9.9, 11.5};
+        assertFalse(e.check(false, true, 0), "loaded at 12%");
+        int alerts = 0;
+        long t = 20;
+        for (int round = 0; round < 20; round++)
+            for (double f : fill) {
+                if (e.check(f < 10, Alerts.clearAbove(f, 10, Alerts.MARGIN_PCT), t)) alerts++;
+                t += 20 * 60; // a minute apart: the cool-down alone would not stop it
+            }
+        assertEquals(1, alerts);
+        // back above 12% (the level and the margin) re-arms it
+        assertFalse(e.check(false, Alerts.clearAbove(12, 10, Alerts.MARGIN_PCT), t += 20));
+        assertTrue(e.check(true, false, t += Alerts.COOLDOWN_TICKS));
+        assertTrue(Alerts.clearBelow(78, 80, 2));
+        assertFalse(Alerts.clearBelow(79, 80, 2));
     }
 
     @Test

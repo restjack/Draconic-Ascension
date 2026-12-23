@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.monitor;
 
 import dev.restjack.draconicascension.rift.RiftLogic;
+import dev.restjack.draconicascension.ui.Alerts;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.StatusState;
@@ -202,6 +203,20 @@ public final class CoreMonitorLogic {
         };
     }
 
+    /**
+     * #650: is {@code a} clear by the margin, so its alert may go out again: the store 2 points above the level, the flow
+     * 2% (at least 1) above the set amount; members and source as soon as they are fine. A channel not seen is not clear
+     * (nothing is known), and an alarm that is off is clear.
+     */
+    public static boolean riftClear(RiftAlarm a, Channel c, int alarmPct, long flowBelow, boolean onOffline, boolean onSource) {
+        if (!c.seen()) return false;
+        return switch (a) {
+            case LOW -> c.capacity() <= 0 || Alerts.clearAbove(c.stored() * 100D / c.capacity(), alarmPct, Alerts.MARGIN_PCT);
+            case FLOW -> flowBelow <= 0 || c.flowOut() >= flowBelow + Math.max(1, flowBelow * Alerts.MARGIN_PCT / 100);
+            case OFFLINE, SOURCE -> !riftBad(a, c, alarmPct, flowBelow, onOffline, onSource);
+        };
+    }
+
     /** Any Rift condition bad: the alarm rings. */
     public static boolean riftRinging(Channel c, int alarmPct, long flowBelow, boolean onOffline, boolean onSource) {
         for (RiftAlarm a : RiftAlarm.values()) if (riftBad(a, c, alarmPct, flowBelow, onOffline, onSource)) return true;
@@ -274,6 +289,14 @@ public final class CoreMonitorLogic {
      */
     public static UUID ownerAfterLink(UUID owner, UUID linker) {
         return owner != null ? owner : linker;
+    }
+
+    /**
+     * #648: may a player change a block in a chunk claimed by {@code claimTeam} (null: unclaimed, open to all)? Their
+     * own team's claim (or their own, with no team), or an allied team's. Operators pass before this.
+     */
+    public static boolean claimAllows(@org.jetbrains.annotations.Nullable UUID claimTeam, UUID player, UUID playerTeam, boolean allied) {
+        return claimTeam == null || claimTeam.equals(playerTeam) || claimTeam.equals(player) || allied;
     }
 
     /**

@@ -126,7 +126,25 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     public final ManagedItemHandler itemHandler = new ManagedItemHandler(this, INPUT + OUTPUT + 1);
     /** Pipes, hoppers, AE2: insert into input only, extract from output only. */
     public final ResourceHandler<ItemResource> automation = itemHandler.view((slot, stack) -> slot < INPUT, (slot, stack) -> slot >= OUT_START && slot < OUT_END);
-    public final OPStorage opStorage = new OPStorage(this, bufferSize(0), Long.MAX_VALUE, 0);
+    /**
+     * #647: the buffer. It may hold more than its size after the size went down (the capacitor taken out or swapped for
+     * a smaller one, or the conductor placed again without it). Brandon's Core's own adds work out room as size minus
+     * stored, which is negative then: an add would take OP away, or report a negative amount to the sender. Here a full
+     * (or over-full) buffer takes nothing; taking OP out works as always.
+     */
+    public final OPStorage opStorage = new OPStorage(this, bufferSize(0), Long.MAX_VALUE, 0) {
+        @Override
+        public long receiveOP(long maxReceive, boolean simulate) {
+            if (getOPStored() >= getMaxOPStored()) return 0;
+            return Math.max(0, super.receiveOP(maxReceive, simulate));
+        }
+
+        @Override
+        public long modifyEnergyStored(long amount) {
+            if (amount > 0 && getOPStored() >= getMaxOPStored()) return 0;
+            return super.modifyEnergyStored(amount);
+        }
+    };
 
     /** Injectors this conductor loaded (anything else holding an item was placed by hand). */
     private final Set<BlockPos> loaded = new LinkedHashSet<>();
@@ -198,9 +216,21 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         return Math.max(1, DEConfig.conductorBuffer.get(tier));
     }
 
+    /**
+     * #647: the buffer follows the capacitor, but OP above a smaller buffer (the capacitor taken out or swapped for a
+     * smaller one, or the conductor placed again without it) is never cut: the conductor holds it, takes no more in
+     * until it is below the size again, and crafts use it up.
+     */
     private void updateCapacity() {
         opStorage.setCapacity(bufferSize(tier()));
-        if (opStorage.getOPStored() > opStorage.getMaxOPStored()) opStorage.modifyEnergyStored(opStorage.getMaxOPStored() - opStorage.getOPStored());
+    }
+
+    /**
+     * #647: may {@code p} take the capacitor out (or swap it)? The owner, their team or an operator; anyone while
+     * nobody owns it. On the client the server decides.
+     */
+    public boolean mayTakeCapacitor(Player p) {
+        return !(p instanceof ServerPlayer sp) || canControl(sp);
     }
 
     //endregion

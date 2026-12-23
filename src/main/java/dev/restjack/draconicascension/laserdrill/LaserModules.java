@@ -27,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
@@ -382,7 +383,9 @@ public final class LaserModules {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag flag) {
             var tips = new dev.restjack.draconicascension.ui.ShiftTooltip();
-            tips.add(Component.translatable(tip(kind)).withStyle(ChatFormatting.GRAY));
+            // #645: the Rift Link's reach and Rift Vault words from the server's rules (the config reaches every player)
+            tips.add((RIFT_LINK.equals(kind) ? LaserLinkLine.tooltip(LaserDrillConfig.extras()).copy() : Component.translatable(tip(kind)))
+                    .withStyle(ChatFormatting.GRAY));
             // #529: "or a Crystal Quarry" (and what it does there) only while the crystalQuarry switch is on
             for (String key : LaserModuleFit.tooltipKeys(kind, dev.restjack.draconicascension.quarry.QuarryConfig.featureOn()))
                 tips.detail(Component.translatable(key).withStyle(ChatFormatting.DARK_GRAY));
@@ -593,19 +596,39 @@ public final class LaserModules {
     /**
      * The active modules that cost a share of every block: Range per module tier, Fortune, Silk Touch, Smelt, Magnet,
      * XP, #416 Shears, Rift Link (only while it sends: Chest on and linked; #608 round 2: priced by the drill's tier, the same in
-     * every dimension), Filter and Draconic Speed.
+     * every dimension), Filter and Draconic Speed. {@link #load(ItemStack, ModuleHost, Fitted, Entity)} with nobody
+     * holding it (a tooltip with no player): a link counts as sending.
      */
     public static LaserDrillMath.Load load(ItemStack stack, @Nullable ModuleHost host, Fitted active) {
+        return load(stack, host, active, null);
+    }
+
+    /**
+     * #642: {@link #load(ItemStack, ModuleHost, Fitted)} for a drill held by {@code holder}: the Rift Link costs nothing
+     * while its container is out of the tier's reach from where the holder is (in a dimension the tier can't reach, or
+     * past a server's distance limit), since its drops then come to the player. A loaded but full container, or one whose
+     * area is not loaded, still counts (finding that out needs the world).
+     */
+    public static LaserDrillMath.Load load(ItemStack stack, @Nullable ModuleHost host, Fitted active, @Nullable Entity holder) {
         if (host == null) return LaserDrillMath.Load.NONE;
         int[] range = new int[4];
         if (active.rangeBonus() > 0)
             for (ModuleEntity<?> e : host.getEntitiesByType(rangeType()).toList()) range[tierOf(e.getModule().getModuleTechLevel())]++;
         int link = 0;
         LaserDrillLink.Link l = active.riftLink() ? LaserDrillLink.link(stack) : null;
-        if (l != null) link = 1 + (stack.getItem() instanceof LaserDrillItem d ? LaserDrillMath.tier(d.tier) : 0);
+        int tier = stack.getItem() instanceof LaserDrillItem d ? LaserDrillMath.tier(d.tier) : 0;
+        if (l != null && linkReaches(l, tier, holder)) link = 1 + tier;
         int speed = deOn(stack, host, ModuleTypes.SPEED) ? (int) host.getEntitiesByType(ModuleTypes.SPEED).count() : 0;
         return new LaserDrillMath.Load(range, active.fortune(), active.silk(), active.smelt() && !active.silk(), active.magnet(), active.xp(), link,
                 active.filter(), speed, active.shears());
+    }
+
+    /** #642: is the link's container within the tier's reach from where {@code holder} is (no holder: yes)? No world lookup. */
+    static boolean linkReaches(LaserDrillLink.Link l, int tier, @Nullable Entity holder) {
+        if (holder == null || holder.level() == null) return true;
+        boolean same = holder.level().dimension().identifier().toString().equals(l.dimension());
+        double d2 = same ? holder.position().distanceToSqr(l.blockPos().getCenter()) : Double.MAX_VALUE;
+        return LaserDrillMath.reach(LaserDrillConfig.extras(holder), tier, l.isVault(), same, d2) == LaserDrillMath.Reach.OK;
     }
 
     /** Module tier 0 Drake to 3 Chaotic of a tech level. */
@@ -620,11 +643,16 @@ public final class LaserModules {
 
     /** #400: OP a block costs this drill now (0 in creative, #401 0 for the Creative drill): base, active modules, Efficiency last. */
     public static long perBlock(ItemStack stack, int tier, boolean creative) {
+        return perBlock(stack, tier, creative, null);
+    }
+
+    /** #642: {@link #perBlock(ItemStack, int, boolean)} for a drill held by {@code holder} (the Rift Link is free while out of reach). */
+    public static long perBlock(ItemStack stack, int tier, boolean creative, @Nullable Entity holder) {
         if (creative || LaserDrillBuiltIn.is(stack)) return 0;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             Fitted a = active(stack, host);
             return LaserDrillMath.perBlock(LaserDrillMath.cost(LaserDrillConfig.tuning(), tier, false),
-                    LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), load(stack, host, a)), a.efficiency());
+                    LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), load(stack, host, a, holder)), a.efficiency());
         }
     }
 

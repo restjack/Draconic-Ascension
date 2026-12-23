@@ -13,7 +13,8 @@ import java.util.Map;
 /**
  * eli.8 Core Monitor (Round C): CC: Tweaked peripheral "draconic_monitor". Values are the monitor's last copy of the
  * core (updated every second while the core's chunk is loaded); isLoaded() says whether they are live. Energy is in OP
- * (= RF = FE). setActive needs the core loaded and works like the core's own button; computers skip the owner check.
+ * (= RF = FE). setActive needs the core loaded and works like the core's own button; computers skip the Monitor's
+ * owner check, but #648: the Monitor's owner must still have access to the core (its claim).
  */
 public class PeripheralCoreMonitor implements IPeripheral {
     private final TileCoreMonitor tile;
@@ -135,6 +136,8 @@ public class PeripheralCoreMonitor implements IPeripheral {
         check();
         TileEnergyCore core = t().findCore();
         if (core == null) throw new LuaException("Core is not loaded");
+        // #648: a computer acts for the Monitor's owner, who must still have access to the core (its claim)
+        if (!MonitorAccess.ownerMayChangeTarget(t())) throw new LuaException("The Monitor's owner has no access to this core");
         if (core.active.get() != active) core.toggleActivation();
         return core.active.get() == active;
     }

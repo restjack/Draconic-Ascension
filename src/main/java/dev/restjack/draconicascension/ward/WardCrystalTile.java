@@ -432,7 +432,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         stoppedSeconds = active() ? 0 : (int) Math.min(Integer.MAX_VALUE - 1L, stoppedSeconds + 1L);
         if (stoppedBefore != stoppedSeconds && (stoppedSeconds == 0 || stoppedSeconds == WardLogic.OWN_TICKET_GRACE)) setChanged();
         if (active() && !clearDone && WardLogic.has(opts, WardLogic.CLEAR)) clearHostiles(sl);
-        if (lowEdge.check(state == WardLogic.LOW)) alertLow(sl);
+        if (lowEdge.check(state == WardLogic.LOW, sl.getGameTime())) alertLow(sl);
         syncTickets(sl);
         if (before != state) {
             updateBlock();

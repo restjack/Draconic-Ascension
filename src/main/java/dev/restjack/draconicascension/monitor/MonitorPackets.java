@@ -31,7 +31,8 @@ import static dev.restjack.draconicascension.monitor.TileCoreMonitor.*;
 /**
  * #657 (split from {@link TileCoreMonitor}): the settings screen's packets. The ids ({@code MSG_*}) and what each one
  * holds stay on the tile. Requests (pylons, stats, channels) need no rights; every change needs the owner, their team
- * or an operator, and goes to every panel of the screen.
+ * or an operator, and goes to every panel of the screen that player may change (#648). #648: a change to the core or
+ * reactor itself (on/off, limits, pylons, the shutdown safety) also needs access to it ({@link MonitorAccess}).
  */
 final class MonitorPackets {
     private MonitorPackets() {}
@@ -56,6 +57,11 @@ final class MonitorPackets {
             Feedback.bar(player, TeamAccess.blocked(t.ownerName.get())); // issue #14
             return;
         }
+        // #648: what changes the core or reactor itself also needs access to it, checked now (not only when it was linked)
+        if (coreOnly && !MonitorAccess.mayChangeTarget(t, player)) {
+            Feedback.bar(player, msg("target_refused", Feedback.Kind.FAIL));
+            return;
+        }
         // #541: below the control check, so a stranger can't test the owner's alerts (the Team line names its recipients)
         if (id == MSG_ALERT_TEST) {
             if (t.isLinked()) t.alerting.sendTest(player, data.readByte());
@@ -71,7 +77,7 @@ final class MonitorPackets {
             case MSG_LOOK -> {
                 String n = data.readString();
                 byte u = data.readByte(), w = data.readByte(), a = data.readByte(), tg = data.readByte(), bg = data.readByte();
-                for (TileCoreMonitor p : connectedPanels(level, here)) {
+                for (TileCoreMonitor p : panels(t, player)) {
                     p.name.set(n.length() > 32 ? n.substring(0, 32) : n);
                     p.unit.set((byte) Math.max(0, Math.min(UNITS.length - 1, u)));
                     p.warnAt.set((byte) Math.max(0, Math.min(100, w)));
@@ -84,18 +90,18 @@ final class MonitorPackets {
             case MSG_ALERTS -> {
                 int al = Alerts.load(data.readInt());
                 byte rm = (byte) RedstoneOutput.MONITOR.load(data.readByte());
-                for (TileCoreMonitor p : connectedPanels(level, here)) {
+                for (TileCoreMonitor p : panels(t, player)) {
                     p.alerts.set(al);
                     p.redstoneMode.set(rm);
                 }
             }
             case MSG_SCREEN_RANGE -> {
                 byte r = (byte) Math.max(0, Math.min(2, data.readByte()));
-                for (TileCoreMonitor p : connectedPanels(level, here)) p.screenRange.set(r);
+                for (TileCoreMonitor p : panels(t, player)) p.screenRange.set(r);
             }
             case MSG_SHOW -> {
                 int v = data.readInt() & SHOW_ALL;
-                for (TileCoreMonitor p : connectedPanels(level, here)) p.show.set(v);
+                for (TileCoreMonitor p : panels(t, player)) p.show.set(v);
             }
             case MSG_TOGGLE_CORE -> {
                 TileEnergyCore core = t.findCore();
@@ -120,7 +126,7 @@ final class MonitorPackets {
             case MSG_ALARMS -> {
                 long fb = Math.max(0, data.readLong());
                 int flags = data.readByte(), rs = RedstoneControl.STANDARD.load(data.readByte()), cmp = Math.max(0, Math.min(2, data.readByte()));
-                for (TileCoreMonitor p : connectedPanels(level, here)) {
+                for (TileCoreMonitor p : panels(t, player)) {
                     p.flowBelow.set(fb);
                     p.onOffline.set((flags & AL_OFFLINE) != 0);
                     p.onSource.set((flags & AL_SOURCE) != 0);
@@ -135,7 +141,11 @@ final class MonitorPackets {
                 int ta = Math.max(0, Math.min(ReactorWatch.MAX_TEMP, data.readInt()));
                 byte fa = (byte) Math.max(0, Math.min(100, data.readByte()));
                 boolean safety = data.readBoolean();
-                for (TileCoreMonitor p : connectedPanels(level, here)) {
+                if (safety && !MonitorAccess.mayChangeTarget(t, player)) { // #648: the safety shuts the reactor down
+                    Feedback.bar(player, msg("target_refused", Feedback.Kind.FAIL));
+                    return;
+                }
+                for (TileCoreMonitor p : panels(t, player)) {
                     p.tempAbove.set(ta);
                     p.fuelAbove.set(fa);
                     p.reactorSafety.set(safety);
@@ -149,6 +159,9 @@ final class MonitorPackets {
                 core.limitIn.set(in);
                 core.limitOut.set(out);
                 core.reserve.set(res);
+                // #649: this screen holds them now; they go when it does
+                var at = t.linkedCore();
+                for (TileCoreMonitor p : panels(t, player)) if (at != null && at.equals(p.linkedCore())) p.limitsSet.set(in > 0 || out > 0 || res > 0);
                 Feedback.bar(player, msg("limits_saved", Feedback.Kind.DONE));
                 t.tick = 0;
             }
@@ -180,6 +193,16 @@ final class MonitorPackets {
             return false;
         }
         return true;
+    }
+
+    /**
+     * #648: the panels of {@code t}'s screen that {@code player} may change. A stranger's panel placed against the screen
+     * (facing the same way) joins it, but keeps its own settings, link and owner.
+     */
+    static java.util.Set<TileCoreMonitor> panels(TileCoreMonitor t, ServerPlayer player) {
+        var all = connectedPanels(t.getLevel(), t.getBlockPos());
+        all.removeIf(p -> p != t && !p.canControl(player));
+        return all;
     }
 
     private static Component msg(String key, Feedback.Kind kind) {
@@ -217,7 +240,8 @@ final class MonitorPackets {
         UUID keep = CoreMonitorLogic.ownerAfterLink(t.owner.get(), player.getUUID());
         String keepName = keep.equals(t.owner.get()) ? t.ownerName.get() : player.getName().getString();
         String name = RiftWatch.name(id);
-        for (TileCoreMonitor p : connectedPanels(t.getLevel(), t.getBlockPos())) {
+        TileCoreMonitor.releaseLimits(panels(t, player), null); // #649
+        for (TileCoreMonitor p : panels(t, player)) {
             p.watchKind.set((byte) CoreMonitorLogic.WATCH_RIFT);
             p.riftChannel.set(id == null ? "" : id.toString());
             p.riftName.set(name);

@@ -44,6 +44,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -64,6 +65,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -106,6 +108,12 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
     public final ManagedLong limIn = register(new ManagedLong("lim_in", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedLong limOut = register(new ManagedLong("lim_out", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedByte limReserve = register(new ManagedByte("lim_reserve", DataFlags.SAVE_NBT_SYNC_TILE));
+    /**
+     * #649: this screen set the linked core's rate limits, so they go when it does ({@link CoreLimits}). {@code limitsChecked}:
+     * a panel saved before #649 looked once whether its core already had limits (then they count as this screen's).
+     */
+    public final ManagedBool limitsSet = register(new ManagedBool("lim_set", DataFlags.SAVE_NBT));
+    public final ManagedBool limitsChecked = register(new ManagedBool("lim_chk", DataFlags.SAVE_NBT));
     public final ManagedUUID owner = register(new ManagedUUID("owner", (UUID) null, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedString ownerName = register(new ManagedString("owner_name", "", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedInt show = register(new ManagedInt("show", SHOW_ALL, DataFlags.SAVE_NBT_SYNC_TILE));
@@ -330,12 +338,17 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
         updateRedstone();
     }
 
-    /** A panel added to an existing screen takes the screen's link and settings from a linked neighbour. */
+    /**
+     * A panel added to an existing screen takes the screen's link and settings from a linked neighbour. #648: only from
+     * a neighbour its own owner may change (the same owner or team), so a stranger's panel never takes over a screen's
+     * link, and a screen never takes over a stranger's panel.
+     */
     private void adoptNeighbour() {
         Direction facing = getBlockState().getValue(CoreMonitor.FACING);
         for (Direction d : new Direction[]{Direction.UP, Direction.DOWN, facing.getClockWise(), facing.getCounterClockWise()}) {
             if (level.getBlockEntity(worldPosition.relative(d)) instanceof TileCoreMonitor o && o.isLinked()
-                    && o.getBlockState().getValue(CoreMonitor.FACING) == facing) {
+                    && o.getBlockState().getValue(CoreMonitor.FACING) == facing
+                    && (owner.isNull() || TeamAccess.who(level.getServer(), o.owner.get(), owner.get()).mayEdit())) {
                 copyFrom(o);
                 return;
             }
@@ -423,6 +436,46 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
     public void setRemoved() {
         super.setRemoved();
         if (level != null && !level.isClientSide()) panelsChanged++;
+    }
+
+    /** #649: a panel broken (not a chunk unloading): the last one of its screen holding the core's limits clears them. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel && limitsSet.get() && linkedCore() != null) {
+            GlobalPos at = linkedCore();
+            boolean others = false;
+            for (TileCoreMonitor p : connectedPanels(level, worldPosition))
+                if (p != this && p.limitsSet.get() && at.equals(p.linkedCore())) others = true;
+            limitsSet.set(false);
+            if (!others) CoreLimits.clear(level.getServer(), at);
+        }
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    /** #649: the Energy Core this panel is linked to (null: none, or it watches another kind). */
+    @Nullable
+    GlobalPos linkedCore() {
+        if (watch() != CoreMonitorLogic.WATCH_CORE || !isLinked() || watchesRift() || linkPos.get() == null) return null;
+        Identifier dim = Identifier.tryParse(linkDim.get());
+        return dim == null ? null : GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), linkPos.get());
+    }
+
+    /**
+     * #649: {@code panels} are linked away from their core to {@code next} (null: a Rift channel): the core's limits
+     * they had set are cleared.
+     */
+    static void releaseLimits(Collection<TileCoreMonitor> panels, @Nullable GlobalPos next) {
+        Set<GlobalPos> old = new HashSet<>();
+        MinecraftServer server = null;
+        for (TileCoreMonitor p : panels) {
+            GlobalPos at = p.linkedCore();
+            if (p.limitsSet.get() && at != null && !at.equals(next)) {
+                old.add(at);
+                p.limitsSet.set(false);
+            }
+            if (p.getLevel() != null) server = p.getLevel().getServer();
+        }
+        if (server != null) for (GlobalPos at : old) CoreLimits.clear(server, at);
     }
 
     /** The panel that draws this screen (bottom-left); the settings screen always edits that one. */
@@ -549,6 +602,14 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
         if (player instanceof ServerPlayer sp && !canControl(sp)) {
             ChatHelper.sendIndexed(player, TeamAccess.blocked(ownerName.get()), msg); // issue #14
             return true;
+        }
+        // #648: linking needs access to the core or reactor too (its claim, or a Compact Core's owner)
+        if (player instanceof ServerPlayer sp && level.getServer() != null) {
+            ServerLevel tl = level.getServer().getLevel(target.dimension());
+            if (tl != null && !MonitorAccess.mayChange(sp, tl, target.pos())) {
+                ChatHelper.sendIndexed(player, Component.translatable("msg.draconicascension.core_monitor.target_refused").withStyle(ChatFormatting.RED), msg);
+                return true;
+            }
         }
         BlockEntity at = targetAt(target);
         boolean otherKind = at instanceof CompactCoreTile || DeReactorSource.coreOf(at) != null;
@@ -759,9 +820,14 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
         return LoadedLookup.blockEntity(target, pos.pos());
     }
 
-    /** Links this panel and every connected panel facing the same way (one screen) to the core. */
+    /**
+     * Links this panel and every connected panel facing the same way (one screen) to the core. #648: only the panels the
+     * player may change; a stranger's panel joined to the screen keeps its own link and owner.
+     */
     public int linkScreen(GlobalPos core, Player player) {
         Set<TileCoreMonitor> panels = connectedPanels(level, worldPosition);
+        if (player instanceof ServerPlayer sp) panels.removeIf(p -> p != this && !p.canControl(sp));
+        releaseLimits(panels, core); // #649
         // #123: the screen keeps its owner on a relink (a teammate or op does not take it over); nobody owns it: the linker does
         UUID keep = CoreMonitorLogic.ownerAfterLink(owner.get(), player.getUUID());
         String keepName = keep.equals(owner.get()) ? ownerName.get() : player.getName().getString();
@@ -779,6 +845,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
             p.ownerName.set(keepName);
             p.linkDim.set(core.dimension().identifier().toString());
             p.linkPos.set(core.pos());
+            p.limitsChecked.set(true); // #649: a new link: limits already on that core are not this screen's
             p.loaded.set(false);
             p.chunkLoaded.set(false);
             p.tick = 0;

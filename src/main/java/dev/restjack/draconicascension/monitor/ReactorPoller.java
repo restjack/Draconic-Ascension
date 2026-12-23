@@ -46,20 +46,26 @@ final class ReactorPoller implements MonitorPoller<ReactorSource> {
         boolean ring = ReactorWatch.ringing(r, fb, ta, fa);
         m.ringing.set(run && ring);
         if (m.isOriginPanel()) {
-            if (al.lowEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.FIELD, r, fb, ta, fa)))
+            long now = m.getLevel().getGameTime();
+            if (al.lowEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.FIELD, r, fb, ta, fa), ReactorWatch.clear(ReactorWatch.Alarm.FIELD, r, fb, ta, fa), now))
                 al.alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_field", fb, MonitorAlerts.pct(r.fieldPct())));
-            if (al.tempEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.TEMP, r, fb, ta, fa)))
+            if (al.tempEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.TEMP, r, fb, ta, fa), ReactorWatch.clear(ReactorWatch.Alarm.TEMP, r, fb, ta, fa), now))
                 al.alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_temp", ReactorWatch.temp(ta), ReactorWatch.temp(r.temperature())));
-            if (al.fuelEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.FUEL, r, fb, ta, fa)))
+            if (al.fuelEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.FUEL, r, fb, ta, fa), ReactorWatch.clear(ReactorWatch.Alarm.FUEL, r, fb, ta, fa), now))
                 al.alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_fuel", fa, MonitorAlerts.pct(r.fuelPct())));
-            if (al.critEdge.check(ReactorWatch.bad(ReactorWatch.Alarm.CRITICAL, r, fb, ta, fa)))
+            if (al.critEdge.check(ReactorWatch.bad(ReactorWatch.Alarm.CRITICAL, r, fb, ta, fa), now))
                 al.alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_critical"));
             // the safety acts on the alarm turning on, also on the first check after a load (unlike the chat alerts)
             boolean started = ring && !al.safetyWas;
             al.safetyWas = ring;
             if (ReactorWatch.shouldShutDown(m.reactorSafety.get(), started, !run, src.canStop())) {
-                src.shutDown();
-                al.alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_shutdown"));
+                // #648: only while the Monitor's owner still has access to the reactor (its claim)
+                if (MonitorAccess.ownerMayChangeTarget(m)) {
+                    src.shutDown();
+                    al.alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_shutdown"));
+                } else {
+                    al.alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_shutdown_refused"));
+                }
             }
         }
         m.afterCheck();

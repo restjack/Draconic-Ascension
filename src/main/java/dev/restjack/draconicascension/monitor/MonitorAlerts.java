@@ -32,15 +32,18 @@ final class MonitorAlerts {
     }
 
     /**
-     * The shared alert model (#123): each condition alerts once when it turns bad, never on the first check after a load.
+     * The shared alert model (#123): each condition alerts once when it turns bad, never on the first check after a load,
+     * and (#650) again only after it was clear by a margin and 30 seconds went by.
      * #107: while redstone pauses the alarms nothing is bad. A Compact Core passes active and stabilizers as fine.
      */
     void checkCore(boolean active, boolean stabilizersOk) {
         double pct = tile.fillPercent();
         boolean run = !tile.paused.get();
-        boolean low = lowEdge.check(run && pct >= 0 && pct < tile.alarmAt.get());
-        boolean stab = stabEdge.check(run && !stabilizersOk);
-        boolean off = offEdge.check(run && !active);
+        long now = tile.getLevel().getGameTime();
+        // #650: the fill must come back above the level by the margin before "low" can alert again
+        boolean low = lowEdge.check(run && pct >= 0 && pct < tile.alarmAt.get(), pct < 0 || Alerts.clearAbove(pct, tile.alarmAt.get(), Alerts.MARGIN_PCT), now);
+        boolean stab = stabEdge.check(run && !stabilizersOk, now);
+        boolean off = offEdge.check(run && !active, now);
         if (low) alert(lowText(pct));
         if (stab) alert(Component.translatable("msg.draconicascension.core_monitor.alert.stabilizer"));
         if (off) alert(Component.translatable("msg.draconicascension.core_monitor.alert.inactive"));

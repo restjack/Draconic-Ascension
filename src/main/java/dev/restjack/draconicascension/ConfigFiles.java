@@ -214,7 +214,8 @@ public final class ConfigFiles {
 
     /**
      * #608 round 2: the server file's Laser Drill Rift Link ranges ({@link dev.restjack.draconicascension.laserdrill.LaserLinkMigration}):
-     * each tier's linkRange still at its old default moves to 0 (no limit) once, and the section's version is saved.
+     * each tier's linkRange still at its old default moves to 0 (no limit) once, a range an owner set keeps its tier in its
+     * own dimension (#640), a tier with linkVaultAnywhere off keeps its range (#641), and the section's version is saved.
      * This listener runs before the drill's own, so it reads the new values straight away.
      */
     private static void migrateLaserLink(ModConfig mc) {
@@ -237,12 +238,13 @@ public final class ConfigFiles {
         int version = dev.restjack.draconicascension.laserdrill.LaserLinkMigration.version(
                 file.get(List.of(sec, dev.restjack.draconicascension.laserdrill.LaserLinkMigration.VERSION_KEY)));
         if (version >= dev.restjack.draconicascension.laserdrill.LaserLinkMigration.CURRENT) return null;
-        Map<String, Object> ranges = new java.util.LinkedHashMap<>(), dims = new java.util.LinkedHashMap<>();
+        Map<String, Object> ranges = new java.util.LinkedHashMap<>(), dims = new java.util.LinkedHashMap<>(), vault = new java.util.LinkedHashMap<>();
         for (String tier : dev.restjack.draconicascension.laserdrill.LaserDrillMath.TIER_NAMES) {
             ranges.put(tier, file.get(List.of(sec, tier, "linkRange")));
             dims.put(tier, file.get(List.of(sec, tier, "linkDimensions")));
+            vault.put(tier, file.get(List.of(sec, tier, "linkVaultAnywhere"))); // #641
         }
-        var r = dev.restjack.draconicascension.laserdrill.LaserLinkMigration.migrate(version, ranges, dims);
+        var r = dev.restjack.draconicascension.laserdrill.LaserLinkMigration.migrate(version, ranges, dims, vault);
         for (String tier : r.ranges()) file.set(List.of(sec, tier, "linkRange"), ranges.get(tier));
         for (String tier : r.dimensions()) file.set(List.of(sec, tier, "linkDimensions"), dims.get(tier));
         file.set(List.of(sec, dev.restjack.draconicascension.laserdrill.LaserLinkMigration.VERSION_KEY), r.version());

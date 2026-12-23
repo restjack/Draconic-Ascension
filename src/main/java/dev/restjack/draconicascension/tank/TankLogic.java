@@ -238,6 +238,12 @@ public final class TankLogic {
         return above ? nowPct >= pct : nowPct <= pct;
     }
 
+    /** #650: is the level back past the mark by the margin (2 points), so the alert may go out again? */
+    public static boolean alertClear(boolean above, int pct, int nowPct) {
+        int m = dev.restjack.draconicascension.ui.Alerts.MARGIN_PCT;
+        return above ? nowPct <= pct - m : nowPct >= pct + m;
+    }
+
     // ------------------------------------------------------------------ #462: the look, split
 
     /**

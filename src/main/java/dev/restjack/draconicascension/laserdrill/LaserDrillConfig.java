@@ -141,7 +141,7 @@ public final class LaserDrillConfig {
         COST_XP = B.comment("Laser XP module.").defineInRange("xp", c.xp(), 0, 1000);
         for (int t = 0; t < LaserDrillMath.TIERS; t++) {
             String link = "riftLink" + tiers[t]; // riftLinkDrake, ...
-            COST_RIFT_LINK[t] = B.comment("Laser Rift Link module in a " + tiers[t] + " drill while it sends drops (Chest on, linked), in any dimension or to a Rift Vault.")
+            COST_RIFT_LINK[t] = B.comment("Laser Rift Link module in a " + tiers[t] + " drill while it sends drops (Chest on, linked, the container within the tier's reach), in any dimension or to a Rift Vault.")
                     .defineInRange(link, c.riftLink()[t], 0, 1000);
         }
         COST_FILTER = B.comment("Filter module (Filter on).").defineInRange("filter", c.filter(), 0, 1000);
@@ -157,7 +157,8 @@ public final class LaserDrillConfig {
                 .defineInRange("restore", c.restore(), 0, 1000);
         B.pop();
         VERSION = B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
-                        "1 (#608): each tier's linkRange still at its old default (Drake 64, Wyvern 256, Chaotic -1) moved to 0, no limit, once.")
+                        "1 (#608): each tier's linkRange still at its old default (Drake 64, Wyvern 256, Chaotic -1) moved to 0, no limit, once;",
+                        "a range set by hand kept its tier in its own dimension (linkDimensions = SAME), and a tier with linkVaultAnywhere = false kept its range.")
                 .defineInRange(LaserLinkMigration.VERSION_KEY, 0, 0, 1000);
         B.pop();
     }
