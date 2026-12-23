@@ -1275,7 +1275,15 @@ final class WeaveView extends GadgetView {
             if (!l.get("p").getAsString().isEmpty()) line.append(Component.literal("  " + l.get("p").getAsString()).withStyle(ChatFormatting.DARK_GRAY));
             tip.add(line.withStyle(l.get("ok").getAsBoolean() ? ChatFormatting.WHITE : ChatFormatting.RED));
         }
-        if (!s.has("lk") || s.getAsJsonArray("lk").isEmpty()) tip.add(tk.translate("links.none").withStyle(ChatFormatting.GOLD));
+        if (s.has("bi")) for (var e : s.getAsJsonArray("bi")) { // #669: blocks with a built-in crystal
+            JsonObject l = e.getAsJsonObject();
+            String b = l.get("b").getAsString();
+            MutableComponent line = b.isEmpty() ? tk.translate(l.get("loaded").getAsBoolean() ? "links.gone" : "links.unloaded") : Component.translatable(b);
+            line = Component.literal("- ").append(line).append(tk.translate("links.dist", l.get("d").getAsInt())).append(" ").append(tk.translate("builtin.head"));
+            tip.add(line.withStyle(l.get("ok").getAsBoolean() ? ChatFormatting.WHITE : ChatFormatting.RED));
+        }
+        if ((!s.has("lk") || s.getAsJsonArray("lk").isEmpty()) && (!s.has("bi") || s.getAsJsonArray("bi").isEmpty()))
+            tip.add(tk.translate("links.none").withStyle(ChatFormatting.GOLD));
         if (io()) tip.addAll(hints(KeyHints.of().click(HK + "hint.network")));
         return tip;
     }

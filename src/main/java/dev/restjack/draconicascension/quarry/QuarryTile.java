@@ -116,7 +116,7 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  * geodes is on ({@link #keepFinds}, the default), and each find goes on the job's Finds list ({@link #finds}).
  */
 public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile, ITilePlaceListener, Owned,
-        dev.restjack.draconicascension.ScreenCapRate {
+        dev.restjack.draconicascension.ScreenCapRate, dev.restjack.draconicascension.weave.WeaveBuiltIn {
     /**
      * Client to server: Start / resume (no data), Stop, Cancel job. 4 stays unused: it was the old lane settings
      * (#542 removed it; the whole setup goes as {@link #PKT_SETUP}).
@@ -2149,6 +2149,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (jobOn.get() && QuarryMath.colour(st) == 0) workTicks.set(workTicks.get() + 1);
         }
         dev.restjack.draconicascension.ManagedBytes.set(state, st.ordinal());
+        weaveTick(sl, st); // #669
         look.tick(sl, worldPosition, formed.get(), st); // #514: the crystal's status (only on a change)
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), COMPARATOR_TICKS) == 0) comparatorTick(sl); // #515
         alert(sl, st);
@@ -2377,7 +2378,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!jobOn.get() || pl == null) return finished.get() ? State.FINISHED : State.IDLE;
         showChunk(pl); // #528: also while stopped or waiting, so a reloaded job names its chunk (it was 0, 0 until it mined)
         if (!running.get()) return State.STOPPED;
-        if (!redstoneRuns()) return State.REDSTONE; // #515: paused, the job kept; the mined chunk lets go (tickets)
+        if (!redstoneRuns() || weavePause > 0) return State.REDSTONE; // #515: paused, the job kept; the mined chunk lets go (tickets); #669: or by the Weave
         boolean online = ownerOnline(sl);
         if (u.onlyOwnerOnline() && !online) {
             QuarryTickets.sleep(sl, worldPosition, owner.get());
@@ -5384,6 +5385,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     private boolean unloading;
 
     @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel sl) dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(sl, worldPosition.above(), this); // #669: its Relay reads it again
+    }
+
+    @Override
     public void onChunkUnloaded() {
         unloading = true;
         if (level instanceof ServerLevel sl) toBoard(sl);
@@ -5453,6 +5460,120 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         owner.placed(context.getPlayer());
     }
 
+    // ------------------------------------------------------------------ #669: the crystal on the Crystal Weave
+
+    /** #669: the Weave Relay the quarry's crystal is linked to (saved on the controller, not on the dropped item), or null. */
+    private @Nullable BlockPos weaveRelay;
+    /** #669: the Weave's pause power (not saved: the Relay gives it again when it loads) and the status port last told. */
+    private int weavePause, weaveSent = -1;
+
+    /** Each tick after the state is set: its Relay hears when running / stopped changes; once a second the link is checked. */
+    private void weaveTick(ServerLevel sl, State st) {
+        if (weaveRelay == null) return;
+        BlockPos node = worldPosition.above();
+        if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), 20) == 0) {
+            dev.restjack.draconicascension.weave.WeaveBuiltIns.check(sl, node, this);
+            if (weaveRelay == null) return;
+        }
+        int now = dev.restjack.draconicascension.weave.WeaveBuiltIns.quarryStatus(st);
+        if (now == weaveSent) return;
+        weaveSent = now;
+        dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(sl, node, this);
+    }
+
+    @Override
+    public dev.restjack.draconicascension.weave.WeaveBuiltIns.Kind weaveKind() {
+        return dev.restjack.draconicascension.weave.WeaveBuiltIns.QUARRY;
+    }
+
+    @Override
+    public int weaveTier() {
+        return tier;
+    }
+
+    @Override
+    public @Nullable BlockPos weaveRelay() {
+        return weaveRelay;
+    }
+
+    @Override
+    public void setWeaveRelay(@Nullable BlockPos relay) {
+        weaveRelay = relay == null ? null : relay.immutable();
+        weaveSent = -1;
+        if (relay == null) weavePause = 0;
+        setChanged();
+    }
+
+    @Override
+    public boolean weaveMayEdit(ServerPlayer p) {
+        return mayEdit(p);
+    }
+
+    @Override
+    public String weaveOwnerName() {
+        return owner.name();
+    }
+
+    @Override
+    public int weaveSignal(int port) {
+        return port == dev.restjack.draconicascension.weave.WeaveBuiltIns.QUARRY_STATUS ? dev.restjack.draconicascension.weave.WeaveBuiltIns.quarryStatus(stateNow()) : 0;
+    }
+
+    @Override
+    public void weavePower(int port, int power) {
+        if (port != dev.restjack.draconicascension.weave.WeaveBuiltIns.QUARRY_PAUSE || weavePause == power) return;
+        weavePause = power;
+        setChanged();
+    }
+
+    /** #669: the Weave's pause power now (0: not paused by the Weave). */
+    public int weavePause() {
+        return weavePause;
+    }
+
+    @Override
+    public @Nullable ResourceHandler<ItemResource> weaveItems(int port) {
+        return port == dev.restjack.draconicascension.weave.WeaveBuiltIns.QUARRY_ITEMS ? heldOut : null;
+    }
+
+    /** #669: the held drops ({@link #pending}) for the Weave's items port: take only, nothing goes in. */
+    private final ResourceHandler<ItemResource> heldOut = new HeldOut();
+
+    private final class HeldOut extends net.neoforged.neoforge.transfer.transaction.SnapshotJournal<List<ItemStack>> implements ResourceHandler<ItemResource> {
+        @Override public int size() { return pending.size(); }
+        @Override public ItemResource getResource(int i) { return i >= 0 && i < pending.size() ? ItemResource.of(pending.get(i)) : ItemResource.EMPTY; }
+        @Override public long getAmountAsLong(int i) { return i >= 0 && i < pending.size() ? pending.get(i).getCount() : 0; }
+        @Override public long getCapacityAsLong(int i, ItemResource r) { return i >= 0 && i < pending.size() ? pending.get(i).getMaxStackSize() : 0; }
+        @Override public boolean isValid(int i, ItemResource r) { return false; }
+        @Override public int insert(int i, ItemResource r, int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext tx) { return 0; }
+
+        @Override
+        public int extract(int i, ItemResource r, int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext tx) {
+            if (i < 0 || i >= pending.size() || amount <= 0 || r.isEmpty()) return 0;
+            ItemStack s = pending.get(i);
+            if (s.isEmpty() || !r.matches(s)) return 0;
+            int n = Math.min(amount, s.getCount());
+            updateSnapshots(tx);
+            pending.set(i, s.copyWithCount(s.getCount() - n)); // emptied stacks stay until the commit, so the slots keep their places
+            return n;
+        }
+
+        @Override protected List<ItemStack> createSnapshot() { return pending.stream().map(ItemStack::copy).toList(); }
+
+        @Override
+        protected void revertToSnapshot(List<ItemStack> snap) {
+            pending.clear();
+            for (ItemStack s : snap) pending.add(s.copy());
+        }
+
+        @Override
+        protected void onRootCommit(List<ItemStack> original) {
+            pending.removeIf(ItemStack::isEmpty);
+            held.set(pending.stream().mapToInt(ItemStack::getCount).sum());
+            setChanged();
+        }
+    }
+
     @Override public UUID accessOwner() { return owner.get(); }
     @Override public String accessOwnerName() { return owner.name(); }
 
@@ -5460,6 +5581,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level instanceof ServerLevel sl) {
+            dev.restjack.draconicascension.weave.WeaveBuiltIns.broken(sl, pos.above(), this); // #669: its crystal's Weave link goes on both ends
             forget(sl, pos);
             look.removed(sl, pos); // #514: its parts go dark
             if (!dev.restjack.draconicascension.Dismantle.wrenching()) dropModules(sl, pos); // #579
@@ -5953,6 +6075,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         CompoundTag t = data(false);
         t.putBoolean("formed", formed.get());
         owner.save(t);
+        if (weaveRelay != null) t.putLong("weave", weaveRelay.asLong()); // #669: not on the dropped item
         tag.put("quarry", t);
     }
 
@@ -5965,6 +6088,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             loadLater = level == null && turnNoLevel ? t.copy() : null; // #540
             formed.set(t.getBooleanOr("formed", false));
             owner.load(t);
+            weaveRelay = t.getLong("weave").map(BlockPos::of).orElse(null); // #669
         });
         dev.restjack.draconicascension.EnergyStores.clampToCapacity(energy);
     }

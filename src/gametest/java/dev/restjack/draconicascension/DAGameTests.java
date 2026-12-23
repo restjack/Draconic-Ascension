@@ -101,6 +101,8 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.weave.WeaveJewelGameTests.tests()); // issue #565
             list.addAll(dev.restjack.draconicascension.weave.WeaveLinkGameTests.tests()); // issues #658, #661, #664
             list.addAll(dev.restjack.draconicascension.weave.WeaveSinkGameTests.tests()); // issue #668
+            list.addAll(dev.restjack.draconicascension.weave.WeaveBuiltInGameTests.tests()); // issue #669: built-in crystals on the Weave
+            list.addAll(dev.restjack.draconicascension.quarry.QuarryWeaveGameTests.tests()); // issue #669: the quarry crystal on the Weave
             list.addAll(dev.restjack.draconicascension.tank.TankGameTests.tests()); // issue #11
             list.addAll(dev.restjack.draconicascension.nexus.NexusGameTests.tests()); // issue #12
             list.addAll(FeatureCommandGameTests.tests()); // /da feature

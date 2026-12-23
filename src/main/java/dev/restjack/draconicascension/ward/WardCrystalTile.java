@@ -66,8 +66,15 @@ import java.util.UUID;
  * state and its WardIndex entry, and keeps its chunk tickets in line. The hooks in WardEvents ask {@link #active()},
  * {@link #opts()} and the filters below.
  */
-public class WardCrystalTile extends TileCrystalBase implements dev.restjack.draconicascension.team.Owned {
+public class WardCrystalTile extends TileCrystalBase implements dev.restjack.draconicascension.team.Owned,
+        dev.restjack.draconicascension.weave.WeaveBuiltIn {
     private static final int MOBS_MAX = 256;
+
+    /** #669: the Weave Relay this crystal is linked to with the Crystal Binder (saved), or null. */
+    private @org.jetbrains.annotations.Nullable BlockPos weaveRelay;
+    /** #669: when it last turned a mob away (game time, -1 never; not saved) and what its Weave ports last gave. */
+    private long lastBlocked = -1;
+    private int weaveSent = -1;
 
     // Settings (saved; the ones the renderer needs are synced through the update tag)
     private final LongLinkedOpenHashSet warded = new LongLinkedOpenHashSet();
@@ -319,7 +326,10 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel) reindex();
+        if (level instanceof ServerLevel) {
+            reindex();
+            dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(level, worldPosition, this); // #669: its Relay reads it again
+        }
     }
 
     @Override
@@ -433,6 +443,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         if (stoppedBefore != stoppedSeconds && (stoppedSeconds == 0 || stoppedSeconds == WardLogic.OWN_TICKET_GRACE)) setChanged();
         if (active() && !clearDone && WardLogic.has(opts, WardLogic.CLEAR)) clearHostiles(sl);
         if (lowEdge.check(state == WardLogic.LOW)) alertLow(sl);
+        weaveSecond(sl);
         syncTickets(sl);
         if (before != state) {
             updateBlock();
@@ -642,7 +653,10 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     /** Broken (by a player, an explosion, /setblock): the stored food drops as food, same points, so nothing is lost. */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (level instanceof ServerLevel) dropFood();
+        if (level instanceof ServerLevel) {
+            dropFood();
+            dev.restjack.draconicascension.weave.WeaveBuiltIns.broken(level, worldPosition, this); // #669: its Weave link goes on both ends
+        }
         super.preRemoveSideEffects(pos, state);
     }
 
@@ -653,6 +667,70 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         foodSat = 0;
         if (n[0] > 0) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, new ItemStack(Items.COOKED_BEEF, n[0]));
         if (n[1] > 0) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, new ItemStack(Items.DRIED_KELP, n[1]));
+    }
+
+    // ------------------------------------------------------------------ #669: a built-in crystal on the Crystal Weave
+
+    /** Once a second: its Relay hears when the threat or low-power port changes; a Relay that dropped it is forgotten. */
+    private void weaveSecond(ServerLevel sl) {
+        if (weaveRelay == null) return;
+        dev.restjack.draconicascension.weave.WeaveBuiltIns.check(sl, worldPosition, this);
+        int now = weaveSignal(dev.restjack.draconicascension.weave.WeaveBuiltIns.WARD_THREAT) | weaveSignal(dev.restjack.draconicascension.weave.WeaveBuiltIns.WARD_LOW) << 4;
+        if (now == weaveSent) return;
+        weaveSent = now;
+        dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(sl, worldPosition, this);
+    }
+
+    @Override
+    public dev.restjack.draconicascension.weave.WeaveBuiltIns.Kind weaveKind() {
+        return dev.restjack.draconicascension.weave.WeaveBuiltIns.WARD;
+    }
+
+    @Override
+    public int weaveTier() {
+        return getTier();
+    }
+
+    @Override
+    public @org.jetbrains.annotations.Nullable BlockPos weaveRelay() {
+        return weaveRelay;
+    }
+
+    @Override
+    public void setWeaveRelay(@org.jetbrains.annotations.Nullable BlockPos relay) {
+        weaveRelay = relay == null ? null : relay.immutable();
+        weaveSent = -1;
+        setChanged();
+    }
+
+    @Override
+    public boolean weaveMayEdit(ServerPlayer p) {
+        return canEdit(p);
+    }
+
+    @Override
+    public String weaveOwnerName() {
+        return ownerName;
+    }
+
+    @Override
+    public int weaveSignal(int port) {
+        return switch (port) {
+            case dev.restjack.draconicascension.weave.WeaveBuiltIns.WARD_THREAT ->
+                    dev.restjack.draconicascension.weave.WeaveBuiltIns.wardThreat(active(), lastBlocked, level == null ? 0 : level.getGameTime());
+            case dev.restjack.draconicascension.weave.WeaveBuiltIns.WARD_LOW -> dev.restjack.draconicascension.weave.WeaveBuiltIns.wardLow(state);
+            default -> 0;
+        };
+    }
+
+    @Override
+    public @org.jetbrains.annotations.Nullable ResourceHandler<ItemResource> weaveItems(int port) {
+        return port == dev.restjack.draconicascension.weave.WeaveBuiltIns.WARD_FOOD ? foodInput : null;
+    }
+
+    /** GameTests (#669): as if the ward had just turned a mob away. */
+    public void testBlocked() {
+        if (level != null) lastBlocked = level.getGameTime();
     }
 
     // ------------------------------------------------------------------ hooks (WardEvents)
@@ -672,6 +750,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     }
 
     public void countBlocked(int chunkX, int chunkZ, EntityType<?> type) {
+        if (level != null) lastBlocked = level.getGameTime(); // #669: the Weave threat port
         chunkNow.addTo(WardLogic.key(chunkX - cx(), chunkZ - cz()), 1);
         mobNow.addTo(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString(), 1);
         total++;
@@ -1269,6 +1348,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         tag.putInt("wc_stopped", stoppedSeconds);
         tag.putInt("wc_foodp", foodPoints);
         tag.putFloat("wc_foodsat", foodSat);
+        if (weaveRelay != null) tag.putLong("wc_weave", weaveRelay.asLong()); // #669
     }
 
     @Override
@@ -1311,6 +1391,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         stoppedSeconds = Math.max(0, tag.getIntOr("wc_stopped", stoppedSeconds));
         foodPoints = Math.max(0, tag.getIntOr("wc_foodp", foodPoints));
         foodSat = Math.max(0, tag.getFloatOr("wc_foodsat", foodSat));
+        weaveRelay = tag.getLong("wc_weave").map(BlockPos::of).orElse(null); // #669
         if (level instanceof ServerLevel && !isRemoved()) reindex();
     }
 }

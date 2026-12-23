@@ -117,6 +117,31 @@ public final class WeaveTestAccess {
         return tile.loose.stream().mapToInt(ItemStack::getCount).sum();
     }
 
+    /** Test hook (#669): the Binder's click on a block with a built-in crystal, with this Relay saved, as a player. */
+    public void builtInForTest(ServerPlayer p, BlockPos at) {
+        WeaveBuiltIn node = WeaveBuiltIns.at(tile.getLevel(), at);
+        if (node != null) tile.toggleBuiltIn(at.immutable(), node, p);
+    }
+
+    /** Test hook (#669): built-in block {@code bi}'s port {@code k} on with colour {@code colour}, as the screen's clicks do. */
+    public void portForTest(ServerPlayer p, int bi, int k, int colour) {
+        com.google.gson.JsonObject m = new com.google.gson.JsonObject();
+        m.addProperty("a", "bon");
+        m.addProperty("i", bi);
+        m.addProperty("k", k);
+        m.addProperty("v", true);
+        tile.action(p, m);
+        m.addProperty("a", "bcol");
+        m.addProperty("c", colour);
+        tile.action(p, m);
+    }
+
+    /** #669: port {@code k} of built-in block {@code bi}: what it reads or gives, and whether it is broken. */
+    public int[] portState(int bi, int k) {
+        Slot sl = tile.builtIns.get(bi).ports[k];
+        return new int[]{sl.on ? 1 : 0, sl.s.colour(), sl.moves() ? sl.reading : sl.s.out() ? sl.st.output : sl.reading, sl.broken ? 1 : 0};
+    }
+
     /** Test hook (#189): the Binder's click on a face, as a player. */
     public void binderForTest(ServerPlayer p, BlockPos at, Direction face, @Nullable CompoundTag clip) {
         tile.threadOps.binderThread(p, at, face, clip);

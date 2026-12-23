@@ -40,7 +40,7 @@ final class WeaveScreenState {
         o.addProperty("owner", tile.ownerName);
         o.addProperty("all", all);
         o.addProperty("name", all ? tile.name : "");
-        o.addProperty("links", tile.links.size());
+        o.addProperty("links", tile.linkCount()); // #669: built-in blocks take link slots too
         o.addProperty("pair", tile.selfPair());
         o.addProperty("lmax", tile.linkMax());
         o.addProperty("range", u.range()[tile.tier]);
@@ -66,6 +66,7 @@ final class WeaveScreenState {
             lk.add(l);
         }
         o.add("lk", lk);
+        o.add("bi", builtIns(all));
         // #187: the six sides, each with its three types, each with its In and Out direction
         JsonArray sd = new JsonArray();
         if (tile.io) for (int i = 0; i < 6; i++) {
@@ -117,8 +118,7 @@ final class WeaveScreenState {
         // who sends and who takes each colour, across the whole network (the Network view and the status line)
         JsonArray use = new JsonArray();
         for (WeaveTile t : WeaveNet.collect(tile)) {
-            if (!t.io) continue;
-            for (Slot sl : t.everything()) {
+            for (Slot sl : t.everything()) { // #669: a Relay's are its built-in ports
                 JsonObject e = new JsonObject();
                 e.addProperty("c", sl.s.colour());
                 e.addProperty("o", sl.moves() ? !sl.takes() : sl.s.out());
@@ -168,6 +168,42 @@ final class WeaveScreenState {
         o.addProperty("cw", !WeaveDesignCardItem.cardToRead(viewer).isEmpty());
         o.addProperty("cb", !WeaveDesignCardItem.cardToWrite(viewer).isEmpty());
         return o;
+    }
+
+    /**
+     * #669: the built-in blocks linked to this Relay, each with its fixed ports: the block, how far, whether it works
+     * ({@code ok}: loaded, still linked back and the switch on; an unloaded one counts as fine), and per port its lang
+     * key, type, direction (0 the block gives to the Weave), on, colour, value and broken.
+     */
+    private JsonArray builtIns(boolean all) {
+        JsonArray bi = new JsonArray();
+        for (WeaveTile.BuiltInLink b : tile.builtIns) {
+            JsonObject l = new JsonObject();
+            boolean loaded = tile.getLevel().isLoaded(b.at);
+            l.addProperty("b", tile.targetBlock(b.at));
+            l.addProperty("d", (int) Math.round(Math.sqrt(tile.getBlockPos().distSqr(b.at))));
+            l.addProperty("loaded", loaded);
+            l.addProperty("ok", !loaded ? WeaveBuiltIns.enabled() : tile.nodeOf(b) != null);
+            l.addProperty("sw", WeaveBuiltIns.enabled());
+            l.addProperty("p", all ? b.at.toShortString() : "");
+            JsonArray ports = new JsonArray();
+            for (int k = 0; k < b.ports.length; k++) {
+                Slot sl = b.ports[k];
+                JsonObject q = new JsonObject();
+                q.addProperty("k", b.kind.portKey(k));
+                q.addProperty("t", b.kind.port(k).type());
+                q.addProperty("dir", sl.dir);
+                q.addProperty("on", sl.on);
+                q.addProperty("c", sl.s.colour());
+                q.addProperty("v", !sl.on ? 0 : sl.moves() ? (sl.takes() ? sl.reading : 0) : sl.s.out() ? sl.st.output : sl.reading);
+                q.addProperty("broken", sl.on && sl.broken);
+                q.addProperty("lone", tile.lone(sl));
+                ports.add(q);
+            }
+            l.add("ports", ports);
+            bi.add(l);
+        }
+        return bi;
     }
 
     /** #187: one direction of a side's type for the screen. */

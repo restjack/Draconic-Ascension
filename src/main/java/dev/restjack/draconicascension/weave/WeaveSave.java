@@ -97,6 +97,20 @@ final class WeaveSave {
             tl.add(c);
         }
         t.put("threads", tl);
+        // #669: the built-in blocks linked to a Relay, each with its ports in port order (none: no key, as before)
+        if (!tile.builtIns.isEmpty()) {
+            ListTag bl = new ListTag();
+            for (WeaveTile.BuiltInLink b : tile.builtIns) {
+                CompoundTag c = new CompoundTag();
+                c.putLong("at", b.at.asLong());
+                c.putString("k", b.kind.id());
+                ListTag ports = new ListTag();
+                for (Slot sl : b.ports) ports.add(saveDir(sl));
+                c.put("p", ports);
+                bl.add(c);
+            }
+            t.put("bi", bl);
+        }
         if (!tile.loose.isEmpty()) { // old card items not dropped yet (saved before the first tick): kept until they drop
             ListTag ll = new ListTag();
             for (ItemStack it : tile.loose) ll.add(StringTag.valueOf(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(it.getItem()) + "*" + it.getCount()));
@@ -126,6 +140,21 @@ final class WeaveSave {
             else t.getList("sides").ifPresent(this::readOldSides); // #187: a save from before the new side model
             tile.threads.clear();
             tile.loose.clear();
+            tile.builtIns.clear();
+            t.getList("bi").ifPresent(l -> { // #669
+                for (int i = 0; i < l.size(); i++) {
+                    CompoundTag c = l.getCompoundOrEmpty(i);
+                    WeaveBuiltIns.Kind kind = WeaveBuiltIns.kind(c.getStringOr("k", ""));
+                    if (kind == null) continue; // a kind this version does not know: the link goes (the block forgets it on its next check)
+                    WeaveTile.BuiltInLink b = new WeaveTile.BuiltInLink(BlockPos.of(c.getLongOr("at", 0)), kind);
+                    ListTag ports = c.getList("p").orElse(new ListTag());
+                    for (int k = 0; k < Math.min(ports.size(), b.ports.length); k++) {
+                        loadDir(b.ports[k], ports.getCompoundOrEmpty(k), WeaveCard.Settings.WIRELESS);
+                        b.ports[k].set = true;
+                    }
+                    if (tile.builtInAt(b.at) == null) tile.builtIns.add(b);
+                }
+            });
             t.getList("threads").ifPresent(l -> {
                 for (int i = 0; i < l.size(); i++) {
                     CompoundTag c = l.getCompoundOrEmpty(i);

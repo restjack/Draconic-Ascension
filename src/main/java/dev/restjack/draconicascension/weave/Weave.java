@@ -267,6 +267,8 @@ public final class Weave {
         // #171: a held right-click repeats every 4 ticks; only the first click of a hold toggles the link
         if (!CLICK_GUARD.firstClick(sp.getUUID(), e.getPos().asLong(), level.getGameTime())) return;
         if (weave) src.toggleLink((WeaveTile) be, sp);
+        else if (!src.io() && WeaveBuiltIns.at(level, e.getPos()) instanceof WeaveBuiltIn node) // #669: a block with a built-in crystal joins the Relay
+            src.toggleBuiltIn(e.getPos().immutable(), node, sp);
         else { // #189: a thread to the face clicked (with the copied settings when the Binder holds a copy)
             CustomData clip = stack.get(THREAD_CLIP.get());
             src.threadOps.binderThread(sp, e.getPos().immutable(), e.getHitVec().getDirection(), clip == null ? null : clip.copyTag());

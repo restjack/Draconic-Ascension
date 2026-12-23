@@ -55,6 +55,14 @@ moved here from the README (#475) as they were written there, without the Added 
 - Crystal Weave: a Weave Relay or Weave I/O placed on a bottom slab, a path, farmland, snow layers or a carpet now sits
   on it instead of floating above it; the diamond, the jewels and the link beams move down with it. Full blocks, top
   slabs and stairs look as before, and the Weave Tap is unchanged (#668).
+- Crystal Weave, part 1 of blocks with a built-in crystal (off by default while it is tried: `weaveBuiltIn`): a
+  **Ward Crystal** or a **Crystal Quarry**'s crystal joins the Weave without a Weave I/O. Sneak-click a Weave Relay with
+  the Crystal Binder, then click the block: it takes one of the Relay's links, and the range is the lower of the two
+  tiers'. In the Relay's screen the block shows under the links with its own ports: click a port to turn it on,
+  right-click to pick its colour. A Ward Crystal gives redstone while it turns mobs away (Threat) and while its power
+  is short (Low power), and takes food into its store (Food). A quarry crystal gives the drops it holds (Mined items),
+  gives redstone while it mines (Running), and a signal on Pause pauses it. A port only reaches the block itself. Jade
+  on the block shows "Woven: linked to" the Relay. Breaking either end drops the link on both (#669).
 
 ### Fixed
 
