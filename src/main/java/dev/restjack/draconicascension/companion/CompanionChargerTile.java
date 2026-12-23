@@ -49,7 +49,7 @@ import java.util.UUID;
  * point every 5 seconds near it, every second on top of it, for {@code healEnergy} OP a point. One box search a
  * second, nothing else.
  */
-public class CompanionChargerTile extends TileBCore {
+public class CompanionChargerTile extends TileBCore implements dev.restjack.draconicascension.weave.WeaveBuiltIn {
     public final OPStorage opStorage;
     /** The companion inside (a seed, core or picked-up companion), or null. */
     private @Nullable CompanionData held;
@@ -62,6 +62,9 @@ public class CompanionChargerTile extends TileBCore {
     /** Ticks of regrowth done (with power). */
     private int progress;
     private Status status = Status.EMPTY;
+    /** #669: the Weave Relay this charger is linked to with the Crystal Binder (saved), or null; what its port last gave. */
+    private @Nullable BlockPos weaveRelay;
+    private int weaveSent = -1;
 
     /** What the charger is doing, for the right-click line. */
     public enum Status { EMPTY, GROWING, UPGRADING, NEEDS_MATERIAL, NO_POWER, NO_SPACE, LIMIT, REFUSED }
@@ -140,7 +143,67 @@ public class CompanionChargerTile extends TileBCore {
         if (opStorage.getMaxOPStored() != cap) opStorage.setCapacity(Math.max(cap, opStorage.getOPStored())).setMaxReceive(cap);
         long now = sl.getGameTime();
         if (held != null) grow(sl, now);
-        if (Math.floorMod(now + worldPosition.hashCode(), 20) == 0) heal(sl, now);
+        if (Math.floorMod(now + worldPosition.hashCode(), 20) == 0) {
+            heal(sl, now);
+            if (weaveRelay != null) dev.restjack.draconicascension.weave.WeaveBuiltIns.check(sl, worldPosition, this); // #669
+        }
+        weaveTick(sl);
+    }
+
+    // ------------------------------------------------------------------ #669: a built-in crystal on the Crystal Weave
+
+    /** Each tick after the status is set: its Relay hears when the growing port changes. */
+    private void weaveTick(ServerLevel sl) {
+        if (weaveRelay == null) return;
+        int now = weaveSignal(dev.restjack.draconicascension.weave.WeaveBuiltIns.CHARGER_GROWING);
+        if (now == weaveSent) return;
+        weaveSent = now;
+        dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(sl, worldPosition, this);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel sl) dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(sl, worldPosition, this); // #669: its Relay reads it again
+    }
+
+    @Override
+    public dev.restjack.draconicascension.weave.WeaveBuiltIns.Kind weaveKind() {
+        return dev.restjack.draconicascension.weave.WeaveBuiltIns.CHARGER;
+    }
+
+    /** One block for every tier: the Relay's own range decides. */
+    @Override
+    public int weaveTier() {
+        return dev.restjack.draconicascension.weave.WeaveBuiltIns.NO_TIER;
+    }
+
+    @Override
+    public @Nullable BlockPos weaveRelay() {
+        return weaveRelay;
+    }
+
+    @Override
+    public void setWeaveRelay(@Nullable BlockPos relay) {
+        weaveRelay = relay == null ? null : relay.immutable();
+        weaveSent = -1;
+        setChanged();
+    }
+
+    /** The charger has no owner: anyone the Binder's protection check lets use the block may link it. */
+    @Override
+    public boolean weaveMayEdit(net.minecraft.server.level.ServerPlayer p) {
+        return true;
+    }
+
+    @Override
+    public String weaveOwnerName() {
+        return "";
+    }
+
+    @Override
+    public int weaveSignal(int port) {
+        return port == dev.restjack.draconicascension.weave.WeaveBuiltIns.CHARGER_GROWING ? dev.restjack.draconicascension.weave.WeaveBuiltIns.chargerGrowing(status.name()) : 0;
     }
 
     // ------------------------------------------------------------------ regrowth
@@ -440,6 +503,7 @@ public class CompanionChargerTile extends TileBCore {
             held = null;
             material = ItemStack.EMPTY;
         }
+        if (level instanceof ServerLevel sl) dev.restjack.draconicascension.weave.WeaveBuiltIns.broken(sl, worldPosition, this); // #669: its Weave link goes on both ends
         super.preRemoveSideEffects(pos, state);
     }
 
@@ -456,6 +520,7 @@ public class CompanionChargerTile extends TileBCore {
         super.writeExtraNBT(tag);
         tag.putLong("da_op", opStorage.getOPStored());
         tag.putInt("da_progress", progress);
+        if (weaveRelay != null) tag.putLong("da_weave", weaveRelay.asLong()); // #669
         if (held != null) {
             CompanionData.CODEC.encodeStart(ops(), held).result().ifPresent(t -> tag.put("da_seed", t));
             tag.putString("da_kind", kind);
@@ -483,6 +548,7 @@ public class CompanionChargerTile extends TileBCore {
         if (e > opStorage.getMaxOPStored()) opStorage.setCapacity(e);
         opStorage.modifyEnergyStored(e - opStorage.getOPStored());
         progress = Math.max(0, tag.getIntOr("da_progress", 0));
+        weaveRelay = tag.getLong("da_weave").map(BlockPos::of).orElse(null); // #669
         var t = tag.get("da_seed");
         held = t == null ? null : CompanionData.CODEC.parse(ops(), t).result().orElse(null);
         String k = tag.getStringOr("da_kind", CompanionLoop.SEED);

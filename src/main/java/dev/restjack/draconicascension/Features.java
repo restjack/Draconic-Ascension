@@ -67,7 +67,7 @@ public final class Features {
             new Feature("crystalQuarry", true, "Crystal Quarries (Drake to Chaotic, plus Creative): a 3x3 multiblock that mines a lane of chunks down to a chosen depth into storage next to it, for energy."),
             new Feature("chronoCrystal", true, "Chrono Crystals (Drake to Chaotic, plus Creative): speed up machines and growth in a cube around them, for energy. Off also stops placed ones."),
             new Feature("crystalCompanion", false, "Crystal Companion: a crystal creature that follows its owner like a tamed wolf. Only the recipe: placed companions stay."),
-            new Feature(WEAVE_BUILT_IN, false, "Blocks with a built-in crystal (Ward Crystal, Crystal Quarry crystal) join the Crystal Weave over a Crystal Binder link to a Weave Relay, with no Weave I/O. No recipe: off stops the links (they stay saved) and the Binder refuses new ones."));
+            new Feature(WEAVE_BUILT_IN, false, "Blocks with a built-in crystal (Ward Crystal, Crystal Quarry crystal, Solar Crystal, Field Crystal, Companion Charger) join the Crystal Weave over a Crystal Binder link to a Weave Relay, with no Weave I/O. No recipe: off stops the links (they stay saved) and the Binder refuses new ones."));
 
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
