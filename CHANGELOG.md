@@ -81,6 +81,12 @@ moved here from the README (#475) as they were written there, without the Added 
   upgrade line names the crafting table's four ingots or fragments, and the core and seed show their charger upgrade;
   the whistle says "Called 1 companion" (#627).
 - JEI: the example companions in the upgrade recipe can no longer be let out, put in a charger or upgraded (#629).
+- Crystal Companion: the copy guard is stricter. A creature is checked against the world's list again when it is
+  picked up or dies, so an old copy whose AI has not run yet can never be picked up or leave a core; a second creature
+  with the same id and number (a creative pick-block or `/summon` clone) is an old copy; and "last seen" is written at
+  every world save and when the server stops (#626).
+- Companion Charger: Jade now says what is inside: a seed, core or picked-up companion, its name, the tier it regrows
+  at or upgrades to, whether the upgrade material is in, and its owner (#628).
 - Crystal Weave: a link left on one end after the other crystal was broken or unlinked while its chunk was not loaded
   is dropped when both ends are loaded, shows as not working on the screen, and can no longer be listed twice (#658).
 - Crystal Weave: busy networks cost the server less: the link channels are only worked out again when links or

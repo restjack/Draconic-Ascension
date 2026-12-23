@@ -2,9 +2,11 @@ package dev.restjack.draconicascension.companion;
 
 import dev.restjack.draconicascension.DAGameTests;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +34,9 @@ import static dev.restjack.draconicascension.companion.CompanionRoleGameTests.re
  * Fixes from the Crystal Companion code audit: an old copy out in the world does not count as the companion being out
  * or towards its owner's limit (#615), and the loaded companions come from the short list (#623); an old copy that dies
  * drops its pouch and XP, but no core (#616); the recipe viewer's example companion can't be let out, go in a charger
- * or be upgraded (#629). The global config is never changed.
+ * or be upgraded (#629). #626: an old copy whose first tick has not run is still refused a pick-up and leaves no core,
+ * a clone with the same id and number is an old copy, and "last seen" is written at a save. The global config is never
+ * changed.
  */
 public final class CompanionAuditGameTests {
     private CompanionAuditGameTests() {}
@@ -41,7 +45,10 @@ public final class CompanionAuditGameTests {
         return List.of(
                 new DAGameTests.Test("companion_old_copy_not_out", DAGameTests.AIR_5x4x5, 100, CompanionAuditGameTests::oldCopyNotOut),
                 new DAGameTests.Test("companion_old_copy_drops", DAGameTests.AIR_5x4x5, 100, CompanionAuditGameTests::oldCopyDrops),
-                new DAGameTests.Test("companion_example_refused", DAGameTests.AIR_5x4x5, 40, CompanionAuditGameTests::exampleRefused));
+                new DAGameTests.Test("companion_example_refused", DAGameTests.AIR_5x4x5, 40, CompanionAuditGameTests::exampleRefused),
+                new DAGameTests.Test("companion_old_copy_before_tick", DAGameTests.AIR_5x4x5, 40, CompanionAuditGameTests::oldCopyBeforeTick),
+                new DAGameTests.Test("companion_twin_refused", DAGameTests.AIR_5x4x5, 100, CompanionAuditGameTests::twinRefused),
+                new DAGameTests.Test("companion_seen_on_save", DAGameTests.AIR_5x4x5, 40, CompanionAuditGameTests::seenOnSave));
     }
 
     /** A restored creature whose companion moved on to an item: it is out in the world, but only as an old copy. */
@@ -135,6 +142,89 @@ public final class CompanionAuditGameTests {
         real.set(Companions.DATA.get(), example.get(Companions.DATA.get()));
         h.assertFalse(CompanionItem.isExample(real), "the same data without the mark is a real companion");
         h.assertFalse(recipe.companion(CraftingInput.of(2, 1, List.of(real, new ItemStack(Items.STICK)))).isEmpty(), "which the recipe takes");
+        h.succeed();
+    }
+
+    /**
+     * #626: an old copy restored with no AI is used on the tick it is added, before its first tick: the pick-up is
+     * refused (the list is checked again), it leaves no core when it dies, and the newer item stays the companion.
+     */
+    static void oldCopyBeforeTick(GameTestHelper h) {
+        floor(h, 5);
+        FakePlayer p = player(h);
+        MinecraftServer server = h.getLevel().getServer();
+        CrystalCompanion c = place(h, p);
+        CrystalCompanion restored = reload(h, c);
+        ItemStack newer = pickUp(h, c, p);
+        UUID id = restored.companionId();
+        restored.setNoAi(true);
+        restored.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 1, 3))));
+        h.getLevel().addFreshEntity(restored);
+        h.assertFalse(restored.stale(), "its first tick has not run");
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.setShiftKeyDown(true);
+        restored.mobInteract(p, InteractionHand.MAIN_HAND);
+        p.setShiftKeyDown(false);
+        h.assertFalse(restored.isRemoved(), "the old copy is not picked up");
+        h.assertTrue(restored.stale(), "it is known as an old copy now");
+        for (ItemStack s : p.getInventory().getNonEquipmentItems())
+            h.assertFalse(s.is(Companions.ITEM.get()), "no second item");
+        CompanionIdRules.Entry e = CompanionIds.get(server).entry(id);
+        h.assertTrue(e.state() == CompanionIdRules.State.ITEM && e.gen() == newer.get(Companions.DATA.get()).gen(), "the list still points to the newer item");
+        restored.kill(h.getLevel());
+        h.assertValueEqual(items(h, 5, Companions.CORE.get()).size(), 0, "no core from the old copy");
+        h.assertTrue(CompanionItem.listRefusal(server, newer.get(Companions.DATA.get())) == null, "the newer item may be let out");
+        h.succeed();
+    }
+
+    /**
+     * #626: a clone of a companion out (same id and number: a creative pick-block with data, {@code /summon}) is an old
+     * copy once it joins: it can't be picked up, does not count, and the first one stays the companion.
+     */
+    static void twinRefused(GameTestHelper h) {
+        floor(h, 5);
+        FakePlayer p = player(h);
+        MinecraftServer server = h.getLevel().getServer();
+        CrystalCompanion c = place(h, p);
+        CrystalCompanion twin = reload(h, c);
+        h.assertValueEqual(twin.gen(), c.gen(), "the same number");
+        twin.setUUID(UUID.randomUUID()); // a clone is a new entity (only its companion id and number are the same)
+        twin.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 1, 3))));
+        h.assertTrue(h.getLevel().addFreshEntity(twin), "the clone is out");
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(twin.stale(), "the clone is an old copy"))
+                .thenExecute(() -> {
+                    h.assertFalse(c.stale(), "the first one stays the companion");
+                    h.assertValueEqual(Companions.ownedBy(server, p.getUUID()), 1, "only one counts");
+                    p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    p.setShiftKeyDown(true);
+                    twin.mobInteract(p, InteractionHand.MAIN_HAND);
+                    p.setShiftKeyDown(false);
+                    h.assertFalse(twin.isRemoved(), "the clone can't be picked up");
+                    ItemStack item = pickUp(h, c, p);
+                    h.assertTrue(item.get(Companions.DATA.get()).id().equals(c.companionId()), "the real one can");
+                    twin.discard();
+                })
+                .thenSucceed();
+    }
+
+    /** #626: a level save writes where each companion is (not an old copy) to the world's list; old saves still read. */
+    static void seenOnSave(GameTestHelper h) {
+        floor(h, 5);
+        FakePlayer p = player(h);
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        CrystalCompanion c = place(h, p);
+        CompanionIds ids = CompanionIds.get(server);
+        BlockPos to = h.absolutePos(new BlockPos(3, 1, 3));
+        c.snapTo(Vec3.atBottomCenterOf(to));
+        h.assertFalse(GlobalPos.of(level.dimension(), to).equals(ids.seenAt(c.companionId())), "not written by a move");
+        Companions.noteSeen(server, level);
+        h.assertValueEqual(ids.seenAt(c.companionId()), GlobalPos.of(level.dimension(), to), "written at the save");
+        // the old "dimension|packed pos" string from saves before #625
+        h.assertValueEqual(CompanionIds.legacySeen("minecraft:overworld|" + to.asLong()), GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, to), "an old save's place reads");
+        h.assertTrue(CompanionIds.legacySeen("") == null && CompanionIds.legacySeen("minecraft:overworld|x") == null, "a bad one reads as none");
+        c.discard();
         h.succeed();
     }
 }

@@ -4,12 +4,16 @@ import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.companion.CompanionChargerBlock;
 import dev.restjack.draconicascension.companion.CompanionChargerTile;
 import dev.restjack.draconicascension.companion.CompanionConfig;
+import dev.restjack.draconicascension.companion.CompanionData;
+import dev.restjack.draconicascension.companion.CompanionLoop;
+import dev.restjack.draconicascension.companion.Companions;
 import dev.restjack.draconicascension.companion.CompanionRules;
 import dev.restjack.draconicascension.companion.CrystalCompanion;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.EntityAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -23,7 +27,9 @@ import snownee.jade.api.config.IPluginConfig;
 /**
  * Jade lines for the Crystal Companion (#613): its tier (part 5: and its last stand, and a worker's pouch), role (with the guard radius) and owner. Jade's own health
  * line stays. Part 4: a Farmer's or Collector's linked chest, what it is doing, and the XP a Collector holds. The server sends the owner's name, since a client only knows the owner's id. Part 3: the Companion
- * Charger: what it is doing (the right-click line) and its stored energy.
+ * Charger: what it is doing (the right-click line) and its stored energy; #628: what is inside (what it came in as, its
+ * name, the tier it regrows at or upgrades to, the upgrade material, its owner). A dropped core or seed needs no lines of
+ * its own: Jade's item description shows the item's tooltip (name, owner, role, tier).
  */
 final class DAJadeCompanion {
     private DAJadeCompanion() {}
@@ -55,6 +61,17 @@ final class DAJadeCompanion {
             t.putString("st", c.status().name());
             t.putInt("pct", c.percent());
             t.putLong("per", c.perTick());
+            CompanionData held = c.held();
+            if (held != null) { // #628: what is inside
+                CompoundTag in = new CompoundTag();
+                in.putString("name", held.name());
+                in.putString("owner", held.ownerName());
+                in.putString("kind", c.kind());
+                in.putInt("tier", c.targetTier());
+                in.putBoolean("up", c.targetTier() > held.tier());
+                in.putBoolean("mat", !c.material().isEmpty());
+                t.put("in", in);
+            }
             data.put(CHARGER_KEY, t);
         }
 
@@ -78,11 +95,39 @@ final class DAJadeCompanion {
             boolean fine = CompanionChargerTile.fine(st);
             tooltip.add(Component.translatable(CompanionChargerTile.statusKey(st), CompanionChargerTile.statusArg(st, t.getIntOr("pct", 0), t.getLongOr("per", 0)))
                     .withStyle(fine ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
+            CompoundTag in = t.getCompoundOrEmpty("in");
+            if (!in.isEmpty()) inside(tooltip, in);
             tooltip.add(JadeLines.stored(t.getLongOr("e", 0), t.getLongOr("m", 0)));
         }
 
         @Override
         public Identifier getUid() { return CHARGER; }
+
+        /**
+         * #628: the companion inside, one line each: what it came in as, its name, the tier it regrows at (or upgrades
+         * to), whether the upgrade material is in, and its owner.
+         */
+        private static void inside(ITooltip tooltip, CompoundTag in) {
+            Item kind = switch (in.getStringOr("kind", CompanionLoop.SEED)) {
+                case CompanionLoop.CORE -> Companions.CORE.get();
+                case CompanionLoop.ITEM -> Companions.ITEM.get();
+                default -> Companions.SEED.get();
+            };
+            tooltip.add(Component.translatable("jade.draconicascension.companion_charger.holds", Component.translatable(kind.getDescriptionId()))
+                    .withStyle(ChatFormatting.GRAY));
+            String name = in.getStringOr("name", "");
+            if (!name.isEmpty())
+                tooltip.add(Component.translatable("tooltip.draconicascension.crystal_companion.name", JadeText.fit(name, JadeText.NAME_CHARS)).withStyle(ChatFormatting.GRAY));
+            Component tier = Component.translatable("tooltip.draconicascension.crystal_companion.tier." + CompanionRules.tierName(in.getIntOr("tier", 0)));
+            tooltip.add((in.getBooleanOr("up", false)
+                    ? Component.translatable("jade.draconicascension.companion_charger.upgrades_to", tier)
+                    : Component.translatable("jade.draconicascension.companion_charger.regrows_as", tier)).withStyle(ChatFormatting.DARK_PURPLE));
+            boolean mat = in.getBooleanOr("mat", false);
+            tooltip.add(Component.translatable(mat ? "jade.draconicascension.companion_charger.material.in" : "jade.draconicascension.companion_charger.material.none")
+                    .withStyle(mat ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            Component owner = JadeLines.ownerDetail(true, in.getStringOr("owner", ""));
+            if (owner != null) tooltip.add(owner);
+        }
     }
 
     enum Data implements IServerDataProvider<EntityAccessor> {
@@ -127,9 +172,8 @@ final class DAJadeCompanion {
         public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
             CompoundTag t = accessor.getServerData().getCompoundOrEmpty(KEY);
             if (t.isEmpty()) return;
-            int tier = Math.max(0, Math.min(t.getIntOr("tier", 0), CompanionRules.TIER_NAMES.length - 1));
             tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.tier",
-                    Component.translatable("tooltip.draconicascension.crystal_companion.tier." + CompanionRules.TIER_NAMES[tier])).withStyle(ChatFormatting.DARK_PURPLE));
+                    Component.translatable("tooltip.draconicascension.crystal_companion.tier." + CompanionRules.tierName(t.getIntOr("tier", 0)))).withStyle(ChatFormatting.DARK_PURPLE));
             // part 5: the last stand (Draconic and Chaos)
             if (t.contains("standLeft")) {
                 long left = t.getLongOr("standLeft", 0);

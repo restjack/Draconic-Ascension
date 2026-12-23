@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.companion;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,12 +32,16 @@ import static dev.restjack.draconicascension.DraconicAscension.MODID;
  * void while their owner was offline, to hand back on the owner's next login. Version field for future changes.
  */
 public final class CompanionIds extends SavedData {
-    /** One saved entry: the rule entry plus the last place the creature was seen ("dimension|packed pos", or ""). */
-    private record Saved(String state, long gen, Optional<UUID> owner, String seen) {
+    /**
+     * One saved entry: the rule entry plus the last place the creature was seen ({@code at}). Saves from before #625
+     * kept that place as a "dimension|packed pos" string ({@code seen}); it is read once and written as {@code at}.
+     */
+    private record Saved(String state, long gen, Optional<UUID> owner, Optional<GlobalPos> at, String seen) {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("state").forGetter(Saved::state),
                 Codec.LONG.optionalFieldOf("gen", 0L).forGetter(Saved::gen),
                 UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(Saved::owner),
+                GlobalPos.CODEC.optionalFieldOf("at").forGetter(Saved::at),
                 Codec.STRING.optionalFieldOf("seen", "").forGetter(Saved::seen)).apply(i, Saved::new));
     }
 
@@ -55,20 +61,21 @@ public final class CompanionIds extends SavedData {
             () -> new CompanionIds(Map.of(), Map.of()), CODEC);
 
     private final Map<UUID, CompanionIdRules.Entry> entries = new HashMap<>();
-    private final Map<UUID, String> seen = new HashMap<>();
+    private final Map<UUID, GlobalPos> seen = new HashMap<>();
     private final Map<UUID, List<Pending>> pending = new HashMap<>();
 
     private CompanionIds(Map<UUID, Saved> ids, Map<UUID, List<Pending>> pend) {
         ids.forEach((id, s) -> {
             entries.put(id, new CompanionIdRules.Entry(CompanionIdRules.State.fromId(s.state()), s.gen(), s.owner().orElse(null)));
-            if (!s.seen().isEmpty()) seen.put(id, s.seen());
+            GlobalPos at = s.at().orElseGet(() -> legacySeen(s.seen()));
+            if (at != null) seen.put(id, at);
         });
         pend.forEach((k, v) -> pending.put(k, new ArrayList<>(v)));
     }
 
     private Map<UUID, Saved> saved() {
         Map<UUID, Saved> out = new HashMap<>();
-        entries.forEach((id, e) -> out.put(id, new Saved(e.state().id, e.gen(), Optional.ofNullable(e.owner()), seen.getOrDefault(id, ""))));
+        entries.forEach((id, e) -> out.put(id, new Saved(e.state().id, e.gen(), Optional.ofNullable(e.owner()), Optional.ofNullable(seen.get(id)), "")));
         return out;
     }
 
@@ -95,17 +102,20 @@ public final class CompanionIds extends SavedData {
 
     /** True when the chunk the creature was last seen in is loaded with its entities (so it would be found if it were there). */
     private boolean seenChunkLoaded(MinecraftServer server, UUID id) {
-        String at = seen.get(id);
+        GlobalPos at = seen.get(id);
         if (at == null) return false;
+        ServerLevel level = server.getLevel(at.dimension());
+        return level != null && level.areEntitiesLoaded(ChunkPos.containing(at.pos()).pack());
+    }
+
+    /** A "dimension|packed pos" place from a save made before #625, or null when there is none or it can't be read. */
+    static @Nullable GlobalPos legacySeen(String at) {
         int bar = at.indexOf('|');
-        if (bar < 0) return false;
+        if (bar < 0) return null;
         try {
-            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(at.substring(0, bar))));
-            if (level == null) return false;
-            BlockPos pos = BlockPos.of(Long.parseLong(at.substring(bar + 1)));
-            return level.areEntitiesLoaded(ChunkPos.containing(pos).pack());
+            return GlobalPos.of(ResourceKey.create(Registries.DIMENSION, Identifier.parse(at.substring(0, bar))), BlockPos.of(Long.parseLong(at.substring(bar + 1))));
         } catch (RuntimeException ex) {
-            return false;
+            return null;
         }
     }
 
@@ -120,10 +130,11 @@ public final class CompanionIds extends SavedData {
 
     /**
      * A creature of generation {@code gen} loaded from the world: the generation it holds from now on (its own, or a
-     * higher one when it takes over a cleared id, part 6), or -1 when it is an old copy.
+     * higher one when it takes over a cleared id, part 6), or -1 when it is an old copy. {@code twinOut}: another
+     * creature with this id and at least this generation joined already and is out (#626).
      */
-    public long adopt(UUID id, long gen, UUID owner, Level level, BlockPos pos) {
-        CompanionIdRules.Entry before = entries.get(id), after = CompanionIdRules.adopt(before, gen, owner);
+    public long adopt(UUID id, long gen, UUID owner, boolean twinOut, Level level, BlockPos pos) {
+        CompanionIdRules.Entry before = entries.get(id), after = CompanionIdRules.adopt(before, gen, owner, twinOut);
         if (after == null) return -1;
         if (!after.equals(before)) {
             entries.put(id, after);
@@ -140,8 +151,13 @@ public final class CompanionIds extends SavedData {
         return java.util.Collections.unmodifiableMap(entries);
     }
 
-    /** Where the creature was last seen while out ("dimension|packed pos"), or null. */
-    public String seenAt(UUID id) {
+    /** #626: true when a creature of generation {@code gen} is an old copy by the list now ({@link CompanionIdRules#oldCopy}). */
+    public boolean oldCopy(UUID id, long gen) {
+        return CompanionIdRules.oldCopy(entries.get(id), gen);
+    }
+
+    /** Where the creature was last seen while out, or null. */
+    public @Nullable GlobalPos seenAt(UUID id) {
         return seen.get(id);
     }
 
@@ -161,7 +177,7 @@ public final class CompanionIds extends SavedData {
 
     /** Remembers where the creature is (placed, loaded, or its chunk unloading). */
     public void seen(UUID id, Level level, BlockPos pos) {
-        String at = level.dimension().identifier() + "|" + pos.asLong();
+        GlobalPos at = GlobalPos.of(level.dimension(), pos.immutable());
         if (!at.equals(seen.put(id, at))) setDirty();
     }
 

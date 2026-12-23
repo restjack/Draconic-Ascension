@@ -8,6 +8,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -120,15 +121,11 @@ public final class CompanionCommand {
         return rows.size();
     }
 
-    /** "last seen at ..." for a companion out, from the list's "dimension|packed pos"; empty otherwise. */
-    private static Component seen(@Nullable String at, CompanionIdRules.State state) {
-        if (state != CompanionIdRules.State.ALIVE || at == null || at.indexOf('|') < 0) return Component.empty();
-        try {
-            BlockPos p = BlockPos.of(Long.parseLong(at.substring(at.indexOf('|') + 1)));
-            return Component.translatable(K + "seen", p.getX() + " " + p.getY() + " " + p.getZ(), at.substring(0, at.indexOf('|')));
-        } catch (NumberFormatException e) {
-            return Component.empty();
-        }
+    /** "last seen at ..." for a companion out; empty otherwise. */
+    private static Component seen(@Nullable GlobalPos at, CompanionIdRules.State state) {
+        if (state != CompanionIdRules.State.ALIVE || at == null) return Component.empty();
+        BlockPos p = at.pos();
+        return Component.translatable(K + "seen", p.getX() + " " + p.getY() + " " + p.getZ(), at.dimension().identifier().toString());
     }
 
     // ---- finding the holders ----
@@ -279,7 +276,7 @@ public final class CompanionCommand {
             }
             case HOLDER_EXISTS -> CommandFeedback.fail(src, K + "adopt_holder_exists", c.getDisplayName(), f.where() == null ? Component.empty() : f.where());
             default -> {
-                UUID owner = c.getOwnerReference() == null ? null : c.getOwnerReference().getUUID();
+                UUID owner = c.ownerId();
                 long gen = ids.move(c.toData(0F), CompanionIdRules.State.ALIVE, owner);
                 c.adopted(gen);
                 if (c.level() instanceof ServerLevel sl) ids.seen(id, sl, c.blockPosition());

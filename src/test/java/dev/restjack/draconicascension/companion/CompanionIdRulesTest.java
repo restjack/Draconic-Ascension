@@ -170,4 +170,30 @@ class CompanionIdRulesTest {
     void clearedSavesByName() {
         assertEquals(State.CLEARED, State.fromId(State.CLEARED.id));
     }
+
+    // ---- #626: the copy guard, hardened ----
+
+    @Test
+    void oldCopyIsCheckedAgainstTheListNow() {
+        Entry alive = new Entry(State.ALIVE, 3, OWNER);
+        assertFalse(CompanionIdRules.oldCopy(alive, 3), "the current creature");
+        assertTrue(CompanionIdRules.oldCopy(alive, 2), "the list moved on: an old copy, whether or not its first tick ran");
+        assertTrue(CompanionIdRules.oldCopy(new Entry(State.ITEM, 4, OWNER), 3), "picked up since: the creature left behind is a copy");
+        assertTrue(CompanionIdRules.oldCopy(new Entry(State.CORE, 4, OWNER), 3), "died since");
+        assertFalse(CompanionIdRules.oldCopy(new Entry(State.ALIVE, 2, OWNER), 3), "a list rolled back with a backup: never an old copy");
+        assertFalse(CompanionIdRules.oldCopy(null, 0), "not on the list: joins as new");
+        assertFalse(CompanionIdRules.oldCopy(new Entry(State.CLEARED, 9, OWNER), 3), "a cleared id: the next holder takes over");
+    }
+
+    @Test
+    void aTwinThatJoinsSecondIsAnOldCopy() {
+        Entry alive = new Entry(State.ALIVE, 3, OWNER);
+        assertEquals(alive, CompanionIdRules.adopt(alive, 3, OWNER, false), "alone: the companion");
+        assertNull(CompanionIdRules.adopt(alive, 3, OWNER, true), "a clone with the same id and number, the first one out: an old copy");
+        assertNull(CompanionIdRules.adopt(null, 0, OWNER, true), "also before the list knew the id");
+        assertNull(CompanionIdRules.adopt(new Entry(State.CLEARED, 3, OWNER), 3, OWNER, true), "and never two from a cleared id");
+        // without a twin the rules are the old ones
+        assertNull(CompanionIdRules.adopt(alive, 2, OWNER, false), "older: an old copy");
+        assertEquals(new Entry(State.ALIVE, 5, OWNER), CompanionIdRules.adopt(alive, 5, OWNER, false), "newer: put on the list");
+    }
 }

@@ -112,11 +112,6 @@ public record CompanionData(UUID id, int tier, float health, String name, Option
         return new CompanionData(id, tier, health, name, owner, ownerName, role, gen, chest, lastStand, ItemContainerContents.EMPTY, dye);
     }
 
-    /** The same companion with its crystals dyed {@code newDye} (a dye colour id, or {@link #NO_DYE}). */
-    public CompanionData withDye(int newDye) {
-        return new CompanionData(id, tier, health, name, owner, ownerName, role, gen, chest, lastStand, pouch, newDye);
-    }
-
     /** The items in the pouch, copies, without the empty slots. */
     public List<ItemStack> pouchItems() {
         return pouch.nonEmptyItemCopyStream().toList();

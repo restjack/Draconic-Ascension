@@ -111,6 +111,25 @@ public final class CompanionIdRules {
     }
 
     /**
+     * #626: {@link #adopt} for a creature joining while {@code twinOut}: another creature with the same id, as new as
+     * this one or newer, already joined and is out in a loaded chunk (only entity cloning makes one). The one that joined
+     * first stays the companion; this one is an old copy (null).
+     */
+    public static Entry adopt(Entry e, long entityGen, UUID owner, boolean twinOut) {
+        return twinOut ? null : adopt(e, entityGen, owner);
+    }
+
+    /**
+     * #626: true when a creature of generation {@code entityGen} is an old copy by the list's entry {@code e} now: the
+     * companion has moved on to a newer holder. Not for a cleared id (the next holder to move takes over) or an id not on
+     * the list. Checked again before a pick-up and a death, so a creature whose first tick has not run yet is never
+     * taken for the companion.
+     */
+    public static boolean oldCopy(Entry e, long entityGen) {
+        return e != null && e.state() != State.CLEARED && e.gen() > entityGen;
+    }
+
+    /**
      * The entry after the creature of generation {@code entityGen} was removed from the world without dying, or
      * {@code e} unchanged when it had already moved on (picked up, died) or is a different holder.
      */

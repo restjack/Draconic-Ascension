@@ -44,7 +44,6 @@ import org.jspecify.annotations.Nullable;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * The Farmer and Collector's work at a linked chest (#613 part 4), one per companion, server side only.
@@ -463,13 +462,11 @@ public final class CompanionWork {
 
     /** True when the owner (a fake player with the owner's id) may not break the block: spawn protection, claims, wards. */
     private boolean refused(ServerLevel level, BlockPos pos, BlockState s, FakePlayer as) {
-        UUID owner = c.getOwnerReference() == null ? null : c.getOwnerReference().getUUID();
-        return QuarryWorld.waitAt(level, pos, owner, as) != null || QuarryWorld.cancelled(level, pos, s, as);
+        return QuarryWorld.waitAt(level, pos, c.ownerId(), as) != null || QuarryWorld.cancelled(level, pos, s, as);
     }
 
     private FakePlayer as(ServerLevel level) {
-        UUID owner = c.getOwnerReference() == null ? null : c.getOwnerReference().getUUID();
-        return QuarryWorld.as(level, owner, c.ownerName());
+        return QuarryWorld.as(level, c.ownerId(), c.ownerName());
     }
 
     /**
@@ -517,8 +514,7 @@ public final class CompanionWork {
         store(level, chest, drops);
         note = null;
         c.farmPose(seed != Items.AIR ? seed : s.getBlock().asItem());
-        UUID owner = c.getOwnerReference() == null ? null : c.getOwnerReference().getUUID();
-        CompanionAdvancements.fire(level.getServer(), owner, CompanionAdvancements.HARVEST); // part 6
+        CompanionAdvancements.fire(level.getServer(), c.ownerId(), CompanionAdvancements.HARVEST); // part 6
         return true;
     }
 
