@@ -20,6 +20,12 @@ public final class Features {
     /** The existing ore-recipe switch. It stays at the top level of the toml, so old configs keep their value. */
     public static final String CRUSHER_ORE_RECIPES = "crusherOreRecipes";
 
+    /** #669: the switch for blocks with a built-in crystal on the Weave. It gates no recipe, only the links ({@link #NO_RECIPE}). */
+    public static final String WEAVE_BUILT_IN = "weaveBuiltIn";
+
+    /** Switches that gate behaviour, not recipes (the recipe checks leave them out). */
+    public static final java.util.Set<String> NO_RECIPE = java.util.Set.of(WEAVE_BUILT_IN);
+
     /** Every switch, in toml order. Default on at 80% or more, or by the owner's decision (docs/FEATURES.md). */
     public static final List<Feature> ALL = List.of(
             new Feature("rift", true, "Rift Crystals (Drake to Chaotic), Dimensional Upgrade; Monitors can watch a channel."),
@@ -60,7 +66,9 @@ public final class Features {
             new Feature("shieldGauntlet", true, "Shield Gauntlets (Drake to Chaotic): an area shield worn in a Curios hands slot or the off hand; keeps hostile mobs out and stops projectiles, for energy."),
             new Feature("crystalQuarry", true, "Crystal Quarries (Drake to Chaotic, plus Creative): a 3x3 multiblock that mines a lane of chunks down to a chosen depth into storage next to it, for energy."),
             new Feature("chronoCrystal", true, "Chrono Crystals (Drake to Chaotic, plus Creative): speed up machines and growth in a cube around them, for energy. Off also stops placed ones."),
-            new Feature("crystalCompanion", false, "Crystal Companion: a crystal creature that follows its owner like a tamed wolf. Only the recipe: placed companions stay."));
+            new Feature("crystalCompanion", false, "Crystal Companion: a crystal creature that follows its owner like a tamed wolf. Only the recipe: placed companions stay."),
+            new Feature(WEAVE_BUILT_IN, false, "Blocks with a built-in crystal (Ward Crystal, Crystal Quarry crystal) join the Crystal Weave over a Crystal Binder link to a Weave Relay, with no Weave I/O. No recipe: off stops the links (they stay saved) and the Binder refuses new ones."));
+
 
     private static final Map<String, Feature> BY_KEY = new LinkedHashMap<>();
 

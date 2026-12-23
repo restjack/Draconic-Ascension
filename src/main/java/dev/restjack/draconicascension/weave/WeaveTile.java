@@ -130,6 +130,9 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         boolean thread;
         /** #189: the thread it is part of, or null. */
         @Nullable WeaveThread home;
+        /** #669: the built-in block whose port this is (on a Relay), or null; {@link #port} is its port number. */
+        @Nullable BuiltInLink node;
+        int port;
         final String kind;
         /** {@link WeaveSides#IN} or {@link WeaveSides#OUT}. */
         final int dir;
@@ -190,6 +193,16 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             return sl;
         }
 
+        /** #669: port {@code k} of a built-in block linked to a Relay: Off until the player turns it on in the Relay's screen. */
+        static Slot port(BuiltInLink link, int k) {
+            WeaveBuiltIns.Port p = link.kind.port(k);
+            Slot sl = thread(KINDS[p.type()], link.at, 1, p.dir());
+            sl.thread = false;
+            sl.node = link;
+            sl.port = k;
+            return sl;
+        }
+
         /** The redstone Out rules, with the power level. */
         RedstoneChannels.Out outRules() {
             return new RedstoneChannels.Out(s.invert(), s.threshold(), s.toggle(), s.pulse(), s.delay(), power);
@@ -235,6 +248,33 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         }
     }
 
+    /**
+     * #669: a block with a built-in crystal ({@link WeaveBuiltIn}) linked to this Relay: where it is, its kind and one
+     * slot per fixed port ({@link Slot#port}). It takes one of the Relay's link slots. The ports work like a thread's
+     * ends on that block, but reach only the block's own contents ({@link WeaveBuiltIn#weaveItems} and its redstone).
+     */
+    static final class BuiltInLink {
+        final BlockPos at;
+        final WeaveBuiltIns.Kind kind;
+        final Slot[] ports;
+        /** What each redstone Out port last gave the block (-1: not yet), so the block hears only changes. */
+        final int[] given;
+
+        BuiltInLink(BlockPos at, WeaveBuiltIns.Kind kind) {
+            this.at = at.immutable();
+            this.kind = kind;
+            ports = new Slot[kind.ports().size()];
+            given = new int[ports.length];
+            Arrays.fill(given, -1);
+            for (int k = 0; k < ports.length; k++) ports[k] = Slot.port(this, k);
+        }
+    }
+
+    /** #669: the built-in blocks linked to this Relay (saved; always empty on an I/O or Tap). */
+    final List<BuiltInLink> builtIns = new ArrayList<>();
+    /** #669: the switch as the last network pass saw it (a change makes a new pass). */
+    private boolean builtInOn;
+
     /** #189: row {@code row}'s two directions of {@code type}: a side (0..5) or a thread (6 and up). */
     Slot[] dirs(int row, int type) {
         return row < 6 ? parts[type][row] : threads.get(row - 6).parts[type];
@@ -250,16 +290,19 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         return WeaveSides.mode(parts[type][side][WeaveSides.IN].on, parts[type][side][WeaveSides.OUT].on);
     }
 
-    /** Every side direction that is on, redstone first, In before Out; then each thread's (#189). */
+    /** Every side direction that is on, redstone first, In before Out; then each thread's (#189); then (#669) each built-in port's. */
     private List<Slot> onParts() {
         List<Slot> l = new ArrayList<>();
-        if (!io) return l;
-        for (Slot[][] type : parts)
-            for (Slot[] side : type)
-                for (Slot sl : side) if (sl.on) l.add(sl);
-        for (WeaveThread th : threads)
-            for (Slot[] type : th.parts)
-                for (Slot sl : type) if (sl.on) l.add(sl);
+        if (io) {
+            for (Slot[][] type : parts)
+                for (Slot[] side : type)
+                    for (Slot sl : side) if (sl.on) l.add(sl);
+            for (WeaveThread th : threads)
+                for (Slot[] type : th.parts)
+                    for (Slot sl : type) if (sl.on) l.add(sl);
+        }
+        for (BuiltInLink b : builtIns)
+            for (Slot sl : b.ports) if (sl.on) l.add(sl);
         return l;
     }
 
@@ -314,8 +357,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     /** #185 / #187 / #189: everything here that moves items or fluids: the side and thread directions that are on. */
     List<Slot> movers() {
         List<Slot> l = new ArrayList<>();
-        if (!io) return l;
-        for (Slot sl : onParts()) if (sl.moves()) l.add(sl);
+        for (Slot sl : onParts()) if (sl.moves()) l.add(sl); // #669: on a Relay, its built-in ports only
         return l;
     }
 
@@ -324,6 +366,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
      * different block), or (#192) its block is protected now. A side end: its block is air (as before).
      */
     boolean gone(Slot sl) {
+        if (sl.node != null) return level.isLoaded(sl.at) && nodeOf(sl.node) == null; // #669: the block is gone, unlinked or the switch is off
         if (sl.guarded()) return true; // #192: protected now: nothing goes in or out
         if (!level.isLoaded(sl.at)) return false;
         BlockState st = level.getBlockState(sl.at);
@@ -447,8 +490,9 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             runTimers(level.getGameTime());
         }
         if (!threads.isEmpty()) checkThreads(); // #192: nothing to do without threads
-        // #69: item and fluid In cards, spread over the ticks by position
-        if (io && (level.getGameTime() + worldPosition.asLong()) % WeaveLogic.MOVE_TICKS == 0) {
+        if (!builtIns.isEmpty() && (level.getGameTime() + worldPosition.asLong()) % 20 == 0) checkBuiltIns(); // #669
+        // #69: item and fluid In cards, spread over the ticks by position (#669: and a Relay's built-in item ports)
+        if ((io || !builtIns.isEmpty()) && (level.getGameTime() + worldPosition.asLong()) % WeaveLogic.MOVE_TICKS == 0) {
             signal = level.hasNeighborSignal(worldPosition); // #487: the Control
             if (running()) moveAll();
         }
@@ -591,8 +635,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     /** Puts this I/O's redstone In sides and threads on their colours (strongest wins). */
     void offerIns(int[] ch) {
-        if (!io) return;
-        for (Slot sl : everything()) {
+        for (Slot sl : everything()) { // #669: on a Relay, its built-in ports only
             if (!sl.in() || sl.moves()) continue;
             sl.reading = readIn(sl);
             RedstoneChannels.offer(ch, sl.s.colour(), RedstoneChannels.in(sl.reading, sl.s.invert()));
@@ -612,6 +655,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             if (!sl.out()) continue;
             RedstoneChannels.feed(sl.outRules(), sl.st, ch[sl.s.colour()], now, limit);
         }
+        for (Slot sl : portOuts()) RedstoneChannels.feed(sl.outRules(), sl.st, ch[sl.s.colour()], now, limit); // #669
         refresh(now);
         if (visual) litSync.set(lit(channels)); // #462: was updateBlock(), the whole block entity
     }
@@ -622,6 +666,10 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             if (!sl.out()) continue;
             RedstoneChannels.tick(sl.outRules(), sl.st, now);
             RedstoneChannels.feed(sl.outRules(), sl.st, channels[sl.s.colour()], now, limit); // a held card catches up
+        }
+        for (Slot sl : portOuts()) {
+            RedstoneChannels.tick(sl.outRules(), sl.st, now);
+            RedstoneChannels.feed(sl.outRules(), sl.st, channels[sl.s.colour()], now, limit);
         }
         refresh(now);
     }
@@ -636,7 +684,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             long w = sl.st.nextWake();
             if (w >= 0 && (wake < 0 || w < wake)) wake = w;
         }
+        for (Slot sl : portOuts()) {
+            long w = sl.st.nextWake();
+            if (w >= 0 && (wake < 0 || w < wake)) wake = w;
+        }
         nextWake = wake;
+        givePorts(); // #669
         if (!Arrays.equals(side, sideOut)) {
             System.arraycopy(side, 0, sideOut, 0, 6);
             Block block = getBlockState().getBlock();
@@ -669,6 +722,13 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         return m;
     }
 
+    /** #669: the colours this Relay's built-in ports use. */
+    int portMask() {
+        int m = 0;
+        for (BuiltInLink b : builtIns) for (Slot sl : b.ports) if (sl.on) m |= 1 << sl.s.colour();
+        return m;
+    }
+
     /** Side d's colour (dye id) when something on it is on, else -1; for the side markers (redstone first, then items, fluids; In first). */
     public int sideColour(Direction d) {
         if (!io) return -1;
@@ -681,6 +741,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     private int readIn(Slot sl) {
         sl.broken = false;
+        if (sl.node != null) { // #669: what the built-in block gives on this port
+            if (!level.isLoaded(sl.at)) return 0;
+            WeaveBuiltIn b = nodeOf(sl.node);
+            sl.broken = b == null;
+            return b == null ? 0 : Math.clamp(b.weaveSignal(sl.port), 0, 15);
+        }
         int tg = sl.s.target();
         if (tg < 6) return readSide(Direction.values()[tg]);
         BlockPos p = sl.at;
@@ -760,7 +826,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         }
         // #658: a one-way link (left by a crystal broken while this end's chunk was not loaded) is made whole, not unlinked
         WeaveLogic.Tuning u = tuning();
-        if (!mine && links.size() >= linkMax() || !theirs && other.links.size() >= other.linkMax()) {
+        if (!mine && linkCount() >= linkMax() || !theirs && other.linkCount() >= other.linkMax()) { // #669: built-in links take slots too
             tell(p, "links_full", Feedback.Kind.FAIL);
             return;
         }
@@ -787,6 +853,163 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     void unlink(BlockPos p) {
         if (links.removeIf(p::equals)) changed();
+    }
+
+    /** #669: the link slots in use: crystal links and built-in blocks. */
+    public int linkCount() {
+        return links.size() + builtIns.size();
+    }
+
+    // ------------------------------------------------------------------ built-in blocks (#669)
+
+    /** #669: the built-in blocks linked here, as positions (for Jade, the screen and tests). */
+    public List<BlockPos> builtInLinks() {
+        return builtIns.stream().map(b -> b.at).toList();
+    }
+
+    /** #669: does this Relay list the built-in block at {@code at}? */
+    public boolean listsBuiltIn(BlockPos at) {
+        return builtInAt(at) != null;
+    }
+
+    @Nullable BuiltInLink builtInAt(BlockPos at) {
+        for (BuiltInLink b : builtIns) if (b.at.equals(at)) return b;
+        return null;
+    }
+
+    /**
+     * #669: the block of {@code link} when its ports may work now: the switch is on, the block is loaded, is still a
+     * built-in block of the same kind and lists this Relay back. Else null (its ports read 0 and move nothing).
+     */
+    @Nullable WeaveBuiltIn nodeOf(BuiltInLink link) {
+        if (!WeaveBuiltIns.enabled() || level == null || !level.isLoaded(link.at)) return null;
+        WeaveBuiltIn b = WeaveBuiltIns.at(level, link.at);
+        return b != null && b.weaveKind() == link.kind && worldPosition.equals(b.weaveRelay()) ? b : null;
+    }
+
+    /** #669: the store behind an item port ({@link WeaveMover}), or null. */
+    net.neoforged.neoforge.transfer.@Nullable ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> portItems(Slot sl) {
+        WeaveBuiltIn b = sl.node == null ? null : nodeOf(sl.node);
+        return b == null ? null : b.weaveItems(sl.port);
+    }
+
+    /** #669: the redstone Out ports that are on. */
+    private List<Slot> portOuts() {
+        List<Slot> l = new ArrayList<>();
+        for (BuiltInLink b : builtIns)
+            for (Slot sl : b.ports) if (sl.out() && !sl.moves()) l.add(sl);
+        return l;
+    }
+
+    /** #669: each built-in block's redstone Out ports get their power (0 when off or the block can't take it), changes only. */
+    private void givePorts() {
+        for (BuiltInLink b : builtIns) {
+            WeaveBuiltIn node = nodeOf(b);
+            for (Slot sl : b.ports) {
+                if (sl.moves() || sl.dir != WeaveSides.OUT) continue;
+                int v = node != null && sl.out() ? sl.st.output : 0;
+                sl.broken = sl.on && level.isLoaded(b.at) && node == null;
+                if (node == null) {
+                    b.given[sl.port] = -1; // given again once it works
+                    continue;
+                }
+                if (b.given[sl.port] == v) continue;
+                b.given[sl.port] = v;
+                node.weavePower(sl.port, v);
+            }
+        }
+    }
+
+    /** #669: tells every loaded built-in block linked here that its Weave power is 0 (this Relay goes or unloads). */
+    private void zeroPorts(boolean forget) {
+        for (BuiltInLink b : builtIns) {
+            WeaveBuiltIn node = level.isLoaded(b.at) ? WeaveBuiltIns.at(level, b.at) : null;
+            if (node == null || !worldPosition.equals(node.weaveRelay())) continue;
+            for (int k = 0; k < b.ports.length; k++)
+                if (b.kind.port(k).type() == WeaveSides.REDSTONE && b.kind.port(k).dir() == WeaveSides.OUT) node.weavePower(k, 0);
+            if (forget) node.setWeaveRelay(null);
+            Arrays.fill(b.given, -1);
+        }
+    }
+
+    /**
+     * #669: the slow check (every second, and on each network pass): a built-in block that is loaded and no longer lists
+     * this Relay (broken, or relinked while this Relay was not loaded) is dropped (#658's rule); a change of the switch
+     * starts a new pass.
+     */
+    void checkBuiltIns() {
+        if (builtIns.isEmpty() || !(level instanceof ServerLevel)) return;
+        boolean drop = builtIns.removeIf(b -> {
+            if (!level.isLoaded(b.at)) return false;
+            WeaveBuiltIn n = WeaveBuiltIns.at(level, b.at);
+            return n == null || n.weaveKind() != b.kind || !worldPosition.equals(n.weaveRelay());
+        });
+        boolean on = WeaveBuiltIns.enabled();
+        if (on != builtInOn) {
+            builtInOn = on;
+            dirty = true;
+        }
+        if (drop) changed();
+    }
+
+    /** #669: unlinks a built-in block on both ends (the Binder, or Unlink in the screen); its Weave power goes to 0. */
+    void cutBuiltIn(BuiltInLink b) {
+        if (!builtIns.remove(b)) return;
+        WeaveBuiltIn node = WeaveBuiltIns.at(level, b.at);
+        if (node != null && worldPosition.equals(node.weaveRelay())) {
+            for (int k = 0; k < b.ports.length; k++)
+                if (b.kind.port(k).type() == WeaveSides.REDSTONE && b.kind.port(k).dir() == WeaveSides.OUT) node.weavePower(k, 0);
+            node.setWeaveRelay(null);
+        }
+        changed();
+    }
+
+    /** #669: the built-in block at {@code at} was broken or unlinked: this Relay drops it. */
+    void dropBuiltIn(BlockPos at) {
+        if (builtIns.removeIf(b -> b.at.equals(at))) changed();
+    }
+
+    /** #669: the Binder clicked a built-in block with this Relay saved: link or unlink it ({@link WeaveBuiltIns#decide}). */
+    void toggleBuiltIn(BlockPos at, WeaveBuiltIn node, ServerPlayer p) {
+        if (!mayEdit(p) || !node.weaveMayEdit(p)) {
+            TeamAccess.tellBlocked(p, mayEdit(p) ? node.weaveOwnerName() : ownerName);
+            return;
+        }
+        BuiltInLink mine = builtInAt(at);
+        boolean both = mine != null && worldPosition.equals(node.weaveRelay());
+        BlockPos old = node.weaveRelay();
+        boolean other = old != null && !old.equals(worldPosition) && level.isLoaded(old)
+                && level.getBlockEntity(old) instanceof WeaveTile t && t.listsBuiltIn(at);
+        if (!mayThread(p, at)) { // the Binder's protection rule (claims, spawn, foreign Ward Crystals)
+            tell(p, "builtin.protected", Feedback.Kind.FAIL);
+            return;
+        }
+        WeaveLogic.Tuning u = tuning();
+        WeaveBuiltIns.Link r = WeaveBuiltIns.decide(WeaveBuiltIns.enabled(), !io, both, mine != null, other, linkCount(), linkMax(),
+                WeaveBuiltIns.inRange(u, node.weaveTier(), tier, worldPosition.distSqr(at)));
+        Component what = level.getBlockState(at).getBlock().getName();
+        switch (r) {
+            case OFF -> tell(p, "builtin.off", Feedback.Kind.FAIL);
+            case OTHER -> tell(p, "builtin.other", Feedback.Kind.FAIL, what);
+            case FULL -> tell(p, "links_full", Feedback.Kind.FAIL);
+            case FAR -> tell(p, "too_far", Feedback.Kind.FAIL, Math.min(u.range()[WeaveLogic.tier(tier)], u.range()[WeaveLogic.tier(node.weaveTier())]));
+            case UNLINK -> {
+                cutBuiltIn(mine);
+                tell(p, "builtin.unlinked", Feedback.Kind.DONE, what);
+                sound(false);
+            }
+            case MAKE -> {
+                if (mine == null || mine.kind != node.weaveKind()) {
+                    if (mine != null) builtIns.remove(mine);
+                    builtIns.add(new BuiltInLink(at, node.weaveKind()));
+                }
+                node.setWeaveRelay(worldPosition.immutable());
+                changed();
+                tell(p, "builtin.linked", Feedback.Kind.DONE, what);
+                sound(true);
+            }
+            case THREAD -> {}
+        }
     }
 
     /** #661: does a thread here read redstone from the block at {@code target}? */
@@ -917,6 +1140,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         WeaveStrands.forget(level, worldPosition); // #188
         for (BlockPos p : links)
             if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WeaveTile t) t.markDirty();
+        zeroPorts(false); // #669: an unloaded Relay gives its built-in blocks 0
     }
 
     /** Broken: links on the other ends go, the threads with it; old card items not yet dropped drop. */
@@ -927,6 +1151,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             WeaveStrands.forget(level, worldPosition); // #188
             for (BlockPos p : links)
                 if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WeaveTile t) t.unlink(worldPosition);
+            zeroPorts(true); // #669: the built-in blocks forget this Relay (an unloaded one does when it next looks)
+            builtIns.clear();
             for (ItemStack it : loose) Block.popResource(level, worldPosition, it);
             threads.clear();
             loose.clear();
@@ -992,7 +1218,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     /** #187: the first colour of this tier that nothing on the network uses yet (a direction turned on gets it), else the first colour. */
     int freeColour() {
         int used = 0;
-        for (WeaveTile t : level instanceof ServerLevel ? WeaveNet.collect(this) : List.of(this)) used |= t.cardMask();
+        for (WeaveTile t : level instanceof ServerLevel ? WeaveNet.collect(this) : List.of(this)) used |= t.cardMask() | t.portMask();
         int n = tuning().colours()[tier];
         for (int k = 0; k < n; k++) if ((used >> WeaveLogic.ORDER[k] & 1) == 0) return WeaveLogic.ORDER[k];
         return WeaveLogic.ORDER[0];
@@ -1059,7 +1285,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         // #487: stopped by the Control first, in the Control panel's words
         if (!running()) return dev.restjack.draconicascension.ui.RedstoneControl.STANDARD.stopLine(redstone);
         // #187: an I/O counts the colours it uses (redstone, items and fluids), a Relay the colours that are on
-        return WeaveLogic.status(io, links.isEmpty() && selfPair() ? 1 : links.size(), used, broken, guarded, held, lone,
+        return WeaveLogic.status(io, linkCount() == 0 && selfPair() ? 1 : linkCount(), used, broken, guarded, held, lone,
                 Integer.bitCount(io ? cardMask() : litMask()));
     }
 

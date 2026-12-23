@@ -166,6 +166,9 @@ public final class Quarries {
         modBus.addListener(ModConfigEvent.Loading.class, QuarryConfig::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, QuarryConfig::onConfig);
         modBus.addListener(ModConfigEvent.Unloading.class, QuarryConfig::onUnload);
+        // #669: the crystal on top of a controller joins the Crystal Weave; the controller holds its state
+        dev.restjack.draconicascension.weave.WeaveBuiltIns.register((level, pos) -> level.getBlockState(pos).is(CRYSTAL.get())
+                && level.isLoaded(pos.below()) && level.getBlockEntity(pos.below()) instanceof QuarryTile q ? q : null);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILES.register(modBus);

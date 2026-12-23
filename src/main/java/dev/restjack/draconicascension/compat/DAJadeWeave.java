@@ -62,9 +62,18 @@ public class DAJadeWeave implements IWailaPlugin {
         public void appendServerData(CompoundTag data, BlockAccessor accessor) {
             if (accessor.getBlockEntity() instanceof WeaveTile) return;
             List<int[]> rows = WeaveTile.threadsOnto(accessor.getLevel(), accessor.getPosition());
-            if (rows.isEmpty()) return;
             CompoundTag tag = new CompoundTag();
-            tag.putIntArray("r", rows.stream().flatMapToInt(java.util.Arrays::stream).toArray());
+            // #669: a block with a built-in crystal linked to a Relay: "Woven: linked to <Relay>"
+            var b = dev.restjack.draconicascension.weave.WeaveBuiltIns.at(accessor.getLevel(), accessor.getPosition());
+            if (b != null && b.weaveRelay() != null) {
+                WeaveTile r = dev.restjack.draconicascension.weave.WeaveBuiltIns.relayOf(accessor.getLevel(), accessor.getPosition(), b);
+                boolean all = r != null && accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp && r.seesAll(sp);
+                tag.putString("wv", r == null ? "" : r.getBlockState().getBlock().getDescriptionId());
+                tag.putString("wvn", all ? r.networkName() : "");
+                tag.putBoolean("wvoff", !dev.restjack.draconicascension.weave.WeaveBuiltIns.enabled());
+            }
+            if (rows.isEmpty() && !tag.contains("wv")) return;
+            if (!rows.isEmpty()) tag.putIntArray("r", rows.stream().flatMapToInt(java.util.Arrays::stream).toArray());
             data.put(THREAD_KEY, tag);
         }
 
@@ -81,6 +90,13 @@ public class DAJadeWeave implements IWailaPlugin {
             CompoundTag f = accessor.getServerData().getCompoundOrEmpty(THREAD_KEY);
             int[] r = f.getIntArray("r").orElse(new int[0]);
             String k = "jade.draconicascension.weave.";
+            if (f.contains("wv")) { // #669
+                String relay = f.getStringOr("wv", ""), net = f.getStringOr("wvn", "");
+                Component to = relay.isEmpty() ? Component.translatable(k + "woven.unloaded") : Component.translatable(relay);
+                if (!net.isEmpty()) to = to.copy().append(" \"" + net + "\"");
+                tooltip.add(Component.translatable(k + "woven", to).withStyle(f.getBooleanOr("wvoff", false) ? ChatFormatting.GRAY : JadeLines.FLOW_COLOUR));
+                if (f.getBooleanOr("wvoff", false)) tooltip.add(Component.translatable(k + "woven.off").withStyle(ChatFormatting.GRAY));
+            }
             int shown = 0, n = r.length / 6;
             for (int i = 0; i + 5 < r.length; i += 6) {
                 if (shown >= 4 && !accessor.showDetails()) {
@@ -113,7 +129,7 @@ public class DAJadeWeave implements IWailaPlugin {
             tag.putString("owner", t.ownerName());
             if (t.io()) tag.putInt("rs", t.redstone()); // #487: the Control
             if (all) tag.putString("name", t.networkName());
-            tag.putInt("links", t.links().size());
+            tag.putInt("links", t.linkCount()); // #669: built-in blocks too
             tag.putInt("net", t.netSize());
             tag.putIntArray("ch", t.channels());
             tag.putInt("tier", t.tier());

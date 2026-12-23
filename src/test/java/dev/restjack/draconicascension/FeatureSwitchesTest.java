@@ -76,7 +76,7 @@ class FeatureSwitchesTest {
             Map.entry("equipment/drake_gear", List.of("drakeGear")),
             Map.entry("machines/rift_vault", List.of("riftVault")),
             Map.entry("machines/decorative_blocks", List.of("decorative")),
-            Map.entry("machines/crystal_weave", List.of("crystalWeave")),
+            Map.entry("machines/crystal_weave", List.of("crystalWeave", "weaveBuiltIn")), // #669: a part that is off on its own
             Map.entry("machines/rift_tank", List.of("riftTank")),
             Map.entry("machines/soul_spawner_tiers", List.of("soulSpawner")),
             Map.entry("endgame/rift_nexus", List.of("riftNexus")),
@@ -133,7 +133,7 @@ class FeatureSwitchesTest {
 
     @Test
     void tableIsAsDecided() {
-        assertEquals(39, Features.ALL.size()); // #613: crystalCompanion, off
+        assertEquals(40, Features.ALL.size()); // #613: crystalCompanion, off; #669: weaveBuiltIn, off
         Set<String> on = new HashSet<>();
         for (Features.Feature f : Features.ALL) if (f.defaultOn()) on.add(f.key());
         assertEquals(Set.of("rift", "riftCharging", "gadgets", "fieldCrystal", "wardCrystal", "machines", "solarCrystal",
@@ -179,7 +179,8 @@ class FeatureSwitchesTest {
     void noUnusedKeys() throws IOException {
         Set<String> used = new HashSet<>();
         for (Recipe r : recipes()) used.addAll(switchKeys(r.json()));
-        for (Features.Feature f : Features.ALL) assertTrue(used.contains(f.key()), f.key() + " gates no recipe");
+        for (Features.Feature f : Features.ALL)
+            assertTrue(used.contains(f.key()) != Features.NO_RECIPE.contains(f.key()), f.key() + (used.contains(f.key()) ? " is a no-recipe switch but gates a recipe" : " gates no recipe"));
     }
 
     @Test

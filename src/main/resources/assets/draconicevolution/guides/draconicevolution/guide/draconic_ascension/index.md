@@ -15,9 +15,10 @@ Every DA card, and what it goes in, is on [Cards](cards.md).
 
 ## Off by default
 
-Every feature is on by default except the one below, which is still being built. Server owners can switch a feature on or off: `/da feature <key> on` or `off` (ops), then `/reload`. A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
+Every feature is on by default except the ones below, which are still being built. Server owners can switch a feature on or off: `/da feature <key> on` or `off` (ops), then `/reload`. A feature that is off can't be crafted: its recipes don't load and JEI doesn't show them. Editing `config/draconicascension-common.toml` works too, but packs that turn off NeoForge's config watcher (FTB Evolution 2 does) only read it at a restart. In single player: Mods, Draconic Ascension, Config, Features.
 
 - `crystalCompanion`: [Crystal Companion](../equipment/crystal_companion.md)
+- `weaveBuiltIn`: [Crystal Weave](../machines/crystal_weave.md), Ward Crystals and quarry crystals on the Weave without an I/O
 
 ## Everywhere
 

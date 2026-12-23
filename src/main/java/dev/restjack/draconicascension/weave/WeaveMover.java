@@ -54,11 +54,11 @@ final class WeaveMover {
                                                 WeaveTile.Slot in, List<WeaveTile> net, int budget) {
         boolean fluid = in.fluid();
         if (!level.isLoaded(in.at)) return 0;
-        ResourceHandler<T> source = handler(level, cap, in.at, Direction.values()[in.face], from, fluid);
+        ResourceHandler<T> source = handler(level, cap, in, in.at, Direction.values()[in.face], from, fluid);
         if (source == null) return 0;
         List<End> ends = new java.util.ArrayList<>();
         for (WeaveTile t : net) {
-            if (t.isRemoved() || !t.io() || !t.running()) continue; // #487: an I/O its Control stops takes nothing in
+            if (t.isRemoved() || !t.running()) continue; // #487: an I/O its Control stops takes nothing in (#669: a Relay's movers are its built-in ports)
             for (WeaveTile.Slot sl : t.movers()) // #185: cards and the sides' item / fluid parts
                 if (sl.kind.equals(in.kind) && !sl.takes() && sl.s.colour() == in.s.colour() && !sl.at.equals(in.at) && !t.gone(sl)) // #189: never into a replaced block
                     ends.add(new End(t, sl));
@@ -70,7 +70,7 @@ final class WeaveMover {
         // #305: equal shares within a priority first, then the rest nearest first (round-robin as before)
         long moved = WeaveLogic.spread(order, e -> e.card().flow.priority(), budget, in.flow.roundRobin(), (e, offer) -> {
             if (!level.isLoaded(e.pos())) return 0;
-            ResourceHandler<T> dest = handler(level, cap, e.pos(), e.face(), e.io(), fluid);
+            ResourceHandler<T> dest = handler(level, cap, e.card(), e.pos(), e.face(), e.io(), fluid);
             if (dest == null) return 0;
             Predicate<T> gives = takes.and(filter(e.card().flow));
             int limit = (int) Math.min(Integer.MAX_VALUE, offer);
@@ -172,7 +172,8 @@ final class WeaveMover {
      */
     @SuppressWarnings("unchecked")
     private static <T extends Resource> ResourceHandler<T> handler(ServerLevel level, BlockCapability<ResourceHandler<T>, Direction> cap,
-                                                                   BlockPos pos, Direction face, WeaveTile io, boolean fluid) {
+                                                                   WeaveTile.Slot end, BlockPos pos, Direction face, WeaveTile io, boolean fluid) {
+        if (end.node != null) return fluid ? null : (ResourceHandler<T>) io.portItems(end); // #669: only the built-in block's own store
         if (!fluid && level.getBlockEntity(pos) instanceof dev.restjack.draconicascension.vault.VaultTile v)
             return (ResourceHandler<T>) v.handlerFor(io.accessOwner(), face);
         return level.getCapability(cap, pos, face);

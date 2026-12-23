@@ -119,6 +119,10 @@ A Weave I/O or Tap has a **Control** tab in the side column, as on DA's machines
 
 A thread can only be made to a block you may use: not inside another team's claim or an active Ward Crystal of someone who is not you, your team or an ally (the Binder says "You can't use ... here"). A thread already made is checked again every few seconds (and within a second when a Ward Crystal turns on or off), as the crystal's owner. While its block is protected the thread stops: nothing goes in or out, a redstone In reads 0, it shows red with **Protected**, and Alerts lists it. It works again by itself once the claim or ward is gone. Server owners: `threadCheckSeconds` in the `[weave]` section of the server config.
 
+## Blocks with a built-in crystal
+
+A **Ward Crystal** and a **Crystal Quarry**'s crystal can join the Weave without an I/O (off on most servers: a server owner turns it on with `weaveBuiltIn = true` in the `[features]` section of `config/draconicascension-common.toml`). Sneak-click a **Weave Relay** with the Crystal Binder, then click the block: it takes one of the Relay's links, and the range is the lower of the two tiers'. In the Relay's screen the block shows under its links with its own ports: turn a port on and pick its colour there. A Ward Crystal gives redstone while it turns mobs away (**Threat**) and while its power is short (**Low power**), and takes food into its store (**Food**). A quarry's crystal gives its held drops (**Mined items**) and redstone while it mines (**Running**), and a signal on **Pause** pauses it. A port only reaches the block itself, never the blocks round it. Click the block again with the Binder to unlink it.
+
 ## Good to know
 
 - Redstone runs only on a change: a crystal works its network out again only when a neighbour, a thread's block or a link changes. Item and fluid In ends work every half second.

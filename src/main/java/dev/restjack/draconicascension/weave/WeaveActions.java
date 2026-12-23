@@ -24,7 +24,7 @@ final class WeaveActions {
 
     private static final Set<String> ACTIONS = Set.of("mode", "col", "inv", "th", "tog", "pu", "de", "take", "auto", "name", "cname", "cmp", "lock", "unlink",
             "pr", "rr", "sk", "fmo", "fadd", "fdel", "fclr", "face", "sp", "pw", "keep", "paste", "cut", "dcopy", "dpaste", "dkeep",
-            "lsave", "lpaste", "lren", "ldel", "lcard", "lfrom", "red");
+            "lsave", "lpaste", "lren", "ldel", "lcard", "lfrom", "red", "bon", "bcol", "bunlink");
 
     /**
      * A click from the screen. Rows: {@code i} 0..5 a side, then the threads (#189). A row's message also names the type
@@ -89,6 +89,10 @@ final class WeaveActions {
                 tile.refresh(tile.getLevel().getGameTime());
                 return;
             }
+            case "bon", "bcol", "bunlink" -> { // #669: a built-in block's ports on a Relay
+                builtInAction(a, i, msg, d);
+                return;
+            }
             case "unlink" -> {
                 if (i < 0 || i >= tile.links.size()) return;
                 BlockPos p = tile.links.get(i);
@@ -130,6 +134,49 @@ final class WeaveActions {
         }
         int dir = msg.has("dir") && msg.get("dir").getAsInt() == WeaveSides.OUT ? WeaveSides.OUT : WeaveSides.IN;
         dirAction(tile.dirs(i, type)[dir], a, msg, d, big);
+    }
+
+    /**
+     * #669: built-in block {@code i} on this Relay: {@code bunlink} unlinks it (both ends); {@code bon} turns port
+     * {@code k} on or off ({@code v}, else a flip; turned on without a picked colour it gets a free one); {@code bcol}
+     * picks its colour ({@code c}, else a step by {@code d}).
+     */
+    private void builtInAction(String a, int i, JsonObject msg, int d) {
+        if (i < 0 || i >= tile.builtIns.size()) return;
+        WeaveTile.BuiltInLink b = tile.builtIns.get(i);
+        if (a.equals("bunlink")) {
+            tile.cutBuiltIn(b);
+            return;
+        }
+        int k = msg.has("k") ? msg.get("k").getAsInt() : -1;
+        if (k < 0 || k >= b.ports.length) return;
+        Slot sl = b.ports[k];
+        WeaveCard.Settings s = sl.s;
+        boolean red = !sl.moves();
+        if (a.equals("bon")) {
+            boolean want = msg.has("v") ? msg.get("v").getAsBoolean() : !sl.on;
+            if (want && !sl.on && !sl.cset) {
+                s = s.with(s.target(), s.out(), tile.freeColour());
+                sl.cset = true;
+            }
+            boolean was = sl.on;
+            sl.on = want;
+            if (want && !was) sl.reading = 0;
+            if (red) tile.setSlot(sl, s, was != want);
+            else {
+                sl.s = s;
+                tile.changed();
+            }
+            return;
+        }
+        int c = msg.has("c") ? msg.get("c").getAsInt() : WeaveLogic.nextColour(tile.tuning(), tile.tier, s.colour(), d);
+        if (!WeaveLogic.colourAllowed(tile.tuning(), tile.tier, c)) return;
+        sl.cset = true;
+        if (red) tile.setSlot(sl, s.with(s.target(), s.out(), c));
+        else {
+            sl.s = s.with(s.target(), s.out(), c);
+            tile.changed();
+        }
     }
 
     /**

@@ -82,6 +82,9 @@ public class QuarryPartBlock extends com.brandon3055.brandonscore.blocks.BlockBC
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+        // #669: the crystal's Weave link goes on both ends (the controller under it keeps the link's state)
+        if (this instanceof QuarryCrystalBlock && level.getBlockEntity(pos.below()) instanceof QuarryTile q)
+            dev.restjack.draconicascension.weave.WeaveBuiltIns.broken(level, pos, q);
         QuarryTile t = Quarries.controllerNear(level, pos);
         if (t != null) t.checkFormed();
     }
