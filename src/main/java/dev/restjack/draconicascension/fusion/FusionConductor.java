@@ -1,18 +1,29 @@
 package dev.restjack.draconicascension.fusion;
 
-import com.brandon3055.draconicevolution.blocks.machines.*; // was in this fork package before the split
 
+import com.brandon3055.brandonscore.blocks.BlockBCore;
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
-import com.brandon3055.draconicevolution.init.DEContent;
+import com.brandon3055.brandonscore.utils.ItemNBTHelper;
+import dev.restjack.draconicascension.DAContent;
+import dev.restjack.draconicascension.ui.SavedSettings;
+import dev.restjack.draconicascension.ui.ShiftTooltip;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Fusion Conductor (restjack fork, Extras switch fusionConductor): floats on top of a Fusion Crafting Core and
@@ -24,7 +35,7 @@ public class FusionConductor extends EntityBlockBCore {
 
     public FusionConductor(Properties properties) {
         super(properties);
-        setBlockEntity(dev.restjack.draconicascension.DAContent.TILE_FUSION_CONDUCTOR::get, true);
+        setBlockEntity(DAContent.TILE_FUSION_CONDUCTOR::get, true);
     }
 
     @Override
@@ -32,44 +43,44 @@ public class FusionConductor extends EntityBlockBCore {
         return SHAPE;
     }
 
-    public static final net.minecraft.network.chat.Component[] INFO = {
-            net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.fusion_conductor.place").withStyle(net.minecraft.ChatFormatting.GRAY),
-            net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.fusion_conductor.io").withStyle(net.minecraft.ChatFormatting.GRAY),
-            net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.fusion_conductor.capacitor").withStyle(net.minecraft.ChatFormatting.GRAY)
+    public static final Component[] INFO = {
+            Component.translatable("tooltip.draconicascension.fusion_conductor.place").withStyle(ChatFormatting.GRAY),
+            Component.translatable("tooltip.draconicascension.fusion_conductor.io").withStyle(ChatFormatting.GRAY),
+            Component.translatable("tooltip.draconicascension.fusion_conductor.capacitor").withStyle(ChatFormatting.GRAY)
     };
 
-    public static final net.minecraft.network.chat.Component[] JEI_INFO = {
-            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.1"),
-            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.2"),
-            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.3"),
-            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.4"),
-            net.minecraft.network.chat.Component.translatable("jei.draconicascension.fusion_conductor.5") // #607: AE2 and used catalysts
+    public static final Component[] JEI_INFO = {
+            Component.translatable("jei.draconicascension.fusion_conductor.1"),
+            Component.translatable("jei.draconicascension.fusion_conductor.2"),
+            Component.translatable("jei.draconicascension.fusion_conductor.3"),
+            Component.translatable("jei.draconicascension.fusion_conductor.4"),
+            Component.translatable("jei.draconicascension.fusion_conductor.5") // #607: AE2 and used catalysts
     };
 
     @Override
-    public void appendHoverText(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> tooltip) {
-        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new ShiftTooltip();
         tip.add(INFO[0]); // #447: where it goes; how it works with Shift
         for (int i = 1; i < INFO.length; i++) tip.detail(INFO[i]);
         if (hasSavedSettings(stack))
-            tip.add(dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable)
-                    .withStyle(net.minecraft.ChatFormatting.AQUA));
+            tip.add(SavedSettings.line(Component::translatable)
+                    .withStyle(ChatFormatting.AQUA));
         tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
     }
 
     /** True when a broken conductor's item carries its settings (#106; Brandon's Core keeps them in its item data). */
-    public static boolean hasSavedSettings(net.minecraft.world.item.ItemStack stack) {
-        return com.brandon3055.brandonscore.utils.ItemNBTHelper.getCompound(stack).getCompoundOrEmpty(com.brandon3055.brandonscore.blocks.BlockBCore.BC_TILE_DATA_TAG)
+    public static boolean hasSavedSettings(ItemStack stack) {
+        return ItemNBTHelper.getCompound(stack).getCompoundOrEmpty(BlockBCore.BC_TILE_DATA_TAG)
                 .getCompoundOrEmpty("bc_managed_data").contains("auto_craft");
     }
 
     /** Placer becomes the owner (owner + team + operators may change settings). */
     @Override
-    public void setPlacedBy(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide() && placer instanceof net.minecraft.world.entity.player.Player p
-                && level.getBlockEntity(pos) instanceof dev.restjack.draconicascension.fusion.TileFusionConductor t) t.setOwner(p);
+        if (!level.isClientSide() && placer instanceof Player p
+                && level.getBlockEntity(pos) instanceof TileFusionConductor t) t.setOwner(p);
     }
 
     @Override
@@ -78,12 +89,12 @@ public class FusionConductor extends EntityBlockBCore {
     }
 
     @Override
-    public int getAnalogOutputSignal(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.core.Direction direction) {
-        return level.getBlockEntity(pos) instanceof dev.restjack.draconicascension.fusion.TileFusionConductor t ? t.getComparatorOutput() : 0;
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof TileFusionConductor t ? t.getComparatorOutput() : 0;
     }
 
     @Override
-    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable net.minecraft.core.Direction side) {
+    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction side) {
         return true;
     }
 

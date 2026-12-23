@@ -58,12 +58,12 @@ class FieldShadowTest {
         assertEquals(List.of(), bad, "a GuiTextField.create field keeps Brandon's Core's shadow (#278): pass it through FlatButton.flatten");
     }
 
-    /** #283: the Core Monitor makes its fields with {@code FlatButton.flatField}, not with colours flatten never shows. */
+    /** #283: the Core Monitor makes its fields with {@code FlatButton.flatField}, not with colours flatten never shows. #657: its fields are made in MonitorGuiBase. */
     @Test
     void theCoreMonitorPassesNoUnusedColours() throws IOException {
-        String gui = Files.readString(MAIN.resolve("monitor/CoreMonitorGui.java"));
-        assertFalse(gui.contains("GuiTextField.create("), "CoreMonitorGui: use FlatButton.flatField");
-        assertTrue(gui.contains("FlatButton.flatField(root)"));
+        String gui = Files.readString(MAIN.resolve("monitor/CoreMonitorGui.java")), base = Files.readString(MAIN.resolve("monitor/MonitorGuiBase.java"));
+        assertFalse(gui.contains("GuiTextField.create(") || base.contains("GuiTextField.create("), "CoreMonitorGui: use FlatButton.flatField");
+        assertTrue(base.contains("FlatButton.flatField(root)"));
         assertTrue(Files.readString(FLAT).contains("return FlatButton.flatten(com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField.create("),
                 "flatField flattens what it makes");
     }

@@ -56,7 +56,7 @@ public final class MonitorAuditGameTests {
         core.pylons.clear();
         h.assertFalse(core.active.get(), "the core starts off");
         same(h, pylon.getCore(), core, "the pylon is bound to the core");
-        same(h, TileCoreMonitor.boundPylons(core), List.of(pylonAbs), "the pylons found around the core");
+        same(h, MonitorPylons.bound(core), List.of(pylonAbs), "the pylons found around the core");
         m.linkScreen(GlobalPos.of(h.getLevel().dimension(), coreAbs), p);
         h.startSequence()
                 .thenWaitUntil(() -> same(h, (int) m.pylonCount.get(), 1, "pylon count of the off core"))
