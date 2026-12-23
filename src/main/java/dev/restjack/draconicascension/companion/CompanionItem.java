@@ -4,7 +4,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -108,7 +107,7 @@ public class CompanionItem extends Item {
         creature.setGen(CompanionIds.get(server.getServer()).move(data, CompanionIdRules.State.ALIVE, player.getUUID()));
         CompanionIds.get(server.getServer()).seen(data.id(), server, at);
         stack.shrink(1); // always, also in creative: one creature, one item
-        level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 1.0F, 1.0F);
+        level.playSound(null, at, CompanionSounds.PLACE.get(), SoundSource.NEUTRAL, 1.0F, CompanionRules.tierPitch(data.tier()));
         // part 6: the milestones (the first companion, and its tier for one upgraded before)
         CompanionAdvancements.fire(server.getServer(), player.getUUID(), CompanionAdvancements.PLACED);
         CompanionAdvancements.tier(server.getServer(), player.getUUID(), data.tier());

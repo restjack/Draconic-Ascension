@@ -834,7 +834,7 @@ public class CrystalCompanion extends TamableAnimal {
         setRole(newRole);
         int radius = newRole.works() ? workRadius() : CompanionConfig.guardRadius();
         Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.crystal_companion.role." + newRole.id, radius);
-        playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, newRole == CompanionRules.Role.FIGHTER ? 0.8F : 1.4F);
+        playSound(CompanionSounds.ROLE.get(), 1.0F, (newRole == CompanionRules.Role.FIGHTER ? 0.8F : 1.4F) * tierPitch());
         return InteractionResult.SUCCESS_SERVER;
     }
 
@@ -878,7 +878,7 @@ public class CrystalCompanion extends TamableAnimal {
                 sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + getBbHeight() * 0.5, getZ(), 12, 0.3, 0.4, 0.3, 0.02);
                 CompanionIds.get(sl.getServer()).seen(companionId(), sl, p);
             }
-            playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.5F);
+            playSound(CompanionSounds.ARRIVE.get(), 1.0F, tierPitch());
             return true;
         }
         return false;
@@ -908,7 +908,7 @@ public class CrystalCompanion extends TamableAnimal {
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         heal(CompanionRules.SHARD_HEAL);
         shard.consume(1, player);
-        playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.6F);
+        playSound(CompanionSounds.EAT.get(), 1.0F, tierPitch());
         if (level() instanceof ServerLevel sl)
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + getBbHeight() * 0.7, getZ(), 5, 0.3, 0.2, 0.3, 0.0);
         return InteractionResult.SUCCESS_SERVER;
@@ -930,7 +930,7 @@ public class CrystalCompanion extends TamableAnimal {
         storedXp = 0;
         discard();
         if (!player.getInventory().add(stack)) player.drop(stack, false);
-        playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.2F);
+        playSound(CompanionSounds.PICK_UP.get(), 1.0F, tierPitch());
     }
 
     // ---- death and the list (part 3) ----
@@ -950,7 +950,7 @@ public class CrystalCompanion extends TamableAnimal {
         double y = getY() + getBbHeight() * 0.5;
         sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, getX(), y, getZ(), 40, 0.4, 0.5, 0.4, 0.3);
         sl.sendParticles(ParticleTypes.END_ROD, getX(), y, getZ(), 12, 0.3, 0.4, 0.3, 0.05);
-        playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.5F, 0.7F);
+        playSound(CompanionSounds.LAST_STAND.get(), 1.5F, tierPitch()); // 1.5: carries 24 blocks
         playSound(SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.6F);
         if (getOwner() instanceof ServerPlayer owner)
             Feedback.bar(owner, Feedback.Kind.INFO, "msg.draconicascension.crystal_companion.last_stand", getDisplayName());
@@ -990,7 +990,39 @@ public class CrystalCompanion extends TamableAnimal {
     /** The death sound for a killing blow from {@code source} (null: none, a last stand follows). */
     @Nullable SoundEvent deathSoundFor(@Nullable DamageSource source) {
         if (source != null && lastStandWouldSave(source)) return null;
-        return super.getDeathSound();
+        return CompanionSounds.DEATH.get();
+    }
+
+    // ---- its own sounds (#613 polish): vanilla amethyst sounds through DA's sound events, deeper for a bigger tier ----
+
+    /** The tier's pitch factor ({@link CompanionRules#tierPitch}). */
+    float tierPitch() {
+        return CompanionRules.tierPitch(tier());
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return super.getVoicePitch() * tierPitch();
+    }
+
+    @Override
+    protected @Nullable SoundEvent getAmbientSound() {
+        return CompanionSounds.AMBIENT.get();
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return CompanionRules.AMBIENT_INTERVAL;
+    }
+
+    @Override
+    protected @Nullable SoundEvent getHurtSound(DamageSource source) {
+        return CompanionSounds.HURT.get();
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(CompanionSounds.STEP.get(), 0.15F, tierPitch());
     }
 
     @Override

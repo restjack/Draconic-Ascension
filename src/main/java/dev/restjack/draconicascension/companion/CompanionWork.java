@@ -97,6 +97,8 @@ public final class CompanionWork {
     private @Nullable Entity jobEntity;
     private int jobTicks;
     private long lastBonemeal = Long.MIN_VALUE / 2;
+    /** Game time of the last farm or collect sound (#613 polish: at most one each {@link CompanionRules#WORK_SOUND_GAP}). */
+    private long lastWorkSound = Long.MIN_VALUE / 2;
     /** PROTECTED or CHEST_FULL from the last job, cleared by the next one that works. */
     private CompanionRules.@Nullable WorkStatus note;
     /** The status as of the last check (once a second). */
@@ -572,6 +574,7 @@ public final class CompanionWork {
         store(level, chest, drops);
         note = null;
         c.farmPose(seed != Items.AIR ? seed : s.getBlock().asItem());
+        workSound(c.level(), CompanionSounds.FARM.get());
         CompanionAdvancements.fire(level.getServer(), c.ownerId(), CompanionAdvancements.HARVEST); // part 6
         return true;
     }
@@ -619,8 +622,19 @@ public final class CompanionWork {
             skippedEntities.add(e.getId());
         }
         note = moved >= s.getCount() ? null : CompanionRules.WorkStatus.CHEST_FULL;
-        level.playSound(null, c.getX(), c.getY(), c.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.3F, 1.2F);
+        workSound(c.level(), CompanionSounds.COLLECT.get());
         return true;
+    }
+
+    /**
+     * #613 polish: the worker's quiet farm or collect sound, at most once each {@link CompanionRules#WORK_SOUND_GAP}
+     * ticks (a busy field or an item stream is one soft sound now and then, not a stream). Deeper for a bigger tier.
+     */
+    private void workSound(net.minecraft.world.level.Level level, net.minecraft.sounds.SoundEvent sound) {
+        long now = level.getGameTime();
+        if (!CompanionRules.workSoundDue(now, lastWorkSound)) return;
+        lastWorkSound = now;
+        level.playSound(null, c.getX(), c.getY(), c.getZ(), sound, SoundSource.NEUTRAL, 1.0F, c.tierPitch());
     }
 
     /** Takes a whole XP orb into the Collector, held for its owner. */
@@ -634,7 +648,7 @@ public final class CompanionWork {
         }
         c.setStoredXp(c.storedXp() + taken);
         o.discard();
-        c.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.2F, 1.4F);
+        workSound(c.level(), CompanionSounds.COLLECT.get());
         return true;
     }
 

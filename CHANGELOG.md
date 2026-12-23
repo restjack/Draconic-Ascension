@@ -52,6 +52,12 @@ moved here from the README (#475) as they were written there, without the Added 
   advancements for the first companion, its first harvest, the first regrowth, each tier and the first last stand.
   Jade marks an old copy. Ops get `/da companion list`, `clear` and `adopt` to sort out lost or restored companions
   (#613).
+- **Crystal Companion** sounds: the companion now has its own sounds, all made from vanilla amethyst sounds: a soft
+  chime now and then, crystal hits when hurt, an amethyst shatter when it dies, light crystal footsteps, and its own
+  sounds for being let out, picked up, fed, given a role, called by the whistle and its last stand. A bigger tier
+  sounds deeper. The Companion Charger, the whistle and the core-to-seed ritual have their own sounds too, and a
+  Farmer or Collector at work plays one quiet amethyst tick at most every 2 seconds (no more pick-up sound per item).
+  Every sound has a subtitle (#613).
 - Crystal Weave: a Weave Relay or Weave I/O placed on a bottom slab, a path, farmland, snow layers or a carpet now sits
   on it instead of floating above it; the diamond, the jewels and the link beams move down with it. Full blocks, top
   slabs and stairs look as before, and the Weave Tap is unchanged (#668).

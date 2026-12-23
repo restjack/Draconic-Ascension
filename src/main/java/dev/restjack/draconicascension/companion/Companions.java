@@ -107,6 +107,7 @@ public final class Companions {
         BLOCKS.register(modBus);
         TILES.register(modBus);
         COMPONENTS.register(modBus);
+        CompanionSounds.register(modBus); // #613 polish: its own sounds
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(TYPE.get(), CrystalCompanion.createAttributes().build()));
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
             e.registerBlockEntity(CapabilityOP.OP, CHARGER_TILE.get(), (t, side) -> t.opStorage);
