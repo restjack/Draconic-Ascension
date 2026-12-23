@@ -106,6 +106,12 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  * default); a beacon over the working chunk for the client ({@link #beacon}). #535: finds no longer stop the job.
  * Spawners and storage are always stepped over, structures, geodes and dungeons are left whole while Keep structures and
  * geodes is on ({@link #keepFinds}, the default), and each find goes on the job's Finds list ({@link #finds}).
+ * <p>
+ * #638: this class keeps the block entity's state, tick, settings and requests; the work is in package helpers that
+ * hold this tile: {@link QuarryMining} (the mining step), {@link QuarryRestorePass} (the restore pass and fills),
+ * {@link QuarryLiquids}, {@link QuarryPlacing} (blocks put down from the storage), {@link QuarryXpTank},
+ * {@link QuarryJobNotes} (finds, ore report, alerts), {@link QuarryScreenData} (the screen's numbers and the readout)
+ * and {@link QuarrySave} (save and load).
  */
 public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile, ITilePlaceListener, Owned,
         dev.restjack.draconicascension.ScreenCapRate, dev.restjack.draconicascension.weave.WeaveBuiltIn {
@@ -2189,7 +2195,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         tickets(sl, u, st);
     }
 
-    // ------------------------------------------------------------------ part 3: the frame animation's state and events
+    // ------------------------------------------------------------------ part 3: the frame animation's state and events (the mining step: QuarryMining)
 
     /**
      * The frame's state for the client: the piece at once when it changes (fill back to 0); the fill step and the power
@@ -2400,7 +2406,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (c == cursor && !extraHeads.isEmpty()) mining.followShared(); // #520: the heads go on to the next piece together
     }
 
-    // ------------------------------------------------------------------ #511 follow-up: the restore pass
+    // ------------------------------------------------------------------ #511 follow-up: the restore pass (the settings; the pass itself is QuarryRestorePass)
 
     /**
      * The Restore module is on and this job puts the land back: a fill (the Restore button), or a dig with Put land back
@@ -2621,8 +2627,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return sides;
     }
 
-    // ------------------------------------------------------------------ #517: the open screen's numbers
-
     // ------------------------------------------------------------------ part 4b: the job's map
 
     /** A new job's map: every piece waiting, none scanned. */
@@ -2700,9 +2704,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return out;
     }
 
-    // ------------------------------------------------------------------ part 4b: module effects
-
-    // ------------------------------------------------------------------ #516: liquids made solid before mining
+    // ------------------------------------------------------------------ part 4b: module effects (#516 liquids: QuarryLiquids; blocks put down: QuarryPlacing)
 
     private static long[] newLiquidDone() {
         long[] a = new long[QuarryMath.HEADS[QuarryMath.CREATIVE]];
@@ -2741,7 +2743,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return dev.restjack.draconicascension.vault.VaultNetwork.storage(server, id);
     }
 
-    // ------------------------------------------------------------------ #581: the XP tank
+    // ------------------------------------------------------------------ #581: the XP tank (its work: QuarryXpTank)
 
     /** #581: XP points in the tank (kept on the dropped controller). */
     int xpStored;
@@ -2910,7 +2912,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return level instanceof ServerLevel sl ? QuarryTickets.heldBy(sl, worldPosition) : 0;
     }
 
-    // ------------------------------------------------------------------ part 5: info features
+    // ------------------------------------------------------------------ part 5: info features (finds and alerts: QuarryJobNotes; the readout: QuarryScreenData)
 
     /** #582: a block id's name ("Diamond Ore"); an id that is gone as it is. */
     public static Component oreName(String id) {
@@ -3387,7 +3389,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         else t.put("mods", m);
     }
 
-    // ------------------------------------------------------------------ save + item
+    // ------------------------------------------------------------------ save + item (the save itself: QuarrySave)
 
     /** #540: a world loading gives the registries with the save (data-pack ones too, e.g. enchantments); kept for {@link QuarrySave#load}. */
     @Override
