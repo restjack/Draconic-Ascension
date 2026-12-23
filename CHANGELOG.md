@@ -69,6 +69,12 @@ moved here from the README (#475) as they were written there, without the Added 
   is short (Low power), and takes food into its store (Food). A quarry crystal gives the drops it holds (Mined items),
   gives redstone while it mines (Running), and a signal on Pause pauses it. A port only reaches the block itself. Jade
   on the block shows "Woven: linked to" the Relay. Breaking either end drops the link on both (#669).
+- Crystal Weave, part 2 of blocks with a built-in crystal (same `weaveBuiltIn` switch): a **Solar Crystal**, a **Field
+  Crystal** and a **Companion Charger** join a Weave Relay the same way. A Solar Crystal gives redstone while it makes
+  power (Producing); its power still goes out by crystal links or its faces, not the Weave. A signal on a Field
+  Crystal's Control port counts as a redstone signal on the crystal, so its own Control setting decides (With signal:
+  on, Without signal: off). A Companion Charger gives redstone while it regrows or upgrades a companion (Growing); it
+  still takes its power from a cable or crystal next to it (#669).
 - Crystal Weave: **Weave Logic Cards** (off by default while they are tried: `weaveLogic`). One card for every gate:
   AND, OR, XOR, NOT, Timer, Counter, Compare and Latch, working on the Weave's redstone colours instead of redstone
   wiring. Right-click a Weave I/O with a card to put it in a logic slot (Drake 2 up to Chaotic 8), then set its gate,

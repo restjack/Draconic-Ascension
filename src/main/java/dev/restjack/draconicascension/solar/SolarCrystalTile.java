@@ -53,7 +53,8 @@ import java.util.List;
  * fill-percentage balancing, so a big capacitor buffer does not hold power back from the relays.
  * Links: one per corner gem, Drake 1 .. Chaotic 4.
  */
-public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, dev.restjack.draconicascension.team.Owned, dev.restjack.draconicascension.ScreenCapRate {
+public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, dev.restjack.draconicascension.team.Owned, dev.restjack.draconicascension.ScreenCapRate,
+        dev.restjack.draconicascension.weave.WeaveBuiltIn {
     public static final int CAP_SLOT = 0;
     /** Client to server packet ids (DE's own: 10 = break link by index, 20 = break all). */
     public static final int PKT_REDSTONE = 30, PKT_FACE = 31, PKT_BEAMS = 32;
@@ -83,6 +84,9 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     /** Client renderer state: smoothed tilt (degrees), accumulated gimbal angle, last frame time (ticks). */
     public float renderAim, renderRing, renderTime = -1;
     private int lastComparator = -1;
+    /** #669: the Weave Relay this crystal is linked to with the Crystal Binder (saved), or null; what its port last gave. */
+    private @Nullable BlockPos weaveRelay;
+    private int weaveSent = -1;
 
     public SolarCrystalTile(BlockPos pos, BlockState state) {
         super(SolarCrystals.TILE.get(), state.getBlock() instanceof SolarCrystalBlock b ? b.techLevel : TechLevel.DRACONIUM, pos, state);
@@ -248,6 +252,62 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
             lastComparator = c;
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
+        weaveSecond();
+    }
+
+    // ------------------------------------------------------------------ #669: a built-in crystal on the Crystal Weave
+
+    /** Once a second, after the output is set: its Relay hears when the producing port changes; a Relay that dropped it is forgotten. */
+    private void weaveSecond() {
+        if (weaveRelay == null) return;
+        dev.restjack.draconicascension.weave.WeaveBuiltIns.check(level, worldPosition, this);
+        int now = weaveSignal(dev.restjack.draconicascension.weave.WeaveBuiltIns.SOLAR_PRODUCING);
+        if (now == weaveSent) return;
+        weaveSent = now;
+        dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(level, worldPosition, this);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel) dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(level, worldPosition, this); // #669: its Relay reads it again
+    }
+
+    @Override
+    public dev.restjack.draconicascension.weave.WeaveBuiltIns.Kind weaveKind() {
+        return dev.restjack.draconicascension.weave.WeaveBuiltIns.SOLAR;
+    }
+
+    @Override
+    public int weaveTier() {
+        return getTier();
+    }
+
+    @Override
+    public @Nullable BlockPos weaveRelay() {
+        return weaveRelay;
+    }
+
+    @Override
+    public void setWeaveRelay(@Nullable BlockPos relay) {
+        weaveRelay = relay == null ? null : relay.immutable();
+        weaveSent = -1;
+        setChanged();
+    }
+
+    @Override
+    public boolean weaveMayEdit(ServerPlayer p) {
+        return canEdit(p);
+    }
+
+    @Override
+    public String weaveOwnerName() {
+        return ownerName.get();
+    }
+
+    @Override
+    public int weaveSignal(int port) {
+        return port == dev.restjack.draconicascension.weave.WeaveBuiltIns.SOLAR_PRODUCING ? dev.restjack.draconicascension.weave.WeaveBuiltIns.solarProducing(output.get()) : 0;
     }
 
     /** Whatever the links left goes to energy blocks on the output faces, split evenly. */
@@ -380,6 +440,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
             ItemStack s = items.getStackInSlot(CAP_SLOT);
             if (!s.isEmpty()) Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, s.copy());
             items.setStackInSlot(CAP_SLOT, ItemStack.EMPTY);
+            dev.restjack.draconicascension.weave.WeaveBuiltIns.broken(level, worldPosition, this); // #669: its Weave link goes on both ends
         }
         super.preRemoveSideEffects(pos, state);
     }
@@ -440,6 +501,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);
         tag.putLong("sc_cap", opStorage.getMaxOPStored());
+        if (weaveRelay != null) tag.putLong("sc_weave", weaveRelay.asLong()); // #669
     }
 
     @Override
@@ -447,5 +509,6 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
         super.readExtraNBT(tag); // DE sets its own tier capacity here; ours comes back below and in setLevel
         long cap = tag.getLongOr("sc_cap", 0);
         if (cap > 0) opStorage.setCapacity(cap).setMaxTransfer(cap);
+        weaveRelay = tag.getLong("sc_weave").map(BlockPos::of).orElse(null); // #669
     }
 }

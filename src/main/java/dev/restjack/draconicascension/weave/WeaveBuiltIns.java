@@ -71,6 +71,21 @@ public final class WeaveBuiltIns {
     public static final int QUARRY_ITEMS = 0, QUARRY_PAUSE = 1, QUARRY_STATUS = 2;
     public static final Kind QUARRY = kind("quarry", new Port("items", WeaveSides.ITEMS, WeaveSides.IN),
             new Port("pause", WeaveSides.REDSTONE, WeaveSides.OUT), new Port("status", WeaveSides.REDSTONE, WeaveSides.IN));
+    /**
+     * Solar Crystal (part 2): redstone out while it makes power. No power port: Weave energy stays local (#228) and does
+     * not cross a link, so the crystal's power still goes by crystal links or its output faces (an owner decision).
+     */
+    public static final int SOLAR_PRODUCING = 0;
+    public static final Kind SOLAR = kind("solar", new Port("producing", WeaveSides.REDSTONE, WeaveSides.IN));
+    /** Field Crystal (part 2): a signal on its colour counts as a redstone signal on the crystal; its Control setting decides. */
+    public static final int FIELD_CONTROL = 0;
+    public static final Kind FIELD = kind("field", new Port("control", WeaveSides.REDSTONE, WeaveSides.OUT));
+    /**
+     * Companion Charger (part 2): redstone out while it regrows or upgrades a companion. No power port: Weave energy
+     * does not cross a link (#228), so the charger still takes power from a cable or crystal next to it.
+     */
+    public static final int CHARGER_GROWING = 0;
+    public static final Kind CHARGER = kind("charger", new Port("growing", WeaveSides.REDSTONE, WeaveSides.IN));
 
     // ------------------------------------------------------------------ the switch
 
@@ -195,6 +210,31 @@ public final class WeaveBuiltIns {
             default -> 0;
         };
     }
+
+    /** The Solar Crystal's producing port: 15 while its output (OP a tick, set once a second) is above 0. */
+    public static int solarProducing(long output) {
+        return output > 0 ? 15 : 0;
+    }
+
+    /**
+     * The Field Crystal's control port: the Weave's power on it counts as a redstone signal on the crystal, the same as
+     * a wire next to it ({@code wired}); the crystal's own Control setting then decides (Always on ignores both).
+     */
+    public static boolean fieldSignal(boolean wired, int weavePower) {
+        return wired || weavePower > 0;
+    }
+
+    /**
+     * The Companion Charger's growing port: 15 while it regrows or upgrades a companion (with power); 0 when empty or
+     * waiting. {@code status} is the name of its {@code CompanionChargerTile.Status} (a name, so a unit test needs no
+     * block entity classes).
+     */
+    public static int chargerGrowing(String status) {
+        return "GROWING".equals(status) || "UPGRADING".equals(status) ? 15 : 0;
+    }
+
+    /** A block with no tier of its own (the Companion Charger): counts as Chaotic, so the Relay's own range decides. */
+    public static final int NO_TIER = 3;
 
     // ------------------------------------------------------------------ the block's side of a link
 

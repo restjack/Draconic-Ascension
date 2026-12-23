@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.weave;
 
 import dev.restjack.draconicascension.Features;
+import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.ward.WardLogic;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -87,6 +89,56 @@ class WeaveBuiltInsTest {
         Set<QuarryMath.State> on = new HashSet<>();
         for (QuarryMath.State s : QuarryMath.State.values()) if (WeaveBuiltIns.quarryStatus(s) == 15) on.add(s);
         assertEquals(Set.of(QuarryMath.State.RUNNING, QuarryMath.State.LOADING, QuarryMath.State.RESTORING), on);
+    }
+
+    @Test
+    void partTwoPorts() {
+        assertSame(WeaveBuiltIns.SOLAR, WeaveBuiltIns.kind("solar"));
+        assertSame(WeaveBuiltIns.FIELD, WeaveBuiltIns.kind("field"));
+        assertSame(WeaveBuiltIns.CHARGER, WeaveBuiltIns.kind("charger"));
+        assertEquals(List.of(new WeaveBuiltIns.Port("producing", WeaveSides.REDSTONE, WeaveSides.IN)), WeaveBuiltIns.SOLAR.ports(),
+                "the Solar Crystal gives redstone only: no power port while Weave energy does not cross links (#228)");
+        assertEquals(List.of(new WeaveBuiltIns.Port("control", WeaveSides.REDSTONE, WeaveSides.OUT)), WeaveBuiltIns.FIELD.ports());
+        assertEquals(List.of(new WeaveBuiltIns.Port("growing", WeaveSides.REDSTONE, WeaveSides.IN)), WeaveBuiltIns.CHARGER.ports(),
+                "the charger gives its status: no power port while Weave energy does not cross links (#228)");
+        for (WeaveBuiltIns.Kind k : WeaveBuiltIns.kinds())
+            for (WeaveBuiltIns.Port p : k.ports())
+                assertNotEquals(WeaveSides.ENERGY, p.type(), k.id() + "." + p.id() + ": a built-in port never carries energy over a link");
+    }
+
+    @Test
+    void solarProducing() {
+        assertEquals(0, WeaveBuiltIns.solarProducing(0), "night, no sky or switched off");
+        assertEquals(15, WeaveBuiltIns.solarProducing(1));
+        assertEquals(15, WeaveBuiltIns.solarProducing(Long.MAX_VALUE));
+        assertEquals(0, WeaveBuiltIns.solarProducing(-5), "never a negative output");
+    }
+
+    @Test
+    void fieldControlIsARedstoneSignal() {
+        assertFalse(WeaveBuiltIns.fieldSignal(false, 0));
+        assertTrue(WeaveBuiltIns.fieldSignal(false, 1), "any power on the colour is a signal");
+        assertTrue(WeaveBuiltIns.fieldSignal(true, 0), "a wire next to it still counts");
+        assertTrue(WeaveBuiltIns.fieldSignal(true, 15));
+        // the crystal's own Control setting then decides, as for a wire
+        assertTrue(FieldLogic.redstoneAllows(FieldLogic.RS_IGNORE, WeaveBuiltIns.fieldSignal(false, 15)), "Always on ignores it");
+        assertTrue(FieldLogic.redstoneAllows(FieldLogic.RS_NEED_SIGNAL, WeaveBuiltIns.fieldSignal(false, 15)), "With signal: the Weave turns it on");
+        assertFalse(FieldLogic.redstoneAllows(FieldLogic.RS_NEED_SIGNAL, WeaveBuiltIns.fieldSignal(false, 0)));
+        assertFalse(FieldLogic.redstoneAllows(FieldLogic.RS_NEED_NO_SIGNAL, WeaveBuiltIns.fieldSignal(false, 15)), "Without signal: the Weave turns it off");
+        assertTrue(FieldLogic.redstoneAllows(FieldLogic.RS_NEED_NO_SIGNAL, WeaveBuiltIns.fieldSignal(false, 0)));
+    }
+
+    @Test
+    void chargerGrowing() {
+        // CompanionChargerTile.Status by name (the block entity classes are not on the unit test classpath)
+        Set<String> on = new HashSet<>();
+        for (String s : List.of("EMPTY", "GROWING", "UPGRADING", "NEEDS_MATERIAL", "NO_POWER", "NO_SPACE", "LIMIT", "REFUSED"))
+            if (WeaveBuiltIns.chargerGrowing(s) == 15) on.add(s);
+        assertEquals(Set.of("GROWING", "UPGRADING"), on, "only while it regrows or upgrades with power");
+        WeaveLogic.Tuning u = WeaveLogic.DEFAULT;
+        int drake = u.range()[0], chaotic = u.range()[3];
+        assertTrue(WeaveBuiltIns.inRange(u, WeaveBuiltIns.NO_TIER, 3, (double) chaotic * chaotic), "no tier of its own: a Chaotic Relay's range");
+        assertFalse(WeaveBuiltIns.inRange(u, WeaveBuiltIns.NO_TIER, 0, (double) (drake + 1) * (drake + 1)), "a Drake Relay's range limits it");
     }
 
     @Test
