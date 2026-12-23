@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.fusion;
 
-import com.brandon3055.draconicevolution.integration.computers.*; // was in this fork package before the split
 
 import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.api.crafting.IFusionRecipe;
@@ -9,11 +8,13 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.PeripheralType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Fusion Conductor (unofficial-1.17): CC: Tweaked peripheral "fusion_conductor". Status, start one craft, recipe lock,
@@ -81,7 +82,7 @@ public class PeripheralFusionConductor implements GenericPeripheral {
 
     /** Lock to a recipe id ("draconicevolution:components/wyvern_core") or a result item id; nil or "" clears. Returns the lock set. */
     @LuaFunction(mainThread = true)
-    public static String setLock(TileFusionConductor tile, java.util.Optional<String> id) throws LuaException {
+    public static String setLock(TileFusionConductor tile, Optional<String> id) throws LuaException {
         check();
         String key = id.orElse("");
         if (key.isEmpty()) {
@@ -95,7 +96,7 @@ public class PeripheralFusionConductor implements GenericPeripheral {
         }
         for (RecipeHolder<IFusionRecipe> h : TileFusionConductor.recipes(tile.getLevel())) {
             var result = h.value().getResultItem(tile.getLevel().registryAccess());
-            if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(result.getItem()).equals(rid)) {
+            if (BuiltInRegistries.ITEM.getKey(result.getItem()).equals(rid)) {
                 tile.setLock(h.id().identifier());
                 return h.id().identifier().toString();
             }

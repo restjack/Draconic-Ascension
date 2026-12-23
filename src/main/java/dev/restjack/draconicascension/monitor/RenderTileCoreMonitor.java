@@ -1,18 +1,16 @@
 package dev.restjack.draconicascension.monitor;
 
-import dev.restjack.draconicascension.ui.ScreenClock;
-import dev.restjack.draconicascension.ui.NumberFormat;
-import com.brandon3055.draconicevolution.client.render.tile.*; // was in this fork package before the split
-
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.ScreenClock;
+import dev.restjack.draconicascension.ui.StatusBox;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import dev.restjack.draconicascension.ui.StatusBox;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;

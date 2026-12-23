@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.fusion;
 
-import dev.restjack.draconicascension.ui.ScreenClock;
 import codechicken.lib.colour.Colour;
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.render.CCModel;
@@ -17,8 +16,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.restjack.draconicascension.DraconicAscension;
 import dev.restjack.draconicascension.client.CachedGeo;
 import dev.restjack.draconicascension.client.CrystalCache;
+import dev.restjack.draconicascension.client.CrystalLook;
 import dev.restjack.draconicascension.client.RenderLod;
+import dev.restjack.draconicascension.ui.ScreenClock;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -36,6 +38,7 @@ import org.joml.Matrix4f;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 /**
  * Fusion Conductor, "Storm Arc" look (restjack 2026-11-26): ice-white crystal with a dark rune ring that spins faster while
@@ -77,7 +80,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     }
 
     public static class State extends BlockEntityRenderState {
-        dev.restjack.draconicascension.client.CrystalLook crystal;
+        CrystalLook crystal;
         Matrix4f crystalMat;
         float ringDeg, y;
         /** arcs and injector beams; null past the LOD distance */
@@ -181,7 +184,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
     }
 
     /** Crystal + steel ring, as the block draws them, for the item icon; {@code far} 0 = crystal shader (#174), 1 = facet texture. */
-    public static void body(CCModel crystal, net.minecraft.client.renderer.MultiBufferSource buffers, float time, float y, float ringDeg, float far) {
+    public static void body(CCModel crystal, MultiBufferSource buffers, float time, float y, float ringDeg, float far) {
         CCRenderState ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.brightness = 240;
@@ -199,7 +202,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
      * arcs, a new shape every 1.5 ticks.
      */
     /** Arc shapes (render thread only, extraction). */
-    private static final java.util.Random ARC_RANDOM = new java.util.Random();
+    private static final Random ARC_RANDOM = new Random();
 
     private static void arcs(VertexConsumer b, BlockPos pos, boolean crafting, float time, float tipY) {
         long slot;
@@ -212,7 +215,7 @@ public class RenderTileFusionConductor implements BlockEntityRenderer<TileFusion
             slot = (long) (time / 36F);
             count = 1;
         }
-        java.util.Random r = ARC_RANDOM;
+        Random r = ARC_RANDOM;
         r.setSeed(pos.asLong() * 31L + slot); // #262: one Random reseeded (setSeed gives the same numbers as new Random(seed))
         double[] pts = ARC_POINTS;
         for (int n = 0; n < count; n++) {

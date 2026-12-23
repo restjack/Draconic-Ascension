@@ -90,9 +90,9 @@ unless the "Who" column says otherwise.
 | `LightMode` | light's redstone mode changed with a click | Bar | Info, mode word gold | `RedstoneControl.LINE` |
 | `PictureCapture` (client) | point picture taken / gave up | Bar | Done; Notice | `picture.taken`, `picture.gave_up` |
 | `CatalystClient`, `CatalystRenderer` (client) | Network Monitor flows shown / hidden / too many lines | Bar | Row; Notice | `crystal_catalyst.overlay_*` |
-| `TileCoreMonitor` | look saved, core on / off, limits saved, pylon mode, core not loaded; Rift channel picked / refused (#107) | Bar | Done; Fail; pylon mode in Draconic's own colours | `core_monitor.*`, `core_monitor.rift.*` |
+| `MonitorPackets` (the Monitor's screen packets, #657) | look saved, core on / off, limits saved, pylon mode, core not loaded; Rift channel picked / refused (#107) | Bar | Done; Fail; pylon mode in Draconic's own colours | `core_monitor.*`, `core_monitor.rift.*` |
 | `CompactCoreBinding` (#107) | Compact Core saved to a Crystal Binder | Chat (Draconic's binder line) | Done green | `core_monitor.compact_saved` |
-| `TileCoreMonitor` via `AlertSender` | a watched level turned bad; on a Rift channel (#96, #107) also flow low, member offline, no source, someone joined; Test buttons | Chat, toast, sound | Info prefix, what happened red | `ui.draconicascension.alerts.*` |
+| `MonitorAlerts` (the Monitor's alerts, #657) via `AlertSender` | a watched level turned bad; on a Rift channel (#96, #107) also flow low, member offline, no source, someone joined; Test buttons | Chat, toast, sound | Info prefix, what happened red | `ui.draconicascension.alerts.*` |
 | `RiftCrystalTile` | placed again with its settings (rejoined / pick a channel); Reset; someone else's block | Chat; Bar | Done / Notice; Done; Fail | `rift.restored`, `rift.restored_no_channel`, `rift.reset` |
 | `RiftContent` | someone else's Rift block | Bar | Fail | `access.*` |
 | `RiftItems` | Dimensional upgrade used | Bar | Done; Notice (not needed, already); Fail (not yours) | `rift.upgrade_*`, `rift.no_edit` |

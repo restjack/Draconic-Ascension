@@ -1,43 +1,53 @@
 package dev.restjack.draconicascension.fusion;
 
-import dev.restjack.draconicascension.ui.Feedback;
-import dev.restjack.draconicascension.ui.RedstoneControl;
-import dev.restjack.draconicascension.ui.StatusState;
-import com.brandon3055.draconicevolution.blocks.tileentity.*; // was in this fork package before the split
-
+import codechicken.lib.data.MCDataInput;
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
 import com.brandon3055.brandonscore.capability.CapabilityOP;
+import com.brandon3055.brandonscore.lib.IChangeListener;
 import com.brandon3055.brandonscore.lib.IInteractTile;
 import com.brandon3055.brandonscore.lib.datamanager.DataFlags;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedFloat;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedInt;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedLong;
-import com.brandon3055.brandonscore.lib.datamanager.ManagedString;
-import com.brandon3055.brandonscore.lib.datamanager.ManagedUUID;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedResource;
-import codechicken.lib.data.MCDataInput;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
-import com.brandon3055.brandonscore.lib.datamanager.ManagedFloat;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedString;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedTextComponent;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedUUID;
 import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.api.DraconicAPI;
+import com.brandon3055.draconicevolution.api.IFusionCoreController;
 import com.brandon3055.draconicevolution.api.crafting.IFusionInjector;
 import com.brandon3055.draconicevolution.api.crafting.IFusionRecipe;
 import com.brandon3055.draconicevolution.api.crafting.IFusionStateMachine.FusionState;
 import com.brandon3055.draconicevolution.api.crafting.StackIngredient;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingInjector;
+import com.brandon3055.draconicevolution.client.handler.ClientEventHandler;
 import com.brandon3055.draconicevolution.init.DEContent;
 import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
+import dev.restjack.draconicascension.DAContent;
+import dev.restjack.draconicascension.team.Owned;
+import dev.restjack.draconicascension.team.TeamAccess;
+import dev.restjack.draconicascension.ui.Feedback;
+import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.SignalRecheck;
+import dev.restjack.draconicascension.ui.StatusState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,8 +64,8 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -64,7 +74,8 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.UUID;
+import javax.annotation.Nullable;
 
 /**
  * Fusion Conductor (restjack fork): sits on top of a Fusion Crafting Core and automates it.
@@ -72,7 +83,7 @@ import java.util.function.Consumer;
  * buffer (optional), and collects the result. A Draconic capacitor in the upgrade slot speeds charging and the
  * craft phase up at an energy premium (energy = speed ^ exponent, see DEConfig).
  */
-public class TileFusionConductor extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.IChangeListener, com.brandon3055.draconicevolution.api.IFusionCoreController, dev.restjack.draconicascension.team.Owned {
+public class TileFusionConductor extends TileBCore implements MenuProvider, IInteractTile, IChangeListener, IFusionCoreController, Owned {
 
     public static final int INPUT = 18, OUTPUT = 9;
     public static final int OUT_START = INPUT, OUT_END = INPUT + OUTPUT, CAP_SLOT = INPUT + OUTPUT;
@@ -89,20 +100,22 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     public final ManagedResource recipeLock = register(new ManagedResource("recipe_lock", DataFlags.SAVE_BOTH_SYNC_TILE));
     public final ManagedInt batch = register(new ManagedInt("batch", DataFlags.SAVE_NBT_SYNC_CONTAINER));
     public final ManagedInt batchLeft = register(new ManagedInt("batch_left", DataFlags.SAVE_NBT_SYNC_CONTAINER));
-    // Settings change only through packet 4 (owner check), never CLIENT_CONTROL (that path has no player to check).
+    // Settings change only through MSG_SETTING (owner check), never CLIENT_CONTROL (that path has no player to check).
     public final ManagedBool autoCraft = register(new ManagedBool("auto_craft", true, DataFlags.SAVE_BOTH_SYNC_TILE));
     public final ManagedBool pushOutput = register(new ManagedBool("push_output", DataFlags.SAVE_BOTH_SYNC_TILE));
     /** Redstone control (#98, {@code RedstoneControl.CONDUCTOR}): 0 always on, 1 with signal, 2 without signal, 3 pulse, 4 always off. */
     public final ManagedByte redstoneMode = register(new ManagedByte("redstone_mode", DataFlags.SAVE_BOTH_SYNC_TILE));
     // Stage 3: owner lock + stats + computer start.
-    public final ManagedUUID owner = register(new ManagedUUID("owner", (java.util.UUID) null, DataFlags.SAVE_NBT_SYNC_TILE));
+    public final ManagedUUID owner = register(new ManagedUUID("owner", (UUID) null, DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedString ownerName = register(new ManagedString("owner_name", "", DataFlags.SAVE_NBT_SYNC_TILE));
     public final ManagedLong crafts = register(new ManagedLong("crafts", DataFlags.SAVE_NBT_SYNC_CONTAINER));
     public final ManagedLong energyUsed = register(new ManagedLong("energy_used", DataFlags.SAVE_NBT_SYNC_CONTAINER));
     private final ManagedInt oneShot = register(new ManagedInt("one_shot", DataFlags.SAVE_NBT));
     public static final int SET_POWER = 0, SET_AUTO = 1, SET_PUSH = 2, SET_RS = 3;
+    /** Packets from the screen (all need the owner check): the recipe lock (string, "" = clear), a batch change (int delta), every injector single item / stack (boolean), a setting (byte which, byte value). */
+    public static final int MSG_LOCK = 1, MSG_BATCH = 2, MSG_INJECTOR_MODE = 3, MSG_SETTING = 4;
     private final ManagedBool rsPowered = register(new ManagedBool("rs_powered", DataFlags.SAVE_NBT));
-    /** #488: read the redstone signal once since loading ({@link dev.restjack.draconicascension.ui.SignalRecheck}). */
+    /** #488: read the redstone signal once since loading ({@link SignalRecheck}). */
     private boolean signalRead;
     private final ManagedInt pulses = register(new ManagedInt("pulses", DataFlags.SAVE_NBT));
     /** True from a craft this conductor started until it is collected. */
@@ -125,11 +138,13 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
      */
     private int backoff = 0;
     static final int IDLE_BACKOFF = 100;
+    /** Ticks to wait after a loaded craft did not start (the next collect puts everything back), so it does not load and unload every half second. */
+    static final int FAILED_START_COOLDOWN = 100;
     private float ring, prevRing;
     private int lastComparator = -1;
 
     public TileFusionConductor(BlockPos pos, BlockState state) {
-        super(dev.restjack.draconicascension.DAContent.TILE_FUSION_CONDUCTOR.get(), pos, state);
+        super(DAContent.TILE_FUSION_CONDUCTOR.get(), pos, state);
         capManager.setManaged("energy", CapabilityOP.OP, opStorage).saveBoth().syncContainer();
         // Tile only: breaking the block drops the items, it never packs them into the item.
         capManager.setInternalManaged("inventory", Capabilities.Item.BLOCK, itemHandler).saveTile();
@@ -143,8 +158,8 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     }
 
     public static void register(RegisterCapabilitiesEvent event) {
-        CapabilityOP.registerBlockEntity(event, dev.restjack.draconicascension.DAContent.TILE_FUSION_CONDUCTOR.get());
-        event.registerBlockEntity(Capabilities.Item.BLOCK, dev.restjack.draconicascension.DAContent.TILE_FUSION_CONDUCTOR.get(), (tile, side) -> tile.automation);
+        CapabilityOP.registerBlockEntity(event, DAContent.TILE_FUSION_CONDUCTOR.get());
+        event.registerBlockEntity(Capabilities.Item.BLOCK, DAContent.TILE_FUSION_CONDUCTOR.get(), (tile, side) -> tile.automation);
     }
 
     @Override
@@ -206,7 +221,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         }
         // #488: the signal is read on a neighbour change only; a conductor placed by a lit lever (or loaded with an old
         // signal) read it wrong until then. Read it on the first tick and once a second (no pulse is counted here)
-        if (!signalRead || onInterval(dev.restjack.draconicascension.ui.SignalRecheck.EVERY)) {
+        if (!signalRead || onInterval(SignalRecheck.EVERY)) {
             signalRead = true;
             rsPowered.set(level.hasNeighborSignal(worldPosition));
         }
@@ -295,7 +310,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
             for (int i = OUT_START; i < OUT_END; i++) {
                 ItemStack out = itemHandler.getStackInSlot(i);
                 if (out.isEmpty()) continue;
-                try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+                try (var tx = Transaction.openRoot()) {
                     int moved = handler.insert(ItemResource.of(out), out.getCount(), tx);
                     if (moved > 0) {
                         tx.commit();
@@ -341,13 +356,13 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     public static Component withoutSpeed(Component c) {
         List<Component> sib = c.getSiblings();
         if (sib.isEmpty() || !sib.get(sib.size() - 1).getString().startsWith("\n")) return c;
-        net.minecraft.network.chat.MutableComponent out = c.plainCopy().setStyle(c.getStyle());
+        MutableComponent out = c.plainCopy().setStyle(c.getStyle());
         for (int i = 0; i < sib.size() - 1; i++) out.append(sib.get(i));
         return out;
     }
 
     public static String trim(double v) {
-        return dev.restjack.draconicascension.ui.NumberFormat.decimal(v);
+        return NumberFormat.decimal(v);
     }
 
     /** Powers the running craft's injectors (charge phase) and speeds the craft phase up. */
@@ -541,7 +556,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
             else if (rsMode() == RedstoneControl.Mode.PULSE && pulses.get() > 0) pulses.subtract(1);
         } else {
             // Next collect puts everything back; wait a bit so we don't load/unload every half second.
-            cooldown = 100;
+            cooldown = FAILED_START_COOLDOWN;
             setStatus(core.userStatus.get() == null ? Component.translatable("screen.draconicascension.fusion_conductor.status.no_recipe") : core.userStatus.get(), -1);
         }
     }
@@ -592,10 +607,10 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
      * scoreboard team or /rift party, online or not) in place of Draconic's TeamUtils.
      */
     public boolean canControl(ServerPlayer player) {
-        return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner.get(), player);
+        return TeamAccess.mayEdit(owner.get(), player);
     }
 
-    @Override public java.util.UUID accessOwner() { return owner.get(); }
+    @Override public UUID accessOwner() { return owner.get(); }
     @Override public String accessOwnerName() { return ownerName.get(); }
     @Override public boolean allowsEdit(ServerPlayer p) { return canControl(p); }
 
@@ -626,12 +641,12 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
 
     @Override
     public void receivePacketFromClient(MCDataInput data, ServerPlayer client, int id) {
-        if (id >= 1 && id <= 4 && !canControl(client)) {
-            Feedback.bar(client, dev.restjack.draconicascension.team.TeamAccess.blocked(ownerName.get())); // issue #14
+        if (id >= MSG_LOCK && id <= MSG_SETTING && !canControl(client)) {
+            Feedback.bar(client, TeamAccess.blocked(ownerName.get())); // issue #14
             return;
         }
         switch (id) {
-            case 4 -> { // setting: byte which, byte value
+            case MSG_SETTING -> { // byte which, byte value
                 int which = data.readByte(), v = data.readByte();
                 backoff = 0;
                 switch (which) {
@@ -641,12 +656,12 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
                     case SET_RS -> redstoneMode.set((byte) RedstoneControl.CONDUCTOR.load(v));
                 }
             }
-            case 1 -> { // set recipe lock ("" = clear)
+            case MSG_LOCK -> { // "" = clear
                 String key = data.readString();
                 setLock(key.isEmpty() ? null : Identifier.tryParse(key));
             }
-            case 2 -> setBatch((int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, (long) batch.get() + data.readInt()))); // batch delta; resets the count left
-            case 3 -> { // every injector of the core: single item (true) / stack
+            case MSG_BATCH -> setBatch((int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, (long) batch.get() + data.readInt()))); // batch delta; resets the count left
+            case MSG_INJECTOR_MODE -> { // every injector of the core: single item (true) / stack
                 boolean single = data.readBoolean();
                 TileFusionCraftingCore core = getCore();
                 if (core != null) for (IFusionInjector inj : core.getInjectors()) if (inj instanceof TileFusionCraftingInjector t) t.singleItem.set(single);
@@ -667,7 +682,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
 
     public static Collection<RecipeHolder<IFusionRecipe>> recipes(Level level) {
         if (level instanceof ServerLevel server) return server.recipeAccess().recipeMap().byType(DraconicAPI.FUSION_RECIPE_TYPE.get());
-        return level != null && level.isClientSide() ? com.brandon3055.draconicevolution.client.handler.ClientEventHandler.fusionRecipes : List.of();
+        return level != null && level.isClientSide() ? ClientEventHandler.fusionRecipes : List.of();
     }
 
     // [0] server, [1] client: singleplayer runs both threads, so each side keeps its own cache.
@@ -732,7 +747,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
     }
 
     @Override
-    public InteractionResult onBlockUse(BlockState state, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player instanceof ServerPlayer) {
             player.openMenu(this, worldPosition);
             return InteractionResult.CONSUME;
@@ -786,7 +801,7 @@ public class TileFusionConductor extends TileBCore implements MenuProvider, IInt
         if (c == null || !(c.getContents() instanceof TranslatableContents t)) return c;
         String key = FusionStatus.newKey(t.getKey());
         if (key.equals(t.getKey())) return c;
-        net.minecraft.network.chat.MutableComponent out = Component.translatable(key, t.getArgs()).setStyle(c.getStyle());
+        MutableComponent out = Component.translatable(key, t.getArgs()).setStyle(c.getStyle());
         c.getSiblings().forEach(out::append);
         return out;
     }

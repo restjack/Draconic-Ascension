@@ -1,76 +1,55 @@
 package dev.restjack.draconicascension.monitor;
 
-import dev.restjack.draconicascension.ui.ScreenClock;
-import dev.restjack.draconicascension.ui.Texts;
-import dev.restjack.draconicascension.ui.UiIcons;
-import dev.restjack.draconicascension.ui.KeyHints;
-import dev.restjack.draconicascension.ui.LocateButton;
-import dev.restjack.draconicascension.ui.SideButtons;
-import dev.restjack.draconicascension.ui.SidePanel;
-import dev.restjack.draconicascension.ui.StatRows;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
+import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
+import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
+import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
+import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
+import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
+import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.ui.Alerts;
+import dev.restjack.draconicascension.ui.ChannelPicker;
+import dev.restjack.draconicascension.ui.ChannelRows;
+import dev.restjack.draconicascension.ui.CreativeTier;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
+import dev.restjack.draconicascension.ui.EnergyUnit;
 import dev.restjack.draconicascension.ui.FlatButton;
 import dev.restjack.draconicascension.ui.FlatWindow;
 import dev.restjack.draconicascension.ui.ListColours;
-import dev.restjack.draconicascension.ui.SegmentStrip;
-import dev.restjack.draconicascension.ui.SoftStatus;
-import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
-import com.brandon3055.brandonscore.client.gui.GuiToolkit;
+import dev.restjack.draconicascension.ui.LocateButton;
 import dev.restjack.draconicascension.ui.NumberFormat;
-import dev.restjack.draconicascension.ui.StatusBox;
-import dev.restjack.draconicascension.ui.StatusState;
-import dev.restjack.draconicascension.ui.Alerts;
-import dev.restjack.draconicascension.ui.NumberBox;
 import dev.restjack.draconicascension.ui.NumberInput;
 import dev.restjack.draconicascension.ui.RedstoneControl;
 import dev.restjack.draconicascension.ui.RedstoneOutput;
 import dev.restjack.draconicascension.ui.RedstoneOutputPicker;
-import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
-
-import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import dev.restjack.draconicascension.ui.DaContainerScreen;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiRectangle;
-import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTextField;
-import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
-import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
-import com.brandon3055.brandonscore.client.gui.modular.lib.TextState;
-import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
-import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
-import com.brandon3055.brandonscore.multiblock.EmptyPart;
-import com.brandon3055.brandonscore.multiblock.MultiBlockDefinition;
-import com.brandon3055.brandonscore.multiblock.MultiBlockManager;
-import com.brandon3055.brandonscore.multiblock.MultiBlockPart;
-import com.brandon3055.draconicevolution.DEConfig;
-import com.brandon3055.draconicevolution.DraconicEvolution;
-import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
-import com.brandon3055.draconicevolution.init.DEContent;
-import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.ui.ScreenClock;
+import dev.restjack.draconicascension.ui.SegmentStrip;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.SoftStatus;
+import dev.restjack.draconicascension.ui.StatRows;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.UiIcons;
+import dev.restjack.draconicascension.vault.RiftListLogic;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.IntConsumer;
-import java.util.function.IntSupplier;
-import java.util.function.LongConsumer;
-import java.util.function.LongFunction;
-import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
-import static com.brandon3055.brandonscore.BCConfig.darkMode;
 import static dev.restjack.draconicascension.monitor.CoreMonitorLayout.*;
 
 /**
@@ -102,10 +81,9 @@ import static dev.restjack.draconicascension.monitor.CoreMonitorLayout.*;
  * fields, and the soft status box ({@link SoftStatus}: the state first, then where). Info is the shared Info window
  * that grows to its text (#204), not a page. The big Activate / Deactivate button is a "Core on" switch.
  */
-public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
+public class CoreMonitorGui extends MonitorGuiBase {
     private static final int W = 298, H = CoreMonitorLayout.H, PYLON_ROWS = CoreMonitorLayout.PYLON_ROWS;
     private static final GuiToolkit TOOLKIT = new GuiToolkit("screen.draconicascension.core_monitor");
-    private static final String K = "screen.draconicascension.core_monitor.";
     /** Tab ids (lang: {@code tab.<id>}, {@code tab.<id>.info}, {@code hint.<id>}). */
     private static final String[] TABS = {"display", "control", "pylons", "alerts", "redstone", "stats"};
     private static final int T_DISPLAY = 0, T_CONTROL = 1, T_PYLONS = 2, T_ALERTS = 3, T_REDSTONE = 4, T_STATS = 5;
@@ -119,34 +97,24 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     /** Levels in percent (warn, alarm, ETA target, reserve): steps 1 / 10 / 100 / 1000, clamped to 0-100. */
     private static final NumberInput PERCENT = NumberInput.numbers(0, 100);
     /** Core rate limits: steps of 1k OP/t; 0 (or "Unlimited") is no limit. */
-    private static final NumberInput RATE = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" " + dev.restjack.draconicascension.ui.EnergyUnit.RATE_TOKEN).unlimited(0);
-    private static final int GOOD = 0xFF55FF55, BAD = 0xFFFF5555, AMBER = 0xFFFFAA00;
+    private static final NumberInput RATE = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" " + EnergyUnit.RATE_TOKEN).unlimited(0);
     private static int tab = 0; // remembered while the game runs
     private static int statRange = 0;
-    /** #107: kind bits for {@link #forKinds} (1 << watch). */
+    /** #107: kind bits for {@link MonitorGuiBase#forKinds} (1 << watch). */
     private static final int K_CORE = 1, K_COMPACT = 2, K_RIFT = 4, K_REACTOR = 8, K_CORES = K_CORE | K_COMPACT, K_ALL = 15;
     /** #15: reactor temperature alarm, steps of 100 C (0 = off), and fuel conversion in percent (0 = off). */
     private static final NumberInput TEMP = NumberInput.numbers(0, ReactorWatch.MAX_TEMP).unit(100).suffix(" C").unlimited(0);
     private Pending tempAbove, fuelAbove;
     /** Flow below: steps of 1k OP/t (0 = off), as the Rift Meter's. */
-    private static final NumberInput FLOW = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" " + dev.restjack.draconicascension.ui.EnergyUnit.RATE_TOKEN).unlimited(0);
-    /** Kinds the elements being built show for (0 = every kind). */
-    private int kindMask;
+    private static final NumberInput FLOW = NumberInput.numbers(0, Long.MAX_VALUE).unit(1000).suffix(" " + EnergyUnit.RATE_TOKEN).unlimited(0);
     private Pending flowBelow;
 
-    private TileCoreMonitor tile;
     private SidePanel settings, infoWin;
     private ModularGui gui;
-    private GuiElement<?> root;
     private int previewTier = -1, ticks;
     private GuiTextField nameField;
-    private final List<Pending> pendings = new ArrayList<>();
     private Pending warn, alarm, target, limIn, limOut, reserve;
-    private final List<GuiTextField> fields = new ArrayList<>();
     private GuiTextField focused;
-    private Component flash;
-    private int flashCol;
-    private long flashUntil;
 
     public static class Screen extends DaContainerScreen<CoreMonitorMenu> {
         public Screen(CoreMonitorMenu menu, Inventory inv, Component title) {
@@ -227,7 +195,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         buildLook((W - SET_W) / 2 + 4, (H - setH) / 2 + SidePanel.TITLE);
         // #123 / #212: Info (what it does, quick start, owner, computers) in the shared window that grows to its text (#204)
         // #272: the screen's size and the owner in a stats card under the text
-        infoWin.stats(this::infoStats).guide("core_monitor").info(TOOLKIT, root, 260, 0, this::infoLines, com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.BG::text, c -> say(GOOD, c));
+        infoWin.stats(this::infoStats).guide("core_monitor").info(TOOLKIT, root, 260, 0, this::infoLines, GuiToolkit.Palette.BG::text, c -> say(GOOD, c));
     }
 
     /** Locate the core: the shared eye (#91), 30 s, click again to stop, waypoint in chat. */
@@ -246,39 +214,6 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     // ### Status line (every click reports here)
-
-    private static MutableComponent tr(String key, Object... args) {
-        return Component.translatable(K + key, args);
-    }
-
-    private void say(int colour, Component message) {
-        flash = message.copy();
-        flashCol = colour;
-        flashUntil = ScreenClock.millis() + StatusBox.FLASH_MS; // #148: the shared 2 s (was 4 s)
-    }
-
-    private void good(String key, Object... args) { say(GOOD, tr(key, args)); }
-    private void bad(String key, Object... args) { say(BAD, tr(key, args)); }
-    private void amber(String key, Object... args) { say(AMBER, tr(key, args)); }
-
-    /** Title line, then grey info lines. */
-    private static List<Component> tip(Component title, Component... info) {
-        List<Component> out = new ArrayList<>();
-        out.add(title);
-        for (Component c : info) out.add(c.copy().withStyle(ChatFormatting.GRAY));
-        return out;
-    }
-
-    /** Title, a coloured state line, then grey info lines. */
-    private static List<Component> tipState(Component title, Component state, Component... info) {
-        List<Component> out = tip(title, info);
-        out.add(1, state);
-        return out;
-    }
-
-    private static Component onOff(boolean on) {
-        return dev.restjack.draconicascension.ui.StatusBox.word(tr(on ? "on" : "off"), dev.restjack.draconicascension.ui.StatusState.on(on));
-    }
 
     private String coords(BlockPos p) {
         return p.getX() + " " + p.getY() + " " + p.getZ();
@@ -308,7 +243,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         }
         if (!tile.isLinked()) return new Status(StatusBox.paint(tr("link.none"), StatusState.STOPPED), "");
         boolean live = tile.loaded.get();
-        String dim = dev.restjack.draconicascension.vault.RiftListLogic.dimName(tile.linkDim.get()); // #254: "Overworld", not the raw path
+        String dim = RiftListLogic.dimName(tile.linkDim.get()); // #254: "Overworld", not the raw path
         Component seen = tr(live ? "link.loaded" : notSeen("link.unloaded", "link.not_built"));
         // #101: linked and loaded = working, unloaded = waiting, not linked = stopped
         StatusState state = !live ? StatusState.WAITING : tile.watchesReactor() ? tile.word().state : StatusState.WORKING;
@@ -320,7 +255,8 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     }
 
     /** True while the page {@code t} is the one on screen (its tab picked); T_SETTINGS: the Settings window is open. */
-    private boolean shown(int t) {
+    @Override
+    boolean shown(int t) {
         if (t == T_SETTINGS) return settings != null && settings.isOpen();
         return tab == t && tabOk(t);
     }
@@ -330,28 +266,9 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return (t != T_PYLONS && t != T_STATS) || tile.watch() == CoreMonitorLogic.WATCH_CORE;
     }
 
-    /** Kind bit of the tile now. */
-    private int kindBit() {
-        return 1 << tile.watch();
-    }
-
-    /** Builds elements that show only while the monitor watches one of {@code mask}'s kinds (#107). */
-    private void forKinds(int mask, Runnable build) {
-        int was = kindMask;
-        kindMask = mask;
-        build.run();
-        kindMask = was;
-    }
-
-    /** The enable rule of an element built now: its page (-1 = every page) and the kinds being built for. */
-    private Supplier<Boolean> visible(int onTab) {
-        int km = kindMask;
-        return () -> (onTab < 0 || shown(onTab)) && (km == 0 || (km & kindBit()) != 0);
-    }
-
     /** "Drake" ... for a Compact Core's tier (0 Drake to 3 Chaotic), or "Creative" for the Creative core (#193). */
     private static String tierName(TileCoreMonitor tile) {
-        return dev.restjack.draconicascension.ui.CreativeTier.tierName(tile.creativeCore.get(),
+        return CreativeTier.tierName(tile.creativeCore.get(),
                 tr("compact.tier." + Math.max(0, Math.min(3, (int) tile.tier.get())))).getString();
     }
 
@@ -550,8 +467,8 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
     private void pickChannel() {
         requestChannels();
         good("msg.pick_channel");
-        dev.restjack.draconicascension.ui.ChannelPicker.open(tr("rift.pick_title"), tile.channelRows, tile.watchesRift() ? tile.riftChannel.get() : "", row -> {
-            String id = row.has(dev.restjack.draconicascension.ui.ChannelRows.ID) ? row.get(dev.restjack.draconicascension.ui.ChannelRows.ID).getAsString() : "";
+        ChannelPicker.open(tr("rift.pick_title"), tile.channelRows, tile.watchesRift() ? tile.riftChannel.get() : "", row -> {
+            String id = row.has(ChannelRows.ID) ? row.get(ChannelRows.ID).getAsString() : "";
             tile.sendPacketToServer(o -> o.writeString(id), TileCoreMonitor.MSG_RIFT_PICK);
         });
     }
@@ -594,14 +511,14 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             FlatButton.card(r, x, y, w, h);
             str(r, fit(tr("tier_now", cur).getString(), w - 8), x + 4, y + 4, muted());
             str(r, fit(capText(cur), w - 8), x + 4, y + 15, ListColours.on(0xFFFFAA00));
-            str(r, fit(tr("blocks", total(blockCounts(cur))).getString(), w - 8), x + 4, y + 26, muted());
+            str(r, fit(tr("blocks", MonitorTierPreview.total(MonitorTierPreview.blockCounts(cur))).getString(), w - 8), x + 4, y + 26, muted());
         });
         paint(225, 50, 65, 36, T_CONTROL, (r, x, y, w, h, hov) -> {
             int t = preview(), cur = Math.max(1, tile.tier.get());
             FlatButton.card(r, x, y, w, h);
             str(r, fit(tr("tier_n", t).getString(), w - 8), x + 4, y + 4, muted());
             str(r, fit(capText(t), w - 8), x + 4, y + 15, ListColours.on(0xFF55FF55));
-            long cap = capacity(t), now = capacity(cur);
+            long cap = MonitorTierPreview.capacity(t), now = MonitorTierPreview.capacity(cur);
             String ratio = (cap < 0 ? tr("ratio.unlimited") : now <= 0 || t == cur ? tr("ratio.current") : cap >= now
                     ? tr("ratio.times", NumberFormat.decimal(cap / (double) now)) : tr("ratio.percent", String.format(Locale.ROOT, "%.0f", cap * 100D / now))).getString();
             str(r, fit(ratio, w - 8), x + 4, y + 26, muted());
@@ -611,7 +528,7 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
             int t = preview();
             str(r, fit(tr("needs", t).getString(), w - 10), x + 5, y + 4, head());
             int row = 0;
-            for (var e : blockCounts(t).entrySet()) {
+            for (var e : MonitorTierPreview.blockCounts(t).entrySet()) {
                 if (row == 2) break;
                 String amount = Integer.toString(e.getValue());
                 int aw = font().width(amount);
@@ -649,8 +566,8 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         int t = preview(), cur = Math.max(1, tile.tier.get());
         List<Component> out = new ArrayList<>();
         out.add(tr("needs", t));
-        Map<Block, Integer> have = blockCounts(cur);
-        for (var e : blockCounts(t).entrySet()) {
+        Map<Block, Integer> have = MonitorTierPreview.blockCounts(cur);
+        for (var e : MonitorTierPreview.blockCounts(t).entrySet()) {
             int diff = e.getValue() - have.getOrDefault(e.getKey(), 0);
             out.add(Component.literal(e.getValue() + " × " + e.getKey().getName().getString()
                     + (t != cur && diff != 0 ? " (" + (diff > 0 ? "+" : "") + diff + ")" : "")).withStyle(ChatFormatting.GRAY));
@@ -664,44 +581,15 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         return previewTier;
     }
 
-    private static long capacity(int tier) {
-        Long[] caps = DEConfig.coreCapacity;
-        return tier < 1 || tier > caps.length ? 0 : caps[tier - 1];
-    }
-
     private String capText(int tier) {
-        long c = capacity(tier);
+        long c = MonitorTierPreview.capacity(tier);
         return c < 0 ? tr("unlimited").getString() : NumberFormat.shortNum(tile.toUnit(c)) + " " + tile.unitName();
     }
 
     /** #207: "∞" for an unlimited tier in the small tier cells ("Unlimited" was cut to "Unlimit..."); the tooltip says it in words. */
     private String shortCap(int tier) {
-        long c = capacity(tier);
+        long c = MonitorTierPreview.capacity(tier);
         return c < 0 ? "\u221e" : NumberFormat.shortNum(tile.toUnit(c));
-    }
-
-    private static int total(Map<Block, Integer> m) {
-        int n = 0;
-        for (int v : m.values()) n += v;
-        return n;
-    }
-
-    private static final Map<Integer, Map<Block, Integer>> COUNTS = new java.util.HashMap<>();
-
-    /** Blocks of each type in a tier's structure, not counting the core itself. */
-    private static Map<Block, Integer> blockCounts(int tier) {
-        return COUNTS.computeIfAbsent(tier, t -> {
-            Map<Block, Integer> out = new LinkedHashMap<>();
-            MultiBlockDefinition def = MultiBlockManager.getDefinition(Identifier.fromNamespaceAndPath(DraconicEvolution.MODID, "energy_core_" + t));
-            if (def == null) return out;
-            for (MultiBlockPart part : def.getBlocks().values()) {
-                if (part instanceof EmptyPart) continue;
-                Block b = part.getFirstValidBlock();
-                if (b == DEContent.ENERGY_CORE.get() || b.defaultBlockState().isAir()) continue;
-                out.merge(b, 1, Integer::sum);
-            }
-            return out;
-        });
     }
 
     // ### Pylons (mockup board "Pylons")
@@ -1142,227 +1030,12 @@ public class CoreMonitorGui extends ContainerGuiProvider<CoreMonitorMenu> {
         }
     }
 
-    // ### Building blocks
+    // ### Soft cards (the drawing helpers are in MonitorGuiBase)
 
-    @FunctionalInterface
-    private interface Painter {
-        void paint(GuiRender r, double x, double y, double w, double h, boolean hover);
-    }
-
-    /** A drawn element at (x, y) relative to the window, shown on one tab (-1 = always). */
-    private GuiRectangle paint(int x, int y, int w, int h, int onTab, Painter p) {
-        GuiRectangle e = new GuiRectangle(root) {
-            @Override
-            public void renderBackground(GuiRender r, double mx, double my, float pt) {
-                p.paint(r, xMin(), yMin(), xSize(), ySize(), isMouseOver());
-            }
-        };
-        if (onTab >= 0 || kindMask != 0) e.setEnabled(visible(onTab));
-        Constraints.size(e, w, h);
-        Constraints.placeInside(e, root, Constraints.LayoutPos.TOP_LEFT, x, y);
-        return e;
-    }
-
-    /** A clickable drawn element. */
-    private GuiButton click(int x, int y, int w, int h, int onTab, Painter p, Runnable onPress) {
-        GuiButton b = new GuiButton(root).onPress(onPress);
-        if (onTab >= 0 || kindMask != 0) b.setEnabled(visible(onTab));
-        Constraints.size(b, w, h);
-        Constraints.placeInside(b, root, Constraints.LayoutPos.TOP_LEFT, x, y);
-        GuiRectangle look = new GuiRectangle(b) {
-            @Override
-            public void renderBackground(GuiRender r, double mx, double my, float pt) {
-                p.paint(r, xMin(), yMin(), xSize(), ySize(), b.isMouseOver());
-            }
-        };
-        Constraints.bind(look, b);
-        return b;
-    }
-
-    /**
-     * #212: a pick-one row as one pill ({@link SegmentStrip}; was radio dots): each part reports "Group: choice" and has
-     * a tooltip with the group's info line.
-     */
-    private void strip(int x, int y, int w, int onTab, String group, String infoKey, String[] labels, IntSupplier selected, IntConsumer onPick) {
-        List<Supplier<Component>> words = new ArrayList<>();
-        for (String l : labels) words.add(() -> Component.literal(l));
-        SegmentStrip strip = new SegmentStrip(root, words, selected, idx -> {
-            onPick.accept(idx);
-            good("msg.pick", group, labels[idx]);
-        }, idx -> tipState(Component.literal(group + ": " + labels[idx]),
-                tr(selected.getAsInt() == idx ? "selected" : "select").withStyle(selected.getAsInt() == idx ? ChatFormatting.GREEN : ChatFormatting.GOLD),
-                tr(infoKey)));
-        if (onTab >= 0 || kindMask != 0) strip.setEnabled(visible(onTab));
-        Constraints.size(strip, w, 13);
-        Constraints.placeInside(strip, root, Constraints.LayoutPos.TOP_LEFT, x, y);
-    }
-
-    private GuiTextField input(int x, int y, int w, int onTab, String value, int maxLength, Supplier<List<Component>> tooltip) {
-        var f = FlatButton.flatField(root); // #212: the flat field; #283: no unused colours
-        f.container().setEnabled(visible(onTab));
-        f.container().setTooltip(tooltip);
-        f.field().setMaxLength(maxLength).setTextState(TextState.simpleState(value));
-        Constraints.size(f.container(), w, 12);
-        Constraints.placeInside(f.container(), root, Constraints.LayoutPos.TOP_LEFT, x, y);
-        fields.add(f.field());
-        return f.field();
-    }
-
-    /** A value the player just changed: shown at once, until the synced value catches up (or 3 s pass). */
-    private static final class Pending {
-        final LongSupplier saved;
-        long local;
-        boolean set;
-        long until;
-
-        Pending(LongSupplier saved) {
-            this.saved = saved;
-        }
-
-        long value() {
-            return set ? local : saved.getAsLong();
-        }
-
-        void put(long v) {
-            local = v;
-            set = true;
-            until = ScreenClock.millis() + 3000;
-        }
-
-        void settle() {
-            if (set && (saved.getAsLong() == local || ScreenClock.millis() > until)) set = false;
-        }
-    }
-
-    /**
-     * The shared number input (#88) on this painted screen: "-" [value] "+". Click / Shift / Ctrl / Ctrl+Shift step
-     * 1 / 10 / 100 / 1000 (times the setting's unit); click the value to type one ("2.5M", "max", "Unlimited").
-     * {@code w} is the whole row's width. {@code set} sends the new value (read back through the returned
-     * {@link Pending}).
-     */
-    private Pending stepper(int x, int y, int w, int onTab, NumberInput spec, LongSupplier saved, LongFunction<String> shownText, LongConsumer set,
-                            Component name, Component... info) {
-        Pending p = new Pending(saved);
-        pendings.add(p);
-        LongConsumer apply = v -> {
-            p.put(v); // first, so set (sendLook / sendLimits) reads the new value
-            set.accept(v);
-        };
-        for (int dir : new int[]{-1, 1}) {
-            int bx = dir < 0 ? x : x + w - 12;
-            click(bx, y, 12, 12, onTab, (r, xx, yy, ww, hh, hov) -> button(r, xx, yy, ww, hh, dir < 0 ? "-" : "+", false, hov, false), () -> {
-                long now = p.value(), next = spec.next(now, dir, NumberBox.shift(), NumberBox.ctrl());
-                if (next == now) {
-                    amber("msg.at_limit", shownText.apply(now));
-                    return;
-                }
-                apply.accept(next);
-                good("msg.set_to", name.getString(), shownText.apply(next));
-            }).setTooltip(() -> {
-                List<Component> t = tip(name, info);
-                t.addAll(ScreenKit.hints(spec.hints(dir)));
-                return t;
-            });
-        }
-        var f = FlatButton.flatField(root); // #212: the flat field; #283: no unused colours
-        f.container().setEnabled(visible(onTab));
-        f.container().setTooltip(() -> {
-            List<Component> t = tip(name, info);
-            t.add(Component.literal(NumberFormat.full(p.value())).withStyle(ChatFormatting.GOLD));
-            t.addAll(ScreenKit.hints(NumberInput.typeHints()));
-            return t;
-        });
-        GuiTextField field = f.field();
-        String[] typing = {""};
-        boolean[] was = {false};
-        field.setMaxLength(16);
-        field.setTextState(TextState.create(() -> {
-            boolean focus = field.isFocused();
-            if (focus && !was[0]) typing[0] = shownText.apply(p.value()); // start from the value
-            was[0] = focus;
-            return focus ? typing[0] : shownText.apply(p.value());
-        }, v -> typing[0] = v));
-        field.setOnEditComplete(() -> {
-            String typed = typing[0];
-            was[0] = false;
-            if (typed.isBlank() || typed.equals(shownText.apply(p.value()))) return;
-            NumberInput.Typed t = spec.typed(typed);
-            Component msg = NumberBox.message(t, shownText);
-            if (t.ok()) apply.accept(t.value());
-            if (msg != null) say(t.ok() ? AMBER : BAD, msg);
-            else good("msg.set_to", name.getString(), shownText.apply(t.value()));
-        });
-        field.setEnterPressed(() -> field.setFocus(false));
-        Constraints.size(f.container(), w - 28, 12);
-        Constraints.placeInside(f.container(), root, Constraints.LayoutPos.TOP_LEFT, x + 14, y);
-        fields.add(field);
-        return p;
-    }
-
-    // ### Drawing helpers (#212: the shared flat parts, both themes)
-
-    /** Text on the flat window and its cards. */
-    private static int text() { return FlatButton.text(true); }
-    /** Headings (the same colour as text; the card's own heading row sets it apart). */
-    private static int head() { return FlatButton.text(true); }
-    private static int muted() { return ListColours.dim(); }
     /** Text on a soft card tinted toward {@code tint} (#291: lifted until it reads, as the state words). */
-    private static int cardText(int tint) { return StatusBox.softColour(com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette.SubItem.text(), tint); }
+    private static int cardText(int tint) { return StatusBox.softColour(GuiToolkit.Palette.SubItem.text(), tint); }
     /** #291: a state word on a soft card tinted toward {@code tint}, in its state's colour lifted until it reads (#283). */
     private static int cardWord(StatusState state, int tint) { return StatusBox.softColour(StatusBox.argb(state), tint); }
-
-    private static Font font() {
-        return dev.restjack.draconicascension.ui.UiFont.current();
-    }
-
-    private static void str(GuiRender r, String s, double x, double y, int colour) {
-        r.drawString(s, x, y, colour, false);
-    }
-
-    /** Last-resort trim; the layout is sized so normal values never need it. */
-    private static String fit(String s, double w) {
-        return Texts.trim(font(), s, w);
-    }
-
-    private static int clamp(int v, int max) {
-        return Math.max(0, Math.min(max, v));
-    }
-
-    private String signed(long op) {
-        return (op > 0 ? "+" : "") + NumberFormat.shortNum(tile.toUnit(op));
-    }
-
-    /** A group of controls: a flat card with its heading on its top row (was a bevelled "fieldset" box). */
-    private static void fieldset(GuiRender r, double x, double y, double w, double h, String legend) {
-        FlatButton.card(r, x, y, w, h, legend);
-    }
-
-    /** A flat button ({@code on}: the picked blue); a one-character label (- + < >) stays in the pixel font (#79). */
-    private static void button(GuiRender r, double x, double y, double w, double h, String label, boolean on, boolean hover, boolean disabled) {
-        int c = FlatButton.face(r, x, y, w, h, hover, on, !disabled);
-        if (label.isEmpty()) return;
-        if (label.length() == 1) {
-            var icon = dev.restjack.draconicascension.ui.UiFont.pixel(label);
-            r.drawString(icon, x + (w - font().width(icon)) / 2, y + (h - 8) / 2, c, false);
-            return;
-        }
-        String l = fit(label, w - 6);
-        str(r, l, x + (w - font().width(l)) / 2, y + (h - 8) / 2, c);
-    }
-
-    /**
-     * #212: an on / off row is a switch ({@code FlatButton.switchBox}) and its name; a pick-one row in a list ({@code radio})
-     * is a flat button, the picked one filled blue (were square boxes and radio dots).
-     */
-    private static void check(GuiRender r, double x, double y, double w, double h, String label, boolean on, boolean hover, boolean radio) {
-        if (radio) {
-            int c = FlatButton.face(r, x, y, w, h, hover, on, true);
-            str(r, fit(label, w - 10), x + 5, y + (h - 8) / 2, c);
-            return;
-        }
-        FlatButton.switchBox(r, x, y + (h - FlatButton.SWITCH_H) / 2, on, hover);
-        str(r, fit(label, w - FlatButton.SWITCH_W - 4), x + FlatButton.SWITCH_W + 4, y + (h - 8) / 2, text());
-    }
 
     /** A soft card tinted toward {@code border}'s colour, with its bar (status-like cards: link, Compact Core, reactor, channel). */
     /** A soft card tinted toward {@code border}; returns the tint (0xRRGGBB) for {@link #cardText} and {@link #cardWord}. */

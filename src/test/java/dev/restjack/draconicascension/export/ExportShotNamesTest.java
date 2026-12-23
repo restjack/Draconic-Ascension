@@ -72,7 +72,8 @@ class ExportShotNamesTest {
      */
     static final Map<String, String> NO_SHOT = Map.of(
             "GadgetView", "the shared base of the gadget screens; each gadget screen has its own shots",
-            "DaContainerScreen", "the shared base of the container screens");
+            "DaContainerScreen", "the shared base of the container screens",
+            "MonitorGuiBase", "the building blocks of the Monitor screen (#657); CoreMonitorGui has the shots");
     private static final Pattern SCREEN = Pattern.compile(
             "class (\\w+)[^{]*\\b(?:extends (?:ContainerGuiProvider|DaScreen|DaContainerScreen|ModularGuiScreen|ModularGuiContainer)|implements GuiProvider)\\b");
 
