@@ -201,7 +201,7 @@ public class CrystalCompanion extends TamableAnimal {
         this.goalSelector.addGoal(6, new WorkGoal());
         // Follow and Fighter follow the owner; a guard stays at its point and a worker at its chest (no follow, no
         // teleport); a worker far from its chest follows
-        this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 10.0F, 2.0F) {
+        this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, CompanionRules.FOLLOW_START, CompanionRules.FOLLOW_STOP) {
             @Override
             public boolean canUse() {
                 return staysHome() == null && super.canUse();
@@ -391,8 +391,7 @@ public class CrystalCompanion extends TamableAnimal {
     /** What the target filter needs to know about {@code e}. */
     public CompanionRules.Target describe(LivingEntity e) {
         boolean tamed = e instanceof OwnableEntity pet && pet.getOwnerReference() != null;
-        var ref = getOwnerReference();
-        boolean owner = e == getOwner() || ref != null && ref.getUUID().equals(e.getUUID());
+        boolean owner = e == getOwner() || e.getUUID().equals(ownerId());
         return new CompanionRules.Target(e instanceof Mob, e instanceof Player, owner, tamed, e instanceof Npc,
                 e instanceof IronGolem || e instanceof SnowGolem, e instanceof CrystalCompanion, e instanceof Creeper);
     }
@@ -466,14 +465,7 @@ public class CrystalCompanion extends TamableAnimal {
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
-        if (!listed) {
-            // part 3: join the world's list (a creature from before it), or find out it is an old copy
-            listed = true;
-            var ref = getOwnerReference();
-            long held = CompanionIds.get(level.getServer()).adopt(companionId(), gen, ref == null ? null : ref.getUUID(), level, blockPosition());
-            stale = held < 0;
-            if (!stale) gen = held; // part 6: a cleared id taken over gets a number above every older holder
-        }
+        if (!listed) join(level);
         if (role.works()) work.tick(level);
         // once a second: keep the guard area in step with the config and a lead, and let go of a target that left it
         if ((tickCount + getId()) % 20 != 0) return;
@@ -483,6 +475,38 @@ public class CrystalCompanion extends TamableAnimal {
         if (target != null && role == CompanionRules.Role.GUARD && guardPos != null
                 && CompanionRules.beyondGuard(target.distanceToSqr(Vec3.atBottomCenterOf(guardPos)), CompanionConfig.guardRadius()))
             setTarget(null);
+    }
+
+    /**
+     * Part 3: joins the world's list (a creature from before it), or finds out it is an old copy. On its first server
+     * tick, or before a pick-up or a death that comes first (#626). #626: a second creature with the same id and
+     * generation (entity cloning) is an old copy when the first one joined already.
+     */
+    private void join(ServerLevel level) {
+        listed = true;
+        boolean twin = false;
+        for (CrystalCompanion c : Companions.loaded(level.getServer()))
+            if (c != this && c.listed && !c.stale && c.gen >= gen && companionId().equals(c.companionId())) twin = true;
+        long held = CompanionIds.get(level.getServer()).adopt(companionId(), gen, ownerId(), twin, level, blockPosition());
+        stale = held < 0;
+        if (!stale) gen = held; // part 6: a cleared id taken over gets a number above every older holder
+    }
+
+    /**
+     * #626: true when it is an old copy, checked against the list now (not only on its first tick): a creature whose AI
+     * has not run yet (no AI, or used on the tick it loads) joins first, and a list that moved on above its number
+     * makes it an old copy. On the client: the flag as it is.
+     */
+    boolean oldCopyNow() {
+        if (!(level() instanceof ServerLevel sl)) return stale;
+        if (!listed) join(sl);
+        if (!stale && CompanionIds.get(sl.getServer()).oldCopy(companionId(), gen)) stale = true;
+        return stale;
+    }
+
+    /** #626: remembers where it is on the world's list (a level save or the server stopping); not an old copy. */
+    void noteSeen() {
+        if (listed && !stale && level() instanceof ServerLevel sl) CompanionIds.get(sl.getServer()).seen(companionId(), sl, blockPosition());
     }
 
     // ---- data ----
@@ -544,13 +568,6 @@ public class CrystalCompanion extends TamableAnimal {
     /** The pouch's slots (all {@link CompanionRules#MAX_POUCH}; only the tier's first ones take new items). */
     public NonNullList<ItemStack> pouch() {
         return pouch;
-    }
-
-    /** Items in the pouch. */
-    public int pouchCount() {
-        int n = 0;
-        for (ItemStack s : pouch) n += s.getCount();
-        return n;
     }
 
     /** Slots in use. */
@@ -628,40 +645,28 @@ public class CrystalCompanion extends TamableAnimal {
         return ownerName;
     }
 
+    /** Its owner's player id, or null when it has none (#625). */
+    public @Nullable UUID ownerId() {
+        var ref = getOwnerReference();
+        return ref == null ? null : ref.getUUID();
+    }
+
     /** True when {@code player} owns this creature, by id (the owner need not be loaded or in this world). */
     public boolean ownedBy(Player player) {
-        var ref = getOwnerReference();
-        return ref != null && ref.getUUID().equals(player.getUUID());
+        return player.getUUID().equals(ownerId());
     }
 
     /** This creature as item data; {@code health} 0 means full (a fresh start after death). */
     public CompanionData toData(float health) {
-        var ref = getOwnerReference();
         Component name = getCustomName();
         return new CompanionData(companionId(), tier(), health, name == null ? "" : name.getString(),
-                ref == null ? Optional.empty() : Optional.of(ref.getUUID()), ownerName(), role, gen, Optional.ofNullable(chest),
+                Optional.ofNullable(ownerId()), ownerName(), role, gen, Optional.ofNullable(chest),
                 lastStand, ItemContainerContents.fromItems(pouch), dye());
     }
 
     /** Sets up a creature placed from its item by {@code player}, who owns it from now on. */
     public void place(CompanionData data, Player player) {
-        companionId = data.id();
-        setTier(data.tier());
-        lastStand = data.lastStand();
-        loadPouch(data.pouch());
-        setDye(data.dye());
-        setTame(true, true);
-        setOwner(player);
-        ownerName = player.getName().getString();
-        setHealth(CompanionRules.placeHealth(data.health(), getMaxHealth()));
-        if (!data.name().isEmpty()) setCustomName(Component.literal(data.name()));
-        setPersistenceRequired();
-        // a guard guards where it is placed (call after the creature is moved to its spot)
-        role = data.role();
-        guardPos = role == CompanionRules.Role.GUARD ? blockPosition() : null;
-        chest = data.chest().orElse(null);
-        updateAtWork();
-        applyGuardArea();
+        setUp(data, player, data.health());
     }
 
     /**
@@ -670,15 +675,30 @@ public class CrystalCompanion extends TamableAnimal {
      * a picked-up companion or core with an upgrade, keeping its pouch and last stand.
      */
     public void regrow(CompanionData data, long newGen) {
+        setUp(data, null, 0F);
+        setGen(newGen);
+    }
+
+    /**
+     * Place and regrow (#625): the creature takes {@code data}'s id, tier, last stand, pouch, dye, name, role and chest.
+     * Owned by {@code owner}, or by the data's owner when null. {@code health} 0 means full. A guard guards where it is
+     * set up (call after the creature is moved to its spot).
+     */
+    private void setUp(CompanionData data, @Nullable Player owner, float health) {
         companionId = data.id();
         setTier(data.tier());
         lastStand = data.lastStand();
         loadPouch(data.pouch());
         setDye(data.dye());
         setTame(true, true);
-        data.owner().ifPresent(o -> setOwnerReference(net.minecraft.world.entity.EntityReference.of(o)));
-        ownerName = data.ownerName();
-        setHealth(getMaxHealth());
+        if (owner != null) {
+            setOwner(owner);
+            ownerName = owner.getName().getString();
+        } else {
+            data.owner().ifPresent(o -> setOwnerReference(net.minecraft.world.entity.EntityReference.of(o)));
+            ownerName = data.ownerName();
+        }
+        setHealth(CompanionRules.placeHealth(health, getMaxHealth()));
         if (!data.name().isEmpty()) setCustomName(Component.literal(data.name()));
         setPersistenceRequired();
         role = data.role();
@@ -686,7 +706,6 @@ public class CrystalCompanion extends TamableAnimal {
         chest = data.chest().orElse(null);
         updateAtWork();
         applyGuardArea();
-        setGen(newGen);
     }
 
     /** The item that holds this creature. */
@@ -744,11 +763,7 @@ public class CrystalCompanion extends TamableAnimal {
             return dyeWith(player, player.getItemInHand(hand));
         if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) return super.mobInteract(player, hand);
         if (!isTame()) return super.mobInteract(player, hand);
-        if (!ownedBy(player)) {
-            if (!level().isClientSide())
-                Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.not_yours", ownerName());
-            return InteractionResult.SUCCESS;
-        }
+        if (refuseStranger(player)) return InteractionResult.SUCCESS;
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive()) {
             pickUp(player);
@@ -762,13 +777,17 @@ public class CrystalCompanion extends TamableAnimal {
         return InteractionResult.SUCCESS_SERVER;
     }
 
+    /** True (and says so to {@code player}, server side) when {@code player} is not its owner. */
+    private boolean refuseStranger(Player player) {
+        if (ownedBy(player)) return false;
+        if (!level().isClientSide())
+            Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.not_yours", ownerName());
+        return true;
+    }
+
     /** The owner's right-click with a role item: sets the role and says so on the action bar. */
     private InteractionResult orderRole(Player player, CompanionRules.Role newRole) {
-        if (!ownedBy(player)) {
-            if (!level().isClientSide())
-                Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.not_yours", ownerName());
-            return InteractionResult.SUCCESS;
-        }
+        if (refuseStranger(player)) return InteractionResult.SUCCESS;
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (newRole.works()) {
             // part 4: links the nearest chest within reach; with none, the old link if its chest is still there
@@ -796,11 +815,7 @@ public class CrystalCompanion extends TamableAnimal {
      * core and a seed, and when it regrows or is upgraded.
      */
     private InteractionResult dyeWith(Player player, ItemStack stack) {
-        if (!ownedBy(player)) {
-            if (!level().isClientSide())
-                Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.not_yours", ownerName());
-            return InteractionResult.SUCCESS;
-        }
+        if (refuseStranger(player)) return InteractionResult.SUCCESS;
         net.minecraft.world.item.DyeColor colour = stack.get(net.minecraft.core.component.DataComponents.DYE);
         if (colour == null) return InteractionResult.PASS;
         boolean wash = player.isSecondaryUseActive();
@@ -821,9 +836,10 @@ public class CrystalCompanion extends TamableAnimal {
      */
     public boolean callTo(Player owner) {
         BlockPos at = owner.blockPosition();
-        for (int attempt = 0; attempt < 20; attempt++) {
-            int dx = random.nextIntBetweenInclusive(-3, 3), dz = random.nextIntBetweenInclusive(-3, 3);
-            if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
+        int far = CompanionRules.CALL_RING_MAX, near = CompanionRules.CALL_RING_MIN;
+        for (int attempt = 0; attempt < CompanionRules.CALL_TRIES; attempt++) {
+            int dx = random.nextIntBetweenInclusive(-far, far), dz = random.nextIntBetweenInclusive(-far, far);
+            if (Math.abs(dx) < near && Math.abs(dz) < near) continue;
             BlockPos p = at.offset(dx, random.nextIntBetweenInclusive(-1, 1), dz);
             if (!canStandAt(p)) continue;
             setTarget(null);
@@ -872,7 +888,7 @@ public class CrystalCompanion extends TamableAnimal {
     /** Owner's shift-right-click: the creature goes into the player's inventory as its item and leaves the world. */
     public void pickUp(Player player) {
         if (isRemoved()) return; // never twice
-        if (stale) {
+        if (oldCopyNow()) {
             // an old copy can't become an item: its companion already lives on in a newer holder
             Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.old_copy");
             return;
@@ -909,13 +925,13 @@ public class CrystalCompanion extends TamableAnimal {
         playSound(SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.6F);
         if (getOwner() instanceof ServerPlayer owner)
             Feedback.bar(owner, Feedback.Kind.INFO, "msg.draconicascension.crystal_companion.last_stand", getDisplayName());
-        if (getOwnerReference() != null) CompanionAdvancements.fire(sl.getServer(), getOwnerReference().getUUID(), CompanionAdvancements.LAST_STAND); // part 6
+        if (ownerId() != null) CompanionAdvancements.fire(sl.getServer(), ownerId(), CompanionAdvancements.LAST_STAND); // part 6
         return true;
     }
 
     /** True when a killing blow from {@code source} now would end in a last stand instead of death. */
     boolean lastStandWouldSave(DamageSource source) {
-        return level() instanceof ServerLevel sl && !isRemoved() && !dead && !stale && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+        return level() instanceof ServerLevel sl && !isRemoved() && !dead && !oldCopyNow() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && CompanionRules.lastStandReady(tier(), sl.getGameTime(), lastStand);
     }
 
@@ -950,6 +966,7 @@ public class CrystalCompanion extends TamableAnimal {
 
     @Override
     public void die(DamageSource source) {
+        if (!dead) oldCopyNow(); // #626: an old copy is never taken for the companion, even before its first tick
         if (tryLastStand(source)) return;
         boolean wasDead = dead;
         super.die(source);

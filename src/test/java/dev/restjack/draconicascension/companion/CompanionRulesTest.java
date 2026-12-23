@@ -217,9 +217,6 @@ class CompanionRulesTest {
     void shardsHealOnlyWhenHurt() {
         assertTrue(CompanionRules.eatsShard(10, 30));
         assertFalse(CompanionRules.eatsShard(30, 30), "a shard is never wasted at full health");
-        assertEquals(14F, CompanionRules.healed(10, 30, CompanionRules.SHARD_HEAL), "a shard heals 4");
-        assertEquals(30F, CompanionRules.healed(28, 30, CompanionRules.SHARD_HEAL), "never above max");
-        assertEquals(10F, CompanionRules.healed(10, 30, -5), "a negative heal does nothing");
     }
 
     // ---- part 4 ----

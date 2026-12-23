@@ -384,7 +384,7 @@ public final class CompanionTierGameTests {
         h.assertValueEqual(wheat, 70, "the item holds the pouch");
         h.assertTrue(CompanionGameTests.use(h, p, item, new BlockPos(2, 0, 2)).consumesAction(), "placed again");
         CrystalCompanion again = companions(h, 5).stream().filter(e -> !e.isRemoved()).findFirst().orElseThrow();
-        h.assertValueEqual(again.pouchCount(), 73, "the pouch is back");
+        h.assertValueEqual(pouchCount(again), 73, "the pouch is back");
         again.kill(h.getLevel());
         h.succeedWhen(() -> {
             int w = 0, carrots = 0;
@@ -416,12 +416,19 @@ public final class CompanionTierGameTests {
         ItemEntity loose = CompanionLoopGameTests.drop(h, new ItemStack(Items.DIAMOND, 3), new Vec3(3.5, 1.2, 2.5));
         h.assertTrue(c.work.collect(level, loose), "picked up");
         h.assertTrue(loose.isRemoved(), "nothing left on the ground");
-        h.assertValueEqual(c.pouchCount(), 3, "into the pouch, the chest being full");
+        h.assertValueEqual(pouchCount(c), 3, "into the pouch, the chest being full");
         chest.setItem(0, ItemStack.EMPTY);
         c.work.unloadPouch(level);
-        h.assertValueEqual(c.pouchCount(), 0, "emptied into the chest");
+        h.assertValueEqual(pouchCount(c), 0, "emptied into the chest");
         h.assertTrue(chest.getItem(0).is(Items.DIAMOND) && chest.getItem(0).getCount() == 3, "the diamonds are in the chest");
         c.discard();
         h.succeed();
+    }
+
+    /** Items in a companion's pouch. */
+    static int pouchCount(CrystalCompanion c) {
+        int n = 0;
+        for (ItemStack s : c.pouch()) n += s.getCount();
+        return n;
     }
 }

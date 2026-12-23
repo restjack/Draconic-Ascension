@@ -204,7 +204,7 @@ public final class CompanionRules {
 
     /** The energy to regrow a companion of {@code tier} (0 Draconium): {@code base}, times 4 for each tier above. */
     public static long regrowEnergy(long base, int tier) {
-        int t = Math.max(0, Math.min(tier, TIER_NAMES.length - 1));
+        int t = clampTier(tier);
         long cost = Math.max(0, base);
         for (int i = 0; i < t; i++) cost = cost > Long.MAX_VALUE / 4 ? Long.MAX_VALUE : cost * 4;
         return cost;
@@ -217,15 +217,22 @@ public final class CompanionRules {
         return total / t + (total % t == 0 ? 0 : 1);
     }
 
+    /** A Companion Charger's buffer is never smaller than this (OP). */
+    public static final long CHARGER_MIN_BUFFER = 1_000L;
+    /** A Companion Charger's buffer holds at least this many heals. */
+    public static final int CHARGER_BUFFER_HEALS = 20;
+
     /**
      * A Companion Charger's buffer (#617): the Draconium regrow energy (so a full buffer regrows one), at least one tick
-     * of the dearest regrowth (a Chaos upgrade with a short regrow time), and at least {@code 20} heals.
+     * of the dearest regrowth (a Chaos upgrade with a short regrow time), at least {@link #CHARGER_BUFFER_HEALS} heals
+     * and at least {@link #CHARGER_MIN_BUFFER}.
      */
     public static long chargerCapacity(long base, int ticks, long healEnergy) {
         long draconium = regrowEnergy(base, 0);
-        long dearestTick = regrowPerTick(regrowEnergy(base, TIER_NAMES.length - 1), ticks);
-        long heals = Math.max(0, healEnergy) > Long.MAX_VALUE / 20 ? Long.MAX_VALUE : Math.max(0, healEnergy) * 20;
-        return Math.max(1_000L, Math.max(Math.max(draconium, dearestTick), heals));
+        long dearestTick = regrowPerTick(regrowEnergy(base, MAX_TIER), ticks);
+        long heal = Math.max(0, healEnergy);
+        long heals = heal > Long.MAX_VALUE / CHARGER_BUFFER_HEALS ? Long.MAX_VALUE : heal * CHARGER_BUFFER_HEALS;
+        return Math.max(CHARGER_MIN_BUFFER, Math.max(Math.max(draconium, dearestTick), heals));
     }
 
     /**
@@ -240,11 +247,6 @@ public final class CompanionRules {
     /** True when a companion with {@code health} of {@code max} eats a shard: only when hurt, so a shard is never wasted. */
     public static boolean eatsShard(float health, float max) {
         return health < max;
-    }
-
-    /** Health after healing {@code amount}, never above {@code max}. */
-    public static float healed(float health, float max, float amount) {
-        return Math.min(max, health + Math.max(0, amount));
     }
 
     // ---- Farmer and Collector (part 4) ----
@@ -532,6 +534,18 @@ public final class CompanionRules {
 
     /** A called companion closer than this (blocks) to its owner is left where it is (it is near already). */
     public static final double WHISTLE_NEAR = 4.0;
+
+    /** Spots a called companion tries around its owner before it gives up (no room). */
+    public static final int CALL_TRIES = 20;
+    /** A called companion lands at least this many blocks from its owner (on x or z)... */
+    public static final int CALL_RING_MIN = 2;
+    /** ...and at most this many. */
+    public static final int CALL_RING_MAX = 3;
+
+    /** Follow and Fighter start walking to their owner from this many blocks away... */
+    public static final float FOLLOW_START = 10.0F;
+    /** ...and stop this close. */
+    public static final float FOLLOW_STOP = 2.0F;
 
     /** What a Farmer harvests at a block. */
     public enum Harvest {

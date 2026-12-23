@@ -20,6 +20,10 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import org.jspecify.annotations.Nullable;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -109,6 +113,18 @@ public final class Companions {
             e.registerBlockEntity(Capabilities.Energy.BLOCK, CHARGER_TILE.get(), (t, side) -> t.opStorage);
         });
         CompanionLoop.register();
+        // #626: "last seen" is written at every level save and when the server stops, not only when a chunk unloads
+        // while the server runs, so after a restart it never points to an old chunk
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Save e) -> {
+            if (e.getLevel() instanceof ServerLevel sl) noteSeen(sl.getServer(), sl);
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> noteSeen(e.getServer(), null));
+    }
+
+    /** #626: every loaded companion of {@code level} (null: every level) writes where it is to the world's list. */
+    static void noteSeen(MinecraftServer server, @Nullable ServerLevel level) {
+        for (CrystalCompanion c : loaded(server))
+            if (level == null || c.level() == level) c.noteSeen();
     }
 
     /**
@@ -128,7 +144,7 @@ public final class Companions {
     public static List<CrystalCompanion> owned(MinecraftServer server, UUID player) {
         List<CrystalCompanion> out = new ArrayList<>();
         for (CrystalCompanion c : loaded(server))
-            if (!c.stale() && c.getOwnerReference() != null && player.equals(c.getOwnerReference().getUUID())) out.add(c);
+            if (!c.stale() && player.equals(c.ownerId())) out.add(c);
         return out;
     }
 
