@@ -76,6 +76,7 @@ public final class DAContent {
             if (ModList.get().isLoaded("computercraft")) e.enqueueWork(() -> dev.restjack.draconicascension.compat.DAComputers.registerSources());
         });
         dev.restjack.draconicascension.monitor.CompactCoreBinding.register(); // #107: Monitors watch Compact Cores too
+        dev.restjack.draconicascension.monitor.CoreLimits.register(); // #649: limits of a core whose Monitor went
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
                 e.accept(ITEM_FUSION_CONDUCTOR.get());

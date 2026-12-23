@@ -191,4 +191,13 @@ class TankLogicTest {
         assertEquals(off, com.google.gson.JsonParser.parseString(TankLogic.mergeLook(n[0], n[1])));
         assertEquals("", TankLogic.mergeLook("", "1|0|0|0"));
     }
+
+    @Test
+    void alertClearNeedsTheMargin() {
+        // #650: 2 points past the mark
+        assertFalse(TankLogic.alertClear(true, 90, 89));
+        assertTrue(TankLogic.alertClear(true, 90, 88));
+        assertFalse(TankLogic.alertClear(false, 10, 11));
+        assertTrue(TankLogic.alertClear(false, 10, 12));
+    }
 }

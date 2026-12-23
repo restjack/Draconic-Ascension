@@ -35,10 +35,54 @@ final class DAJadeMonitor {
 
     static void register(IWailaCommonRegistration r) {
         r.registerBlockDataProvider(Data.INSTANCE, TileCoreMonitor.class);
+        r.registerBlockDataProvider(LimitData.INSTANCE, com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore.class); // #649
     }
 
     static void registerClient(IWailaClientRegistration r) {
         r.registerBlockComponent(Tip.INSTANCE, CoreMonitor.class);
+        r.registerBlockComponent(LimitTip.INSTANCE, com.brandon3055.draconicevolution.blocks.machines.EnergyCore.class); // #649
+    }
+
+    static final Identifier LIMITS_UID = Identifier.fromNamespaceAndPath(DraconicAscension.MODID, "core_limits");
+    static final String LIMITS_KEY = "da_core_limits";
+
+    /** #649: an Energy Core's rate limits set from a Monitor (they are saved on the core), so the core says why it moves less. */
+    enum LimitData implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            if (!(accessor.getBlockEntity() instanceof com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore core)
+                    || !dev.restjack.draconicascension.monitor.CoreLimits.any(core)) return;
+            CompoundTag t = new CompoundTag();
+            t.putLong("in", core.limitIn.get());
+            t.putLong("out", core.limitOut.get());
+            t.putInt("res", core.reserve.get());
+            data.put(LIMITS_KEY, t);
+        }
+
+        @Override
+        public Identifier getUid() { return LIMITS_UID; }
+    }
+
+    /** "Limited: in 10k OP/t, out none, reserve 50%" */
+    enum LimitTip implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            CompoundTag t = accessor.getServerData().getCompoundOrEmpty(LIMITS_KEY);
+            if (t.isEmpty()) return;
+            tooltip.add(Component.translatable(S + "jade.limits", limit(t.getLongOr("in", 0)), limit(t.getLongOr("out", 0)),
+                    t.getIntOr("res", 0)).withStyle(JadeLines.FLOW_COLOUR));
+        }
+
+        private static Component limit(long v) {
+            return v > 0 ? Component.literal(dev.restjack.draconicascension.ui.NumberFormat.opt(v)) : Component.translatable(S + "jade.limits.none");
+        }
+
+        @Override
+        public Identifier getUid() { return LIMITS_UID; }
     }
 
     enum Data implements IServerDataProvider<BlockAccessor> {

@@ -145,6 +145,30 @@ public final class LaserLinkReasonGameTests {
                 long base = LaserDrillMath.cost(LaserDrillConfig.tuning(), t, false);
                 h.assertValueEqual(LaserModules.perBlock(d, t, false), LaserDrillMath.perBlock(base, pct[t], 0), "tier " + t + " linked");
                 h.assertValueEqual(plain, LaserDrillMath.perBlock(base, 0, 0), "tier " + t + " not linked");
+                // #642: held in the Overworld, a tier that can't reach the Nether pays nothing for the link
+                boolean reaches = LaserDrillMath.dimensions(LaserDrillConfig.extras(p), t) != LaserDrillMath.LinkDimensions.SAME;
+                h.assertValueEqual(LaserModules.perBlock(d, t, false, p), LaserDrillMath.perBlock(base, reaches ? pct[t] : 0, 0),
+                        "#642: tier " + t + " held in another dimension");
+            }
+            // #642: past a distance limit (this player's own test numbers, not the server's) the link is free too
+            var x = LaserDrillConfig.extras();
+            s.testExtras = new LaserDrillMath.Extras(new int[]{16, 16, 16, 16}, x.crossDimensionFee(), false, x.pingRange(), x.pingCost(),
+                    x.vaultAnywhere(), x.linkDimensions());
+            try {
+                net.minecraft.core.BlockPos here = net.minecraft.core.BlockPos.containing(p.position());
+                String dim = h.getLevel().dimension().identifier().toString();
+                LaserDrillLink.Link near = new LaserDrillLink.Link(dim, here.offset(4, 0, 0).asLong(), "", "block.minecraft.chest");
+                LaserDrillLink.Link away = new LaserDrillLink.Link(dim, here.offset(500, 0, 0).asLong(), "", "block.minecraft.chest");
+                for (int t = 0; t < 4; t++) {
+                    ItemStack d = drillWith(t, "drake_laser_rift_link");
+                    long base = LaserDrillMath.cost(LaserDrillConfig.tuning(), t, false);
+                    d.set(LaserDrills.LINK.get(), near);
+                    h.assertValueEqual(LaserModules.perBlock(d, t, false, p), LaserDrillMath.perBlock(base, pct[t], 0), "#642: tier " + t + " in reach");
+                    d.set(LaserDrills.LINK.get(), away);
+                    h.assertValueEqual(LaserModules.perBlock(d, t, false, p), base, "#642: tier " + t + " too far");
+                }
+            } finally {
+                s.testExtras = null;
             }
             chest.clearContent();
         } finally {
@@ -173,15 +197,19 @@ public final class LaserLinkReasonGameTests {
         h.assertTrue(spec.getSpec().get(List.of("laserDrill", "moduleCost", "riftLinkOtherDimension")) == null, "the old other-dimension price is gone");
         var old = com.electronwill.nightconfig.core.CommentedConfig.inMemory();
         String[] tiers = LaserDrillMath.TIER_NAMES;
-        int[] was = {64, 128, 0, -1};
+        int[] was = {64, 256, 50, -1};
         for (int t = 0; t < 4; t++) {
             old.set(List.of("laserDrill", tiers[t], "linkRange"), was[t]);
             old.set(List.of("laserDrill", tiers[t], "linkDimensions"), LaserDrillMath.Extras.LINK_DIMENSIONS[t].name());
+            old.set(List.of("laserDrill", tiers[t], "linkVaultAnywhere"), t != 0); // #641: Drake's vault switch off
         }
         var r = dev.restjack.draconicascension.ConfigFiles.migrateLaserLinkFile(old);
         h.assertTrue(r != null && r.changed(), "the old defaults migrate");
-        h.assertValueEqual(((Number) old.get(List.of("laserDrill", "drake", "linkRange"))).intValue(), 0, "Drake 64 -> no limit");
-        h.assertValueEqual(((Number) old.get(List.of("laserDrill", "wyvern", "linkRange"))).intValue(), 128, "Wyvern 128 was the owner's: stays");
+        h.assertValueEqual(((Number) old.get(List.of("laserDrill", "drake", "linkRange"))).intValue(), 64, "#641: Drake 64 with the vault switch off stays 64");
+        h.assertValueEqual(((Number) old.get(List.of("laserDrill", "wyvern", "linkRange"))).intValue(), 0, "Wyvern 256 -> no limit");
+        h.assertValueEqual(((Number) old.get(List.of("laserDrill", "draconic", "linkRange"))).intValue(), 50, "Draconic 50 was the owner's: stays");
+        h.assertValueEqual(old.get(List.of("laserDrill", "draconic", "linkDimensions")), "SAME", "#640: and keeps Draconic to its own dimension");
+        h.assertValueEqual(old.get(List.of("laserDrill", "drake", "linkDimensions")), "SAME", "Drake stays in its own dimension");
         h.assertValueEqual(((Number) old.get(List.of("laserDrill", "chaotic", "linkRange"))).intValue(), 0, "Chaotic -1 -> no limit");
         h.assertValueEqual(old.get(List.of("laserDrill", "chaotic", "linkDimensions")), "ANY", "Chaotic keeps its new default");
         h.assertValueEqual(((Number) old.get(List.of("laserDrill", LaserLinkMigration.VERSION_KEY))).intValue(), 1, "version saved");

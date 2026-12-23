@@ -295,7 +295,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             // #400: what is fitted and switched on; a module switched off does nothing and costs nothing
             fitted = LaserModules.active(stack, host);
-            load = LaserModules.load(stack, host, fitted);
+            load = LaserModules.load(stack, host, fitted, p); // #642: no Rift Link price while out of reach
             if (host != null) {
                 if (LaserModules.deOn(stack, host, ModuleTypes.AOE)) aoe = host.getModuleData(ModuleTypes.AOE, new AOEData(0)).aoe();
                 if (host.hasInt(SIZE_PROP)) setting = host.getInt(SIZE_PROP).getValue();
@@ -1133,7 +1133,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
         int extra, eff;
         try (ModuleHost host = DECapabilities.getHost(stack)) {
             LaserModules.Fitted a = LaserModules.active(stack, host);
-            extra = LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), LaserModules.load(stack, host, a));
+            extra = LaserDrillMath.extraPercent(LaserDrillConfig.moduleCosts(), LaserModules.load(stack, host, a, tooltipPlayer.get()));
             eff = Math.min(LaserDrillMath.MAX_EFFICIENCY, a.efficiency());
         }
         if (everything) { // #401

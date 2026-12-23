@@ -68,6 +68,25 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Laser Drill config update: a Rift Link range a server owner had set by hand (any number of 0 or more, which used to
+  mean "this dimension only") now keeps that tier in its own dimension, and a tier with `linkVaultAnywhere = false`
+  keeps its old Rift Vault distance (Drake 64 stays 64) (#640, #641).
+- The Laser Drill's Rift Link costs no extra power per block while its container is out of reach (in a dimension the
+  drill can't reach, or past a server's distance limit); its drops come to you then anyway (#642).
+- The Rift Link module's tooltip and the Rift Link and Tank Link JEI pages show the server's reach and power settings,
+  not the defaults (#645).
+- Taking the capacitor out of a Fusion Conductor (or breaking the conductor) no longer deletes stored OP above the
+  smaller buffer: the conductor keeps it, takes no more in until it is below the size again, and crafts use it up.
+  Only the owner, their team or an operator can take the capacitor out (#647).
+- Monitor: switching a core off, its rate limits, flipping pylons, the reactor's "Shut down on alarm", a computer's
+  `setActive` and linking with the binder now need access to the core or reactor itself (its FTB Chunks claim, or a
+  Compact Core's owner), checked on every change. A stranger's panel placed against a screen keeps its own link and
+  owner (#648).
+- An Energy Core's rate limits set from a Monitor go away when that Monitor screen is broken or linked to something
+  else, and Jade shows them on the core while they are set (#649).
+- Alerts (Monitor, Rift Tank, Ward Crystal) no longer repeat when a value hovers at the alarm level: an alert goes out
+  again only after the value was 2 points (or 2% of the scale) past the level, and at most once every 30 seconds per
+  alarm (#650).
 - Crystal Weave: holding a Crystal Binder no longer shows the thread targets and link channels of crystals you may
   not see (another team's); those crystals show plain beams and no threads, as the screen and Jade already did (#659).
 - Crystal Quarry: with access set to Owner only, the Quarry Remote's reading of an unloaded quarry and its map marks

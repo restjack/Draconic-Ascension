@@ -46,6 +46,22 @@ public final class ReactorWatch {
         };
     }
 
+    /**
+     * #650: is {@code a} clear of its level by the margin, so its alert may go out again: the field 2 points above its
+     * level (or not mattering), the temperature 2% of the scale (200 C) below its level, the fuel 2 points below. An
+     * alarm that is off is clear.
+     */
+    public static boolean clear(Alarm a, ReactorReading r, int fieldBelow, int tempAbove, int fuelAbove) {
+        int m = dev.restjack.draconicascension.ui.Alerts.MARGIN_PCT;
+        return switch (a) {
+            case FIELD -> fieldBelow <= 0 || !r.state().fieldMatters(r.temperature())
+                    || dev.restjack.draconicascension.ui.Alerts.clearAbove(r.fieldPct(), fieldBelow, m);
+            case TEMP -> tempAbove <= 0 || dev.restjack.draconicascension.ui.Alerts.clearBelow(r.temperature(), tempAbove, MAX_TEMP * m / 100D);
+            case FUEL -> fuelAbove <= 0 || r.fuelLeft() + r.fuelConverted() <= 0 || dev.restjack.draconicascension.ui.Alerts.clearBelow(r.fuelPct(), fuelAbove, m);
+            case CRITICAL -> !bad(a, r, fieldBelow, tempAbove, fuelAbove);
+        };
+    }
+
     /** Any condition bad: the alarm rings. */
     public static boolean ringing(ReactorReading r, int fieldBelow, int tempAbove, int fuelAbove) {
         for (Alarm a : Alarm.values()) if (bad(a, r, fieldBelow, tempAbove, fuelAbove)) return true;

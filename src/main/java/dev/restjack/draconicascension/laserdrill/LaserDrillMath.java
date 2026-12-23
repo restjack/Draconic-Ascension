@@ -524,8 +524,8 @@ public final class LaserDrillMath {
      *
      * @param range    active Range modules per module tier (0 Drake to 3 Chaotic)
      * @param fortune  Fortune level 0 to 3 (1 Wyvern to 3 Chaotic)
-     * @param riftLink 0 not sending; #608 round 2: 1 to 4 sending, from a Drake (1) to a Chaotic (4) drill, in any
-     *                 dimension or to a Rift Vault
+     * @param riftLink 0 not sending (#642: also while the container is out of the tier's reach); #608 round 2: 1 to 4
+     *                 sending, from a Drake (1) to a Chaotic (4) drill, in any dimension or to a Rift Vault
      * @param speed    active Draconic Speed modules
      * @param shears   #416: the Shears module is on
      */

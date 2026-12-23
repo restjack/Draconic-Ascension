@@ -82,11 +82,52 @@ public final class LaserLinkInfo {
      */
     public static String rangeKey(LaserDrillMath.Extras x, int tier, boolean vault) {
         if (vault && LaserDrillMath.vaultAnywhere(x, tier)) return REACH + "range.anywhere";
+        return containerKey(x, tier, !vault);
+    }
+
+    /** A plain container's reach key for {@code tier}; {@code fee}: name the cross-dimension fee (false: a vault or a tank). */
+    static String containerKey(LaserDrillMath.Extras x, int tier, boolean fee) {
         boolean limited = LaserDrillMath.limit(x, tier) > 0;
         return REACH + switch (LaserDrillMath.dimensions(x, tier)) {
             case SAME -> limited ? "range.blocks" : "range.dimension";
-            case ANY_WITH_FEE -> vault ? (limited ? "range.blocks_any" : "range.any") : limited ? "range.blocks_any_fee" : "range.any_fee";
+            case ANY_WITH_FEE -> !fee ? (limited ? "range.blocks_any" : "range.any") : limited ? "range.blocks_any_fee" : "range.any_fee";
             case ANY -> limited ? "range.blocks_any" : "range.any";
         };
+    }
+
+    /** #645: drill tiers that share one reach: its key ({@link #rangeKey} words), its distance limit (0: none) and the tiers. */
+    public record Group(String key, int limit, java.util.List<Integer> tiers) {}
+
+    /**
+     * #645: the server's reach rules for a plain container, Drake to Chaotic, tiers with the same reach in one group (the
+     * module tooltip and JEI pages, so they follow the config like the drill's own reach line). {@code fee}: name the
+     * cross-dimension fee (the Tank Link pays none).
+     */
+    public static java.util.List<Group> groups(LaserDrillMath.Extras x, boolean fee) {
+        java.util.Map<String, java.util.List<Integer>> by = new java.util.LinkedHashMap<>();
+        java.util.Map<String, Integer> limits = new java.util.HashMap<>();
+        for (int t = 0; t < LaserDrillMath.TIERS; t++) {
+            String key = containerKey(x, t, fee);
+            int limit = LaserDrillMath.limit(x, t);
+            String id = key + "|" + limit;
+            by.computeIfAbsent(id, k -> new java.util.ArrayList<>()).add(t);
+            limits.put(id, limit);
+        }
+        java.util.List<Group> out = new java.util.ArrayList<>();
+        by.forEach((id, tiers) -> out.add(new Group(id.substring(0, id.indexOf('|')), limits.get(id), java.util.List.copyOf(tiers))));
+        return out;
+    }
+
+    /** #645: no tier has a distance limit. */
+    public static boolean noLimit(LaserDrillMath.Extras x) {
+        for (int t = 0; t < LaserDrillMath.TIERS; t++) if (LaserDrillMath.limit(x, t) > 0) return false;
+        return true;
+    }
+
+    /** #645: the tiers whose drills reach a linked Rift Vault from anywhere (config {@code linkVaultAnywhere}). */
+    public static java.util.List<Integer> vaultAnywhereTiers(LaserDrillMath.Extras x) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (int t = 0; t < LaserDrillMath.TIERS; t++) if (LaserDrillMath.vaultAnywhere(x, t)) out.add(t);
+        return out;
     }
 }

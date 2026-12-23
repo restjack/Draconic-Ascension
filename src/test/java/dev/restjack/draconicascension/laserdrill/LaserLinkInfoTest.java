@@ -91,4 +91,31 @@ class LaserLinkInfoTest {
         String elsewhere = LaserModuleGuideTest.LANG.get(LaserLinkInfo.REACH + "now.elsewhere").getAsString();
         assertFalse(elsewhere.contains("out of reach"), "a tier that does cross dimensions");
     }
+
+    @Test
+    void groupsFollowTheServersRules() {
+        // #645: the defaults
+        var d = LaserDrillMath.Extras.DEFAULT;
+        var g = LaserLinkInfo.groups(d, true);
+        assertEquals(3, g.size());
+        assertEquals(new LaserLinkInfo.Group(LaserLinkInfo.REACH + "range.dimension", 0, java.util.List.of(0, 1)), g.get(0));
+        assertEquals(new LaserLinkInfo.Group(LaserLinkInfo.REACH + "range.any_fee", 0, java.util.List.of(2)), g.get(1));
+        assertEquals(new LaserLinkInfo.Group(LaserLinkInfo.REACH + "range.any", 0, java.util.List.of(3)), g.get(2));
+        assertTrue(LaserLinkInfo.noLimit(d));
+        assertEquals(java.util.List.of(0, 1, 2, 3), LaserLinkInfo.vaultAnywhereTiers(d));
+        // the Tank Link pays no fee: Draconic and Chaotic read the same
+        var t = LaserLinkInfo.groups(d, false);
+        assertEquals(2, t.size());
+        assertEquals(java.util.List.of(2, 3), t.get(1).tiers());
+        // a server that opens Wyvern, limits Drake to 64 blocks and keeps Chaotic's vault to the chest rules
+        var x = new LaserDrillMath.Extras(new int[]{64, 0, 0, 0}, 50, false, new int[]{8, 16, 24, 32}, 10_000, new boolean[]{true, true, true, false},
+                new LaserDrillMath.LinkDimensions[]{LaserDrillMath.LinkDimensions.SAME, LaserDrillMath.LinkDimensions.ANY,
+                        LaserDrillMath.LinkDimensions.ANY_WITH_FEE, LaserDrillMath.LinkDimensions.ANY});
+        var s = LaserLinkInfo.groups(x, true);
+        assertEquals(new LaserLinkInfo.Group(LaserLinkInfo.REACH + "range.blocks", 64, java.util.List.of(0)), s.get(0));
+        assertEquals(java.util.List.of(1, 3), s.get(1).tiers(), "Wyvern and Chaotic: any dimension");
+        assertEquals(java.util.List.of(2), s.get(2).tiers());
+        assertFalse(LaserLinkInfo.noLimit(x));
+        assertEquals(java.util.List.of(0, 1, 2), LaserLinkInfo.vaultAnywhereTiers(x));
+    }
 }
