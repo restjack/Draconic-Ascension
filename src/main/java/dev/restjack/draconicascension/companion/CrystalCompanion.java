@@ -182,7 +182,7 @@ public class CrystalCompanion extends TamableAnimal {
         this.goalSelector.addGoal(4, new LeapAtTargetGoal(this, 0.4F) {
             @Override
             public boolean canUse() {
-                return role.fights() && super.canUse();
+                return role.fights() && !stale && super.canUse();
             }
 
             @Override
@@ -194,7 +194,12 @@ public class CrystalCompanion extends TamableAnimal {
         this.goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.0, true) {
             @Override
             public boolean canUse() {
-                return role.fights() && super.canUse();
+                return role.fights() && !stale && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !stale && super.canContinueToUse();
             }
         });
         // part 4: a Farmer or Collector walks to its next job and does it
@@ -204,22 +209,33 @@ public class CrystalCompanion extends TamableAnimal {
         this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, CompanionRules.FOLLOW_START, CompanionRules.FOLLOW_STOP) {
             @Override
             public boolean canUse() {
-                return staysHome() == null && super.canUse();
+                return staysHome() == null && !stale && super.canUse();
             }
 
             @Override
             public boolean canContinueToUse() {
-                return staysHome() == null && super.canContinueToUse();
+                return staysHome() == null && !stale && super.canContinueToUse();
             }
         });
         // a guard (or worker) outside its area walks back (the area is the mob's home, so strolls stay inside it too)
         this.goalSelector.addGoal(7, new MoveTowardsRestrictionGoal(this, 1.0) {
             @Override
             public boolean canUse() {
-                return staysHome() != null && super.canUse();
+                return staysHome() != null && !stale && super.canUse();
             }
         });
-        this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        // #622: an old copy sits still: no strolls either (it still floats and looks around)
+        this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.8) {
+            @Override
+            public boolean canUse() {
+                return !stale && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !stale && super.canContinueToUse();
+            }
+        });
         this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 6.0F, 0.01F));
         this.goalSelector.addGoal(11, new RandomLookAroundGoal(this));
@@ -354,7 +370,7 @@ public class CrystalCompanion extends TamableAnimal {
 
         @Override
         public boolean canUse() {
-            return role.works() && atWork && !isOrderedToSit() && work.hasJob();
+            return role.works() && atWork && !stale && !isOrderedToSit() && work.hasJob();
         }
 
         @Override
@@ -398,7 +414,7 @@ public class CrystalCompanion extends TamableAnimal {
 
     /** The target filter for this creature's role. */
     public boolean mayTarget(LivingEntity e) {
-        return e != this && CompanionRules.mayTarget(role, describe(e));
+        return e != this && !stale && CompanionRules.mayTarget(role, describe(e)); // #622: an old copy never fights
     }
 
     @Override
@@ -466,6 +482,13 @@ public class CrystalCompanion extends TamableAnimal {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (!listed) join(level);
+        // #622: an old copy sits still: no work, no fighting, no following (the list is checked again once a second)
+        if ((tickCount + getId()) % 20 == 0) oldCopyNow();
+        if (stale) {
+            if (getTarget() != null) super.setTarget(null);
+            if (!navigation.isDone()) navigation.stop();
+            return;
+        }
         if (role.works()) work.tick(level);
         // once a second: keep the guard area in step with the config and a lead, and let go of a target that left it
         if ((tickCount + getId()) % 20 != 0) return;
@@ -791,13 +814,19 @@ public class CrystalCompanion extends TamableAnimal {
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (newRole.works()) {
             // part 4: links the nearest chest within reach; with none, the old link if its chest is still there
+            // #619: a chest a claim or protection keeps from its owner is never linked (the next nearest is)
             ServerLevel sl = (ServerLevel) level();
-            BlockPos near = CompanionWork.nearestChest(sl, blockPosition(), CompanionRules.LINK_REACH);
-            GlobalPos to = near != null ? GlobalPos.of(sl.dimension(), near)
-                    : chest != null && chest.dimension().equals(sl.dimension()) && CompanionWork.handlerAt(sl, chest.pos()) != null
-                    && chest.pos().distToCenterSqr(position()) <= (double) CompanionRules.WORK_REACH * CompanionRules.WORK_REACH ? chest : null;
+            UUID owner = ownerId();
+            String name = ownerName();
+            BlockPos near = CompanionWork.nearestChest(sl, blockPosition(), CompanionRules.LINK_REACH, true, owner, name);
+            boolean oldThere = chest != null && chest.dimension().equals(sl.dimension()) && CompanionWork.handlerAt(sl, chest.pos()) != null
+                    && chest.pos().distToCenterSqr(position()) <= (double) CompanionRules.WORK_REACH * CompanionRules.WORK_REACH;
+            boolean oldBlocked = near == null && oldThere && CompanionWork.chestBlocked(sl, chest.pos(), owner, name);
+            GlobalPos to = near != null ? GlobalPos.of(sl.dimension(), near) : oldThere && !oldBlocked ? chest : null;
             if (to == null) {
-                Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.no_chest", CompanionRules.LINK_REACH);
+                boolean blocked = oldBlocked || CompanionWork.nearestChest(sl, blockPosition(), CompanionRules.LINK_REACH, false, owner, name) != null;
+                if (blocked) Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.chest_protected");
+                else Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.no_chest", CompanionRules.LINK_REACH);
                 return InteractionResult.SUCCESS_SERVER;
             }
             chest = to;

@@ -87,6 +87,15 @@ moved here from the README (#475) as they were written there, without the Added 
   every world save and when the server stops (#626).
 - Companion Charger: Jade now says what is inside: a seed, core or picked-up companion, its name, the tier it regrows
   at or upgrades to, whether the upgrade material is in, and its owner (#628).
+- Crystal Companion: a Farmer or Collector no longer links or uses a chest that a claim, spawn protection or a
+  stranger's Ward keeps from its owner. The hoe or hopper links the next chest instead (or says the chest is
+  protected), and a claim added later stops it with "A claim stops it here: its chest is protected" (#619).
+- Companion Charger: only the companion's owner and their team can put it in, add the upgrade material or take it out;
+  anyone else gets "This belongs to ...'s team" (#620).
+- Crystal Companion: a Collector no longer picks up items other players threw or dropped when they died; its owner's
+  and their team's own drops are still put away (#621).
+- Crystal Companion: an old copy (after a backup restore) now sits still: it does no work, never fights and does not
+  follow. Jade says to ask an op to adopt it (#622).
 - Crystal Weave: a link left on one end after the other crystal was broken or unlinked while its chunk was not loaded
   is dropped when both ends are loaded, shows as not working on the screen, and can no longer be listed twice (#658).
 - Crystal Weave: busy networks cost the server less: the link channels are only worked out again when links or
