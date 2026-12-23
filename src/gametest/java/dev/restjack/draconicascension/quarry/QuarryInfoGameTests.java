@@ -231,12 +231,12 @@ public final class QuarryInfoGameTests {
         h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_OFF, "Alerts off");
         h.assertTrue(!t.beacon.get(), "Beacon off");
         h.assertTrue(t.keepFinds.get(), "Keep structures and geodes on");
-        t.load(t.data(false), false);
+        t.save.load(t.save.data(false), false);
         h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_OFF, "Alerts still off after a load");
         h.assertTrue(t.keepFinds.get(), "Keep still on after a load");
         ok(h, t.setAlerts(null, QuarryInfo.ALERTS_PROBLEMS), "Problems only");
         ok(h, t.setInfo(null, QuarryTile.INFO_KEEP, false), "Keep off");
-        t.load(t.data(false), false);
+        t.save.load(t.save.data(false), false);
         h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_PROBLEMS, "Problems only kept");
         h.assertTrue(!t.keepFinds.get(), "Keep off kept");
         h.succeed();
@@ -281,7 +281,7 @@ public final class QuarryInfoGameTests {
                     h.assertValueEqual(f.get(2).getStringOr("kind", ""), "geode", "then the geode");
                     h.assertTrue(t.testFinds >= 1, "Alerts on: a find named in chat");
                     h.assertValueEqual(count(t, QuarryInfo.Cause.FINISHED), 1L, "the finish alert");
-                    t.load(t.data(false), false);
+                    t.save.load(t.save.data(false), false);
                     h.assertValueEqual(QuarryTile.findList(t.finds.get()).size(), 3, "the list over a save");
                     ok(h, t.clear(null), "Cancel job");
                     h.assertTrue(t.finds.get().isEmpty(), "the list cleared");
@@ -370,7 +370,7 @@ public final class QuarryInfoGameTests {
                 .thenIdle(2)
                 .thenExecute(() -> {
                     ok(h, t.start(null), "Start");
-                    net.minecraft.nbt.CompoundTag old = t.data(false);
+                    net.minecraft.nbt.CompoundTag old = t.save.data(false);
                     old.remove("alerts");
                     old.remove("finds");
                     net.minecraft.nbt.CompoundTag found = new net.minecraft.nbt.CompoundTag();
@@ -381,10 +381,10 @@ public final class QuarryInfoGameTests {
                     old.put("passed", new net.minecraft.nbt.ListTag());
                     old.putBoolean("no_finds", true);
                     net.minecraft.nbt.CompoundTag loud = old.copy();
-                    t.load(loud, false);
+                    t.save.load(loud, false);
                     h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_ALL, "a part 5 save with alerts on keeps them");
                     old.putBoolean("muted", true);
-                    t.load(old, false);
+                    t.save.load(old, false);
                     h.assertValueEqual(t.alertMode.get(), QuarryInfo.ALERTS_OFF, "muted: Off");
                     h.assertTrue(t.keepFinds.get(), "Keep on (Stop at finds off is dropped)");
                     h.assertTrue(t.jobOn.get() && t.running.get(), "the job loaded, running");

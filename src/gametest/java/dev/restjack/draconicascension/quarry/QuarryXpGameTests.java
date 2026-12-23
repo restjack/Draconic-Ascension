@@ -47,7 +47,7 @@ public final class QuarryXpGameTests {
         QuarryModuleGameTests.runToEnd(h, t, () -> {
             h.assertTrue(t.xp() >= 12 && t.xp() <= 28, "XP kept: " + t.xp());
             h.assertValueEqual(t.testXpLost, 0, "none lost");
-            h.assertValueEqual(t.data(true).getIntOr("xp", 0), t.xp(), "on the dropped controller");
+            h.assertValueEqual(t.save.data(true).getIntOr("xp", 0), t.xp(), "on the dropped controller");
         });
     }
 

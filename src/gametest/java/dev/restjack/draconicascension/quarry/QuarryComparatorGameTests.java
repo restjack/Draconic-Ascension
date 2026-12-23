@@ -89,11 +89,11 @@ public final class QuarryComparatorGameTests {
         Site s = site(h);
         floor(h);
         QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
-        h.assertTrue(!t.data(true).contains("cmp_mode") && !t.data(false).contains("cmp_mode"), "default: nothing saved");
+        h.assertTrue(!t.save.data(true).contains("cmp_mode") && !t.save.data(false).contains("cmp_mode"), "default: nothing saved");
         ok(h, t.setComparatorMode(null, 9), "an unknown mode");
         h.assertValueEqual((int) t.comparatorMode.get(), QuarryComparator.JOB, "an unknown mode is Job progress");
         ok(h, t.setComparatorMode(null, QuarryComparator.STORE), "Power store");
-        h.assertValueEqual((int) t.data(false).getByteOr("cmp_mode", (byte) 0), QuarryComparator.STORE, "saved");
+        h.assertValueEqual((int) t.save.data(false).getByteOr("cmp_mode", (byte) 0), QuarryComparator.STORE, "saved");
         QuarryPowerGameTests.reload(h, t);
         h.assertValueEqual((int) t.comparatorMode.get(), QuarryComparator.STORE, "Power store after a reload");
         ServerLevel level = h.getLevel();
@@ -110,7 +110,7 @@ public final class QuarryComparatorGameTests {
         back.applyComponentsFromItemStack(drops.getFirst());
         h.assertValueEqual((int) back.comparatorMode.get(), QuarryComparator.STORE, "Power store kept by the wrench");
         ok(h, back.setComparatorMode(null, QuarryComparator.JOB), "Job progress");
-        h.assertTrue(!back.data(false).contains("cmp_mode"), "back to the default: nothing saved");
+        h.assertTrue(!back.save.data(false).contains("cmp_mode"), "back to the default: nothing saved");
         h.succeed();
     }
 }

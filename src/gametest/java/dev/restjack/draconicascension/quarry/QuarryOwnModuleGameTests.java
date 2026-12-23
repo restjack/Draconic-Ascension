@@ -220,7 +220,7 @@ public final class QuarryOwnModuleGameTests {
         h.assertTrue(muffler.getCount() == 1, "not used up");
         h.assertTrue(c.fitted().isEmpty(), "nothing went in");
 
-        net.minecraft.nbt.CompoundTag old = c.data(false);
+        net.minecraft.nbt.CompoundTag old = c.save.data(false);
         net.minecraft.nbt.CompoundTag mods = new net.minecraft.nbt.CompoundTag();
         net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
         for (String id : new String[]{"quarry_module_overclock", "quarry_module_speed", "quarry_module_safe_edges", "item_drake_laser_muffler"})
@@ -228,7 +228,7 @@ public final class QuarryOwnModuleGameTests {
         mods.put("items", items);
         old.put("mods", mods);
         old.remove("vol");
-        c.load(old, false);
+        c.save.load(old, false);
         h.assertValueEqual(c.fitted().size(), 1, "only the Speed stays in");
         h.assertTrue(c.fitted().getFirst().kind() == QuarryModules.Kind.SPEED, "the Speed");
         h.assertValueEqual(c.held.get(), 3, "the three retired ones held, never lost");
@@ -396,7 +396,7 @@ public final class QuarryOwnModuleGameTests {
                 .thenWaitUntil(() -> h.assertTrue(t.mined.get() >= 1, "it mined"))
                 .thenExecute(() -> {
                     ok(h, t.stop(null), "Stop");
-                    CompoundTag saved = t.data(false);
+                    CompoundTag saved = t.save.data(false);
                     int i = saved.getIntOr("index", 0), top = saved.getIntOr("top", 0);
                     h.assertTrue(saved.contains("split"), "saved with the shared-chunk mark");
                     // the save as it was before #520: no mark, and the Extra Head on the other piece, its top layer part mined
@@ -406,7 +406,7 @@ public final class QuarryOwnModuleGameTests {
                     hs.add(new net.minecraft.nbt.IntArrayTag(new int[]{1 - i, top, top, 1}));
                     saved.put("heads", hs);
                     saved.putInt("next", 2);
-                    t.load(saved, false);
+                    t.save.load(saved, false);
                     h.assertValueEqual(t.heads(), 2, "loaded: two heads");
                     int[] pieces = t.headPieces();
                     h.assertTrue(pieces[0] != pieces[1], "loaded: a piece each, as saved");

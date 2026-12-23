@@ -55,10 +55,10 @@ public final class QuarryReportGameTests {
                     h.assertTrue(r.contains("spec"), "the job's setup kept with it");
                     h.assertValueEqual(QuarryReport.ores(t.report.get()).size(), 2, "the Jobs card shows the job just done");
                     h.assertTrue(QuarryTile.reportChat(r) != null, "a chat line for the job's end");
-                    CompoundTag saved = t.data(false);
-                    t.load(new CompoundTag(), false);
+                    CompoundTag saved = t.save.data(false);
+                    t.save.load(new CompoundTag(), false);
                     h.assertTrue(QuarryReport.list(t.reports.get()).isEmpty(), "an empty save: no reports");
-                    t.load(saved, false);
+                    t.save.load(saved, false);
                     h.assertValueEqual(QuarryReport.list(t.reports.get()).size(), 1, "the history is saved");
                     ok(h, t.clear(null), "Cancel job");
                     h.assertTrue(t.report.get().isEmpty(), "Cancel job: no report on the card");

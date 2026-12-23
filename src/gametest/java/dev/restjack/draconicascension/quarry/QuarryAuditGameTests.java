@@ -206,8 +206,8 @@ public final class QuarryAuditGameTests {
                 })
                 .thenWaitUntil(() -> h.assertValueEqual(read.getAsInt(), 15, "full store: 15"))
                 .thenExecute(() -> {
-                    h.assertValueEqual((int) t.data(false).getByteOr("comparator_now", (byte) 0), 15, "the reading is saved");
-                    h.assertTrue(!t.data(true).contains("comparator_now"), "not on the dropped controller");
+                    h.assertValueEqual((int) t.save.data(false).getByteOr("comparator_now", (byte) 0), 15, "the reading is saved");
+                    h.assertTrue(!t.save.data(true).contains("comparator_now"), "not on the dropped controller");
                     // a new block entity from the save, as a chunk load makes it: it reads 15 before its first tick
                     var reg = h.getLevel().registryAccess();
                     var tag = t.saveWithFullMetadata(reg);

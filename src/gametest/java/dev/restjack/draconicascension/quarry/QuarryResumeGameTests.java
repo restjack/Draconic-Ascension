@@ -53,10 +53,10 @@ public final class QuarryResumeGameTests {
                     ok(h, t.stop(null), "Stop");
                     h.assertValueEqual(t.chunkX.get(), cx, "running: F's chunk x");
                     h.assertValueEqual(t.chunkZ.get(), cz, "running: F's chunk z");
-                    CompoundTag saved = t.data(false);
+                    CompoundTag saved = t.save.data(false);
                     t.chunkX.set(0); // a freshly loaded controller starts at 0, 0
                     t.chunkZ.set(0);
-                    t.load(saved, false);
+                    t.save.load(saved, false);
                     minedAtStop[0] = t.mined.get();
                     h.assertTrue(t.jobOn.get() && !t.running.get(), "loaded: the job is kept, stopped");
                 })

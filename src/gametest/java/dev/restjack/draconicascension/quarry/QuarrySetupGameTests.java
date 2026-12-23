@@ -64,7 +64,7 @@ public final class QuarrySetupGameTests {
         t.testTuning = QuarryMath.Tuning.DEFAULT;
         int w = QuarryMath.width(t.tuning(), t.tier()), ocx = t.getBlockPos().getX() >> 4, ocz = t.getBlockPos().getZ() >> 4;
         Set<String> want = turnChunks(ocx, ocz, QuarryMath.EAST, w, 2);
-        CompoundTag d = t.data(false);
+        CompoundTag d = t.save.data(false);
         CompoundTag lane = QuarrySpecs.save(QuarryMath.Spec.DEFAULT.withLane(QuarryMath.EAST, 2, QuarryMath.FLOOR_BEDROCK));
         lane.putBoolean("turn", true);
         d.put("setup", lane.copy());
@@ -76,14 +76,14 @@ public final class QuarrySetupGameTests {
         jobs.add(lane.copy());
         q.put("jobs", jobs);
         d.put("queue", q);
-        t.load(d, false);
+        t.save.load(d, false);
         h.assertValueEqual(t.setup().mode(), QuarryMath.BOX, "the setup is a Box");
         h.assertValueEqual(t.setup().side(), QuarryMath.SIDE_MARKED, "placed by hand");
         h.assertValueEqual(planChunks(t.planOf(t.setup())), want, "the setup covers the same chunks");
         h.assertValueEqual(t.queued().getFirst().mode(), QuarryMath.BOX, "the queued job is a Box");
         h.assertValueEqual(planChunks(t.planOf(t.queued().getFirst())), want, "the queued job covers the same chunks");
         // a running job saved as a Turn lane, three pieces in
-        CompoundTag j = t.data(false);
+        CompoundTag j = t.save.data(false);
         j.putBoolean("job", true);
         j.putBoolean("running", false);
         j.put("jspec", lane.copy());
@@ -93,7 +93,7 @@ public final class QuarrySetupGameTests {
         j.putBoolean("jturn", true);
         j.putInt("index", 3);
         j.putInt("total", 4 * w);
-        t.load(j, false);
+        t.save.load(j, false);
         h.assertTrue(t.jobOn.get(), "the job is kept");
         h.assertValueEqual((int) t.jobMode.get(), QuarryMath.BOX, "the job is a Box");
         h.assertTrue(t.lane() == null, "no lane");
