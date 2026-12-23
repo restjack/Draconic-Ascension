@@ -57,7 +57,7 @@ final class QuarryRestorePass {
         FakePlayer as = tile.asOwner(sl);
         long cost = QuarryModules.withPercent(QuarryMath.cost(tile.tuning(), tile.tier, tile.distance(part)), QuarryModules.percent(tile.moduleCosts(), m));
         boolean keep = tile.keepFinds.get();
-        List<net.minecraft.world.level.levelgen.structure.BoundingBox> kept = tile.keepBoxes(sl, 0, i, part);
+        List<net.minecraft.world.level.levelgen.structure.BoundingBox> kept = tile.notes.keepBoxes(sl, 0, i, part);
         int[] box = tile.liquids.areaBox(pl);
         var chunk = sl.getChunk(part.cx(), part.cz());
         var rules = m.filter() ? tile.filterRules() : null;
@@ -97,7 +97,7 @@ final class QuarryRestorePass {
                     }
                     tile.swept++;
                     if (tile.testLog != null) tile.testLog.add(p);
-                    if (bs.is(Tags.Blocks.ORES)) tile.tallyOre(bs); // #582
+                    if (bs.is(Tags.Blocks.ORES)) tile.notes.tallyOre(bs); // #582
                     for (ItemStack d : drops) {
                         if (d.isEmpty()) continue;
                         if (tile.filterVoids(rules, m, d)) { // #580: Void boxes and Trash

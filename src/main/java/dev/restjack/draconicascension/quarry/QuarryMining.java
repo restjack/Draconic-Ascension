@@ -258,7 +258,7 @@ final class QuarryMining {
         // head's strip of this piece, which that head has not reached yet
         int[] pieceBox = {strip.x0(), box[1], strip.z0(), strip.x1(), box[4], strip.z1()};
         boolean drain = tile.jobDrain(), keep = tile.keepFinds.get();
-        List<net.minecraft.world.level.levelgen.structure.BoundingBox> kept = tile.keepBoxes(sl, h, i, part); // #535
+        List<net.minecraft.world.level.levelgen.structure.BoundingBox> kept = tile.notes.keepBoxes(sl, h, i, part); // #535
         long solid = QuarryMath.solidifyCost(cost, tile.effects().solidifyPercent());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int scanned = 0; scanned < QuarryTile.SCAN_PER_TICK && tile.budgets[h] >= 20; scanned++) {
@@ -296,14 +296,14 @@ final class QuarryMining {
             boolean liquid = lava || ls == QuarryMath.LiquidStep.VOID;
             if (!own && !liquid && !tile.besideSelf(pos)) { // #535: a spawner, storage or a geode goes on the Finds list (part 5 stopped here)
                 String kind = QuarryWorld.findAt(sl, pos, bs);
-                if (kind != null) tile.addFind(sl, kind, QuarryTile.findKey(kind, pos, cx, cz), bs.getBlock().getDescriptionId(), pos.immutable());
+                if (kind != null) tile.notes.addFind(sl, kind, QuarryJobNotes.findKey(kind, pos, cx, cz), bs.getBlock().getDescriptionId(), pos.immutable());
             }
             // #535: Keep structures and geodes leaves structure pieces, geodes and dungeon walls
             boolean skip = !liquid && (own || QuarryWorld.skipped(sl, pos, bs));
             boolean keptPart = !liquid && !skip && keep && QuarryWorld.kept(sl, pos, bs, kept, tile.keepCache);
             boolean step = skip || keptPart;
             if (keptPart && tile.flatJob()) // #586: a kept part sticks up out of the flat site: on the Finds list (once a chunk)
-                tile.addFind(sl, "above", "above:" + ChunkPos.pack(cx, cz), bs.getBlock().getDescriptionId(), pos.immutable());
+                tile.notes.addFind(sl, "above", "above:" + ChunkPos.pack(cx, cz), bs.getBlock().getDescriptionId(), pos.immutable());
             // #530 (was the Safe Edges module): a block on the area's top layer with sand or gravel right above it stays,
             // so nothing falls into the pit; with Clean Cut on it is mined and stone goes back under the sand instead
             if (!step && !cleanCut && QuarryWorld.underFalling(sl, pos, box)) {
@@ -360,7 +360,7 @@ final class QuarryMining {
             tile.budgets[h] -= 20;
             if (tile.testLog != null) tile.testLog.add(p);
             if (ore) oreFx(sl, p);
-            if (ore) tile.tallyOre(bs); // #582
+            if (ore) tile.notes.tallyOre(bs); // #582
             if (ore && m.has(QuarryModules.Kind.AUTO_SMELT)) tile.testSmelted += QuarryTile.smelt(sl, drops); // part 4b Auto-Smelt
             var rules = m.filter() ? tile.filterRules() : null;
             for (ItemStack d : drops) {

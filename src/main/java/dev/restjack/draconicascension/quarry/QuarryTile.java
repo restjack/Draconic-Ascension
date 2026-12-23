@@ -386,7 +386,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** Part 3: the piece {@link #frame} shows, and when the frame state and the last ore flash were last sent (game time). */
     private @Nullable Part framePart;
     long frameSent = Long.MIN_VALUE, oreSent = Long.MIN_VALUE;
-    /** #535: the keys of the finds on the list ({@link #findKey}), so each is listed once; rebuilt from {@link #finds}. */
+    /** #535: the keys of the finds on the list ({@link QuarryJobNotes#findKey}), so each is listed once; rebuilt from {@link #finds}. */
     final java.util.Set<String> findKeys = new java.util.HashSet<>();
     /** #535: the structure pieces each head's piece holds (Keep structures and geodes), for the piece in {@link #keepPiece}. */
     final java.util.Map<Integer, List<net.minecraft.world.level.levelgen.structure.BoundingBox>> keepBoxes = new java.util.HashMap<>();
@@ -394,7 +394,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** #535: the looks around for geodes and dungeons ({@link QuarryWorld#kept}), per 4 x 4 x 4 cell; cleared when big. */
     final Map<Long, Byte> keepCache = new java.util.HashMap<>();
     /** #535: when a find was last named in chat (game time). */
-    private long findAlerted = Long.MIN_VALUE;
+    long findAlerted = Long.MIN_VALUE;
     /** #511 follow-up, the Restore module's pass: the ground kept before mining, the piece and layer being restored (-1 and unset: not started), blocks put back and spots left open. */
     final QuarryRestore.Records records = new QuarryRestore.Records();
     /**
@@ -563,6 +563,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** #638: the XP tank ({@link QuarryXpTank}). */
     final QuarryXpTank tank = new QuarryXpTank(this);
+
+    /** #638: the finds, the ore report and the chat alerts ({@link QuarryJobNotes}). */
+    final QuarryJobNotes notes = new QuarryJobNotes(this);
 
     public QuarryTile(BlockPos pos, BlockState state) {
         super(Quarries.TILE.get(), pos, state);
@@ -1834,7 +1837,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         restoreMissing = 0;
         mined.set(0);
         trashed.set(0); // #580
-        clearReport(); // #582
+        notes.clearReport(); // #582
         plugsMined = 0; // #519
         flatDeep = 0; // #586
         swept = 0; // #570
@@ -1853,7 +1856,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         running.set(true);
         finished.set(false);
         skipped.set(false);
-        clearFinds();
+        notes.clearFinds();
         Arrays.fill(budgets, 0);
         Arrays.fill(liquidDone, Long.MIN_VALUE);
         setChanged();
@@ -2060,8 +2063,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         doneSpec = null; // #527
         if (!jobSpec.get().isEmpty()) jobSpec.set(new CompoundTag()); // #534
         if (!done.get().isEmpty()) done.set(new CompoundTag());
-        clearFinds();
-        clearReport(); // #582
+        notes.clearFinds();
+        notes.clearReport(); // #582
         index.set(0);
         total.set(0);
         frameOff();
@@ -2169,10 +2172,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         weaveTick(sl, st); // #669
         look.tick(sl, worldPosition, formed.get(), st); // #514: the crystal's status (only on a change)
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), COMPARATOR_TICKS) == 0) comparatorTick(sl); // #515
-        alert(sl, st);
+        notes.alert(sl, st);
         slowShown(sl, st); // #520 options 5 and 6
         chronoTick(sl); // #587
-        if (oresNote && sl.getGameTime() % 20 == 0) oresNote(sl);
+        if (oresNote && sl.getGameTime() % 20 == 0) notes.oresNote(sl);
         if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), BOARD_TICKS) == 0) toBoard(sl);
         index.set(pieceNow());
         if (minedDirty && sl.getGameTime() % MINED_SYNC == 0) mapDirty = true; // #534: the blocks mined per chunk
@@ -2991,7 +2994,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             if (testAlerts != null) testAlerts.add(QuarryInfo.Cause.FINISHED);
             if (p != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.Kind.DONE, "msg.draconicascension.quarry.finished",
                     total.get(), NumberFormat.full(mined.get()), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
-            Component ores = fillJob.get() ? null : reportChat(report.get()); // #582: the ores mined, after the done line
+            Component ores = fillJob.get() ? null : QuarryJobNotes.reportChat(report.get()); // #582: the ores mined, after the done line
             if (p != null && ores != null) Feedback.chat(p, getBlockState().getBlock().getName(), Feedback.line(Feedback.Kind.DONE, ores));
         }
         sl.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, volume(0.6F), 1.4F);
@@ -3044,115 +3047,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     // ------------------------------------------------------------------ part 5: info features
 
-    /** The key of a find: a spawner or storage by its block, a geode by its chunk (a structure's: {@link #keepBoxes}). */
-    static String findKey(String kind, BlockPos pos, int cx, int cz) {
-        return switch (kind) {
-            case "geode" -> kind + ":" + ChunkPos.pack(cx, cz);
-            default -> "b:" + pos.asLong();
-        };
-    }
-
-    /**
-     * #535: puts a find on the job's list once ({@code key}); past {@link #FINDS_MAX} it is only counted. With Alerts on,
-     * the owner hears of it in chat, at most once every {@link QuarryInfo#FIND_GAP} ticks.
-     */
-    void addFind(ServerLevel sl, String kind, String key, String name, BlockPos at) {
-        if (!findKeys.add(key)) return;
-        CompoundTag all = finds.get().copy();
-        ListTag l = all.getListOrEmpty("l");
-        CompoundTag t = new CompoundTag();
-        if (l.size() < FINDS_MAX) {
-            t.putString("kind", kind);
-            t.putString("key", key);
-            t.putString("name", name);
-            t.putInt("x", at.getX());
-            t.putInt("y", at.getY());
-            t.putInt("z", at.getZ());
-            l.add(t);
-            all.put("l", l);
-        } else all.putInt("more", all.getIntOr("more", 0) + 1);
-        finds.set(all);
-        setChanged();
-        long now = sl.getGameTime();
-        if (!QuarryInfo.problems(alertMode.get()) || t.isEmpty()) return;
-        if (findAlerted != Long.MIN_VALUE && now >= findAlerted && now - findAlerted < QuarryInfo.FIND_GAP) return;
-        findAlerted = now;
-        if (testAlerts != null) testFinds++;
-        UUID o = owner.get();
-        if (o == null) return;
-        Component watched = Component.translatable(QuarryInfoText.L + "alert.at", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
-        dev.restjack.draconicascension.ui.AlertSender.send(sl.getServer(), o, dev.restjack.draconicascension.ui.Alerts.Channel.CHAT.bit,
-                getBlockState().getBlock().getName(), watched, Component.translatable(QuarryInfoText.L + "alert.find", findLine(t)),
-                net.minecraft.ChatFormatting.GOLD);
-    }
-
-    /** #582: an ore block mined, by its block id. */
-    void tallyOre(BlockState bs) {
-        tally.ore(BuiltInRegistries.BLOCK.getKey(bs.getBlock()).toString());
-        tallyDirty = true;
-    }
-
-    /** #582: a new job (or Cancel job) starts an empty report; the history stays. */
-    private void clearReport() {
-        tally.clear();
-        tallyDirty = false;
-        if (!report.get().isEmpty()) report.set(new CompoundTag());
-    }
-
-    /** #582: the chat line at a job's end: the ores mined, most first ({@link QuarryReport#CHAT_ORES} named); null with none. */
-    static @Nullable Component reportChat(CompoundTag r) {
-        List<QuarryReport.Line> ores = QuarryReport.ores(r);
-        if (ores.isEmpty()) return null;
-        net.minecraft.network.chat.MutableComponent list = Component.empty();
-        int n = 0;
-        for (QuarryReport.Line l : ores) {
-            if (n == QuarryReport.CHAT_ORES) break;
-            if (n++ > 0) list.append(", ");
-            list.append(Component.translatable("msg.draconicascension.quarry.report.ore", oreName(l.id()), NumberFormat.full(l.count())));
-        }
-        long rest = QuarryReport.oreTotal(r);
-        for (int k = 0; k < n; k++) rest -= ores.get(k).count();
-        if (rest > 0) list.append(Component.translatable("msg.draconicascension.quarry.report.more", NumberFormat.full(rest)));
-        return Component.translatable("msg.draconicascension.quarry.report", list);
-    }
-
     /** #582: a block id's name ("Diamond Ore"); an id that is gone as it is. */
     public static Component oreName(String id) {
         var rid = net.minecraft.resources.Identifier.tryParse(id);
         var b = rid == null ? null : BuiltInRegistries.BLOCK.getOptional(rid).orElse(null);
         return b == null ? Component.literal(id) : b.getName();
-    }
-
-    /** #535: a new job (or Cancel job) starts an empty Finds list. */
-    private void clearFinds() {
-        findKeys.clear();
-        keepBoxes.clear();
-        Arrays.fill(keepPiece, -1);
-        keepCache.clear();
-        if (!finds.get().isEmpty()) finds.set(new CompoundTag());
-    }
-
-    /**
-     * #535: the structure pieces in head {@code h}'s piece {@code i}, found once a piece; each structure goes on the
-     * Finds list. With Keep structures and geodes off the list still gets them, and nothing is kept.
-     */
-    List<net.minecraft.world.level.levelgen.structure.BoundingBox> keepBoxes(ServerLevel sl, int h, int i, Part part) {
-        int slot = Math.min(h, keepPiece.length - 1);
-        if (keepPiece[slot] == i) return keepBoxes.getOrDefault(slot, List.of());
-        keepPiece[slot] = i;
-        if (keepCache.size() > 4096) keepCache.clear();
-        List<net.minecraft.world.level.levelgen.structure.BoundingBox> boxes = new ArrayList<>();
-        for (QuarryWorld.Structure st : QuarryWorld.structures(sl, part.cx(), part.cz())) {
-            boolean inPiece = false;
-            for (var b : st.boxes())
-                if (b.maxX() >= part.x0() && b.minX() <= part.x1() && b.maxZ() >= part.z0() && b.minZ() <= part.z1()) {
-                    boxes.add(b);
-                    inPiece = true;
-                }
-            if (inPiece) addFind(sl, "structure", "structure:" + st.id() + ":" + st.at().asLong(), "#" + st.id(), st.at());
-        }
-        keepBoxes.put(slot, boxes);
-        return boxes;
     }
 
     /** The finds on the list (the client reads it from {@link #finds}). */
@@ -3314,30 +3213,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 if ((dx != 0 || dz != 0) && sl.isLoaded(p) && sl.getBlockState(p).is(Quarries.CASING.get()))
                     sl.updateNeighbourForOutputSignal(p, Quarries.CASING.get());
             }
-    }
-
-    /** Feeds the state to the alert tracker; sends the alert it gives (chat to the owner, when online). */
-    private void alert(ServerLevel sl, State st) {
-        QuarryInfo.Cause c = alerts.feed(QuarryInfo.Cause.of(st), sl.getGameTime(), !QuarryInfo.problems(alertMode.get()));
-        if (c == null) return;
-        if (testAlerts != null) testAlerts.add(c);
-        UUID o = owner.get();
-        if (o == null) return;
-        Component what = Component.translatable(QuarryInfoText.L + "alert." + c.key);
-        Component watched = Component.translatable(QuarryInfoText.L + "alert.at", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
-        dev.restjack.draconicascension.ui.AlertSender.send(sl.getServer(), o, dev.restjack.draconicascension.ui.Alerts.Channel.CHAT.bit,
-                getBlockState().getBlock().getName(), watched, what, net.minecraft.ChatFormatting.RED);
-    }
-
-    /** #533: tells the owner (once, when online) that Ores only was removed and this quarry's job digs now. */
-    void oresNote(ServerLevel sl) {
-        UUID o = owner.get();
-        ServerPlayer p = o == null ? null : sl.getServer().getPlayerList().getPlayer(o);
-        if (o != null && p == null) return; // wait until the owner is online
-        oresNote = false;
-        setChanged();
-        if (p != null) dev.restjack.draconicascension.ui.Feedback.chat(p, getBlockState().getBlock().getName(), dev.restjack.draconicascension.ui.Feedback.Kind.NOTICE,
-                "msg.draconicascension.quarry.ores_removed", worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
     }
 
     /** #533 GameTests: the Ores only note is still to be sent. */
