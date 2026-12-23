@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.monitor;
 
-import com.brandon3055.draconicevolution.integration.computers.*; // was in this fork package before the split
 
 import com.brandon3055.draconicevolution.blocks.tileentity.TileEnergyCore;
 import dan200.computercraft.api.lua.LuaException;
@@ -8,6 +7,7 @@ import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IPeripheral;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -59,11 +59,11 @@ public class PeripheralCoreMonitor implements IPeripheral {
      * percent, generation and field input in OP/t), else nil.
      */
     @LuaFunction(mainThread = true)
-    public final java.util.Map<String, Object> getReactor() {
+    public final Map<String, Object> getReactor() {
         if (!t().watchesReactor() || !t().isLinked()) return null;
         ReactorReading r = t().reactorNow();
-        java.util.Map<String, Object> m = new java.util.HashMap<>();
-        m.put("status", r.state().name().toLowerCase(java.util.Locale.ROOT));
+        Map<String, Object> m = new HashMap<>();
+        m.put("status", r.state().name().toLowerCase(Locale.ROOT));
         m.put("temperature", r.temperature());
         m.put("field", r.fieldPct());
         m.put("saturation", r.saturationPct());

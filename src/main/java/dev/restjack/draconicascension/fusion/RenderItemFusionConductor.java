@@ -1,16 +1,17 @@
 package dev.restjack.draconicascension.fusion;
 
-import dev.restjack.draconicascension.ui.ScreenClock;
-import com.brandon3055.draconicevolution.client.render.item.*; // was in this fork package before the split
-
 import codechicken.lib.render.CCModel;
 import codechicken.lib.render.model.OBJParser;
 import com.brandon3055.brandonscore.api.TimeKeeper;
+import com.brandon3055.draconicevolution.client.render.item.DEItemRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.restjack.draconicascension.ui.ScreenClock;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.function.Consumer;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
 
@@ -25,7 +26,7 @@ public class RenderItemFusionConductor implements DEItemRenderer {
     }
 
     @Override
-    public void getExtents(java.util.function.Consumer<org.joml.Vector3fc> output) {
+    public void getExtents(Consumer<org.joml.Vector3fc> output) {
         for (float x : new float[]{0.18F, 0.82F})
             for (float z : new float[]{0.18F, 0.82F})
                 for (float y : new float[]{0.25F, 0.75F})

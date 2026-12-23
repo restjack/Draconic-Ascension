@@ -1,61 +1,70 @@
 package dev.restjack.draconicascension.fusion;
 
-import dev.restjack.draconicascension.ui.ScreenClock;
-import dev.restjack.draconicascension.ui.FlatWindow;
-import dev.restjack.draconicascension.ui.RedstoneControl;
-import dev.restjack.draconicascension.ui.UiIcons;
-import dev.restjack.draconicascension.ui.ControlPanel;
-import dev.restjack.draconicascension.ui.RedstoneButton;
-import dev.restjack.draconicascension.ScreenKit;
-import dev.restjack.draconicascension.ui.KeyHints;
-import dev.restjack.draconicascension.ui.NumberBox;
-import dev.restjack.draconicascension.ui.NumberInput;
-import dev.restjack.draconicascension.ui.NumberFormat;
-import dev.restjack.draconicascension.ui.StatusBox;
-import dev.restjack.draconicascension.ui.StatusState;
-import dev.restjack.draconicascension.ui.LocateButton;
-import dev.restjack.draconicascension.ui.SideButtons;
-import dev.restjack.draconicascension.ui.SidePanel;
-import dev.restjack.draconicascension.ui.StatRows;
-import dev.restjack.draconicascension.ui.SlotRole;
-import dev.restjack.draconicascension.ui.Texts;
-import dev.restjack.draconicascension.ui.FlatBar;
-import dev.restjack.draconicascension.ui.FlatButton;
-import dev.restjack.draconicascension.ui.FlatSlots;
-import dev.restjack.draconicascension.ui.ListColours;
-import dev.restjack.draconicascension.ui.SegmentStrip;
-import dev.restjack.draconicascension.ui.SoftStatus;
-import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
-import com.brandon3055.draconicevolution.client.gui.*; // was in this fork package before the split
-
-import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.GuiToolkit.Palette;
+import com.brandon3055.brandonscore.client.gui.GuiToolkit;
 import com.brandon3055.brandonscore.client.gui.modular.ModularGui;
-import dev.restjack.draconicascension.ui.DaContainerScreen;
-import com.brandon3055.brandonscore.client.gui.modular.elements.*;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiButton;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiElement;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiItemStack;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiSlots;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiText;
+import com.brandon3055.brandonscore.client.gui.modular.elements.GuiTexture;
+import com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.Constraints;
 import com.brandon3055.brandonscore.client.gui.modular.lib.GuiRender;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.client.gui.modular.lib.container.ContainerScreenAccess;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Align;
 import com.brandon3055.brandonscore.client.gui.modular.lib.geometry.GuiParent;
-import com.brandon3055.draconicevolution.DEConfig;
 import com.brandon3055.draconicevolution.api.crafting.IFusionRecipe;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCore;
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingInjector;
+import com.brandon3055.draconicevolution.client.gui.FusionCraftingCoreGui;
+import dev.restjack.draconicascension.ScreenKit;
+import dev.restjack.draconicascension.fieldcrystal.client.FieldCrystalClient;
+import dev.restjack.draconicascension.ui.ControlPanel;
+import dev.restjack.draconicascension.ui.DaContainerScreen;
+import dev.restjack.draconicascension.ui.FlatBar;
+import dev.restjack.draconicascension.ui.FlatButton;
+import dev.restjack.draconicascension.ui.FlatSlots;
+import dev.restjack.draconicascension.ui.FlatWindow;
+import dev.restjack.draconicascension.ui.KeyHints;
+import dev.restjack.draconicascension.ui.ListColours;
+import dev.restjack.draconicascension.ui.LocateButton;
+import dev.restjack.draconicascension.ui.NumberBox;
+import dev.restjack.draconicascension.ui.NumberFormat;
+import dev.restjack.draconicascension.ui.NumberInput;
+import dev.restjack.draconicascension.ui.RedstoneButton;
+import dev.restjack.draconicascension.ui.RedstoneControl;
+import dev.restjack.draconicascension.ui.ScreenClock;
+import dev.restjack.draconicascension.ui.SegmentStrip;
+import dev.restjack.draconicascension.ui.SideButtons;
+import dev.restjack.draconicascension.ui.SidePanel;
+import dev.restjack.draconicascension.ui.SlotRole;
+import dev.restjack.draconicascension.ui.SoftStatus;
+import dev.restjack.draconicascension.ui.StatRows;
+import dev.restjack.draconicascension.ui.StatusBox;
+import dev.restjack.draconicascension.ui.StatusState;
+import dev.restjack.draconicascension.ui.Texts;
+import dev.restjack.draconicascension.ui.UiFont;
+import dev.restjack.draconicascension.ui.UiIcons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import static com.brandon3055.brandonscore.client.gui.modular.lib.geometry.Constraint.*;
@@ -131,7 +140,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 .setTooltip(() -> lockTooltip(tile))
                 .onPress(() -> setLock(tile, menu.getCarried(), flash), GuiButton.LEFT_CLICK)
                 .onPress(() -> {
-                    tile.sendPacketToServer(out -> out.writeString(""), 1);
+                    tile.sendPacketToServer(out -> out.writeString(""), TileFusionConductor.MSG_LOCK);
                     flash.show(TOOLKIT.translate("lock.cleared"));
                 }, GuiButton.RIGHT_CLICK)
                 .constrain(LEFT, match(input.get(LEFT)))
@@ -145,7 +154,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
         place(new GuiElement<>(root).setTooltip(() -> lockTooltip(tile)), root, LOCK_X + 21, LOCK_Y, LOCK_LABEL_W, 19);
 
         // #150: the batch size is a typing box between - and +; #213: "off" in the box when 0, "2 left" in the status box
-        GuiButton minus = FlatButton.create(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("-"))
+        GuiButton minus = FlatButton.create(root, () -> UiFont.pixel("-"))
                 .setTooltip(() -> batchTip("batch.minus", -1))
                 .onPress(() -> batch(tile, -1, flash));
         place(minus, root, BATCH_X, LOCK_Y + 3, 12, 12);
@@ -153,7 +162,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 v -> v == 0 ? TOOLKIT.translate("batch.short_off").getString() : Long.toString(v), t -> batchTyped(tile, t, flash)));
         batchBox.container().setTooltip(() -> batchInfo(tile));
         place(batchBox.container(), root, BATCH_X + 13, LOCK_Y + 2.5, BATCH_BOX_W, 13);
-        GuiButton plus = FlatButton.create(root, () -> dev.restjack.draconicascension.ui.UiFont.pixel("+"))
+        GuiButton plus = FlatButton.create(root, () -> UiFont.pixel("+"))
                 .setTooltip(() -> batchTip("batch.plus", 1))
                 .onPress(() -> batch(tile, 1, flash));
         place(plus, root, BATCH_X + 14 + BATCH_BOX_W, LOCK_Y + 3, 12, 12);
@@ -183,7 +192,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                 int wordW = (c == 0 ? SWITCH_COL1_W : SWITCH_COL2_W) - 16 - 3;
                 sw.button().constrain(LEFT, relative(playInv.container().get(RIGHT), 5 + (c == 0 ? 0 : SWITCH_COL1_W)))
                         .constrain(TOP, relative(live.get(BOTTOM), 4 + r * 18));
-                new GuiText(root, () -> Texts.trim(dev.restjack.draconicascension.ui.UiFont.current(), sw.word().get(), wordW))
+                new GuiText(root, () -> Texts.trim(UiFont.current(), sw.word().get(), wordW))
                         .setTextColour(() -> noCore.get() ? FlatButton.text(false) : Palette.BG.text()).setShadow(false).setAlignment(Align.LEFT)
                         .setTooltip(sw.tip())
                         .constrain(LEFT, relative(sw.button().get(RIGHT), 3)).constrain(TOP, relative(sw.button().get(TOP), 4))
@@ -255,7 +264,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
     }
 
     private static void set(TileFusionConductor tile, int which, int value) {
-        tile.sendPacketToServer(out -> out.writeByte(which).writeByte(value), 4);
+        tile.sendPacketToServer(out -> out.writeByte(which).writeByte(value), TileFusionConductor.MSG_SETTING);
     }
 
     private static boolean allSingle(TileFusionConductor tile) {
@@ -280,7 +289,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
 
     /** #213: status line 2, the counts: the batch left (when one is set) and the speed while the injectors are powered. */
     private static Component statusCounts(TileFusionConductor tile) {
-        net.minecraft.network.chat.MutableComponent c = Component.empty();
+        MutableComponent c = Component.empty();
         int n = tile.batch.get();
         if (n > 0) c.append(TOOLKIT.translate("batch.left", Math.max(0, tile.batchLeft.get()), n));
         if (tile.tier() > 0 && tile.powerInjectors.get() && tile.getCore() != null) {
@@ -320,7 +329,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
             return;
         }
         int now = tile.batch.get(), next = (int) t.value();
-        if (next != now) tile.sendPacketToServer(out -> out.writeInt(next - now), 2);
+        if (next != now) tile.sendPacketToServer(out -> out.writeInt(next - now), TileFusionConductor.MSG_BATCH);
         Component m = NumberBox.message(t, Long::toString);
         flash.show(m != null ? m : next == 0 ? TOOLKIT.translate("batch.off") : TOOLKIT.translate("batch.n", next));
     }
@@ -336,7 +345,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
     private static void batch(TileFusionConductor tile, int sign, Flash flash) {
         int now = tile.batch.get();
         int next = BATCH.next(now, sign, NumberBox.shift(), NumberBox.ctrl()); // the server clamps the same way (setBatch)
-        if (next != now) tile.sendPacketToServer(out -> out.writeInt(next - now), 2);
+        if (next != now) tile.sendPacketToServer(out -> out.writeInt(next - now), TileFusionConductor.MSG_BATCH);
         flash.show(next == 0 ? TOOLKIT.translate("batch.off") : TOOLKIT.translate("batch.n", next));
     }
 
@@ -347,7 +356,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
             return;
         }
         RecipeHolder<IFusionRecipe> r = TileFusionConductor.recipeFor(tile.getLevel(), carried);
-        if (r != null) tile.sendPacketToServer(out -> out.writeString(r.id().identifier().toString()), 1);
+        if (r != null) tile.sendPacketToServer(out -> out.writeString(r.id().identifier().toString()), TileFusionConductor.MSG_LOCK);
         flash.show(TOOLKIT.translate(r != null ? "lock.locked" : "lock.no_recipe", carried.getHoverName()));
     }
 
@@ -462,7 +471,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
             }
             boolean single = k == 0;
             if (single == allSingle(tile)) return;
-            tile.sendPacketToServer(out -> out.writeBoolean(single), 3);
+            tile.sendPacketToServer(out -> out.writeBoolean(single), TileFusionConductor.MSG_INJECTOR_MODE);
             flash.show(TOOLKIT.translate("inj.line", TOOLKIT.translate(single ? "inj.single" : "inj.stack")));
         }, k -> {
             List<Component> t = new ArrayList<>(List.of(TOOLKIT.translate("inj"),
@@ -499,7 +508,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
      * one column (same x/z) share a split marker, highest on top; hover lists them all. Injectors directly above or
      * below the core sit on a small ring around it. Colours: see {@link #legend()}.
      */
-    private static class LiveView extends GuiElement<LiveView> implements com.brandon3055.brandonscore.client.gui.modular.lib.BackgroundRender {
+    private static class LiveView extends GuiElement<LiveView> implements BackgroundRender {
         private final TileFusionConductor tile;
         /** Player's forward (fx, fz) and right (rx, rz) as world x/z steps. */
         private final int fx, fz, rx, rz;
@@ -509,7 +518,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
             super(parent);
             this.tile = tile;
             var player = Minecraft.getInstance().player;
-            net.minecraft.core.Direction d = player == null ? net.minecraft.core.Direction.NORTH : player.getDirection();
+            Direction d = player == null ? Direction.NORTH : player.getDirection();
             fx = d.getStepX();
             fz = d.getStepZ();
             rx = -fz;
@@ -540,7 +549,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
             if (core == null) return out;
             BlockPos c = core.getBlockPos();
             // key: x/z column plus 0 = beside the core, 1 = above, 2 = below (ring)
-            java.util.Map<List<Integer>, List<Inj>> cols = new java.util.LinkedHashMap<>();
+            Map<List<Integer>, List<Inj>> cols = new LinkedHashMap<>();
             for (BlockPos p : core.getInjectorPositions()) {
                 if (!(tile.getLevel().getBlockEntity(p) instanceof TileFusionCraftingInjector inj)) continue;
                 int dx = p.getX() - c.getX(), dy = p.getY() - c.getY(), dz = p.getZ() - c.getZ();
@@ -589,7 +598,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
             double cx = cx(), cy = cy();
             TileFusionCraftingCore core = tile.getCore();
             if (core == null) { // #114: say so instead of an empty map; #213 audit: the hint itself is in the status box only
-                List<net.minecraft.util.FormattedCharSequence> ls = render.font().split(TOOLKIT.translate("live.none"), (int) xSize() - 8);
+                List<FormattedCharSequence> ls = render.font().split(TOOLKIT.translate("live.none"), (int) xSize() - 8);
                 double y = cy - ls.size() * 9 / 2.0 + 1;
                 for (var l : ls) {
                     render.drawString(l, cx - render.font().width(l) / 2.0, y, 0xFF8A8A8A, false);
@@ -642,7 +651,7 @@ public class FusionConductorGui extends ContainerGuiProvider<FusionConductorMenu
                             .append(" " + p.getX() + " " + p.getY() + " " + p.getZ()));
                     ItemStack s = i.inj().getInjectorStack();
                     {
-                        net.minecraft.network.chat.MutableComponent line = Component.literal("  ").append(s.isEmpty() ? TOOLKIT.translate("live.empty").withStyle(ChatFormatting.GRAY)
+                        MutableComponent line = Component.literal("  ").append(s.isEmpty() ? TOOLKIT.translate("live.empty").withStyle(ChatFormatting.GRAY)
                                 : s.getHoverName().copy().withStyle(tile.isLoaded(p) ? ChatFormatting.GREEN : ChatFormatting.RED));
                         if (i.inj().getEnergyRequirement() > 0)
                             line.append(Component.literal("  " + NumberFormat.percent(100D * Math.min(1, i.inj().getInjectorEnergy() / (double) i.inj().getEnergyRequirement()))).withStyle(ChatFormatting.LIGHT_PURPLE));

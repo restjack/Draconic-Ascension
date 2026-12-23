@@ -1,17 +1,27 @@
 package dev.restjack.draconicascension.monitor;
 
-import com.brandon3055.draconicevolution.blocks.machines.*; // was in this fork package before the split
 
 import com.brandon3055.brandonscore.blocks.EntityBlockBCore;
-import com.brandon3055.draconicevolution.init.DEContent;
+import dev.restjack.draconicascension.DAContent;
+import dev.restjack.draconicascension.rift.RiftContent;
+import dev.restjack.draconicascension.ui.SavedSettings;
+import dev.restjack.draconicascension.ui.ShiftTooltip;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * #107: the Monitor (shown name; the id stays core_monitor). It watches an Energy Core, a Compact Energy Core or a Rift
@@ -27,13 +37,13 @@ public class CoreMonitor extends EntityBlockBCore {
     public CoreMonitor(Block.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
-        setBlockEntity(dev.restjack.draconicascension.DAContent.TILE_CORE_MONITOR::get, true);
+        setBlockEntity(DAContent.TILE_CORE_MONITOR::get, true);
         canProvidePower = true; // Round C redstone modes
     }
 
     /** No black selection box over the screen itself; the sides and back still show it. */
     @Override
-    public boolean renderSelectionBox(net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent event, net.minecraft.world.level.Level level) {
+    public boolean renderSelectionBox(ExtractBlockOutlineRenderStateEvent event, Level level) {
         BlockState state = level.getBlockState(event.getHitResult().getBlockPos());
         return !state.hasProperty(FACING) || event.getHitResult().getDirection() != state.getValue(FACING);
     }
@@ -50,17 +60,17 @@ public class CoreMonitor extends EntityBlockBCore {
     }
 
     @Override
-    public void appendHoverText(net.minecraft.world.item.ItemStack stack, java.util.List<net.minecraft.network.chat.Component> tooltip) {
-        var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();
-        tip.add(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.what").withStyle(net.minecraft.ChatFormatting.GRAY));
-        tip.detail(net.minecraft.network.chat.Component.translatable("tooltip.draconicascension.core_monitor.link").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+    public void appendHoverText(ItemStack stack, List<Component> tooltip) {
+        var tip = new ShiftTooltip();
+        tip.add(Component.translatable("tooltip.draconicascension.core_monitor.what").withStyle(ChatFormatting.GRAY));
+        tip.detail(Component.translatable("tooltip.draconicascension.core_monitor.link").withStyle(ChatFormatting.DARK_GRAY));
         // #107: a Rift Monitor (or an old Rift Meter item) carries its channel and alarms
-        var saved = stack.get(dev.restjack.draconicascension.rift.RiftContent.SETTINGS.get());
+        var saved = stack.get(RiftContent.SETTINGS.get());
         if (saved != null) {
             boolean ch = !saved.copyTag().getStringOr("ch", "").isEmpty();
-            tip.add((ch ? dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable,
-                    dev.restjack.draconicascension.ui.SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))
-                    : dev.restjack.draconicascension.ui.SavedSettings.line(net.minecraft.network.chat.Component::translatable)).withStyle(net.minecraft.ChatFormatting.AQUA));
+            tip.add((ch ? SavedSettings.line(Component::translatable,
+                    SavedSettings.part("tooltip.draconicascension.rift.saved.channel"))
+                    : SavedSettings.line(Component::translatable)).withStyle(ChatFormatting.AQUA));
         }
         tip.into(tooltip::add);
         super.appendHoverText(stack, tooltip);
@@ -73,7 +83,7 @@ public class CoreMonitor extends EntityBlockBCore {
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, Direction direction) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return level.getBlockEntity(pos) instanceof TileCoreMonitor t ? t.comparatorOut() : 0;
     }
 }

@@ -1,6 +1,5 @@
 package dev.restjack.draconicascension.fusion;
 
-import dev.restjack.draconicascension.ui.SidePanel;
 import codechicken.lib.data.MCDataOutput;
 import com.brandon3055.brandonscore.api.TechLevel;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
@@ -10,8 +9,9 @@ import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingCor
 import com.brandon3055.draconicevolution.blocks.tileentity.TileFusionCraftingInjector;
 import com.brandon3055.draconicevolution.init.DEContent;
 import dev.restjack.draconicascension.DAContent;
-import dev.restjack.draconicascension.monitor.client.ScreenExport;
 import dev.restjack.draconicascension.monitor.client.ScreenExport.Shot;
+import dev.restjack.draconicascension.monitor.client.ScreenExport;
+import dev.restjack.draconicascension.ui.SidePanel;
 import dev.restjack.draconicascension.ui.StatusState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
@@ -32,6 +32,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -163,7 +164,7 @@ public final class FusionShots {
         static FakeLevel make(Map<BlockPos, BlockEntity> tiles) {
             try {
                 Class<?> u = Class.forName("sun.misc.Unsafe");
-                java.lang.reflect.Field f = u.getDeclaredField("theUnsafe");
+                Field f = u.getDeclaredField("theUnsafe");
                 f.setAccessible(true);
                 FakeLevel level = (FakeLevel) u.getMethod("allocateInstance", Class.class).invoke(f.get(null), FakeLevel.class);
                 level.tiles = tiles;
