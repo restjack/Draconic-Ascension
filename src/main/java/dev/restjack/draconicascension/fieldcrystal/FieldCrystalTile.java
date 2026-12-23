@@ -51,7 +51,8 @@ import java.util.Set;
  * A Draconic energy crystal that is a pure sink on the network (relays fill it, it never gives back) and pushes its
  * buffer into every machine inside a box. Linking, range, HUD, beams and the buffer come from TileCrystalBase.
  */
-public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.draconicascension.team.Owned {
+public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.draconicascension.team.Owned,
+        dev.restjack.draconicascension.weave.WeaveBuiltIn {
     /** Most machines shown in the screen list (packet size); the powered count is capped separately per tier. */
     private static final int LIST_MAX = 160;
     /** Bound on stored per-position settings so a player cannot grow the save without limit. */
@@ -86,6 +87,10 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
     private final Map<Long, Long> lastSecond = new HashMap<>();
     private int scanTimer;
     private boolean signal;
+    /** #669: the Weave Relay this crystal is linked to with the Crystal Binder (saved), or null. */
+    private @org.jetbrains.annotations.Nullable BlockPos weaveRelay;
+    /** #669: the Weave's power on the control port (not saved: the Relay gives it again when it loads). */
+    private int weaveControl;
 
     /** Powered machine positions, synced so the client can draw arcs and the HUD can count them. */
     private long[] targets = new long[0];
@@ -197,11 +202,13 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
             rescanSoon = false;
             if (!lifeMoved) moveLifeSupport();
             rescan(true);
+            if (weaveRelay != null) dev.restjack.draconicascension.weave.WeaveBuiltIns.check(level, worldPosition, this); // #669: a Relay that dropped it is forgotten
         } else if (rescanSoon) {
             rescanSoon = false;
             rescan(false);
         }
-        signal = level.hasNeighborSignal(worldPosition);
+        // #669: the Weave's control port counts as a redstone signal on the crystal; the Control setting decides
+        signal = dev.restjack.draconicascension.weave.WeaveBuiltIns.fieldSignal(level.hasNeighborSignal(worldPosition), weaveControl);
         boolean rsStop = !FieldLogic.redstoneAllows(redstoneMode, signal);
         topUp();
         // Energy is judged once a second (with the scan): the buffer can touch 0 between link inserts every tick.
@@ -225,6 +232,63 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
             }
         }
         topUp(); // #310: refills after the last machine's share too, so no one sees it short until the next tick
+    }
+
+    // ------------------------------------------------------------------ #669: a built-in crystal on the Crystal Weave
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide()) dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(level, worldPosition, this); // #669: its Relay gives it power again
+    }
+
+    /** Broken: its Weave link goes on both ends (#669). */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level != null && !level.isClientSide()) dev.restjack.draconicascension.weave.WeaveBuiltIns.broken(level, worldPosition, this);
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    @Override
+    public dev.restjack.draconicascension.weave.WeaveBuiltIns.Kind weaveKind() {
+        return dev.restjack.draconicascension.weave.WeaveBuiltIns.FIELD;
+    }
+
+    @Override
+    public int weaveTier() {
+        return getTier();
+    }
+
+    @Override
+    public @org.jetbrains.annotations.Nullable BlockPos weaveRelay() {
+        return weaveRelay;
+    }
+
+    @Override
+    public void setWeaveRelay(@org.jetbrains.annotations.Nullable BlockPos relay) {
+        weaveRelay = relay == null ? null : relay.immutable();
+        if (relay == null) weaveControl = 0;
+        setChanged();
+    }
+
+    @Override
+    public boolean weaveMayEdit(ServerPlayer p) {
+        return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, p);
+    }
+
+    @Override
+    public String weaveOwnerName() {
+        return ownerName;
+    }
+
+    @Override
+    public void weavePower(int port, int power) {
+        if (port == dev.restjack.draconicascension.weave.WeaveBuiltIns.FIELD_CONTROL) weaveControl = power;
+    }
+
+    /** #669: the Weave's power on the control port now (0: none). */
+    public int weaveControl() {
+        return weaveControl;
     }
 
     /** Creative Field Crystal (#181). */
@@ -598,6 +662,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         }
         if (owner != null) tag.putString("fc_owner", owner.toString());
         tag.putString("fc_owner_name", ownerName);
+        if (weaveRelay != null) tag.putLong("fc_weave", weaveRelay.asLong()); // #669
     }
 
     @Override
@@ -636,5 +701,6 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         java.util.UUID ow = dev.restjack.draconicascension.rift.RiftChannel.uuid(tag.getStringOr("fc_owner", ""));
         if (ow != null) owner = ow;
         ownerName = tag.getStringOr("fc_owner_name", ownerName);
+        weaveRelay = tag.getLong("fc_weave").map(BlockPos::of).orElse(null); // #669
     }
 }
