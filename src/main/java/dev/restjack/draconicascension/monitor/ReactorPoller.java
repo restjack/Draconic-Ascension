@@ -47,7 +47,7 @@ final class ReactorPoller implements MonitorPoller<ReactorSource> {
         m.ringing.set(run && ring);
         if (m.isOriginPanel()) {
             long now = m.getLevel().getGameTime();
-            if (al.lowEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.FIELD, r, fb, ta, fa), ReactorWatch.clear(ReactorWatch.Alarm.FIELD, r, fb, ta, fa), now))
+            if (al.fieldEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.FIELD, r, fb, ta, fa), ReactorWatch.clear(ReactorWatch.Alarm.FIELD, r, fb, ta, fa), now))
                 al.alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_field", fb, MonitorAlerts.pct(r.fieldPct())));
             if (al.tempEdge.check(run && ReactorWatch.bad(ReactorWatch.Alarm.TEMP, r, fb, ta, fa), ReactorWatch.clear(ReactorWatch.Alarm.TEMP, r, fb, ta, fa), now))
                 al.alert(Component.translatable("msg.draconicascension.core_monitor.alert.r_temp", ReactorWatch.temp(ta), ReactorWatch.temp(r.temperature())));

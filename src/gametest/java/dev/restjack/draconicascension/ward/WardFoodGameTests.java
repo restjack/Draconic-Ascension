@@ -16,7 +16,8 @@ import java.util.UUID;
 
 /**
  * #662: the Ward Crystal's food store keeps the food that went in and gives back exactly that; it takes whole items
- * only; feeding eats whole items; a store saved as points before #662 turns once into cooked beef and dried kelp.
+ * only; feeding eats whole items; a store saved as points before #662 turns once into cooked beef and dried kelp; food
+ * with eat effects is refused, and such food already stored is kept, never fed, and dropped when broken.
  * #665: sneak + right-click with an empty hand asks first and resets only on a second click within 3 seconds.
  */
 public final class WardFoodGameTests {
@@ -24,6 +25,8 @@ public final class WardFoodGameTests {
 
     public static List<DAGameTests.Test> tests() {
         return List.of(new DAGameTests.Test("ward_food_back_as_put_in", DAGameTests.AIR_5x4x5, 40, WardFoodGameTests::backAsPutIn),
+                new DAGameTests.Test("ward_food_effects_refused", DAGameTests.AIR_5x4x5, 20, WardFoodGameTests::effectFoodRefused),
+                new DAGameTests.Test("ward_food_old_effect_food_kept", DAGameTests.AIR_5x4x5, 40, WardFoodGameTests::oldEffectFoodKept),
                 new DAGameTests.Test("ward_food_whole_items_only", DAGameTests.AIR_5x4x5, 20, WardFoodGameTests::wholeItems),
                 new DAGameTests.Test("ward_food_feeds_whole_items", DAGameTests.AIR_5x4x5, 20, WardFoodGameTests::feedsWhole),
                 new DAGameTests.Test("ward_food_old_points_convert", DAGameTests.AIR_5x4x5, 20, WardFoodGameTests::oldPoints),
@@ -48,21 +51,81 @@ public final class WardFoodGameTests {
         return n;
     }
 
-    /** Rotten flesh, a spider eye and a golden apple go in; breaking the crystal drops those same items, nothing else. */
+    /** Carrots, a baked potato and a golden carrot go in; breaking the crystal drops those same items, nothing else. */
     static void backAsPutIn(GameTestHelper h) {
         WardCrystalTile w = place(h, 0);
-        h.assertTrue(w.insertFood(new ItemStack(Items.ROTTEN_FLESH, 2)).isEmpty(), "rotten flesh taken");
-        h.assertTrue(w.insertFood(new ItemStack(Items.SPIDER_EYE)).isEmpty(), "spider eye taken");
-        h.assertTrue(w.insertFood(new ItemStack(Items.GOLDEN_APPLE)).isEmpty(), "golden apple taken");
-        h.assertTrue(w.insertFood(new ItemStack(Items.ROTTEN_FLESH, 3)).isEmpty(), "more rotten flesh");
+        h.assertTrue(w.insertFood(new ItemStack(Items.CARROT, 2)).isEmpty(), "carrots taken");
+        h.assertTrue(w.insertFood(new ItemStack(Items.BAKED_POTATO)).isEmpty(), "baked potato taken");
+        h.assertTrue(w.insertFood(new ItemStack(Items.GOLDEN_CARROT)).isEmpty(), "golden carrot taken");
+        h.assertTrue(w.insertFood(new ItemStack(Items.CARROT, 3)).isEmpty(), "more carrots");
         h.assertValueEqual(w.foodStacks().size(), 3, "the same food stacks together");
-        h.assertValueEqual(w.foodPoints(), 5 * 4 + 2 + 4, "the points are the food's own worth");
+        h.assertValueEqual(w.foodPoints(), 5 * 3 + 5 + 6, "the points are the food's own worth");
         h.destroyBlock(AT);
         h.succeedWhen(() -> {
-            h.assertValueEqual(dropped(h, Items.ROTTEN_FLESH), 5, "the rotten flesh comes back");
-            h.assertValueEqual(dropped(h, Items.SPIDER_EYE), 1, "the spider eye comes back");
-            h.assertValueEqual(dropped(h, Items.GOLDEN_APPLE), 1, "the golden apple comes back as itself");
+            h.assertValueEqual(dropped(h, Items.CARROT), 5, "the carrots come back");
+            h.assertValueEqual(dropped(h, Items.BAKED_POTATO), 1, "the baked potato comes back");
+            h.assertValueEqual(dropped(h, Items.GOLDEN_CARROT), 1, "the golden carrot comes back as itself");
             h.assertValueEqual(dropped(h, Items.COOKED_BEEF) + dropped(h, Items.DRIED_KELP), 0, "no beef or kelp made up");
+        });
+    }
+
+    /** #662: food whose eating does more than hunger and saturation is refused by hand, hopper and pipe; plain food is taken. */
+    static void effectFoodRefused(GameTestHelper h) {
+        WardCrystalTile w = place(h, 0);
+        for (var item : List.of(Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, Items.CHORUS_FRUIT, Items.ROTTEN_FLESH, Items.SPIDER_EYE,
+                Items.PUFFERFISH, Items.POISONOUS_POTATO, Items.CHICKEN)) {
+            ItemStack st = new ItemStack(item);
+            h.assertTrue(WardCrystalTile.hasEatEffects(st), item + " has eat effects");
+            h.assertValueEqual(WardCrystalTile.foodValue(st), 0, item + " is worth nothing to the crystal");
+            h.assertTrue(WardCrystalTile.refusedForEffects(st), item + " gets the effects refusal");
+            h.assertValueEqual(w.insertFood(st).getCount(), 1, item + " refused");
+            h.assertTrue(!w.foodInput.isValid(0, net.neoforged.neoforge.transfer.item.ItemResource.of(st)), item + " refused by a hopper or pipe");
+        }
+        for (var item : List.of(Items.SUSPICIOUS_STEW, Items.HONEY_BOTTLE, Items.MUSHROOM_STEW)) // bowl or bottle: the old rule
+            h.assertValueEqual(w.insertFood(new ItemStack(item)).getCount(), 1, item + " refused");
+        h.assertTrue(WardCrystalTile.hasEatEffects(new ItemStack(Items.HONEY_BOTTLE)), "honey clears poison: an eat effect");
+        h.assertTrue(!WardCrystalTile.refusedForEffects(new ItemStack(Items.HONEY_BOTTLE)), "a bottle food keeps the bowl / bottle rule");
+        for (var item : List.of(Items.BREAD, Items.COOKED_BEEF, Items.APPLE, Items.CARROT, Items.DRIED_KELP, Items.GOLDEN_CARROT, Items.COOKIE)) {
+            h.assertTrue(!WardCrystalTile.hasEatEffects(new ItemStack(item)), item + " is plain food");
+            h.assertTrue(w.insertFood(new ItemStack(item)).isEmpty(), item + " taken");
+        }
+        h.assertValueEqual(w.foodStacks().size(), 7, "only the plain food is stored");
+        h.succeed();
+    }
+
+    /**
+     * #662: effect food stored before this change is kept (never deleted), counts for no points, is never fed (its
+     * effect is not lost silently), and drops as itself when the crystal is broken.
+     */
+    static void oldEffectFoodKept(GameTestHelper h) {
+        WardCrystalTile w = place(h, 0);
+        var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, h.getLevel().registryAccess());
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (ItemStack s : List.of(new ItemStack(Items.GOLDEN_APPLE, 3), new ItemStack(Items.BREAD, 2), new ItemStack(Items.ROTTEN_FLESH, 4))) {
+            CompoundTag e = new CompoundTag();
+            e.store("item", ItemStack.CODEC, ops, s);
+            list.add(e);
+        }
+        CompoundTag old = new CompoundTag();
+        old.put("wc_food", list);
+        w.readExtraNBT(old);
+        h.assertValueEqual(w.foodStacks().size(), 3, "every stored stack kept");
+        h.assertValueEqual(w.foodPoints(), 10, "only the bread counts");
+        FakePlayer p = player(h);
+        p.getFoodData().setFoodLevel(0);
+        w.feed(p, new WardLife.Tuning(true, 0, true, 0, 640)); // free feeding, passed in: the global config is not touched
+        h.assertValueEqual(p.getFoodData().getFoodLevel(), 10, "fed the 2 bread only");
+        h.assertValueEqual(w.foodPoints(), 0, "no points left");
+        List<ItemStack> s = w.foodStacks();
+        h.assertTrue(s.size() == 2 && s.get(0).is(Items.GOLDEN_APPLE) && s.get(0).getCount() == 3 && s.get(1).is(Items.ROTTEN_FLESH) && s.get(1).getCount() == 4,
+                "the golden apples and rotten flesh are still there: " + s);
+        CompoundTag now = new CompoundTag();
+        w.writeExtraNBT(now);
+        h.assertValueEqual(now.getList("wc_food").map(net.minecraft.nbt.ListTag::size).orElse(0), 2, "and saved again");
+        h.destroyBlock(AT);
+        h.succeedWhen(() -> {
+            h.assertValueEqual(dropped(h, Items.GOLDEN_APPLE), 3, "the golden apples come back");
+            h.assertValueEqual(dropped(h, Items.ROTTEN_FLESH), 4, "the rotten flesh comes back");
         });
     }
 

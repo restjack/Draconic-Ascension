@@ -596,11 +596,36 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         }
     }
 
-    /** Hunger points one item of this stack is worth, or 0 if the crystal does not take it (not food, or leaves a bowl / bottle). */
+    /**
+     * Hunger points one item of this stack is worth, or 0 if the crystal does not take it: not food, leaves a bowl /
+     * bottle, or (#662) has more effects than hunger and saturation ({@link #hasEatEffects}). Stored stacks worth 0 (old
+     * saves) are never fed and count for no points; they stay in the store and drop when the crystal is broken.
+     */
     public static int foodValue(ItemStack stack) {
         FoodProperties f = stack.get(DataComponents.FOOD);
-        if (f == null || f.nutrition() <= 0 || stack.has(DataComponents.USE_REMAINDER)) return 0;
+        if (f == null || f.nutrition() <= 0 || stack.has(DataComponents.USE_REMAINDER) || hasEatEffects(stack)) return 0;
         return f.nutrition();
+    }
+
+    /**
+     * #662: true when eating this item does more than give hunger and saturation (feeding gives only those, so the effect
+     * would be lost): an on-eat effect of its consumable (status effects, even by chance like rotten flesh or raw
+     * chicken; clearing or removing effects; chorus fruit's teleport; anything but a sound), or another eat listener
+     * than the food itself (suspicious stew's effects, potion contents, an ominous bottle's amplifier).
+     */
+    public static boolean hasEatEffects(ItemStack stack) {
+        net.minecraft.world.item.component.Consumable c = stack.get(DataComponents.CONSUMABLE);
+        if (c != null) for (var e : c.onConsumeEffects())
+            if (!(e instanceof net.minecraft.world.item.consume_effects.PlaySoundConsumeEffect)) return true;
+        for (var t : stack.getComponents())
+            if (t.value() instanceof net.minecraft.world.item.component.ConsumableListener && !(t.value() instanceof FoodProperties)) return true;
+        return false;
+    }
+
+    /** #662: food the crystal refuses only for its effects (a golden apple, chorus fruit, a spider eye): says so on a click. */
+    public static boolean refusedForEffects(ItemStack stack) {
+        FoodProperties f = stack.get(DataComponents.FOOD);
+        return f != null && f.nutrition() > 0 && !stack.has(DataComponents.USE_REMAINDER) && hasEatEffects(stack);
     }
 
     /** #662: the stored food, as the stacks that went in (a copy). */
@@ -866,6 +891,10 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
                 Feedback.bar(sp, n > 0 ? Feedback.Kind.DONE : Feedback.Kind.NOTICE, n > 0 ? "msg.draconicascension.ward_crystal.food_added" : "msg.draconicascension.ward_crystal.food_full",
                         foodPoints, foodCapacity());
             }
+            return InteractionResult.SUCCESS;
+        }
+        if (life().foodAllowed() && refusedForEffects(held)) { // #662: feeding gives only hunger and saturation
+            if (player instanceof ServerPlayer sp) Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.ward_crystal.food_effects");
             return InteractionResult.SUCCESS;
         }
         if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
