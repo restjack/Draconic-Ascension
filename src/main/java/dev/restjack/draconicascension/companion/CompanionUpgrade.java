@@ -57,6 +57,13 @@ public final class CompanionUpgrade {
         return Component.literal("#" + material(targetTier).location());
     }
 
+    /** The name of the crafting upgrade's extra item for {@code targetTier} (four of it go with the core, #627). */
+    public static Component craftExtraName(int targetTier) {
+        Identifier id = Identifier.parse(CompanionRules.CRAFT_EXTRA[Math.max(1, CompanionRules.clampTier(targetTier))]);
+        var item = BuiltInRegistries.ITEM.getOptional(id);
+        return item.isPresent() ? new ItemStack(item.get()).getHoverName() : Component.literal(id.toString());
+    }
+
     /**
      * A crafted upgrade was taken from the grid ({@link CompanionItem#onCraftedBy}): the result moves on to the next
      * generation on the id list, so the item it was made from (and any copy) is an old copy from now on. When the list

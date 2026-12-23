@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.companion;
 
 import dev.restjack.draconicascension.ui.Feedback;
+import dev.restjack.draconicascension.ui.Plural;
 import dev.restjack.draconicascension.ui.ShiftTooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -18,7 +19,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -54,8 +54,8 @@ public class CompanionWhistleItem extends Item {
         if (c.called() + c.stays() + c.otherDimension() + c.unloaded() + c.noRoom() == 0) {
             Feedback.bar(player, Feedback.Kind.INFO, k + "none");
         } else {
-            Component line = Component.translatable(k + "called", c.called());
-            if (c.stays() > 0) line = line.copy().append(" ").append(Component.translatable(k + "stays", c.stays()));
+            Component line = Component.translatable(Plural.key(k + "called", c.called()), c.called());
+            if (c.stays() > 0) line = line.copy().append(" ").append(Component.translatable(Plural.key(k + "stays", c.stays()), c.stays()));
             if (c.otherDimension() > 0) line = line.copy().append(" ").append(Component.translatable(k + "other_dimension", c.otherDimension()));
             if (c.unloaded() > 0) line = line.copy().append(" ").append(Component.translatable(k + "unloaded", c.unloaded()));
             if (c.noRoom() > 0) line = line.copy().append(" ").append(Component.translatable(k + "no_room", c.noRoom()));
@@ -90,11 +90,7 @@ public class CompanionWhistleItem extends Item {
 
     /** {@code owner}'s companions out in loaded chunks, every dimension (old copies left out). */
     static List<CrystalCompanion> owned(MinecraftServer server, UUID owner) {
-        List<CrystalCompanion> out = new ArrayList<>();
-        for (ServerLevel level : server.getAllLevels())
-            out.addAll(level.getEntities(Companions.TYPE.get(), c -> c.isAlive() && !c.stale() && c.getOwnerReference() != null
-                    && owner.equals(c.getOwnerReference().getUUID())));
-        return out;
+        return Companions.owned(server, owner);
     }
 
     /** Sneak-use: each companion out with its role and where it is, then how many are in unloaded chunks. */

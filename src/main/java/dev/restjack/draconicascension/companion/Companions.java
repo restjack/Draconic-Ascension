@@ -24,6 +24,12 @@ import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static dev.restjack.draconicascension.DraconicAscension.MODID;
@@ -113,18 +119,59 @@ public final class Companions {
         return Math.max(CompanionIds.get(server).aliveOwned(player), ownedBy(server, player));
     }
 
-    /** {@code player}'s companions out in loaded chunks, every dimension. */
+    /** {@code player}'s companions out in loaded chunks, every dimension (old copies left out, #615). */
     public static int ownedBy(MinecraftServer server, UUID player) {
-        int n = 0;
-        for (ServerLevel level : server.getAllLevels())
-            n += level.getEntities(TYPE.get(), c -> c.isAlive() && c.getOwnerReference() != null && player.equals(c.getOwnerReference().getUUID())).size();
-        return n;
+        return owned(server, player).size();
     }
 
-    /** True when a creature with id {@code id} is alive in a loaded chunk of any dimension. */
+    /** {@code player}'s companions out in loaded chunks, every dimension (old copies left out). */
+    public static List<CrystalCompanion> owned(MinecraftServer server, UUID player) {
+        List<CrystalCompanion> out = new ArrayList<>();
+        for (CrystalCompanion c : loaded(server))
+            if (!c.stale() && c.getOwnerReference() != null && player.equals(c.getOwnerReference().getUUID())) out.add(c);
+        return out;
+    }
+
+    /** True when a creature with id {@code id} (not an old copy, #615) is alive in a loaded chunk of any dimension. */
     public static boolean alive(MinecraftServer server, UUID id) {
-        for (ServerLevel level : server.getAllLevels())
-            if (!level.getEntities(TYPE.get(), c -> c.isAlive() && id.equals(c.companionId())).isEmpty()) return true;
+        for (CrystalCompanion c : loaded(server))
+            if (!c.stale() && id.equals(c.companionId())) return true;
         return false;
+    }
+
+    // ---- the loaded companions (#623) ----
+
+    /**
+     * Every Crystal Companion the server has added to a level and not yet removed. A short list (a few per player), so
+     * the "is it out?" checks look through it instead of every entity of every level. A creature whose chunk is no
+     * longer loaded with its entities stays in it until it is removed, but {@link #loaded} leaves it out.
+     */
+    private static final Set<CrystalCompanion> LOADED = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    /** A creature joined a server level (placed, regrown, loaded with its chunk, or after a dimension change). */
+    static void track(CrystalCompanion c) {
+        if (c.level() instanceof ServerLevel) LOADED.add(c);
+    }
+
+    /** A creature left the world (died, picked up, unloaded with its chunk, or another removal). */
+    static void untrack(CrystalCompanion c) {
+        LOADED.remove(c);
+    }
+
+    /**
+     * The live creatures in loaded chunks of {@code server}, every dimension, old copies too (the same ones a search of
+     * every level's entities finds). Callers that count companions leave out {@link CrystalCompanion#stale old copies}.
+     */
+    public static List<CrystalCompanion> loaded(MinecraftServer server) {
+        List<CrystalCompanion> out = new ArrayList<>();
+        for (Iterator<CrystalCompanion> it = LOADED.iterator(); it.hasNext(); ) {
+            CrystalCompanion c = it.next();
+            if (c.isRemoved()) {
+                it.remove();
+                continue;
+            }
+            if (c.isAlive() && c.level() instanceof ServerLevel sl && sl.getServer() == server && sl.getEntity(c.getId()) == c) out.add(c);
+        }
+        return out;
     }
 }

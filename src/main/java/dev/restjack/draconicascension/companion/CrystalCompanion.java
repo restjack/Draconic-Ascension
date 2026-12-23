@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -895,9 +896,8 @@ public class CrystalCompanion extends TamableAnimal {
      * bypasses invulnerability), and never for an old copy.
      */
     private boolean tryLastStand(DamageSource source) {
-        if (!(level() instanceof ServerLevel sl) || isRemoved() || dead || stale || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (!lastStandWouldSave(source) || !(level() instanceof ServerLevel sl)) return false;
         long now = sl.getGameTime();
-        if (!CompanionRules.lastStandReady(tier(), now, lastStand)) return false;
         lastStand = now;
         setHealth(1F);
         removeAllEffects();
@@ -913,6 +913,41 @@ public class CrystalCompanion extends TamableAnimal {
         return true;
     }
 
+    /** True when a killing blow from {@code source} now would end in a last stand instead of death. */
+    boolean lastStandWouldSave(DamageSource source) {
+        return level() instanceof ServerLevel sl && !isRemoved() && !dead && !stale && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && CompanionRules.lastStandReady(tier(), sl.getGameTime(), lastStand);
+    }
+
+    /** The damage being dealt right now ({@link #hurtServer}), for the death sound; null between hits. */
+    private @Nullable DamageSource hurting;
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        DamageSource before = hurting;
+        hurting = source;
+        try {
+            return super.hurtServer(level, source, damage);
+        } finally {
+            hurting = before;
+        }
+    }
+
+    /**
+     * #618: vanilla plays the death sound just before {@link #die}, where the last stand happens (its own hook for
+     * "saved from death" is private). So no death sound when the blow being dealt ends in a last stand.
+     */
+    @Override
+    protected @Nullable SoundEvent getDeathSound() {
+        return deathSoundFor(hurting);
+    }
+
+    /** The death sound for a killing blow from {@code source} (null: none, a last stand follows). */
+    @Nullable SoundEvent deathSoundFor(@Nullable DamageSource source) {
+        if (source != null && lastStandWouldSave(source)) return null;
+        return super.getDeathSound();
+    }
+
     @Override
     public void die(DamageSource source) {
         if (tryLastStand(source)) return;
@@ -923,20 +958,27 @@ public class CrystalCompanion extends TamableAnimal {
         // loot off too. An old copy (stale) only shatters: its companion lives on in a newer holder.
         if (!wasDead && dead && level() instanceof ServerLevel server && !isRemoved()) {
             CompanionLoop.shatter(server, position(), getBbHeight());
-            if (stale) return;
+            if (storedXp > 0) ExperienceOrb.award(server, position(), storedXp); // a Collector's XP drops where it fell
+            storedXp = 0;
+            // part 5: the pouch's items drop where it fell, with the core (they never vanish with it); an old copy's too (#616)
+            for (ItemStack s : takePouch()) spawnAtLocation(server, s);
+            if (stale) return; // no core from an old copy
             long next = CompanionIds.get(server.getServer()).move(toData(0F), CompanionIdRules.State.CORE, null);
             ItemEntity drop = spawnAtLocation(server, CompanionLoop.stack(CompanionLoop.CORE, toData(0F).withoutPouch().withGen(next, 0F)));
             if (drop != null) drop.setUnlimitedLifetime();
-            if (storedXp > 0) ExperienceOrb.award(server, position(), storedXp); // a Collector's XP drops where it fell
-            storedXp = 0;
-            // part 5: the pouch's items drop where it fell, with the core (they never vanish with it)
-            for (ItemStack s : takePouch()) spawnAtLocation(server, s);
         }
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        Companions.track(this); // #623: the short list of loaded companions
     }
 
     @Override
     public void onRemoval(RemovalReason reason) {
         super.onRemoval(reason);
+        Companions.untrack(this);
         if (!(level() instanceof ServerLevel server) || !listed || stale) return;
         // removed without dying (a command, another mod): the list stops counting it; chunk unloaded: remember where
         if (reason.shouldDestroy()) CompanionIds.get(server.getServer()).removed(companionId(), gen);

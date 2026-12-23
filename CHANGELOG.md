@@ -53,6 +53,21 @@ moved here from the README (#475) as they were written there, without the Added 
   Jade marks an old copy. Ops get `/da companion list`, `clear` and `adopt` to sort out lost or restored companions
   (#613).
 
+### Fixed
+
+- Crystal Companion: an old copy of a companion (after a backup restore) no longer counts as the companion being out
+  or towards its owner's limit, so the real item, core or seed can be let out, regrown or upgraded (#615). Checking
+  whether a companion is out is now cheap, and a waiting charger asks less often (#623).
+- Crystal Companion: an old copy that dies now drops its pouch's items and its XP; it still leaves no core (#616).
+- Companion Charger: a Chaos upgrade no longer waits for power forever when the server sets a short regrow time (#617).
+- Crystal Companion: a last stand no longer plays the death sound first (#618).
+- Crystal Companion: a Farmer at a big field reads its crops a part at a time, and looks for bone-meal targets only
+  when its chest has bone meal (#624).
+- Crystal Companion wording: the charger's lines say "companion" when it holds a core or a picked-up companion; the
+  upgrade line names the crafting table's four ingots or fragments, and the core and seed show their charger upgrade;
+  the whistle says "Called 1 companion" (#627).
+- JEI: the example companions in the upgrade recipe can no longer be let out, put in a charger or upgraded (#629).
+
 ## [1.12.0] - 2026-12-22
 
 Needs Draconic Evolution `3.1.4-unofficial-1.49`, Brandon's Core `port.7` and CodeChicken Lib `port.3`.

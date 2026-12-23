@@ -218,6 +218,17 @@ public final class CompanionRules {
     }
 
     /**
+     * A Companion Charger's buffer (#617): the Draconium regrow energy (so a full buffer regrows one), at least one tick
+     * of the dearest regrowth (a Chaos upgrade with a short regrow time), and at least {@code 20} heals.
+     */
+    public static long chargerCapacity(long base, int ticks, long healEnergy) {
+        long draconium = regrowEnergy(base, 0);
+        long dearestTick = regrowPerTick(regrowEnergy(base, TIER_NAMES.length - 1), ticks);
+        long heals = Math.max(0, healEnergy) > Long.MAX_VALUE / 20 ? Long.MAX_VALUE : Math.max(0, healEnergy) * 20;
+        return Math.max(1_000L, Math.max(Math.max(draconium, dearestTick), heals));
+    }
+
+    /**
      * How often (ticks) a charger heals a companion one point: fast on top of it, slowly within {@link #HEAL_RADIUS},
      * never further out. 0 means not at all.
      */
@@ -250,6 +261,15 @@ public final class CompanionRules {
     public static final int SCAN_EVERY = 40;
     /** Most blocks one crop scan looks at; the whole area is covered over a few scans. */
     public static final int SCAN_MAX = 512;
+    /**
+     * The crafting upgrade's extra item to each tier (four of it with the next tier's core), as in
+     * {@code recipe/crystal_companion/upgrade_*.json}; index 0 (Draconium) has none.
+     */
+    public static final String[] CRAFT_EXTRA = {"", "draconicevolution:draconium_ingot", "draconicevolution:awakened_draconium_ingot",
+            "draconicevolution:large_chaos_frag"};
+
+    /** Most known crops one job pick reads (#624); a bigger field is read a part at a time, one part a pick. */
+    public static final int CROP_READS_MAX = 256;
     /** Ticks between picking the next job (a crop to harvest or bonemeal, an item to pick up). */
     public static final int JOB_EVERY = 20;
     /** Ticks between two bone meals: a Farmer uses bone meal sparingly. */
