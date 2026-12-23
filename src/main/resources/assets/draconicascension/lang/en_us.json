@@ -731,6 +731,7 @@
   "msg.draconicascension.ward_crystal.skip.ward": "%s warded by another crystal",
   "msg.draconicascension.ward_crystal.skip.claim": "%s in another team's claim",
   "msg.draconicascension.ward_crystal.reset": "Ward Crystal reset to defaults.",
+  "msg.draconicascension.ward_crystal.reset_confirm": "Sneak-click again within %s to reset this Ward",
   "tooltip.draconicascension.ward_crystal.chunks": "%s chunks",
   "tooltip.draconicascension.ward_crystal.configured.info": "The chunk pattern moves with the crystal",
   "screen.draconicascension.crystal_catalyst.node.ward": "Ward: %s chunks, %s",

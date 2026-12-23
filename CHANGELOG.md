@@ -56,8 +56,22 @@ moved here from the README (#475) as they were written there, without the Added 
   on it instead of floating above it; the diamond, the jewels and the link beams move down with it. Full blocks, top
   slabs and stairs look as before, and the Weave Tap is unchanged (#668).
 
+### Changed
+
+- Ward Crystal: the food store now keeps the food you put in and gives back exactly those items when the crystal is
+  broken (it used to turn everything into cooked beef and dried kelp). It holds up to 54 stacks within its food points,
+  takes only whole items that fit (an item too big for the room left is refused, not eaten for less), and feeds
+  players whole items, the biggest that fits what they are missing. Food stored before this update comes back once as
+  cooked beef and dried kelp, as before (#662).
+- Ward Crystal: sneak + right-click with an empty hand now asks first ("Sneak-click again within 3 s to reset this
+  Ward"); only a second sneak-click within 3 seconds resets the crystal (#665).
+
 ### Fixed
 
+- Crystal Weave: holding a Crystal Binder no longer shows the thread targets and link channels of crystals you may
+  not see (another team's); those crystals show plain beams and no threads, as the screen and Jade already did (#659).
+- Crystal Quarry: with access set to Owner only, the Quarry Remote's reading of an unloaded quarry and its map marks
+  are now hidden from teammates too; only the owner (or an op) sees them (#634).
 - Crystal Quarry: a quarry removed with `/setblock` or `/fill` now lets its chunks go at once, and a chunk ticket left
   from before a restart is dropped when no quarry stands there any more (#630).
 - Crystal Quarry: the Power cap and Auto-throttle now also hold back a Restore fill and the restore pass after a dig,
