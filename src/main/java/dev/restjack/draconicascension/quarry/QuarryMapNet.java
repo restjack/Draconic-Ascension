@@ -98,9 +98,14 @@ public final class QuarryMapNet {
         BOARD.clear();
     }
 
-    /** What the server tells this player (GameTests call it too). */
+    /**
+     * What the server tells this player (GameTests call it too): the owner's and the team's quarries, and (#634) of
+     * those only the ones whose access level lets this player use them (Owner only: the owner alone, or an op).
+     */
     public static Marks answer(ServerPlayer player) {
-        return new Marks(QuarryMapMarks.visible(BOARD.values(), owner -> TeamAccess.mayEdit(owner, player)));
+        List<QuarryMapMarks.Entry> mine = BOARD.values().stream()
+                .filter(e -> QuarryAccess.allows(TeamAccess.who(e.owner(), player), e.access())).toList();
+        return new Marks(QuarryMapMarks.visible(mine, owner -> TeamAccess.mayEdit(owner, player)));
     }
 
     // ------------------------------------------------------------------ client side (common types only)

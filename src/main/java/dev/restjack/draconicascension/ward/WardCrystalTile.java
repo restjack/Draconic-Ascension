@@ -105,9 +105,12 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     private final int[] spark = new int[30];
     private int minuteTicks, minutesRun;
     private long total;
-    /** #110 Food: hunger points put into the crystal and the saturation that came with them (saved; dropped as food when broken). */
+    /**
+     * #110 Food, #662: the food put into the crystal, as the stacks that went in (saved; dropped as they are when broken),
+     * at most {@link WardLife#FOOD_STACKS} stacks and {@link #foodCapacity} points. {@link #foodPoints} is their worth.
+     */
+    private final List<ItemStack> food = new ArrayList<>();
     private int foodPoints;
-    private float foodSat;
     /** Players helped: air refills and food points given, counted over the last second (screen only). */
     private int airCount, fedCount, lastAir, lastFed;
 
@@ -556,20 +559,29 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
                 opStorage.modifyEnergyStored(-t.oxygenOp());
                 airCount++;
             }
-            if (fd && foodPoints > 0) {
-                var data = p.getFoodData();
-                int n = WardLife.feed(data.getFoodLevel(), foodPoints, WardLife.spendable(opStorage.getOPStored(), draw), t.foodOp());
-                if (n <= 0) continue;
-                float sat = WardLife.saturationShare(foodSat, foodPoints, n);
-                int lvl = data.getFoodLevel() + n;
-                data.setFoodLevel(lvl);
-                data.setSaturation(Math.min(lvl, data.getSaturationLevel() + sat));
-                foodPoints -= n;
-                foodSat = Math.max(0, foodSat - sat);
-                opStorage.modifyEnergyStored(-t.foodOp() * n);
-                fedCount += n;
-                setChanged();
-            }
+            if (fd && foodPoints > 0) feed(p, t);
+        }
+    }
+
+    /** #662: feed one hungry player whole stored food items, each paid at its points ({@link WardLife#eatPick}). */
+    void feed(ServerPlayer p, WardLife.Tuning t) {
+        var data = p.getFoodData();
+        for (int guard = 0; guard < WardLife.FULL_BAR && !food.isEmpty(); guard++) {
+            int[] nut = new int[food.size()];
+            for (int i = 0; i < nut.length; i++) nut[i] = foodValue(food.get(i));
+            int i = WardLife.eatPick(data.getFoodLevel(), nut, WardLife.spendable(opStorage.getOPStored(), draw), t.foodOp());
+            if (i < 0) return;
+            ItemStack st = food.get(i);
+            FoodProperties f = st.get(DataComponents.FOOD);
+            int lvl = Math.min(WardLife.FULL_BAR, data.getFoodLevel() + nut[i]);
+            data.setFoodLevel(lvl);
+            data.setSaturation(Math.min(lvl, data.getSaturationLevel() + (f == null ? 0 : f.saturation())));
+            st.shrink(1);
+            if (st.isEmpty()) food.remove(i);
+            foodPoints -= nut[i];
+            opStorage.modifyEnergyStored(-t.foodOp() * nut[i]);
+            fedCount += nut[i];
+            setChanged();
         }
     }
 
@@ -580,15 +592,49 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         return f.nutrition();
     }
 
-    /** Put up to {@code count} of the stack into the food store; returns how many were (or would be) taken. */
+    /** #662: the stored food, as the stacks that went in (a copy). */
+    public List<ItemStack> foodStacks() {
+        return food.stream().map(ItemStack::copy).toList();
+    }
+
+    /** #662: how many more of this item the stack room holds (same item and components on top, then new stacks). */
+    private int stackRoom(ItemStack stack) {
+        int max = stack.getMaxStackSize(), room = (WardLife.FOOD_STACKS - food.size()) * max;
+        for (ItemStack s : food) if (ItemStack.isSameItemSameComponents(s, stack)) room += Math.max(0, max - s.getCount());
+        return room;
+    }
+
+    /** #662: put {@code n} of the stack in, on top of the same food first; {@code force} ignores the stack cap (old data only). */
+    private void addFood(ItemStack stack, int n, boolean force) {
+        int max = stack.getMaxStackSize();
+        for (ItemStack s : food) {
+            if (n <= 0) break;
+            if (!ItemStack.isSameItemSameComponents(s, stack) || s.getCount() >= max) continue;
+            int k = Math.min(n, max - s.getCount());
+            s.grow(k);
+            n -= k;
+        }
+        while (n > 0 && (force || food.size() < WardLife.FOOD_STACKS)) {
+            int k = Math.min(n, max);
+            food.add(stack.copyWithCount(k));
+            n -= k;
+        }
+        recountFood();
+    }
+
+    private void recountFood() {
+        int p = 0;
+        for (ItemStack s : food) p += foodValue(s) * s.getCount();
+        foodPoints = p;
+    }
+
+    /** Put up to {@code count} of the stack into the food store; returns how many were (or would be) taken. Whole items only (#662). */
     public int absorbFood(ItemStack stack, int count, boolean simulate) {
         if (!life().foodAllowed()) return 0;
         int nut = foodValue(stack);
-        int n = WardLife.foodItemsThatFit(foodPoints, foodCapacity(), nut, count);
+        int n = Math.min(WardLife.foodItemsThatFit(foodPoints, foodCapacity(), nut, count), stackRoom(stack));
         if (n > 0 && !simulate) {
-            FoodProperties f = stack.get(DataComponents.FOOD);
-            foodPoints = Math.min(foodCapacity(), foodPoints + n * nut);
-            foodSat = Math.min(foodPoints, foodSat + n * f.saturation());
+            addFood(stack, n, false);
             setChanged();
         }
         return n;
@@ -615,7 +661,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     /** Hoppers and pipes: insert-only, food only. Each item goes straight into the store. */
     public final ResourceHandler<ItemResource> foodInput = new FoodInput();
 
-    private final class FoodInput extends SnapshotJournal<float[]> implements ResourceHandler<ItemResource> {
+    private final class FoodInput extends SnapshotJournal<List<ItemStack>> implements ResourceHandler<ItemResource> {
         @Override public int size() { return 1; }
         @Override public ItemResource getResource(int index) { return ItemResource.EMPTY; }
         @Override public long getAmountAsLong(int index) { return 0; }
@@ -634,12 +680,19 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             return n;
         }
 
-        @Override protected float[] createSnapshot() { return new float[]{foodPoints, foodSat}; }
-        @Override protected void revertToSnapshot(float[] snap) { foodPoints = (int) snap[0]; foodSat = snap[1]; }
-        @Override protected void onRootCommit(float[] original) { setChanged(); }
+        @Override protected List<ItemStack> createSnapshot() { return foodStacks(); }
+
+        @Override
+        protected void revertToSnapshot(List<ItemStack> snap) {
+            food.clear();
+            for (ItemStack s : snap) food.add(s.copy());
+            recountFood();
+        }
+
+        @Override protected void onRootCommit(List<ItemStack> original) { setChanged(); }
     }
 
-    /** Broken (by a player, an explosion, /setblock): the stored food drops as food, same points, so nothing is lost. */
+    /** Broken (by a player, an explosion, /setblock): the stored food drops as the stacks that went in (#662). */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level instanceof ServerLevel) dropFood();
@@ -647,12 +700,12 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     }
 
     private void dropFood() {
-        if (foodPoints <= 0 || level == null) return;
-        int[] n = WardLife.foodAsItems(foodPoints);
+        if (food.isEmpty() || level == null) return;
+        List<ItemStack> out = new ArrayList<>(food);
+        food.clear();
         foodPoints = 0;
-        foodSat = 0;
-        if (n[0] > 0) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, new ItemStack(Items.COOKED_BEEF, n[0]));
-        if (n[1] > 0) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, new ItemStack(Items.DRIED_KELP, n[1]));
+        for (ItemStack s : out)
+            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, s);
     }
 
     // ------------------------------------------------------------------ hooks (WardEvents)
@@ -703,6 +756,27 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
 
     // ------------------------------------------------------------------ interaction + HUD
 
+    /** #665: a second sneak-click within this many ticks of the first resets the crystal. */
+    static final int RESET_CONFIRM_TICKS = 60;
+    /** #665: who sneak-clicked last and until when (game time) a second click resets; not saved. */
+    private UUID resetAsker;
+    private long resetUntil;
+
+    /**
+     * #665: a sneak-click with an empty hand: true when it is this player's second one within {@link #RESET_CONFIRM_TICKS}
+     * (the reset goes ahead); otherwise it starts the wait and returns false.
+     */
+    boolean resetArmed(ServerPlayer sp) {
+        long now = sp.level().getGameTime();
+        if (sp.getUUID().equals(resetAsker) && now <= resetUntil) {
+            resetAsker = null;
+            return true;
+        }
+        resetAsker = sp.getUUID();
+        resetUntil = now + RESET_CONFIRM_TICKS;
+        return false;
+    }
+
     @Override
     public InteractionResult onBlockUse(BlockState blockState, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
@@ -718,7 +792,9 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         if (player.isShiftKeyDown() && player.getMainHandItem().isEmpty()) {
             if (player instanceof ServerPlayer sp && hand == InteractionHand.MAIN_HAND) {
                 if (!canEdit(sp)) Feedback.bar(sp, refusal());
-                else {
+                else if (!resetArmed(sp)) { // #665: the first sneak-click only asks
+                    Feedback.bar(sp, Feedback.Kind.NOTICE, "msg.draconicascension.ward_crystal.reset_confirm", NumberFormat.duration(RESET_CONFIRM_TICKS / 20));
+                } else {
                     resetSettings();
                     Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.ward_crystal.reset");
                 }
@@ -1267,8 +1343,34 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         tag.putLong("wc_draw", draw);
         tag.putBoolean("wc_cleared", clearDone);
         tag.putInt("wc_stopped", stoppedSeconds);
-        tag.putInt("wc_foodp", foodPoints);
-        tag.putFloat("wc_foodsat", foodSat);
+        { // #662: the stacks that went in (always written, so an empty store also reaches the client)
+            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries());
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            for (ItemStack s : food) {
+                CompoundTag e = new CompoundTag();
+                e.store("item", ItemStack.CODEC, ops, s);
+                list.add(e);
+            }
+            tag.put("wc_food", list);
+        }
+    }
+
+    /** #662: the registries for the food stacks; while loading the world (no level yet) the ones it loads with. */
+    private net.minecraft.core.HolderLookup.Provider registries() {
+        if (level != null) return level.registryAccess();
+        return loadLookup != null ? loadLookup : net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+    }
+
+    private net.minecraft.core.HolderLookup.@org.jetbrains.annotations.Nullable Provider loadLookup;
+
+    @Override
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        loadLookup = input.lookup();
+        try {
+            super.loadAdditional(input);
+        } finally {
+            loadLookup = null;
+        }
     }
 
     @Override
@@ -1309,8 +1411,22 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         draw = tag.getLongOr("wc_draw", draw);
         clearDone = tag.getBooleanOr("wc_cleared", clearDone);
         stoppedSeconds = Math.max(0, tag.getIntOr("wc_stopped", stoppedSeconds));
-        foodPoints = Math.max(0, tag.getIntOr("wc_foodp", foodPoints));
-        foodSat = Math.max(0, tag.getFloatOr("wc_foodsat", foodSat));
+        if (tag.contains("wc_food")) { // #662: the stacks that went in
+            var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, registries());
+            food.clear();
+            for (net.minecraft.nbt.Tag e : tag.getList("wc_food").orElseGet(net.minecraft.nbt.ListTag::new))
+                if (e instanceof CompoundTag c) {
+                    ItemStack s = c.read("item", ItemStack.CODEC, ops).orElse(ItemStack.EMPTY);
+                    if (!s.isEmpty()) food.add(s);
+                }
+            recountFood();
+        } else if (tag.getIntOr("wc_foodp", 0) > 0) { // saved before #662 as points: once into cooked beef and dried kelp, same points
+            int[] n = WardLife.foodAsItems(tag.getIntOr("wc_foodp", 0));
+            food.clear();
+            if (n[0] > 0) addFood(new ItemStack(Items.COOKED_BEEF), n[0], true);
+            if (n[1] > 0) addFood(new ItemStack(Items.DRIED_KELP), n[1], true);
+            recountFood();
+        }
         if (level instanceof ServerLevel && !isRemoved()) reindex();
     }
 }

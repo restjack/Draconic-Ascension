@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.weave;
 import com.brandon3055.draconicevolution.api.energy.ICrystalBinder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.restjack.draconicascension.team.TeamAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -58,6 +59,8 @@ public final class WeaveStrands {
         final Map<Key, int[]> map = new HashMap<>();
         /** #189: each crystal's threads ({@link WeaveTile#threadRows}), by its packed position. */
         final Map<Long, List<int[]>> threads = new HashMap<>();
+        /** #659: each crystal's owner (absent: nobody owns it), so a Binder holder only gets the crystals they may see. */
+        final Map<Long, UUID> owners = new HashMap<>();
         int version;
     }
 
@@ -110,7 +113,7 @@ public final class WeaveStrands {
         Object last = net.getFirst().strandSig;
         boolean unchanged = last != null && last.equals(sig);
         for (WeaveTile t : net) unchanged &= t.strandSig == last;
-        if (unchanged) return;
+        if (unchanged && sameOwners(level, net)) return;
         for (WeaveTile t : net) t.strandSig = sig;
         computed++;
         List<List<WeaveLinkChannels.Strand>> strands = WeaveLinkChannels.compute(net.size(), pairs.toArray(int[][]::new), ends);
@@ -136,6 +139,8 @@ public final class WeaveStrands {
             boolean changed = !same(old, fresh);
             for (WeaveTile t : net) { // #189: the threads
                 long p = t.getBlockPos().asLong();
+                UUID was0 = t.owner == null ? l.owners.remove(p) : l.owners.put(p, t.owner); // #659
+                if (!java.util.Objects.equals(was0, t.owner)) changed = true;
                 List<int[]> rows = t.threadRows(), was = l.threads.get(p);
                 if (!sameRows(was, rows)) changed = true;
                 if (rows.isEmpty()) l.threads.remove(p);
@@ -145,13 +150,25 @@ public final class WeaveStrands {
         }
     }
 
+    /** #659: the kept owners still match the crystals' (an owner change alone must reach the Binder holders). */
+    private static boolean sameOwners(Level level, List<WeaveTile> net) {
+        synchronized (LEVELS) {
+            Links l = LEVELS.get(level);
+            if (l == null) return false;
+            for (WeaveTile t : net) if (!java.util.Objects.equals(l.owners.get(t.getBlockPos().asLong()), t.owner)) return false;
+            return true;
+        }
+    }
+
     /** A crystal went (broken or unloaded): its links go too. */
     static void forget(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel)) return;
         long p = pos.asLong();
         synchronized (LEVELS) {
             Links l = LEVELS.get(level);
-            if (l != null && (l.map.keySet().removeIf(k -> k.a() == p || k.b() == p) | l.threads.remove(p) != null)) l.version++;
+            if (l == null) return;
+            l.owners.remove(p);
+            if (l.map.keySet().removeIf(k -> k.a() == p || k.b() == p) | l.threads.remove(p) != null) l.version++;
         }
     }
 
@@ -263,7 +280,7 @@ public final class WeaveStrands {
         if (last != null && last.level == level && last.version == version
                 && Math.abs(last.x - sp.getX()) < RESEND_WALK && Math.abs(last.z - sp.getZ()) < RESEND_WALK) return;
         SENT.put(sp.getUUID(), new Sent(level, version, sp.getX(), sp.getZ()));
-        PacketDistributor.sendToPlayer(sp, new Down(near(level, sp.blockPosition()).toString()));
+        PacketDistributor.sendToPlayer(sp, new Down(near(level, sp.blockPosition(), sp).toString()));
     }
 
     /** #191: a {@link Scroll} face of this or more means thread (face - PICKED) of the crystal at its pos. */
@@ -294,10 +311,21 @@ public final class WeaveStrands {
     }
 
     /**
+     * #659: what {@link #near(Level, BlockPos, java.util.function.Predicate)} sends {@code viewer}: only the crystals
+     * they may see ({@link TeamAccess#seesAll}: the owner, the owner's team or an op), the same people the screen and
+     * Jade show positions to. Other crystals keep their plain beams and show no thread targets.
+     */
+    public static JsonObject near(Level level, BlockPos at, ServerPlayer viewer) {
+        return near(level, at, owner -> TeamAccess.seesAll(owner, viewer));
+    }
+
+    /**
      * {"l": [[ax, ay, az, bx, by, bz, type, colour, flags, ...], ...], "t": [[ix, iy, iz, x, y, z, face, broken, type,
      * colour, flags, ...], ...]}: the links with an end near {@code at}, and (#189) the threads of crystals near it.
+     * #659: only links whose two crystals pass {@code sees} (asked with each crystal's owner, null for nobody), and only
+     * the threads of crystals that pass it.
      */
-    static JsonObject near(Level level, BlockPos at) {
+    static JsonObject near(Level level, BlockPos at, java.util.function.Predicate<UUID> sees) {
         JsonObject o = new JsonObject();
         JsonArray arr = new JsonArray();
         Set<Key> done = new HashSet<>();
@@ -306,6 +334,7 @@ public final class WeaveStrands {
             if (l != null) for (Map.Entry<Key, int[]> e : l.map.entrySet()) {
                 BlockPos a = BlockPos.of(e.getKey().a()), b = BlockPos.of(e.getKey().b());
                 if (!close(a, at) && !close(b, at) || !done.add(e.getKey())) continue;
+                if (!sees.test(l.owners.get(e.getKey().a())) || !sees.test(l.owners.get(e.getKey().b()))) continue; // #659
                 JsonArray row = new JsonArray();
                 for (int v : new int[]{a.getX(), a.getY(), a.getZ(), b.getX(), b.getY(), b.getZ()}) row.add(v);
                 for (int v : e.getValue()) row.add(v);
@@ -318,7 +347,7 @@ public final class WeaveStrands {
             Links l = LEVELS.get(level);
             if (l != null) for (Map.Entry<Long, List<int[]>> e : l.threads.entrySet()) {
                 BlockPos io = BlockPos.of(e.getKey());
-                if (!close(io, at)) continue;
+                if (!close(io, at) || !sees.test(l.owners.get(e.getKey()))) continue; // #659
                 for (int[] r : e.getValue()) {
                     JsonArray row = new JsonArray();
                     row.add(io.getX());

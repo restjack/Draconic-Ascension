@@ -107,7 +107,7 @@ public final class FieldCrystalGameTests {
         h.succeed();
     }
 
-    /** The Ward Crystal takes food (as hoppers and pipes do), refuses non-food, and drops its store as food when broken. */
+    /** The Ward Crystal takes food (as hoppers and pipes do), refuses non-food, and drops the food that went in when broken (#662). */
     static void wardFood(GameTestHelper h) {
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, WardCrystals.BLOCK_LIST.get(0).get());
@@ -120,13 +120,9 @@ public final class FieldCrystalGameTests {
         h.assertTrue(w.insertFood(new ItemStack(Items.MUSHROOM_STEW)).getCount() == 1, "food that leaves a bowl: refused");
         h.destroyBlock(at);
         h.succeedWhen(() -> {
-            int points = 0;
-            for (var e : h.getEntities(EntityType.ITEM)) {
-                ItemStack s = e.getItem();
-                if (s.is(Items.COOKED_BEEF)) points += 8 * s.getCount();
-                else if (s.is(Items.DRIED_KELP)) points += s.getCount();
-            }
-            h.assertTrue(points == 15, "the 15 stored points dropped as food, got " + points);
+            int back = 0;
+            for (var e : h.getEntities(EntityType.ITEM)) if (e.getItem().is(Items.BREAD)) back += e.getItem().getCount();
+            h.assertTrue(back == 3, "the 3 bread dropped back, got " + back);
         });
     }
 }

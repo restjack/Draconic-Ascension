@@ -204,6 +204,7 @@ public final class DAGameTests {
             list.addAll(AdminCommandGameTests.tests()); // issues #544-#546: /da chunks, /da quarry, /da owner
             list.addAll(WardCommandGameTests.tests()); // issue #547: /da ward
             list.addAll(dev.restjack.draconicascension.ward.WardGuardGameTests.tests()); // issues #660, #663
+            list.addAll(dev.restjack.draconicascension.ward.WardFoodGameTests.tests()); // issues #662, #665
             list.addAll(CelestialCommandGameTests.tests()); // issue #548: /da celestial
             list.addAll(RetrogenCommandGameTests.tests()); // issue #549: /da retrogen
             list.addAll(FreshCatalystGameTests.tests()); // issue #607: fresh fusion catalysts carry no data (AE2)
