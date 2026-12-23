@@ -5,6 +5,7 @@ import com.brandon3055.draconicevolution.init.DEContent;
 import com.mojang.authlib.GameProfile;
 import dev.restjack.draconicascension.DAContent;
 import dev.restjack.draconicascension.DAGameTests;
+import dev.restjack.draconicascension.ui.Alerts;
 import dev.restjack.draconicascension.ui.RedstoneOutput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +28,8 @@ public final class ReactorMonitorGameTests {
         return List.of(
                 new DAGameTests.Test("reactor_monitor_reads_mock", DAGameTests.AIR_5x4x5, 200, ReactorMonitorGameTests::readsMock),
                 new DAGameTests.Test("reactor_monitor_safety", DAGameTests.AIR_9x5x9, 200, ReactorMonitorGameTests::safety),
-                new DAGameTests.Test("reactor_monitor_real_core", DAGameTests.AIR_5x4x5, 200, ReactorMonitorGameTests::realCore));
+                new DAGameTests.Test("reactor_monitor_real_core", DAGameTests.AIR_5x4x5, 200, ReactorMonitorGameTests::realCore),
+                new DAGameTests.Test("reactor_monitor_alerts_no_cooldown", DAGameTests.AIR_5x4x5, 20, ReactorMonitorGameTests::alertsNoCooldown));
     }
 
     /** A mock reactor: every number settable, counts Shutdown presses. */
@@ -68,6 +70,20 @@ public final class ReactorMonitorGameTests {
         TileCoreMonitor mon = h.getBlockEntity(at, TileCoreMonitor.class);
         mon.linkScreen(gp, p);
         return mon;
+    }
+
+    /** #650: a Monitor's reactor alarms keep the margin but have no 30 s wait; its core and Rift alarms keep it. */
+    static void alertsNoCooldown(GameTestHelper h) {
+        h.setBlock(new BlockPos(2, 1, 2), DAContent.CORE_MONITOR.get());
+        MonitorAlerts al = h.getBlockEntity(new BlockPos(2, 1, 2), TileCoreMonitor.class).alerting;
+        for (Alerts.Edge e : new Alerts.Edge[] {al.fieldEdge, al.tempEdge, al.fuelEdge, al.critEdge})
+            same(h, e.cooldown(), 0L, "a reactor alarm's cool-down");
+        for (Alerts.Edge e : new Alerts.Edge[] {al.lowEdge, al.stabEdge, al.offEdge, al.flowEdge, al.offlineEdge, al.sourceEdge})
+            same(h, e.cooldown(), Alerts.COOLDOWN_TICKS, "a core or Rift alarm's cool-down");
+        h.assertTrue(al.fieldEdge != al.lowEdge, "a reactor's field has its own edge");
+        al.resetRift();
+        same(h, al.flowEdge.cooldown(), Alerts.COOLDOWN_TICKS, "a new Rift channel's edges");
+        h.succeed();
     }
 
     static void readsMock(GameTestHelper h) {

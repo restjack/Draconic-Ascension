@@ -124,7 +124,7 @@ public final class Alerts {
 
     /** #650: how far past the alarm level a value must come back before the alert can go out again, in percent points. */
     public static final int MARGIN_PCT = 2;
-    /** #650: the shortest time between two alerts of one condition: 30 seconds, in ticks. */
+    /** #650: the shortest time between two alerts of one condition: 30 seconds, in ticks. Reactor alarms have none. */
     public static final long COOLDOWN_TICKS = 30 * 20;
 
     /** #650: is {@code value} back above {@code level} by the margin ("bad below" alarms)? */
@@ -140,12 +140,35 @@ public final class Alerts {
     /**
      * One watched condition ("below the alarm level", "a stabilizer is missing"). {@link #check} returns true once,
      * when the condition turns bad; never on the first check (the block just loaded). #650: it goes out again only after
-     * the value was clear of the level by a margin (a value hovering at the level alerts once) and at least
-     * {@link #COOLDOWN_TICKS} after the last one. Not saved: after a load the first check only learns the state.
+     * the value was clear of the level by a margin (a value hovering at the level alerts once) and at least its
+     * cool-down after the last one: {@link #COOLDOWN_TICKS} for a plain {@code new Edge()}, none for a
+     * {@link #reactor()} edge (a reactor that recovers past the margin and turns bad again alerts again at once).
+     * Not saved: after a load the first check only learns the state.
      */
     public static final class Edge {
+        private final long cooldown;
         private boolean primed, armed;
         private long lastFire = Long.MIN_VALUE;
+
+        /** An edge with the usual 30 second cool-down ({@link #COOLDOWN_TICKS}): cores, tanks, Wards, Rift channels. */
+        public Edge() {
+            this(COOLDOWN_TICKS);
+        }
+
+        /** An edge with its own cool-down in ticks (0: none, only the margin). */
+        public Edge(long cooldownTicks) {
+            this.cooldown = Math.max(0, cooldownTicks);
+        }
+
+        /** #650: a reactor alarm's edge: the margin, but no cool-down (a reactor turning bad again is never held back). */
+        public static Edge reactor() {
+            return new Edge(0);
+        }
+
+        /** The shortest time between two alerts of this edge, in ticks. */
+        public long cooldown() {
+            return cooldown;
+        }
 
         /** A yes / no condition: clear as soon as it is not bad. {@code now}: the game time. */
         public boolean check(boolean bad, long now) {
@@ -162,7 +185,7 @@ public final class Alerts {
                 armed = !bad;
                 return false;
             }
-            if (bad && armed && (lastFire == Long.MIN_VALUE || now - lastFire >= COOLDOWN_TICKS || now < lastFire)) {
+            if (bad && armed && (lastFire == Long.MIN_VALUE || now - lastFire >= cooldown || now < lastFire)) {
                 armed = false;
                 lastFire = now;
                 return true;

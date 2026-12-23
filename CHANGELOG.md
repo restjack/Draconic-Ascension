@@ -125,7 +125,8 @@ moved here from the README (#475) as they were written there, without the Added 
   else, and Jade shows them on the core while they are set (#649).
 - Alerts (Monitor, Rift Tank, Ward Crystal) no longer repeat when a value hovers at the alarm level: an alert goes out
   again only after the value was 2 points (or 2% of the scale) past the level, and at most once every 30 seconds per
-  alarm (#650).
+  alarm. Reactor alarms on the Monitor (field, temperature, fuel, about to explode) keep the 2 point margin but have no
+  30 second wait: a reactor that recovers and turns bad again alerts again at once (#650).
 - Crystal Weave: holding a Crystal Binder no longer shows the thread targets and link channels of crystals you may
   not see (another team's); those crystals show plain beams and no threads, as the screen and Jade already did (#659).
 - Crystal Quarry: with access set to Owner only, the Quarry Remote's reading of an unloaded quarry and its map marks

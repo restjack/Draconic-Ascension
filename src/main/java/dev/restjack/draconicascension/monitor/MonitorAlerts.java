@@ -17,12 +17,16 @@ import java.util.Set;
  */
 final class MonitorAlerts {
     private final TileCoreMonitor tile;
-    /** The fill level (every kind; a reactor's field), a core's stabilizers and its being off. */
+    /** The fill level (cores, Compact Cores, Rift channels), a core's stabilizers and its being off. */
     final Alerts.Edge lowEdge = new Alerts.Edge(), stabEdge = new Alerts.Edge(), offEdge = new Alerts.Edge();
     /** Rift alarms; new ones for a new channel ({@link #resetRift}). */
     Alerts.Edge flowEdge = new Alerts.Edge(), offlineEdge = new Alerts.Edge(), sourceEdge = new Alerts.Edge();
-    /** #15: reactor alarm edges (temperature, fuel, about to explode; the field uses lowEdge) and the safety's own edge. */
-    final Alerts.Edge tempEdge = new Alerts.Edge(), fuelEdge = new Alerts.Edge(), critEdge = new Alerts.Edge();
+    /**
+     * #15: reactor alarm edges (field, temperature, fuel, about to explode) and the safety's own edge. #650: reactor
+     * edges keep the margin but have no 30 second cool-down, so a reactor turning bad again always alerts at once.
+     */
+    final Alerts.Edge fieldEdge = Alerts.Edge.reactor(), tempEdge = Alerts.Edge.reactor(), fuelEdge = Alerts.Edge.reactor(),
+            critEdge = Alerts.Edge.reactor();
     boolean safetyWas;
     /** Member keys at the last check (null: none yet since a load or a new channel, so nobody "joined"). */
     Set<String> lastMembers;

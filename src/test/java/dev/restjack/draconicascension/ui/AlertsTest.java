@@ -81,6 +81,28 @@ class AlertsTest {
     }
 
     @Test
+    void reactorEdgeHasMarginButNoCoolDown() {
+        // #650: a reactor field alarm at 20%; it recovers to 23% (past the 2 point margin) and drops again 5 s later
+        Alerts.Edge r = Alerts.Edge.reactor();
+        assertEquals(0, r.cooldown());
+        assertFalse(r.check(false, true, 0), "loaded at 30%");
+        assertTrue(r.check(true, false, 20), "dropped to 19%");
+        assertFalse(r.check(false, false, 40), "back at 21%: inside the margin, not re-armed");
+        assertFalse(r.check(true, false, 60), "19% again: still one alert");
+        assertFalse(r.check(false, Alerts.clearAbove(23, 20, Alerts.MARGIN_PCT), 80), "23%: past the margin");
+        assertTrue(r.check(true, false, 180), "bad again 5 s later: alerts at once, no 30 s wait");
+        // the same story on a plain edge (core, tank, Ward, Rift) waits out the 30 s
+        Alerts.Edge c = new Alerts.Edge();
+        assertEquals(Alerts.COOLDOWN_TICKS, c.cooldown());
+        assertFalse(c.check(false, true, 0));
+        assertTrue(c.check(true, false, 20));
+        assertFalse(c.check(false, true, 80));
+        assertFalse(c.check(true, false, 180), "within 30 s of the last alert");
+        assertTrue(c.check(true, false, 20 + Alerts.COOLDOWN_TICKS), "goes out once the 30 s are over");
+        assertEquals(0, new Alerts.Edge(-5).cooldown(), "a negative cool-down counts as none");
+    }
+
+    @Test
     void wordsAreInTheLangFile() throws IOException, IllegalAccessException {
         String lang = Files.readString(LANG);
         for (Alerts.Channel c : Alerts.Channel.values()) {
