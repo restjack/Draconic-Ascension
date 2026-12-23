@@ -785,7 +785,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     private void alert(ServerLevel sl, TankChannels.Channel ch) {
         if (!ch.alertOn || ch.alertTo == null) return;
         int pct = TankLogic.percent(ch.store.used(), ch.store.total());
-        if (!ch.edge.check(TankLogic.alertBad(ch.alertAbove, ch.alertPct, pct))) return;
+        if (!ch.edge.check(TankLogic.alertBad(ch.alertAbove, ch.alertPct, pct), TankLogic.alertClear(ch.alertAbove, ch.alertPct, pct), sl.getGameTime())) return;
         AlertSender.send(sl.getServer(), ch.alertTo, Alerts.DEFAULT, getBlockState().getBlock().getName(),
                 Component.translatable("msg.draconicascension.rift_tank.alert_at", channelName()),
                 Component.translatable(ch.alertAbove ? "msg.draconicascension.rift_tank.alert_above" : "msg.draconicascension.rift_tank.alert_below",

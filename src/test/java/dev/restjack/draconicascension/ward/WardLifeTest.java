@@ -15,20 +15,25 @@ class WardLifeTest {
     @Test
     void foodItemsThatFit() {
         assertEquals(10, WardLife.foodItemsThatFit(0, 640, 6, 10));
-        assertEquals(1, WardLife.foodItemsThatFit(637, 640, 6, 10)); // one more item while any room is left
+        assertEquals(0, WardLife.foodItemsThatFit(637, 640, 6, 10)); // #662: whole items only, never one for less
+        assertEquals(1, WardLife.foodItemsThatFit(634, 640, 6, 10));
         assertEquals(0, WardLife.foodItemsThatFit(640, 640, 6, 10));
         assertEquals(0, WardLife.foodItemsThatFit(0, 640, 0, 10)); // not food
     }
 
     @Test
-    void feedingCostsOpPerPoint() {
-        assertEquals(6, WardLife.feed(14, 100, 1_000_000, 20_000)); // tops up to 20
-        assertEquals(3, WardLife.feed(14, 3, 1_000_000, 20_000)); // limited by the store
-        assertEquals(2, WardLife.feed(14, 100, 40_000, 20_000)); // limited by OP
-        assertEquals(0, WardLife.feed(20, 100, 1_000_000, 20_000)); // not hungry
-        assertEquals(6, WardLife.feed(14, 100, 0, 0)); // free when the config cost is 0
-        assertEquals(3F, WardLife.saturationShare(12F, 40, 10), 1e-6);
-        assertEquals(0F, WardLife.saturationShare(12F, 0, 10), 1e-6);
+    void eatsTheBiggestFoodThatFits() {
+        int[] store = {5, 8, 1}; // bread, steak, kelp
+        assertEquals(1, WardLife.eatPick(10, store, 1_000_000, 20_000)); // 10 missing: the steak
+        assertEquals(0, WardLife.eatPick(14, store, 1_000_000, 20_000)); // 6 missing: the bread
+        assertEquals(2, WardLife.eatPick(18, store, 1_000_000, 20_000)); // 2 missing: the kelp
+        assertEquals(-1, WardLife.eatPick(20, store, 1_000_000, 20_000)); // not hungry
+        assertEquals(0, WardLife.eatPick(14, store, 100_000, 20_000)); // 5 points paid: not the steak
+        assertEquals(-1, WardLife.eatPick(14, store, 19_999, 20_000)); // nothing paid
+        assertEquals(1, WardLife.eatPick(10, store, 0, 0)); // free when the config cost is 0
+        assertEquals(0, WardLife.eatPick(16, new int[]{5, 8}, 0, 0)); // 4 missing, none fits, can't heal: the smallest
+        assertEquals(-1, WardLife.eatPick(18, new int[]{5, 8}, 0, 0)); // at 18 it heals: wait
+        assertEquals(1, WardLife.eatPick(10, new int[]{0, 8}, 0, 0)); // an empty entry is skipped
     }
 
     @Test

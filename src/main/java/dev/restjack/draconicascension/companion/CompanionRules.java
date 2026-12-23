@@ -621,4 +621,38 @@ public final class CompanionRules {
     public static boolean dyeChanges(int current, int used, boolean wash) {
         return dyeAfter(used, wash) != clampDye(current);
     }
+
+    // ---- sounds (#613 polish) ----
+
+    /**
+     * The companion's own sound events (sounds.json), all pointing at vanilla amethyst sounds with their own volume and
+     * pitch. {@code CompanionSounds} registers exactly these; {@code CompanionSoundsTest} checks each has a sounds.json
+     * entry and a subtitle.
+     */
+    public static final String[] SOUND_NAMES = {
+            "entity.crystal_companion.ambient", "entity.crystal_companion.hurt", "entity.crystal_companion.death",
+            "entity.crystal_companion.shatter", "entity.crystal_companion.step", "entity.crystal_companion.place",
+            "entity.crystal_companion.pick_up", "entity.crystal_companion.eat", "entity.crystal_companion.role",
+            "entity.crystal_companion.arrive", "entity.crystal_companion.last_stand", "entity.crystal_companion.farm",
+            "entity.crystal_companion.collect", "item.companion_whistle.use", "item.companion_core.seed",
+            "block.companion_charger.insert", "block.companion_charger.remove", "block.companion_charger.upgrade",
+            "block.companion_charger.regrown", "block.companion_charger.upgraded",
+    };
+
+    /** The pitch step per tier: a bigger tier sounds deeper (Draconium 1, Chaos 0.79). */
+    public static final float TIER_PITCH_STEP = 0.07F;
+    /** Ticks between two of a worker's farm or collect sounds (the work itself is not slowed). */
+    public static final int WORK_SOUND_GAP = 40;
+    /** The least ticks between two ambient sounds (vanilla mobs: 80); a random wait follows on top. */
+    public static final int AMBIENT_INTERVAL = 400;
+
+    /** The pitch factor for {@code tier}: 1 for Draconium, lower for each tier up. */
+    public static float tierPitch(int tier) {
+        return 1.0F - TIER_PITCH_STEP * clampTier(tier);
+    }
+
+    /** True when a worker may play its farm or collect sound at {@code now} after the last one at {@code last}. */
+    public static boolean workSoundDue(long now, long last) {
+        return now - last >= WORK_SOUND_GAP;
+    }
 }

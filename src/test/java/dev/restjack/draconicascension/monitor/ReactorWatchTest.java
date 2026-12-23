@@ -186,4 +186,22 @@ class ReactorWatchTest {
         assertEquals(35, ReactorWatch.fieldLevelOnLink(35, false), "a level the player set is kept");
         assertEquals("6,512 C", ReactorWatch.temp(6512.4));
     }
+
+    @Test
+    void clearNeedsTheMargin() {
+        // #650: field alarm 20%, heat 8000 C, fuel 80%; the margin is 2 points (200 C for the heat)
+        Mock m = new Mock(); // running, field 50%, fuel 25%
+        m.field = 21;
+        m.maxField = 100;
+        assertFalse(ReactorWatch.clear(ReactorWatch.Alarm.FIELD, read(m), 20, 8000, 80), "21% is not 2 points above 20%");
+        m.field = 22;
+        assertTrue(ReactorWatch.clear(ReactorWatch.Alarm.FIELD, read(m), 20, 8000, 80));
+        m.temp = 7900;
+        assertFalse(ReactorWatch.clear(ReactorWatch.Alarm.TEMP, read(m), 20, 8000, 80), "100 C under is not enough");
+        m.temp = 7800;
+        assertTrue(ReactorWatch.clear(ReactorWatch.Alarm.TEMP, read(m), 20, 8000, 80));
+        assertTrue(ReactorWatch.clear(ReactorWatch.Alarm.FUEL, read(m), 20, 8000, 80), "25% is far below 80%");
+        assertTrue(ReactorWatch.clear(ReactorWatch.Alarm.FUEL, read(m), 20, 8000, 0), "off is clear");
+        assertTrue(ReactorWatch.clear(ReactorWatch.Alarm.CRITICAL, read(m), 20, 8000, 80));
+    }
 }

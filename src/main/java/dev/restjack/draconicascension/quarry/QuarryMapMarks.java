@@ -114,8 +114,15 @@ public final class QuarryMapMarks {
         return new int[][]{{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}};
     }
 
-    /** One quarry on the server's board: its mark, owner and whether its Show on map switch is on. */
-    public record Entry(Mark mark, @Nullable UUID owner, boolean shown) {}
+    /**
+     * One quarry on the server's board: its mark, owner, whether its Show on map switch is on, and (#634) its access
+     * level ({@link QuarryAccess}): Owner only keeps the mark off teammates' maps too.
+     */
+    public record Entry(Mark mark, @Nullable UUID owner, boolean shown, int access) {
+        public Entry(Mark mark, @Nullable UUID owner, boolean shown) {
+            this(mark, owner, shown, QuarryAccess.DEFAULT);
+        }
+    }
 
     /** What one player gets: the shown quarries they may see ({@code may}: owner or team), sorted, at most {@link #MAX}. */
     public static List<Mark> visible(Collection<Entry> board, Predicate<@Nullable UUID> may) {

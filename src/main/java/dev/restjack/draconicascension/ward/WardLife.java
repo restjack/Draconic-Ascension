@@ -25,22 +25,38 @@ public final class WardLife {
         return perTier * (tier + 1);
     }
 
-    /** How many of {@code count} food items with {@code nutrition} each fit into the store (at least one if any room is left). */
+    /** #662: at most this many stacks of food in one crystal (as many as a double chest), whatever the points left. */
+    public static final int FOOD_STACKS = 54;
+    /** #662: below this food level a player no longer heals by hunger, so a food bigger than the gap is eaten anyway. */
+    public static final int HEAL_LEVEL = 18;
+
+    /**
+     * #662: how many of {@code count} food items with {@code nutrition} each fit into the store: whole items only, so an
+     * item is never taken for less than it is worth.
+     */
     public static int foodItemsThatFit(int stored, int capacity, int nutrition, int count) {
         if (nutrition <= 0 || count <= 0 || stored >= capacity) return 0;
-        return Math.min(count, Math.max(1, (capacity - stored) / nutrition));
+        return Math.min(count, (capacity - stored) / nutrition);
     }
 
-    /** Points to give a player at {@code foodLevel} (0..20): what is missing, limited by the store and by the OP to pay for it. */
-    public static int feed(int foodLevel, int stored, long energy, long opPerPoint) {
-        int want = Math.min(Math.max(0, FULL_BAR - foodLevel), stored);
-        if (opPerPoint > 0) want = (int) Math.min(want, energy / opPerPoint);
-        return Math.max(0, want);
-    }
-
-    /** Saturation that goes with {@code points} taken out of a store holding {@code stored} points and {@code saturation}. */
-    public static float saturationShare(float saturation, int stored, int points) {
-        return stored <= 0 ? 0 : saturation * points / stored;
+    /**
+     * #662: which stored food a player at {@code foodLevel} (0..20) eats next, as an index into {@code nutrition} (one
+     * entry per stored stack, 0 for an empty one), or -1 for none. The biggest one that fits in what is missing; when none
+     * fits and the player is below {@link #HEAL_LEVEL}, the smallest one. Only foods the OP can pay for (all points of
+     * the item at {@code opPerPoint} each; a cost of 0 is free).
+     */
+    public static int eatPick(int foodLevel, int[] nutrition, long energy, long opPerPoint) {
+        int missing = FULL_BAR - foodLevel;
+        if (missing <= 0) return -1;
+        int best = -1, small = -1;
+        for (int i = 0; i < nutrition.length; i++) {
+            int n = nutrition[i];
+            if (n <= 0 || opPerPoint > 0 && energy / opPerPoint < n) continue;
+            if (n <= missing && (best < 0 || n > nutrition[best])) best = i;
+            if (small < 0 || n < nutrition[small]) small = i;
+        }
+        if (best >= 0) return best;
+        return foodLevel < HEAL_LEVEL ? small : -1;
     }
 
     /** Oxygen: refill a player whose air is below max, if the crystal can pay this tick. */
@@ -69,7 +85,10 @@ public final class WardLife {
 
     // ------------------------------------------------------------------ old Field Crystals (#110 migration)
 
-    /** Points of one cooked beef and one dried kelp: an old Field Crystal's stored food comes back as these items. */
+    /**
+     * Points of one cooked beef and one dried kelp: an old Field Crystal's stored food comes back as these items, and so
+     * does the food of a Ward Crystal saved before #662 (it kept points, not items).
+     */
     public static final int BEEF_POINTS = 8, KELP_POINTS = 1;
 
     /**

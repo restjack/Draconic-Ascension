@@ -97,5 +97,231 @@
         "type": "event"
       }
     ]
+  },
+  "entity.crystal_companion.ambient": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.crystal_companion.hurt": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:block.amethyst_cluster.hit",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "entity.crystal_companion.death": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.death",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.crystal_companion.shatter": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.shatter",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.crystal_companion.step": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.step",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.crystal_companion.place": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.place",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "entity.crystal_companion.pick_up": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.pick_up",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.crystal_companion.eat": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.eat",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.crystal_companion.role": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.role",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "entity.crystal_companion.arrive": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.arrive",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "entity.crystal_companion.last_stand": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.last_stand",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.crystal_companion.farm": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.farm",
+    "sounds": [
+      {
+        "name": "minecraft:block.medium_amethyst_bud.place",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.crystal_companion.collect": {
+    "subtitle": "subtitles.draconicascension.entity.crystal_companion.collect",
+    "sounds": [
+      {
+        "name": "minecraft:block.small_amethyst_bud.place",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "item.companion_whistle.use": {
+    "subtitle": "subtitles.draconicascension.item.companion_whistle.use",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.8
+      }
+    ]
+  },
+  "item.companion_core.seed": {
+    "subtitle": "subtitles.draconicascension.item.companion_core.seed",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "block.companion_charger.insert": {
+    "subtitle": "subtitles.draconicascension.block.companion_charger.insert",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.place",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "block.companion_charger.remove": {
+    "subtitle": "subtitles.draconicascension.block.companion_charger.remove",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "block.companion_charger.upgrade": {
+    "subtitle": "subtitles.draconicascension.block.companion_charger.upgrade",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "block.companion_charger.regrown": {
+    "subtitle": "subtitles.draconicascension.block.companion_charger.regrown",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "block.companion_charger.upgraded": {
+    "subtitle": "subtitles.draconicascension.block.companion_charger.upgraded",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
   }
 }

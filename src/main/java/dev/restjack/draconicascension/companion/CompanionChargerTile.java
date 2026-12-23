@@ -215,7 +215,7 @@ public class CompanionChargerTile extends TileBCore {
         setChanged();
         sl.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.5, at.z, 30, 0.3, 0.5, 0.3, 0.08);
         sl.sendParticles(ParticleTypes.GLOW, at.x, at.y + 0.5, at.z, 15, 0.4, 0.4, 0.4, 0.05);
-        sl.playSound(null, top, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.2F, 0.9F);
+        sl.playSound(null, top, CompanionSounds.CHARGER_REGROWN.get(), SoundSource.BLOCKS, 1.2F, CompanionRules.tierPitch(out.tier()));
         sl.playSound(null, top, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.8F, 1.5F);
         // part 6: the milestones for its owner: a regrowth, and the tier it reached
         UUID owner = out.owner().orElse(null);
@@ -223,7 +223,8 @@ public class CompanionChargerTile extends TileBCore {
         CompanionAdvancements.tier(sl.getServer(), owner, out.tier());
         if (upgraded) {
             sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.x, at.y + 0.6, at.z, 30, 0.4, 0.6, 0.4, 0.2);
-            sl.playSound(null, top, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.8F, 1.2F);
+            sl.playSound(null, top, CompanionSounds.CHARGER_UPGRADED.get(), SoundSource.BLOCKS, 1.0F, CompanionRules.tierPitch(out.tier()));
+            sl.playSound(null, top, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.5F, 1.2F);
         }
     }
 
@@ -298,7 +299,7 @@ public class CompanionChargerTile extends TileBCore {
         progress = 0;
         stack.shrink(1); // always, also in creative: one companion, one holder
         setChanged();
-        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, worldPosition, CompanionSounds.CHARGER_INSERT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         if (CompanionLoop.SEED.equals(k)) {
             status = Status.GROWING;
             long cost = CompanionRules.regrowEnergy(CompanionConfig.regrowEnergy(), data.tier());
@@ -344,7 +345,7 @@ public class CompanionChargerTile extends TileBCore {
         Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.companion_charger.upgrading",
                 Component.translatable("tooltip.draconicascension.crystal_companion.tier." + CompanionRules.tierName(target)),
                 NumberFormat.shortNum(cost), NumberFormat.duration(CompanionConfig.regrowSeconds()));
-        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 1.4F);
+        level.playSound(null, worldPosition, CompanionSounds.CHARGER_UPGRADE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
     }
 
@@ -368,7 +369,7 @@ public class CompanionChargerTile extends TileBCore {
         setChanged();
         if (!player.getInventory().add(s)) player.drop(s, false);
         if (!m.isEmpty() && !player.getInventory().add(m)) player.drop(m, false);
-        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, worldPosition, CompanionSounds.CHARGER_REMOVE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     /** The right-click line: what it is doing. */

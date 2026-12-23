@@ -1482,6 +1482,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         int lv = QuarryAccess.load(level);
         dev.restjack.draconicascension.ManagedBytes.set(access, lv);
         setChanged();
+        if (this.level instanceof ServerLevel sl) toBoard(sl); // #634: the offline reading and the map follow the new level at once
         return ok("access", Component.translatable("screen.draconicascension.quarry.access." + QuarryAccess.KEYS[lv]));
     }
 
@@ -5340,7 +5341,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     static final int BOARD_TICKS = 200;
 
     /** The last readout of each quarry (server, not saved), with when and whose: what a remote shows of an unloaded quarry. */
-    public record Seen(QuarryInfo.Readout readout, long at, @Nullable UUID owner) {}
+    /** #634: {@code access} is the quarry's access level then, for the offline Remote reading. */
+    public record Seen(QuarryInfo.Readout readout, long at, @Nullable UUID owner, int access) {}
 
     private static final Map<String, Seen> BOARD = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -5358,19 +5360,25 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return Map.copyOf(BOARD);
     }
 
+    /** #634 test hook: puts (or with null removes) a board reading, as an unloaded quarry leaves one. */
+    static void seenForTest(String dim, BlockPos pos, @Nullable Seen s) {
+        if (s == null) BOARD.remove(boardKey(dim, pos));
+        else BOARD.put(boardKey(dim, pos), s);
+    }
+
     public static void clearBoard() {
         BOARD.clear();
         QuarryMapNet.clear(); // #583
     }
 
     void toBoard(ServerLevel sl) {
-        BOARD.put(boardKey(sl.dimension().identifier().toString(), worldPosition), new Seen(readout(true), System.currentTimeMillis(), owner.get()));
+        BOARD.put(boardKey(sl.dimension().identifier().toString(), worldPosition), new Seen(readout(true), System.currentTimeMillis(), owner.get(), access.get()));
         mapEntry(sl);
     }
 
     /** #583: this quarry's entry in the map list. */
     private void mapEntry(ServerLevel sl) {
-        QuarryMapNet.put(new QuarryMapMarks.Entry(mapMark(sl), owner.get(), showOnMap.get()));
+        QuarryMapNet.put(new QuarryMapMarks.Entry(mapMark(sl), owner.get(), showOnMap.get(), access.get()));
     }
 
     /** #583: this quarry on the map: the running job's area, or the finished job's while it shows as done. */

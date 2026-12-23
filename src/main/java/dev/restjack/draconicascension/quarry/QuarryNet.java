@@ -104,7 +104,8 @@ public final class QuarryNet {
         QuarryTile.Seen seen = QuarryTile.seen(link.dim(), link.pos());
         if (seen == null) return java.util.Optional.empty();
         QuarryInfo.Readout r = seen.readout().aged(Math.max(1, (System.currentTimeMillis() - seen.at()) / 1000));
-        return java.util.Optional.of(TeamAccess.mayEdit(seen.owner(), player) ? r : r.limited());
+        // #634: the same rule as the live reading (mayUse): the access level, so Owner only keeps teammates to the state
+        return java.util.Optional.of(QuarryAccess.allows(TeamAccess.who(seen.owner(), player), seen.access()) ? r : r.limited());
     }
 
     /** The Quarry Remote in the main hand, else the off hand; null when neither. */

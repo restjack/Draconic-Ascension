@@ -33,7 +33,8 @@ public final class WeaveThreadGameTests {
                 new DAGameTests.Test("weave_thread_broken_fixed", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::brokenFixed),
                 new DAGameTests.Test("weave_thread_old_wireless_card", DAGameTests.AIR_5x4x5, 100, WeaveThreadGameTests::oldWirelessCard),
                 new DAGameTests.Test("weave_thread_scroll", DAGameTests.AIR_9x5x9, 20, WeaveThreadGameTests::scroll),
-                new DAGameTests.Test("weave_thread_ward_later", DAGameTests.AIR_32x4x32, 300, WeaveThreadGameTests::wardLater));
+                new DAGameTests.Test("weave_thread_ward_later", DAGameTests.AIR_32x4x32, 300, WeaveThreadGameTests::wardLater),
+                new DAGameTests.Test("weave_strands_hidden_from_strangers", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::strandsHidden));
     }
 
     private static void click(GameTestHelper h, WeaveTile io, ServerPlayer p, BlockPos rel, Direction face) {
@@ -260,5 +261,45 @@ public final class WeaveThreadGameTests {
                     h.assertTrue(!io.statusLine().key().equals(WeaveLogic.SUM + "protected"), "status line no longer protected");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * #659: an I/O with a chest thread, linked to a second I/O, both owned by one player. The Binder data sent to the
+     * owner holds the link and the thread; a player from another team gets neither (plain crystals, no targets).
+     */
+    static void strandsHidden(GameTestHelper h) {
+        BlockPos ioAt = new BlockPos(2, 1, 2), chest = new BlockPos(4, 1, 2);
+        WeaveTile io = WeaveGameTests.place(h, true, 0, ioAt);
+        WeaveTile other = WeaveGameTests.place(h, true, 0, new BlockPos(2, 1, 6));
+        h.setBlock(chest, Blocks.CHEST);
+        ServerPlayer owner = WeaveGameTests.player(h), stranger = WeaveGameTests.player(h);
+        io.test().binderForTest(owner, h.absolutePos(chest), Direction.UP, null);
+        h.assertTrue(io.threadCount() == 1, "thread made");
+        io.test().ownerForTest(owner.getUUID());
+        other.test().ownerForTest(owner.getUUID());
+        io.test().linkForTest(other);
+        BlockPos at = h.absolutePos(ioAt), to = h.absolutePos(new BlockPos(2, 1, 6));
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    com.google.gson.JsonObject o = WeaveStrands.near(h.getLevel(), at, owner);
+                    h.assertTrue(rows(o.getAsJsonArray("t"), at) == 1, "the owner gets the thread");
+                    h.assertTrue(rows(o.getAsJsonArray("l"), at) + rows(o.getAsJsonArray("l"), to) == 1, "the owner gets the link");
+                })
+                .thenExecute(() -> {
+                    com.google.gson.JsonObject o = WeaveStrands.near(h.getLevel(), at, stranger);
+                    h.assertTrue(rows(o.getAsJsonArray("t"), at) == 0, "another team gets no thread targets");
+                    h.assertTrue(rows(o.getAsJsonArray("l"), at) + rows(o.getAsJsonArray("l"), to) == 0, "another team gets no link layout");
+                })
+                .thenSucceed();
+    }
+
+    /** Rows (other tests' crystals may be in range too) that start at {@code p}. */
+    private static int rows(com.google.gson.JsonArray a, BlockPos p) {
+        int n = 0;
+        for (var e : a) {
+            com.google.gson.JsonArray r = e.getAsJsonArray();
+            if (r.get(0).getAsInt() == p.getX() && r.get(1).getAsInt() == p.getY() && r.get(2).getAsInt() == p.getZ()) n++;
+        }
+        return n;
     }
 }

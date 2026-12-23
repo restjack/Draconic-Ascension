@@ -125,10 +125,24 @@ public class DAJei implements IModPlugin {
             if (dev.restjack.draconicascension.laserdrill.LaserModuleFit.quarryTakes(family)
                     && dev.restjack.draconicascension.quarry.QuarryConfig.featureOn()) {
                 var lines = new java.util.ArrayList<Component>();
-                lines.add(Component.translatable(JeiInfo.KEY + family));
+                lines.add(info(family));
                 for (String k : dev.restjack.draconicascension.laserdrill.LaserModuleFit.keys(family, true)) lines.add(Component.translatable(k));
                 registration.addIngredientInfo(item, lines.toArray(Component[]::new));
-            } else registration.addIngredientInfo(item, Component.translatable(JeiInfo.KEY + family));
+            } else registration.addIngredientInfo(item, info(family));
         }
+    }
+
+    /**
+     * An item family's Information page. #645: the Rift Link and Tank Link pages say the server's reach and power rules
+     * (JEI builds its pages after joining, when the server's config has arrived).
+     */
+    private static Component info(String family) {
+        var x = dev.restjack.draconicascension.laserdrill.LaserDrillConfig.extras();
+        return switch (family) {
+            case "laser_rift_link" -> dev.restjack.draconicascension.laserdrill.LaserLinkLine.jeiRiftLink(x,
+                    dev.restjack.draconicascension.laserdrill.LaserDrillConfig.moduleCosts());
+            case "laser_tank_link" -> dev.restjack.draconicascension.laserdrill.LaserLinkLine.jeiTankLink(x);
+            default -> Component.translatable(JeiInfo.KEY + family);
+        };
     }
 }

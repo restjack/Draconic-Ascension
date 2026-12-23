@@ -52,6 +52,12 @@ moved here from the README (#475) as they were written there, without the Added 
   advancements for the first companion, its first harvest, the first regrowth, each tier and the first last stand.
   Jade marks an old copy. Ops get `/da companion list`, `clear` and `adopt` to sort out lost or restored companions
   (#613).
+- **Crystal Companion** sounds: the companion now has its own sounds, all made from vanilla amethyst sounds: a soft
+  chime now and then, crystal hits when hurt, an amethyst shatter when it dies, light crystal footsteps, and its own
+  sounds for being let out, picked up, fed, given a role, called by the whistle and its last stand. A bigger tier
+  sounds deeper. The Companion Charger, the whistle and the core-to-seed ritual have their own sounds too, and a
+  Farmer or Collector at work plays one quiet amethyst tick at most every 2 seconds (no more pick-up sound per item).
+  Every sound has a subtitle (#613).
 - Crystal Weave: a Weave Relay or Weave I/O placed on a bottom slab, a path, farmland, snow layers or a carpet now sits
   on it instead of floating above it; the diamond, the jewels and the link beams move down with it. Full blocks, top
   slabs and stairs look as before, and the Weave Tap is unchanged (#668).
@@ -64,8 +70,41 @@ moved here from the README (#475) as they were written there, without the Added 
   gives redstone while it mines (Running), and a signal on Pause pauses it. A port only reaches the block itself. Jade
   on the block shows "Woven: linked to" the Relay. Breaking either end drops the link on both (#669).
 
+### Changed
+
+- Ward Crystal: the food store now keeps the food you put in and gives back exactly those items when the crystal is
+  broken (it used to turn everything into cooked beef and dried kelp). It holds up to 54 stacks within its food points,
+  takes only whole items that fit (an item too big for the room left is refused, not eaten for less), and feeds
+  players whole items, the biggest that fits what they are missing. Food stored before this update comes back once as
+  cooked beef and dried kelp, as before (#662).
+- Ward Crystal: sneak + right-click with an empty hand now asks first ("Sneak-click again within 3 s to reset this
+  Ward"); only a second sneak-click within 3 seconds resets the crystal (#665).
+
 ### Fixed
 
+- Laser Drill config update: a Rift Link range a server owner had set by hand (any number of 0 or more, which used to
+  mean "this dimension only") now keeps that tier in its own dimension, and a tier with `linkVaultAnywhere = false`
+  keeps its old Rift Vault distance (Drake 64 stays 64) (#640, #641).
+- The Laser Drill's Rift Link costs no extra power per block while its container is out of reach (in a dimension the
+  drill can't reach, or past a server's distance limit); its drops come to you then anyway (#642).
+- The Rift Link module's tooltip and the Rift Link and Tank Link JEI pages show the server's reach and power settings,
+  not the defaults (#645).
+- Taking the capacitor out of a Fusion Conductor (or breaking the conductor) no longer deletes stored OP above the
+  smaller buffer: the conductor keeps it, takes no more in until it is below the size again, and crafts use it up.
+  Only the owner, their team or an operator can take the capacitor out (#647).
+- Monitor: switching a core off, its rate limits, flipping pylons, the reactor's "Shut down on alarm", a computer's
+  `setActive` and linking with the binder now need access to the core or reactor itself (its FTB Chunks claim, or a
+  Compact Core's owner), checked on every change. A stranger's panel placed against a screen keeps its own link and
+  owner (#648).
+- An Energy Core's rate limits set from a Monitor go away when that Monitor screen is broken or linked to something
+  else, and Jade shows them on the core while they are set (#649).
+- Alerts (Monitor, Rift Tank, Ward Crystal) no longer repeat when a value hovers at the alarm level: an alert goes out
+  again only after the value was 2 points (or 2% of the scale) past the level, and at most once every 30 seconds per
+  alarm (#650).
+- Crystal Weave: holding a Crystal Binder no longer shows the thread targets and link channels of crystals you may
+  not see (another team's); those crystals show plain beams and no threads, as the screen and Jade already did (#659).
+- Crystal Quarry: with access set to Owner only, the Quarry Remote's reading of an unloaded quarry and its map marks
+  are now hidden from teammates too; only the owner (or an op) sees them (#634).
 - Crystal Quarry: a quarry removed with `/setblock` or `/fill` now lets its chunks go at once, and a chunk ticket left
   from before a restart is dropped when no quarry stands there any more (#630).
 - Crystal Quarry: the Power cap and Auto-throttle now also hold back a Restore fill and the restore pass after a dig,

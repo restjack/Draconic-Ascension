@@ -239,4 +239,18 @@ class CoreMonitorLogicTest {
         assertEquals(-1, CoreMonitorLogic.eta(CoreMonitorLogic.WATCH_CORE, false, 100, 1000, 0), "not changing");
         assertEquals(-1, CoreMonitorLogic.eta(CoreMonitorLogic.WATCH_CORE, true, 100, 1000, 20), "unlimited");
     }
+
+    @Test
+    void riftClearNeedsTheMargin() {
+        // #650: store alarm 20%, flow alarm 1000 OP/t
+        var low = CoreMonitorLogic.RiftAlarm.LOW;
+        var flow = CoreMonitorLogic.RiftAlarm.FLOW;
+        assertFalse(CoreMonitorLogic.riftClear(low, ch(21, 100, 0, 1, 1, true), 20, 0, false, false));
+        assertTrue(CoreMonitorLogic.riftClear(low, ch(22, 100, 0, 1, 1, true), 20, 0, false, false));
+        assertFalse(CoreMonitorLogic.riftClear(flow, ch(0, 100, 1010, 1, 1, true), 20, 1000, false, false));
+        assertTrue(CoreMonitorLogic.riftClear(flow, ch(0, 100, 1020, 1, 1, true), 20, 1000, false, false));
+        assertTrue(CoreMonitorLogic.riftClear(flow, ch(0, 100, 0, 1, 1, true), 20, 0, false, false), "off is clear");
+        assertFalse(CoreMonitorLogic.riftClear(low, CoreMonitorLogic.Channel.NONE, 20, 0, false, false), "not seen: nothing known");
+        assertTrue(CoreMonitorLogic.riftClear(CoreMonitorLogic.RiftAlarm.OFFLINE, ch(0, 100, 0, 2, 2, true), 20, 0, true, false));
+    }
 }
