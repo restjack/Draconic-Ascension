@@ -8,6 +8,7 @@ import dev.restjack.draconicascension.quarry.QuarryInfo;
 import dev.restjack.draconicascension.quarry.QuarryInfoText;
 import dev.restjack.draconicascension.quarry.QuarryMath;
 import dev.restjack.draconicascension.quarry.QuarryPartBlock;
+import dev.restjack.draconicascension.quarry.QuarryPartTile;
 import dev.restjack.draconicascension.quarry.QuarryTierText;
 import dev.restjack.draconicascension.quarry.QuarryTile;
 import net.minecraft.ChatFormatting;
@@ -27,7 +28,8 @@ import snownee.jade.api.config.IPluginConfig;
 /**
  * Jade lines for the Crystal Quarry (#511): the controller's state in the screen's words, the job's chunk ("chunk 3 / 12")
  * and the layer it mines, items held for want of room, and the stored energy (after Jade's own energy line, which it
- * takes out). A casing or the crystal says whether it is part of a formed quarry. Part 5: the same lines as the Quarry
+ * takes out). A casing or the crystal says whether it is part of a formed quarry, and (#637) a formed one shows the
+ * controller's lines too, since the controller is hidden inside the build. Part 5: the same lines as the Quarry
  * Remote and the overlay ({@link QuarryInfoText#lines}): what it stopped at, job %, time left, power per tick and storage
  * fill, for the owner, their team and ops.
  */
@@ -40,6 +42,7 @@ final class DAJadeQuarry {
 
     static void register(IWailaCommonRegistration r) {
         r.registerBlockDataProvider(Data.INSTANCE, QuarryTile.class);
+        r.registerBlockDataProvider(Data.INSTANCE, QuarryPartTile.class); // #637: the formed controller's, on its casings and crystal
     }
 
     static void registerClient(IWailaClientRegistration r) {
@@ -52,7 +55,9 @@ final class DAJadeQuarry {
 
         @Override
         public void appendServerData(CompoundTag data, BlockAccessor accessor) {
-            if (!(accessor.getBlockEntity() instanceof QuarryTile t)) return;
+            QuarryTile t = accessor.getBlockEntity() instanceof QuarryTile q ? q
+                    : accessor.getBlockEntity() instanceof QuarryPartTile ? Quarries.formedOf(accessor.getLevel(), accessor.getPosition()) : null; // #637
+            if (t == null) return;
             CompoundTag c = new CompoundTag();
             c.putInt("st", t.state.get());
             if (t.jobOn.get()) {
@@ -89,6 +94,11 @@ final class DAJadeQuarry {
             tooltip.remove(JadeIds.UNIVERSAL_ENERGY_STORAGE); // the stored line below says it
             if (accessor.getBlock() instanceof QuarryControllerBlock b) // #603: the tier, from the block (no server data)
                 tooltip.add(Component.translatable("jade.draconicascension.quarry.controller.tier", tierWord(b.tier)).withStyle(ChatFormatting.GRAY));
+            lines(tooltip, t, accessor);
+        }
+
+        /** The controller's lines from its server data {@code t}: on the controller, and (#637) on a formed casing or crystal. */
+        static void lines(ITooltip tooltip, CompoundTag t, BlockAccessor accessor) {
             QuarryMath.State st = QuarryMath.State.of(t.getIntOr("st", 0));
             ChatFormatting colour = switch (QuarryMath.colour(st)) {
                 case 0 -> ChatFormatting.GREEN;
@@ -147,9 +157,14 @@ final class DAJadeQuarry {
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             QuarryTile c = Quarries.controllerNear(accessor.getLevel(), accessor.getPosition());
             boolean formed = c != null && c.isFormed();
-            if (formed) // #603: the tier in its colour (the controller is hidden inside the build)
+            if (formed) { // #603: the tier in its colour (the controller is hidden inside the build)
                 tooltip.add(Component.translatable("jade.draconicascension.quarry.part.formed_tier", tierWord(c.tier())).withStyle(ChatFormatting.GREEN));
-            else tooltip.add(Component.translatable("jade.draconicascension.quarry.part.loose").withStyle(ChatFormatting.GRAY));
+                CompoundTag t = accessor.getServerData().getCompoundOrEmpty(KEY); // #637: the controller's status, power and progress
+                if (!t.isEmpty()) {
+                    tooltip.remove(JadeIds.UNIVERSAL_ENERGY_STORAGE); // the stored line says it
+                    Tip.lines(tooltip, t, accessor);
+                }
+            } else tooltip.add(Component.translatable("jade.draconicascension.quarry.part.loose").withStyle(ChatFormatting.GRAY));
         }
 
         @Override

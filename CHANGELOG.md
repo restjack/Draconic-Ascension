@@ -55,6 +55,20 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Crystal Quarry: a quarry removed with `/setblock` or `/fill` now lets its chunks go at once, and a chunk ticket left
+  from before a restart is dropped when no quarry stands there any more (#630).
+- Crystal Quarry: the Power cap and Auto-throttle now also hold back a Restore fill and the restore pass after a dig,
+  using the fill's lower cost per block (#631).
+- Crystal Quarry: the liquid pass now asks claim and protection mods before it freezes or drains water and lava, as it
+  does for every block it mines; Liquid Void and Lava to Power ask too (#632).
+- Crystal Quarry: the Quarry Remote, the overlay and Jade show the right time left, percent and power use during a
+  Restore fill and the restore pass (#633).
+- Crystal Quarry: comparators keep their reading through a reload and update when the quarry forms or unforms (#636).
+- Crystal Quarry: an open quarry screen costs the server much less: the Restore tab's numbers are kept per chunk and
+  only worked out with Restore fitted, and clicks on storage sides or Show on map rebuild at most a few times a second
+  (#635).
+- Crystal Quarry: Jade shows a built quarry's status, power and progress on its casings and crystal too, not only on
+  the hidden controller (#637).
 - Crystal Companion: an old copy of a companion (after a backup restore) no longer counts as the companion being out
   or towards its owner's limit, so the real item, core or seed can be let out, regrown or upgraded (#615). Checking
   whether a companion is out is now cheap, and a waiting charger asks less often (#623).

@@ -15,11 +15,14 @@ import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.common.world.chunk.TicketHelper;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -42,6 +45,11 @@ public final class QuarryTickets {
     private static final Map<ServerLevel, Map<BlockPos, LongSet>> HELD = new IdentityHashMap<>();
     /** Quarries waiting for their owner to log in: owner to (level key, position). */
     private static final Map<UUID, Map<BlockPos, ResourceKey<Level>>> SLEEPING = new HashMap<>();
+    /**
+     * #630: owners whose own-chunk ticket came back on world load. Once that chunk is loaded, a position with no quarry
+     * there (removed with /setblock or /fill before the restart) lets the ticket go.
+     */
+    private static final Map<ServerLevel, Set<BlockPos>> UNCHECKED = new IdentityHashMap<>();
 
     static void registerEvents(IEventBus bus) {
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
@@ -50,6 +58,10 @@ public final class QuarryTickets {
         bus.addListener(ServerStoppedEvent.class, e -> {
             HELD.clear();
             SLEEPING.clear();
+            UNCHECKED.clear();
+        });
+        bus.addListener(LevelTickEvent.Post.class, e -> {
+            if (e.getLevel() instanceof ServerLevel sl && !UNCHECKED.isEmpty()) checkOwners(sl);
         });
     }
 
@@ -65,8 +77,26 @@ public final class QuarryTickets {
                 LongSet s = new LongOpenHashSet();
                 s.add(own);
                 HELD.computeIfAbsent(level, l -> new HashMap<>()).put(owner.immutable(), s);
+                checkLater(level, owner);
             }
         }
+    }
+
+    /** #630: checks once the owner's chunk is loaded that a quarry still stands at {@code owner}. */
+    static void checkLater(ServerLevel level, BlockPos owner) {
+        UNCHECKED.computeIfAbsent(level, l -> new HashSet<>()).add(owner.immutable());
+    }
+
+    /** #630: owners whose chunk is loaded now: a position with no quarry block entity lets its chunks go. */
+    static void checkOwners(ServerLevel level) {
+        Set<BlockPos> owners = UNCHECKED.get(level);
+        if (owners == null) return;
+        owners.removeIf(pos -> {
+            if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) return false; // not loaded yet
+            if (!(level.getBlockEntity(pos) instanceof QuarryTile)) releaseAll(level, pos);
+            return true;
+        });
+        if (owners.isEmpty()) UNCHECKED.remove(level);
     }
 
     /** Makes the quarry at {@code owner} hold exactly {@code wanted} (absolute chunk keys). */
