@@ -84,7 +84,9 @@ class StateIconRowsTest {
         assertTrue(cat.contains("StatusBox.prefixed(state, mst)"), "Machines list state word without its icon");
         assertFalse(cat.contains("getAsInt()).withStyle(ChatFormatting.GOLD)"), "machine tooltip state in plain gold");
 
-        String ward = src("ward/client/WardScreen.java");
+        // #667: the Ward screen is WardView and one file per page
+        String ward = String.join("\n", src("ward/client/WardView.java"), src("ward/client/WardWardsTab.java"), src("ward/client/WardPowerTab.java"),
+                src("ward/client/WardMapTab.java"));
         assertTrue(ward.contains("stateWordShort(st)"), "Wards list Status column without its icon");
         assertFalse(ward.contains("th(\"good\") : th(\"bad\")"), "a ward state in good / bad colour alone");
         assertFalse(ward.contains("ChatFormatting.GREEN : ChatFormatting.RED"), "a ward state in green / red alone");

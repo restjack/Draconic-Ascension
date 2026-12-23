@@ -79,6 +79,9 @@ class LangUnusedTest {
         a.put("command.draconicascension.on", "CommandFeedback.onOff: K + (on ? \"on\" : \"off\")");
         a.put("command.draconicascension.off", "CommandFeedback.onOff: K + (on ? \"on\" : \"off\")");
         a.put("screen.draconicascension.crystal_catalyst.sum.", "DAJadeCatalyst / NetworkMapText: S + \"sum.\" + the count's name");
+        // #667: a page joined to a number ("group." + order, "state." + st) in its own file; the prefix is WardView.P
+        a.put("screen.draconicascension.ward_crystal.group.", "WardSpawnsTab.groupName: str(\"group.\" + groupOrder(id))");
+        a.put("screen.draconicascension.ward_crystal.state.", "WardPowerTab: str(\"state.\" + st())");
         a.put("screen.draconicascension.crystal_catalyst.node.", "CatalystTip parts (\"node.cat\" ...) read by the Catalyst screen and Jade");
         // Rift Vault (other jobs work on it): not checked here
         a.put("vault.draconicascension.", "Rift Vault: VaultSides.NAMES and other built keys; LangKeysTest.FAMILIES lists them");

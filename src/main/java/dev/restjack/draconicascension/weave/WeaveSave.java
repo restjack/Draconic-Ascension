@@ -24,8 +24,6 @@ final class WeaveSave {
         this.tile = tile;
     }
 
-    // ------------------------------------------------------------------ save and sync
-
     private static CompoundTag saveState(Slot sl) {
         CompoundTag c = new CompoundTag();
         c.put("s", sl.s.save());

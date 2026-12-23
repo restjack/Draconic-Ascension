@@ -30,23 +30,23 @@ class ScreenPlaceholdersTest {
     private static final Path SRC = Path.of("src/main/java/dev/restjack/draconicascension");
     private static final String GADGET = "gadget/client/";
 
-    private static final Pattern READ = Pattern.compile("(?<![\\w.])(?:v\\.)?s\\.(get|getAsJsonArray|getAsJsonObject)\\(\"(\\w+)\"\\)");
-    private static final Pattern EITHER = Pattern.compile("(?<![\\w.])(?:v\\.)?s\\.(get|getAsJsonArray|getAsJsonObject)\\(\\w+ \\? \"(\\w+)\" : \"(\\w+)\"\\)");
-    private static final Pattern ANY = Pattern.compile("(?<![\\w.])(?:v\\.)?s\\.(get|getAsJsonArray|getAsJsonObject)\\(");
-    private static final Pattern HAS = Pattern.compile("(?<![\\w.])(?:v\\.)?s\\.has\\(\"(\\w+)\"\\)");
+    private static final Pattern READ = Pattern.compile("(?<![\\w.])(?:v\\.|view\\.)?s\\.(get|getAsJsonArray|getAsJsonObject)\\(\"(\\w+)\"\\)");
+    private static final Pattern EITHER = Pattern.compile("(?<![\\w.])(?:v\\.|view\\.)?s\\.(get|getAsJsonArray|getAsJsonObject)\\(\\w+ \\? \"(\\w+)\" : \"(\\w+)\"\\)");
+    private static final Pattern ANY = Pattern.compile("(?<![\\w.])(?:v\\.|view\\.)?s\\.(get|getAsJsonArray|getAsJsonObject)\\(");
+    private static final Pattern HAS = Pattern.compile("(?<![\\w.])(?:v\\.|view\\.)?s\\.has\\(\"(\\w+)\"\\)");
 
     private record Screen(JsonObject stand, List<String> files) {}
 
     private static Map<String, Screen> screens() throws IOException {
         Map<String, Screen> m = new LinkedHashMap<>();
-        m.put("Ward Crystal", new Screen(ScreenPlaceholders.ward(2, -1234, 567), List.of("ward/client/WardScreen.java")));
+        m.put("Ward Crystal", new Screen(ScreenPlaceholders.ward(2, -1234, 567), List.of("ward/client/WardView.java", "ward/client/WardMapTab.java", "ward/client/WardSpawnsTab.java", "ward/client/WardRulesTab.java", "ward/client/WardStatsTab.java", "ward/client/WardPowerTab.java", "ward/client/WardWardsTab.java", "ward/client/WardPlayersTab.java")));
         m.put("Field Crystal", new Screen(ScreenPlaceholders.fieldCrystal(1), List.of("fieldcrystal/client/FieldCrystalScreen.java")));
         m.put("Compact Energy Core", new Screen(ScreenPlaceholders.compactCore(), gadget("CompactCoreView")));
         m.put("Rift Magnet", new Screen(ScreenPlaceholders.magnet(), gadget("MagnetView")));
         m.put("Dislocator Pedestal", new Screen(ScreenPlaceholders.pedestal(), gadget("Pedestal")));
         m.put("Rift Sensor", new Screen(ScreenPlaceholders.sensor(), gadget("SensorView")));
         m.put("Dislocator Tablet", new Screen(ScreenPlaceholders.tablet(), gadget("Tablet")));
-        m.put("Crystal Weave", new Screen(ScreenPlaceholders.weave(14), gadget("WeaveView")));
+        m.put("Crystal Weave", new Screen(ScreenPlaceholders.weave(14), gadget("Weave")));
         m.put("Rift Crystal", new Screen(ScreenPlaceholders.rift(), List.of("rift/client/RiftScreen.java"))); // #173
         return m;
     }

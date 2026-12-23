@@ -115,7 +115,7 @@ class InfoScrollTest {
             assertTrue(top < 36 || top > 44, "cuts the header at height " + asked + ": top " + top);
             assertTrue(top >= InfoScroll.BAND, "under the band at height " + asked);
         }
-        String ward = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ward/client/WardScreen.java"));
+        String ward = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/ward/client/WardView.java"));
         assertTrue(ward.contains("keepWhole(WARDS_HEADER)"), "Ward Info keeps the Wards list header whole");
     }
 

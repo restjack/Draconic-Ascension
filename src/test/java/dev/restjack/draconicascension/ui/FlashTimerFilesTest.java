@@ -15,7 +15,7 @@ class FlashTimerFilesTest {
             "rift/client/RiftScreen.java",
             "catalyst/client/CatalystScreen.java",
             "vault/client/VaultScreen.java",
-            "ward/client/WardScreen.java",
+            "ward/client/WardView.java",
             "fieldcrystal/client/FieldCrystalScreen.java",
             "solar/client/SolarScreen.java",
             "gadget/client/GadgetView.java",
