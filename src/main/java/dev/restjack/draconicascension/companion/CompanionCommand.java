@@ -147,15 +147,16 @@ public final class CompanionCommand {
         long newest = -1;
         boolean out = false;
         Component where = null;
+        for (CrystalCompanion c : Companions.loaded(server)) {
+            if (c == except || !id.equals(c.companionId())) continue;
+            if (!c.stale()) out = true;
+            if (c.gen() > newest) {
+                newest = c.gen();
+                where = Component.translatable(K + "where.out", at(c), c.level().dimension().identifier().toString());
+            }
+        }
         for (ServerLevel level : server.getAllLevels()) {
             String dim = level.dimension().identifier().toString();
-            for (CrystalCompanion c : level.getEntities(Companions.TYPE.get(), c -> c.isAlive() && c != except && id.equals(c.companionId()))) {
-                if (!c.stale()) out = true;
-                if (c.gen() > newest) {
-                    newest = c.gen();
-                    where = Component.translatable(K + "where.out", at(c), dim);
-                }
-            }
             for (ItemEntity e : level.getEntities(EntityType.ITEM, e -> e.isAlive() && holds(e.getItem(), id))) {
                 long g = e.getItem().get(Companions.DATA.get()).gen();
                 if (g > newest) {
@@ -201,11 +202,11 @@ public final class CompanionCommand {
     /** The creature with {@code id} out in a loaded chunk (an old copy first when {@code staleFirst}), or null. */
     static @Nullable CrystalCompanion loaded(MinecraftServer server, UUID id, @Nullable Boolean staleFirst) {
         CrystalCompanion any = null;
-        for (ServerLevel level : server.getAllLevels())
-            for (CrystalCompanion c : level.getEntities(Companions.TYPE.get(), c -> c.isAlive() && id.equals(c.companionId()))) {
-                if (staleFirst == null || c.stale() == staleFirst) return c;
-                any = c;
-            }
+        for (CrystalCompanion c : Companions.loaded(server)) {
+            if (!id.equals(c.companionId())) continue;
+            if (staleFirst == null || c.stale() == staleFirst) return c;
+            any = c;
+        }
         return any;
     }
 

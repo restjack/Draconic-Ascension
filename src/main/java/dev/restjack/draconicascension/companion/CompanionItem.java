@@ -18,6 +18,8 @@ import net.minecraft.world.level.Level;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.ShiftTooltip;
 
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -30,6 +32,29 @@ import java.util.function.Consumer;
 public class CompanionItem extends Item {
     public CompanionItem(Properties properties) {
         super(properties);
+    }
+
+    /** The custom-data flag of a recipe viewer's example companion (#629). */
+    static final String EXAMPLE_FLAG = "draconicascension_example";
+    private static final UUID EXAMPLE_ID = UUID.nameUUIDFromBytes("draconicascension:companion_upgrade".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /**
+     * #629: an example picked-up companion of {@code tier} for the recipe viewer. It is marked, so one taken out of JEI
+     * (cheat mode) can't be let out, go in a charger or be upgraded: all examples share one id.
+     */
+    public static ItemStack example(int tier) {
+        ItemStack s = new ItemStack(Companions.ITEM.get());
+        s.set(Companions.DATA.get(), new CompanionData(EXAMPLE_ID, tier, 0F, "", Optional.empty(), "", CompanionRules.Role.FOLLOW));
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putBoolean(EXAMPLE_FLAG, true);
+        s.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        return s;
+    }
+
+    /** True for a recipe viewer's example companion ({@link #example}). */
+    public static boolean isExample(ItemStack s) {
+        var custom = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return custom != null && custom.copyTag().getBooleanOr(EXAMPLE_FLAG, false);
     }
 
     /** Why {@code player} may not place this creature now, or null when they may. Server side. */
@@ -60,6 +85,10 @@ public class CompanionItem extends Item {
         if (player == null) return InteractionResult.PASS;
         if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
         ItemStack stack = context.getItemInHand();
+        if (isExample(stack)) { // #629: the recipe viewer's example is no real companion
+            Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.example");
+            return InteractionResult.FAIL;
+        }
         CompanionData stored = stack.get(Companions.DATA.get());
         CompanionData data = stored != null ? stored : CompanionData.fresh();
         Component no = refusal(server, player, data);
@@ -107,6 +136,7 @@ public class CompanionItem extends Item {
         float max = CompanionRules.stats(tierNo).health();
         float health = CompanionRules.placeHealth(data == null ? 0 : data.health(), max);
         var tips = new ShiftTooltip();
+        if (isExample(stack)) tips.add(Component.translatable(k + "example").withStyle(ChatFormatting.YELLOW));
         // short: who it is and how it is; details: tier and how to let it out
         if (data != null && !data.name().isEmpty()) tips.add(Component.translatable(k + "name", data.name()).withStyle(ChatFormatting.AQUA));
         tips.add(Component.translatable(k + "health", Math.round(health), Math.round(max)).withStyle(ChatFormatting.GRAY));
@@ -129,10 +159,10 @@ public class CompanionItem extends Item {
 
     /**
      * Part 5: the last stand (ready or how long until it is) and the pouch's items, for the tooltips; with
-     * {@code upgrade}, how to get the next tier (the picked-up companion's tooltip: it goes in a charger or a crafting
-     * table).
+     * {@code crafting}, how to get the next tier: a picked-up companion goes in a charger or a crafting table (with four of
+     * {@link CompanionRules#CRAFT_EXTRA}), a core or seed in a charger only (#627).
      */
-    static java.util.List<Component> tierLines(CompanionData data, TooltipContext context, boolean upgrade) {
+    static java.util.List<Component> tierLines(CompanionData data, TooltipContext context, boolean crafting) {
         String k = "tooltip.draconicascension.crystal_companion.";
         var out = new java.util.ArrayList<Component>();
         if (CompanionRules.stats(data.tier()).lastStand()) {
@@ -147,8 +177,11 @@ public class CompanionItem extends Item {
         for (ItemStack s : data.pouchItems()) items += s.getCount();
         if (items > 0) out.add(Component.translatable(k + "pouch", items).withStyle(ChatFormatting.GRAY));
         int next = CompanionRules.upgradeTo(data.tier());
-        if (upgrade && next > 0) out.add(Component.translatable(k + "upgrade", Component.translatable(k + "tier." + CompanionRules.tierName(next)),
-                CompanionUpgrade.materialName(next)).withStyle(ChatFormatting.DARK_GRAY));
+        if (next > 0) {
+            Component tierName = Component.translatable(k + "tier." + CompanionRules.tierName(next));
+            out.add((crafting ? Component.translatable(k + "upgrade", tierName, CompanionUpgrade.materialName(next), CompanionUpgrade.craftExtraName(next))
+                    : Component.translatable(k + "upgrade_charger", tierName, CompanionUpgrade.materialName(next))).withStyle(ChatFormatting.DARK_GRAY));
+        }
         return out;
     }
 

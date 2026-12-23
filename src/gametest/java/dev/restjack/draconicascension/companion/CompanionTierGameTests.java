@@ -125,7 +125,7 @@ public final class CompanionTierGameTests {
             h.assertValueEqual(c.role(), CompanionRules.Role.COLLECTOR, "same role");
             h.assertValueEqual(c.chest(), chest, "same chest");
             h.assertTrue(c.ownedBy(p), "same owner");
-            h.assertTrue(t.seed() == null && t.material().isEmpty(), "the charger is empty again");
+            h.assertTrue(t.held() == null && t.material().isEmpty(), "the charger is empty again");
             h.assertTrue(t.opStorage.getOPStored() < before, "it took power");
             CompanionIdRules.Entry e = CompanionIds.get(h.getLevel().getServer()).entry(d.id());
             h.assertTrue(e != null && e.state() == CompanionIdRules.State.ALIVE && e.gen() == c.gen(), "the list says out");
@@ -160,7 +160,7 @@ public final class CompanionTierGameTests {
             h.assertValueEqual(noPower.status(), CompanionChargerTile.Status.NO_POWER, "waiting for power");
             h.assertValueEqual(noPower.progress(), 0, "no progress without power");
             noPower.takeOut(p);
-            h.assertTrue(noPower.seed() == null, "taken out");
+            h.assertTrue(noPower.held() == null, "taken out");
             int cores = 0, mats = 0;
             for (ItemStack s : p.getInventory().getNonEquipmentItems()) {
                 if (s.is(Companions.CORE.get())) cores++;
@@ -337,8 +337,11 @@ public final class CompanionTierGameTests {
         FakePlayer p = player(h);
         ServerLevel level = h.getLevel();
         CrystalCompanion c = place(h, p);
+        h.assertTrue(c.deathSoundFor(level.damageSources().generic()) != null, "#618: a Draconium companion has its death sound");
         c.setTier(2);
         c.setHealth(c.getMaxHealth());
+        h.assertTrue(c.deathSoundFor(level.damageSources().generic()) == null, "#618: no death sound before a last stand");
+        h.assertTrue(c.deathSoundFor(level.damageSources().genericKill()) != null, "#618: /kill has its death sound");
         c.hurtServer(level, level.damageSources().generic(), 1000F);
         h.assertTrue(c.isAlive(), "the last stand saved it");
         h.assertValueEqual(c.getHealth(), 1F, "at 1 health");
@@ -347,6 +350,7 @@ public final class CompanionTierGameTests {
         h.assertValueEqual(c.lastStand(), used, "the time is kept on the companion");
         h.assertValueEqual(c.toData(0F).lastStand(), used, "and in its data");
         h.assertFalse(CompanionRules.lastStandReady(c.tier(), level.getGameTime(), c.lastStand()), "not ready again today");
+        h.assertTrue(c.deathSoundFor(level.damageSources().generic()) != null, "#618: the death sound once it is used");
         UUID id = c.companionId();
         h.runAfterDelay(25, () -> {
             c.removeAllEffects();

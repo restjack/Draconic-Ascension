@@ -173,6 +173,37 @@ class CompanionRulesTest {
     }
 
     @Test
+    void chargerBufferHoldsOneTickOfEveryTier() {
+        // #617: a Chaos upgrade costs 64M; over 2 seconds (40 ticks) that is 1.6M a tick, above the old 1M buffer
+        for (int seconds = 1; seconds <= 3600; seconds++) {
+            int ticks = seconds * 20;
+            long cap = CompanionRules.chargerCapacity(1_000_000L, ticks, 1_000L);
+            for (int tier = 0; tier <= CompanionRules.MAX_TIER; tier++)
+                assertTrue(cap >= CompanionRules.regrowPerTick(CompanionRules.regrowEnergy(1_000_000L, tier), ticks),
+                        "tier " + tier + " at " + seconds + " s fits in the buffer");
+        }
+        assertEquals(1_600_000L, CompanionRules.chargerCapacity(1_000_000L, 40, 1_000L), "Chaos over 2 s: one tick of it");
+        assertEquals(1_000_000L, CompanionRules.chargerCapacity(1_000_000L, 600, 1_000L), "the default: a Draconium regrowth");
+        assertEquals(200_000L, CompanionRules.chargerCapacity(0L, 600, 10_000L), "free regrowth: still 20 heals");
+        assertEquals(1_000L, CompanionRules.chargerCapacity(0L, 600, 0L), "never below 1,000");
+    }
+
+    @Test
+    void craftExtraMatchesTheRecipes() throws java.io.IOException {
+        // #627: the upgrade tooltip names four of the crafting recipe's extra item
+        for (int tier = 1; tier <= CompanionRules.MAX_TIER; tier++) {
+            java.nio.file.Path recipe = java.nio.file.Path.of("src/main/resources/data/draconicascension/recipe/crystal_companion/upgrade_"
+                    + CompanionRules.TIER_NAMES[tier] + ".json");
+            String json = java.nio.file.Files.readString(recipe);
+            String extra = "\"" + CompanionRules.CRAFT_EXTRA[tier] + "\"";
+            int n = 0;
+            for (int i = json.indexOf(extra); i >= 0; i = json.indexOf(extra, i + 1)) n++;
+            assertEquals(4, n, recipe + " has four " + CompanionRules.CRAFT_EXTRA[tier]);
+            assertTrue(json.contains("\"tier\": " + tier), recipe + " makes tier " + tier);
+        }
+    }
+
+    @Test
     void chargerHealsFastOnTopSlowlyNear() {
         assertEquals(CompanionRules.HEAL_ON_TOP_TICKS, CompanionRules.healEvery(true, 0), "on top: every second");
         assertEquals(20, CompanionRules.HEAL_ON_TOP_TICKS);

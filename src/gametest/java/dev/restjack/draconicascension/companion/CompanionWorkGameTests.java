@@ -397,6 +397,10 @@ public final class CompanionWorkGameTests {
             long bound = (long) (run / CompanionRules.SCAN_EVERY + 1) * CompanionRules.SCAN_MAX;
             h.assertTrue(farmer.work.scannedBlocks <= bound, "scans within budget: " + farmer.work.scannedBlocks + " > " + bound);
             h.assertTrue(farmer.work.cropsKnown() >= 250, "the field was found: " + farmer.work.cropsKnown());
+            // #624: no bone meal in the chest, so no young crop is checked for it; each pick reads at most CROP_READS_MAX crops
+            h.assertValueEqual(farmer.work.bonemealChecks, 0L, "no bone-meal checks with none in the chest");
+            long reads = (long) (run / CompanionRules.JOB_EVERY + 1) * CompanionRules.CROP_READS_MAX;
+            h.assertTrue(farmer.work.cropReads > 0 && farmer.work.cropReads <= reads, "crop reads within budget: " + farmer.work.cropReads + " > " + reads);
             h.assertValueEqual(collector.work.jobsDone, 0L, "no flagged item taken");
             String line = String.format(java.util.Locale.ROOT,
                     "DA-PERF companion_work: farmer %d crops, mean %.4f ms, max %.3f ms a tick; collector 40 items, mean %.4f ms, max %.3f ms a tick; %d blocks scanned in %d ticks",
