@@ -63,4 +63,22 @@ class WeaveGemPointTest {
                     }
                 }
     }
+
+    @Test
+    void aSunkCrystalsGemMovesDownAtBothEndsOfItsBeams() { // #668
+        float[] g = WeaveGemPoint.of(-1, 8);
+        assertArrayEquals(new float[]{0.5F, WeaveGemPoint.GIRDLE_Y - 8 * PX, 0.5F}, g, EPS, "an I/O on a bottom slab");
+        assertArrayEquals(WeaveGemPoint.of(0), WeaveGemPoint.of(0, 8), EPS, "a Tap never sinks");
+        int[][] offsets = {{0, -1, 0}, {3, 2, -4}};
+        for (int sa = 0; sa <= 15; sa += 5)
+            for (int sb = 0; sb <= 15; sb += 3)
+                for (int[] o : offsets) {
+                    float[] fromA = WeaveGemPoint.of(-1, sa), toB = WeaveGemPoint.beamEnd(o[0], o[1], o[2], -1, sb);
+                    float[] fromB = WeaveGemPoint.of(-1, sb), toA = WeaveGemPoint.beamEnd(-o[0], -o[1], -o[2], -1, sa);
+                    for (int k = 0; k < 3; k++) {
+                        assertEquals(fromA[k], toA[k] + o[k], EPS, "A's end, drawn by B");
+                        assertEquals(toB[k], fromB[k] + o[k], EPS, "B's end, drawn by A");
+                    }
+                }
+    }
 }

@@ -241,6 +241,8 @@ def main():
         card.putpixel((10, 8), dark + (255,))
         os.makedirs(os.path.join(ASSETS, "textures", "item"), exist_ok=True)
         card.save(os.path.join(ASSETS, "textures", "item", f"{name}.png"))
+    import make_weave_sunk  # #668: the blockstates written above get their "sink" variants back
+    make_weave_sunk.main()
 
 if __name__ == "__main__":
     main()

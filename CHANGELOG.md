@@ -52,6 +52,9 @@ moved here from the README (#475) as they were written there, without the Added 
   advancements for the first companion, its first harvest, the first regrowth, each tier and the first last stand.
   Jade marks an old copy. Ops get `/da companion list`, `clear` and `adopt` to sort out lost or restored companions
   (#613).
+- Crystal Weave: a Weave Relay or Weave I/O placed on a bottom slab, a path, farmland, snow layers or a carpet now sits
+  on it instead of floating above it; the diamond, the jewels and the link beams move down with it. Full blocks, top
+  slabs and stairs look as before, and the Weave Tap is unchanged (#668).
 
 ### Fixed
 

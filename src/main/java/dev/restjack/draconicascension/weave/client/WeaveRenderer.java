@@ -80,6 +80,8 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         /** #191: the thread picked with sneak-scroll while the player looks at this crystal, or -1. */
         int pick = -1;
         boolean moving;
+        /** #668: how far the Relay or I/O sits down onto a low block below (sixteenths); its whole look moves down. */
+        int sink;
     }
 
     @Override
@@ -92,6 +94,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         BlockEntityRenderer.super.extractRenderState(tile, s, partialTicks, cameraPosition, breakProgress);
         s.io = tile.io();
         s.tap = tile.tapSide();
+        s.sink = dev.restjack.draconicascension.weave.WeaveBlock.sink(tile.getBlockState());
         s.lit = tile.litMask();
         s.on = s.lit != 0;
         s.jewelUse = tile.jewelUse();
@@ -112,7 +115,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         boolean binder = player != null && dev.restjack.draconicascension.weave.WeaveStrands.holdsBinder(player); // link lines only with the Binder in hand
         if (binder) for (BlockPos p : tile.links())
             if (p.asLong() > me.asLong()) { // each beam drawn once, from the lower block, so "ab" is from here
-                float[] e = WeaveGemPoint.beamEnd(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ(), tapSideAt(tile, p));
+                float[] e = WeaveGemPoint.beamEnd(p.getX() - me.getX(), p.getY() - me.getY(), p.getZ() - me.getZ(), tapSideAt(tile, p), sinkAt(tile, p));
                 if (s.beams == NO_BEAMS) {
                     int n = tile.links().size();
                     s.beams = new float[n * 3];
@@ -135,10 +138,15 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         return st.getBlock() instanceof WeaveTapBlock && st.hasProperty(WeaveTapBlock.FACING) ? st.getValue(WeaveTapBlock.FACING).ordinal() : -1;
     }
 
+    /** #668: how far the Relay or I/O at {@code p} sits down, 0 for a Tap or a block not loaded. */
+    private static int sinkAt(WeaveTile tile, BlockPos p) {
+        return tile.getLevel() == null ? 0 : dev.restjack.draconicascension.weave.WeaveBlock.sink(tile.getLevel().getBlockState(p));
+    }
+
     @Override
     public void submit(State s, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         float t = s.time;
-        float[] g = WeaveGemPoint.of(s.tap); // #217: beams and threads start on the gem, for every crystal
+        float[] g = WeaveGemPoint.of(s.tap, s.sink); // #217: beams and threads start on the gem, for every crystal (#668: sunk with it)
         if (s.tap >= 0) {
             tapGem(s, poseStack, collector, t, g);
             beams(s, poseStack, collector, camera, t, g[0], g[1], g[2]);
@@ -151,6 +159,8 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
         float gemA = s.on ? glow : 1F;
         int light = s.on ? LookGeo.FULL_BRIGHT : 0x00A000A0;
 
+        poseStack.pushPose(); // #668: the gem, its glow, the jewels and side plates sit down with the baked model
+        poseStack.translate(0F, -s.sink / 16F, 0F);
         submitIoGem(poseStack, collector, t, gemRgb, gemA, light, s.on);
         StatusGlowRenderer.submit(poseStack, collector, camera, 0.5F, GIRDLE_Y + bob, 0.5F, GLOW_R, R + 0.02F, s.glow);
 
@@ -164,6 +174,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
             jewels(vc, p, s);
             sideMarks(vc, p, s);
         });
+        poseStack.popPose();
 
         beams(s, poseStack, collector, camera, t, g[0], g[1], g[2]);
         threads(s, poseStack, collector, t, g[0], g[1], g[2]);
@@ -381,6 +392,7 @@ public class WeaveRenderer implements BlockEntityRenderer<WeaveTile, WeaveRender
     public AABB getRenderBoundingBox(WeaveTile tile) {
         BlockPos me = tile.getBlockPos();
         AABB box = new AABB(me);
+        if (dev.restjack.draconicascension.weave.WeaveBlock.sink(tile.getBlockState()) > 0) box = box.expandTowards(0, -1, 0); // #668: the look reaches into the block below
         // #223: link beams and threads show only with the Binder in hand; without it the crystal's own block is the
         // box, so a crystal off screen is culled (a big Weave's boxes spanned every link, so none ever was)
         var player = net.minecraft.client.Minecraft.getInstance().player;
