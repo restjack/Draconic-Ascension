@@ -58,7 +58,7 @@ final class QuarryRestorePass {
         long cost = QuarryModules.withPercent(QuarryMath.cost(tile.tuning(), tile.tier, tile.distance(part)), QuarryModules.percent(tile.moduleCosts(), m));
         boolean keep = tile.keepFinds.get();
         List<net.minecraft.world.level.levelgen.structure.BoundingBox> kept = tile.keepBoxes(sl, 0, i, part);
-        int[] box = tile.areaBox(pl);
+        int[] box = tile.liquids.areaBox(pl);
         var chunk = sl.getChunk(part.cx(), part.cz());
         var rules = m.filter() ? tile.filterRules() : null;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -649,7 +649,7 @@ final class QuarryRestorePass {
     private dev.restjack.draconicascension.laserdrill.LaserRestore.@Nullable Verdict ringVerdict(ServerLevel sl,
             dev.restjack.draconicascension.laserdrill.SeedTerrain.Source src, Plan pl) {
         if (tile.ringSeed != null) return tile.ringSeed;
-        int[] b = tile.areaBox(pl);
+        int[] b = tile.liquids.areaBox(pl);
         List<int[]> cols = QuarryRestore.ringColumns(b[0], b[2], b[3], b[5], QuarryRestore.RING_CHUNKS);
         boolean waiting = false;
         java.util.Set<Long> asked = new java.util.HashSet<>();
@@ -696,7 +696,7 @@ final class QuarryRestorePass {
      */
     void level(ServerLevel sl, Plan pl) {
         if (tile.levelTop != null) return;
-        int[] b = tile.areaBox(pl);
+        int[] b = tile.liquids.areaBox(pl);
         Map<Integer, Integer> heights = new java.util.HashMap<>();
         Map<String, Integer> tops = new java.util.HashMap<>();
         List<int[]> ring = new ArrayList<>();

@@ -252,7 +252,7 @@ final class QuarryMining {
         if (QuarryWorld.chunkGuarded(sl, at, tile.owner.get())) return State.PROTECTED;
         long cost = QuarryModules.withPercent(QuarryMath.cost(u, tile.tier, tile.distance(part)), percent);
         boolean lavaPower = m.has(QuarryModules.Kind.LAVA_POWER), cleanCut = m.has(QuarryModules.Kind.CLEAN_CUT);
-        int[] box = tile.areaBox(pl); // #516: always, for the liquid seal at the edge (#530: and the top under sand or gravel)
+        int[] box = tile.liquids.areaBox(pl); // #516: always, for the liquid seal at the edge (#530: and the top under sand or gravel)
         // #519: the seal also goes against liquid in the area's pieces not mined yet, so none runs into this pit; those
         // inner seals are mined at the end once nothing feeds them (clearPlugs); #520: and against liquid in another
         // head's strip of this piece, which that head has not reached yet
@@ -263,9 +263,9 @@ final class QuarryMining {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int scanned = 0; scanned < QuarryTile.SCAN_PER_TICK && tile.budgets[h] >= 20; scanned++) {
             if (behind(h, c)) return State.RUNNING; // #557: waits for a head still on a higher layer of the piece
-            long layer = QuarryTile.layerKey(i, c.y);
+            long layer = QuarryLiquids.layerKey(i, c.y);
             if (tile.liquidDone[h] != layer) { // #516: the layer's liquid pass first
-                State w = tile.liquidPass(sl, strip, c.y, h, m, box, cost, solid, as);
+                State w = tile.liquids.liquidPass(sl, strip, c.y, h, m, box, cost, solid, as);
                 if (w != null) return w;
                 tile.liquidDone[h] = layer;
                 if (tile.budgets[h] < 20) return State.RUNNING;
@@ -282,10 +282,10 @@ final class QuarryMining {
             BlockState bs = sl.getBlockState(pos);
             boolean own = tile.ownBlock(pos);
             // #516: liquid that came in after the pass (from outside the area) is handled where the head meets it
-            QuarryMath.LiquidStep ls = own ? QuarryMath.LiquidStep.NONE : tile.liquidStep(sl, pos, bs, m, box);
+            QuarryMath.LiquidStep ls = own ? QuarryMath.LiquidStep.NONE : tile.liquids.liquidStep(sl, pos, bs, m, box);
             if (ls.solid()) {
                 if (sl.getServer().isUnderSpawnProtection(sl, pos, as) || QuarryWorld.cancelled(sl, pos, bs, as)) return State.PROTECTED; // #632
-                State w = tile.solidify(sl, pos.immutable(), bs, ls, m, cost, solid);
+                State w = tile.liquids.solidify(sl, pos.immutable(), bs, ls, m, cost, solid);
                 if (w != null) return w;
                 tile.budgets[h] -= 20;
                 bs = sl.getBlockState(pos);
@@ -333,8 +333,8 @@ final class QuarryMining {
             }
             BlockPos p = pos.immutable();
             if (liquid) { // part 4a Liquid Void: a source to a tank touching a casing when one takes it, else cleared; costs as a block
-                if (lava) tile.pumpLava(sl, p); // part 4b Lava to Power
-                else tile.clearLiquid(sl, p, bs);
+                if (lava) tile.liquids.pumpLava(sl, p); // part 4b Lava to Power
+                else tile.liquids.clearLiquid(sl, p, bs);
                 if (cost > 0) tile.energy.modifyEnergyStored(-cost);
                 tile.budgets[h] -= 20;
                 tile.setChanged();
