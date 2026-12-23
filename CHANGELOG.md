@@ -82,6 +82,16 @@ moved here from the README (#475) as they were written there, without the Added 
   first. A card taken out keeps its settings; a Counter's count, a Latch and a Timer are saved with the I/O. Jade and the
   Network view show what each card reads and gives. Cards run once per network update in a fixed order (a loop settles
   on the next tick), and the server caps the cards run per network (`logicCardsPerPass`, 64) (#670).
+- Crystal Companion: **its own screen**. Sneak and right-click your companion with an empty hand to open it: a live 3D
+  view of it that turns (drag to turn it), its health, name (Rename), tier and what it is doing, and four tabs. Role:
+  the five roles and each role's settings (how close it stays; a Fighter's defend me, attack what I attack, attack
+  hostiles nearby, retreat at low health; a Guard's radius, guard spot and area box; a Farmer's radius, which crops,
+  replant, bone meal and chest; a Collector's radius, item filter, XP and chest). Behaviour: teleport to you on or off
+  and from how far, and which players can hurt it (Nobody, Not me, Anyone; mobs always can, and other players still
+  need PvP on). Look: the tier's colour, any of the 16 dye colours, any colour or rainbow (free in the screen), glow,
+  collar, name tag and sound volume. Info: its numbers, its pouch with Take out, and the next tier. Sit / Stand, Call to
+  me and Pick up are buttons in its side column, and Settings can copy, paste and reset its settings. The settings stay
+  with it through a pick-up, a death and regrow, and a tier upgrade. Role items and dyes in your hand still work (#671).
 
 ### Changed
 
@@ -90,6 +100,8 @@ moved here from the README (#475) as they were written there, without the Added 
   takes only whole items that fit (an item too big for the room left is refused, not eaten for less), and feeds
   players whole items, the biggest that fits what they are missing. Food stored before this update comes back once as
   cooked beef and dried kelp, as before (#662).
+- Crystal Companion: sneak + right-click with an empty hand now opens its screen instead of picking it up; Pick up is a
+  button there. Other players now need the server's PvP on to hurt a companion (#671).
 - Ward Crystal: sneak + right-click with an empty hand now asks first ("Sneak-click again within 3 s to reset this
   Ward"); only a second sneak-click within 3 seconds resets the crystal (#665).
 

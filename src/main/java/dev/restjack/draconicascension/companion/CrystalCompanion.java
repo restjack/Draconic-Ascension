@@ -83,8 +83,9 @@ import java.util.UUID;
  * its server cost is a wolf's (or an Iron Golem's while guarding); target scans run on the vanilla goal intervals. No
  * breeding.
  * <p>
- * Right-click (owner, empty hand): sit or stand. Shift-right-click (owner, empty hand): picked up into the inventory as
- * its item with its id, name, health and role ({@link #toData}). On death it shatters into its Dormant Crystal Core
+ * Right-click (owner, empty hand): sit or stand. Sneak and right-click (owner, empty hand, #671): its settings screen
+ * ({@link CompanionScreen}), where Pick up puts it into the inventory as its item with its id, name, health, role and
+ * settings ({@link #toData}). On death it shatters into its Dormant Crystal Core
  * (part 3, {@link CompanionLoop}); amethyst shards heal it, and a Companion Charger heals it nearby.
  * <p>
  * Roles (part 2, {@link CompanionRules.Role}), set by the owner's right-click with an item: a sword makes it a
@@ -109,6 +110,14 @@ public class CrystalCompanion extends TamableAnimal {
     private static final EntityDataAccessor<Integer> DATA_TIER = SynchedEntityData.defineId(CrystalCompanion.class, EntityDataSerializers.INT);
     /** The dye colour of its crystals (part 6), synced for the renderer; {@link CompanionData#NO_DYE} for the tier's own. */
     private static final EntityDataAccessor<Integer> DATA_DYE = SynchedEntityData.defineId(CrystalCompanion.class, EntityDataSerializers.INT);
+    /** #671: the look settings ({@link CompanionSettings#lookBits}) and its own colour (RGB, or -1), synced for the renderer. */
+    private static final EntityDataAccessor<Integer> DATA_LOOK = SynchedEntityData.defineId(CrystalCompanion.class, EntityDataSerializers.INT),
+            DATA_RGB = SynchedEntityData.defineId(CrystalCompanion.class, EntityDataSerializers.INT),
+            DATA_AREA_R = SynchedEntityData.defineId(CrystalCompanion.class, EntityDataSerializers.INT);
+    /** #671: the middle of the area "Show area" draws (a guard's point, a worker's chest), synced for the renderer. */
+    private static final EntityDataAccessor<Optional<BlockPos>> DATA_AREA = SynchedEntityData.defineId(CrystalCompanion.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    /** #671: its settings from its screen. */
+    private CompanionSettings settings = CompanionSettings.DEFAULT;
     /** The Chaos bite's damage type (part 5): in DE's chaotic tag, and it goes through armour. */
     public static final ResourceKey<DamageType> CHAOS_BITE = ResourceKey.create(Registries.DAMAGE_TYPE,
             Identifier.fromNamespaceAndPath(dev.restjack.draconicascension.DraconicAscension.MODID, "companion_chaos"));
@@ -167,6 +176,10 @@ public class CrystalCompanion extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(DATA_TIER, 0);
         builder.define(DATA_DYE, CompanionData.NO_DYE);
+        builder.define(DATA_LOOK, CompanionSettings.DEFAULT_LOOK);
+        builder.define(DATA_RGB, CompanionSettings.NO_RGB);
+        builder.define(DATA_AREA_R, 0);
+        builder.define(DATA_AREA, Optional.empty());
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -206,15 +219,16 @@ public class CrystalCompanion extends TamableAnimal {
         this.goalSelector.addGoal(6, new WorkGoal());
         // Follow and Fighter follow the owner; a guard stays at its point and a worker at its chest (no follow, no
         // teleport); a worker far from its chest follows
-        this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, CompanionRules.FOLLOW_START, CompanionRules.FOLLOW_STOP) {
+        // #671: how close it stays is a setting (start and stop checked here, so the goal's own are 0)
+        this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 0F, 0F) {
             @Override
             public boolean canUse() {
-                return staysHome() == null && !stale && super.canUse();
+                return staysHome() == null && !stale && super.canUse() && ownerFartherThan(settings.followStart());
             }
 
             @Override
             public boolean canContinueToUse() {
-                return staysHome() == null && !stale && super.canContinueToUse();
+                return staysHome() == null && !stale && super.canContinueToUse() && ownerFartherThan(settings.followStop());
             }
         });
         // a guard (or worker) outside its area walks back (the area is the mob's home, so strolls stay inside it too)
@@ -241,16 +255,17 @@ public class CrystalCompanion extends TamableAnimal {
         this.goalSelector.addGoal(11, new RandomLookAroundGoal(this));
 
         // targets, each through the filter (canAttack, wantsToAttack, setTarget)
+        // #671: the Fighter's "defend me" and "attack what I attack" are settings (both on by default, as before)
         this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this) {
             @Override
             public boolean canUse() {
-                return role == CompanionRules.Role.FIGHTER && super.canUse();
+                return role == CompanionRules.Role.FIGHTER && settings.defend() && super.canUse();
             }
         });
         this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this) {
             @Override
             public boolean canUse() {
-                return role == CompanionRules.Role.FIGHTER && super.canUse();
+                return role == CompanionRules.Role.FIGHTER && settings.assist() && super.canUse();
             }
         });
         this.targetSelector.addGoal(3, new HurtByTargetGoal(this) {
@@ -260,11 +275,12 @@ public class CrystalCompanion extends TamableAnimal {
             }
         });
         // a guard looks for hostile mobs in its area like an Iron Golem (a scan every few ticks, the golem's interval)
+        // #671: a Fighter with "attack hostiles nearby" on looks for them the same way (around itself, near its owner)
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 5, true, false,
                 (target, level) -> target instanceof Enemy) {
             @Override
             public boolean canUse() {
-                return role == CompanionRules.Role.GUARD && super.canUse();
+                return (role == CompanionRules.Role.GUARD || role == CompanionRules.Role.FIGHTER && settings.hostiles()) && super.canUse();
             }
         });
     }
@@ -342,7 +358,7 @@ public class CrystalCompanion extends TamableAnimal {
         if (isLeashed()) return; // a lead sets its own home; the next check after unleashing puts the area back
         BlockPos home = staysHome();
         if (home != null) {
-            int r = role == CompanionRules.Role.GUARD ? CompanionConfig.guardRadius() : workRadius() + 2;
+            int r = role == CompanionRules.Role.GUARD ? guardRadius() : workRadius() + 2;
             if (!hasHome() || !getHomePosition().equals(home) || getHomeRadius() != r) setHomeTo(home, r);
         } else if (hasHome()) {
             clearHome();
@@ -414,7 +430,13 @@ public class CrystalCompanion extends TamableAnimal {
 
     /** The target filter for this creature's role. */
     public boolean mayTarget(LivingEntity e) {
-        return e != this && !stale && CompanionRules.mayTarget(role, describe(e)); // #622: an old copy never fights
+        // #622: an old copy never fights; #671: nor one that retreats at low health
+        return e != this && !stale && !retreating() && CompanionRules.mayTarget(role, describe(e));
+    }
+
+    /** #671: "retreat at low health" is on and its health is low: it stops fighting and follows its owner. */
+    public boolean retreating() {
+        return role.fights() && settings.retreats(getHealth(), getMaxHealth());
     }
 
     @Override
@@ -496,8 +518,10 @@ public class CrystalCompanion extends TamableAnimal {
         applyGuardArea();
         LivingEntity target = getTarget();
         if (target != null && role == CompanionRules.Role.GUARD && guardPos != null
-                && CompanionRules.beyondGuard(target.distanceToSqr(Vec3.atBottomCenterOf(guardPos)), CompanionConfig.guardRadius()))
+                && CompanionRules.beyondGuard(target.distanceToSqr(Vec3.atBottomCenterOf(guardPos)), guardRadius()))
             setTarget(null);
+        if (target != null && retreating()) super.setTarget(null); // #671: it backs off at low health
+        syncArea();
     }
 
     /**
@@ -571,9 +595,94 @@ public class CrystalCompanion extends TamableAnimal {
         entityData.set(DATA_DYE, CompanionRules.clampDye(dye));
     }
 
-    /** The Farmer and Collector's work radius: the server's, with the tier's bonus. */
+    /** The Farmer and Collector's work radius: the server's, with the tier's bonus; #671: or less, as set on its screen. */
     public int workRadius() {
+        return settings.workRadius(maxWorkRadius());
+    }
+
+    /** #671: the most a work radius may be: the server's, with the tier's bonus. */
+    public int maxWorkRadius() {
         return CompanionRules.workRadius(CompanionConfig.workRadius(), tier());
+    }
+
+    /** #671: the guard radius: the server's, or less, as set on its screen. */
+    public int guardRadius() {
+        return settings.guardRadius(CompanionConfig.guardRadius());
+    }
+
+    // ---- #671: the settings screen's settings ----
+
+    public CompanionSettings settings() {
+        return settings;
+    }
+
+    /** Sets its settings (already checked and kept in range) and passes the look to the renderer. */
+    public void setSettings(CompanionSettings s) {
+        settings = s == null ? CompanionSettings.DEFAULT : s;
+        entityData.set(DATA_LOOK, settings.lookBits());
+        entityData.set(DATA_RGB, settings.rgb());
+        applyGuardArea();
+        syncArea();
+    }
+
+    /** The synced look bits ({@link CompanionSettings#lookBits}), on both sides. */
+    public int lookBits() {
+        return entityData.get(DATA_LOOK);
+    }
+
+    /** Its own crystal colour (RGB), or -1, on both sides. */
+    public int ownColour() {
+        return entityData.get(DATA_RGB);
+    }
+
+    /** The middle of the area "Show area" draws, or null (on both sides). */
+    public @Nullable BlockPos areaCentre() {
+        return entityData.get(DATA_AREA).orElse(null);
+    }
+
+    /** The radius of the area "Show area" draws (on both sides). */
+    public int areaRadius() {
+        return entityData.get(DATA_AREA_R);
+    }
+
+    /** The area it keeps to (a guard's point, a worker's chest in this dimension) and its radius, for the renderer. */
+    private void syncArea() {
+        if (level().isClientSide()) return;
+        BlockPos at = role == CompanionRules.Role.GUARD ? guardPos
+                : role.works() && chest != null && chest.dimension().equals(level().dimension()) ? chest.pos() : null;
+        int r = at == null ? 0 : role == CompanionRules.Role.GUARD ? guardRadius() : workRadius();
+        if (!java.util.Objects.equals(entityData.get(DATA_AREA).orElse(null), at)) entityData.set(DATA_AREA, Optional.ofNullable(at));
+        if (entityData.get(DATA_AREA_R) != r) entityData.set(DATA_AREA_R, r);
+    }
+
+    /** #671: the guard spot moves to where it stands now (a guard only). */
+    public boolean guardHere() {
+        if (role != CompanionRules.Role.GUARD) return false;
+        guardPos = blockPosition();
+        setTarget(null);
+        applyGuardArea();
+        syncArea();
+        return true;
+    }
+
+    /** True when its owner is loaded and farther than {@code blocks} away. */
+    private boolean ownerFartherThan(float blocks) {
+        LivingEntity owner = getOwner();
+        return owner != null && distanceToSqr(owner) > (double) blocks * blocks;
+    }
+
+    /** #671: teleports to its owner only with the setting on, and from the set distance (vanilla: 12 blocks, always). */
+    @Override
+    public boolean shouldTryTeleportToOwner() {
+        LivingEntity owner = getOwner();
+        return owner != null && settings.teleportsAt(distanceToSqr(owner));
+    }
+
+    /** #671: every sound it makes at the set volume (off: none). */
+    @Override
+    public void playSound(SoundEvent sound, float volume, float pitch) {
+        float v = volume * CompanionSettings.volumeOf(lookBits());
+        if (v > 0) super.playSound(sound, v, pitch);
     }
 
     /** Game time of its last stand, or {@link CompanionRules#NEVER}. */
@@ -684,7 +793,7 @@ public class CrystalCompanion extends TamableAnimal {
         Component name = getCustomName();
         return new CompanionData(companionId(), tier(), health, name == null ? "" : name.getString(),
                 Optional.ofNullable(ownerId()), ownerName(), role, gen, Optional.ofNullable(chest),
-                lastStand, ItemContainerContents.fromItems(pouch), dye());
+                lastStand, ItemContainerContents.fromItems(pouch), dye(), settings);
     }
 
     /** Sets up a creature placed from its item by {@code player}, who owns it from now on. */
@@ -727,6 +836,7 @@ public class CrystalCompanion extends TamableAnimal {
         role = data.role();
         guardPos = role == CompanionRules.Role.GUARD ? blockPosition() : null;
         chest = data.chest().orElse(null);
+        setSettings(data.settings()); // #671
         updateAtWork();
         applyGuardArea();
     }
@@ -753,6 +863,7 @@ public class CrystalCompanion extends TamableAnimal {
         if (chest != null) output.store("Chest", GlobalPos.CODEC, chest);
         if (storedXp > 0) output.putInt("StoredXp", storedXp);
         if (dye() != CompanionData.NO_DYE) output.putInt("Dye", dye());
+        if (!settings.equals(CompanionSettings.DEFAULT)) output.store("Settings", CompanionSettings.Saved.CODEC, settings); // #671
     }
 
     @Override
@@ -769,6 +880,7 @@ public class CrystalCompanion extends TamableAnimal {
         chest = input.read("Chest", GlobalPos.CODEC).orElse(null);
         storedXp = Math.max(0, input.getIntOr("StoredXp", 0));
         setDye(input.getIntOr("Dye", CompanionData.NO_DYE));
+        setSettings(input.read("Settings", CompanionSettings.Saved.CODEC).orElse(CompanionSettings.DEFAULT)); // #671
         updateAtWork();
         applyGuardArea();
     }
@@ -789,7 +901,9 @@ public class CrystalCompanion extends TamableAnimal {
         if (refuseStranger(player)) return InteractionResult.SUCCESS;
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive()) {
-            pickUp(player);
+            // #671: sneak and right-click opens its settings screen (Pick up is a button there); an old copy has none
+            if (oldCopyNow()) Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.old_copy");
+            else if (player instanceof ServerPlayer sp) CompanionScreen.open(sp, this);
             return InteractionResult.SUCCESS_SERVER;
         }
         setOrderedToSit(!isOrderedToSit());
@@ -809,7 +923,7 @@ public class CrystalCompanion extends TamableAnimal {
     }
 
     /** The owner's right-click with a role item: sets the role and says so on the action bar. */
-    private InteractionResult orderRole(Player player, CompanionRules.Role newRole) {
+    InteractionResult orderRole(Player player, CompanionRules.Role newRole) {
         if (refuseStranger(player)) return InteractionResult.SUCCESS;
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (newRole.works()) {
@@ -832,7 +946,7 @@ public class CrystalCompanion extends TamableAnimal {
             chest = to;
         }
         setRole(newRole);
-        int radius = newRole.works() ? workRadius() : CompanionConfig.guardRadius();
+        int radius = newRole.works() ? workRadius() : guardRadius();
         Feedback.bar(player, Feedback.Kind.DONE, "msg.draconicascension.crystal_companion.role." + newRole.id, radius);
         playSound(CompanionSounds.ROLE.get(), 1.0F, (newRole == CompanionRules.Role.FIGHTER ? 0.8F : 1.4F) * tierPitch());
         return InteractionResult.SUCCESS_SERVER;
@@ -848,9 +962,12 @@ public class CrystalCompanion extends TamableAnimal {
         net.minecraft.world.item.DyeColor colour = stack.get(net.minecraft.core.component.DataComponents.DYE);
         if (colour == null) return InteractionResult.PASS;
         boolean wash = player.isSecondaryUseActive();
-        if (!CompanionRules.dyeChanges(dye(), colour.getId(), wash)) return InteractionResult.PASS;
+        // #671: a colour picked on its screen (any colour, rainbow) gives way to the dye, and a wash takes it off too
+        boolean own = ownColour() >= 0 || CompanionSettings.rainbowOf(lookBits());
+        if (!own && !CompanionRules.dyeChanges(dye(), colour.getId(), wash)) return InteractionResult.PASS;
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         setDye(CompanionRules.dyeAfter(colour.getId(), wash));
+        if (own) setSettings(settings.withColour(CompanionSettings.NO_RGB, false));
         if (!wash) stack.consume(1, player);
         playSound(wash ? SoundEvents.BUCKET_EMPTY : SoundEvents.DYE_USE, 1.0F, 1.0F);
         Feedback.bar(player, Feedback.Kind.DONE, wash ? "msg.draconicascension.crystal_companion.dye.washed" : "msg.draconicascension.crystal_companion.dye.set",
@@ -914,7 +1031,12 @@ public class CrystalCompanion extends TamableAnimal {
         return InteractionResult.SUCCESS_SERVER;
     }
 
-    /** Owner's shift-right-click: the creature goes into the player's inventory as its item and leaves the world. */
+    /** #671: ticks until its last stand is ready again (0: ready), for its screen. */
+    public long lastStandLeft() {
+        return CompanionRules.lastStandLeft(level().getGameTime(), lastStand);
+    }
+
+    /** The Pick up button of its screen (#671; it was the owner's shift-right-click): the creature goes into the player's inventory as its item and leaves the world. */
     public void pickUp(Player player) {
         if (isRemoved()) return; // never twice
         if (oldCopyNow()) {
@@ -969,6 +1091,7 @@ public class CrystalCompanion extends TamableAnimal {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (refusesPlayerHurt(level, source)) return false; // #671: "Players can hurt it"
         DamageSource before = hurting;
         hurting = source;
         try {
@@ -976,6 +1099,16 @@ public class CrystalCompanion extends TamableAnimal {
         } finally {
             hurting = before;
         }
+    }
+
+    /**
+     * #671: true when {@code source} is a player (or a player's arrow or other thrown thing) its "Players can hurt it"
+     * setting keeps off: Nobody, Not me (its owner), and other players while the server has PvP off. Mobs always can;
+     * damage that goes through everything (the void, /kill) always does.
+     */
+    boolean refusesPlayerHurt(ServerLevel level, DamageSource source) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !(source.getEntity() instanceof Player p)) return false;
+        return !CompanionSettings.mayHurt(settings.hurt(), ownedBy(p), level.isPvpAllowed());
     }
 
     /**

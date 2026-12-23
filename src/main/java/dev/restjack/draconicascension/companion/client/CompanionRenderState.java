@@ -22,6 +22,17 @@ public class CompanionRenderState extends LivingEntityRenderState {
     public int tier;
     /** The dye colour of the crystals (#613 part 6, a dye colour id), -1 for the tier's own. */
     public int dye = -1;
+    /**
+     * #671: the crystals' tint this frame (RGB): its own colour, the rainbow's, or the dye's; -1 for the tier's own
+     * colour.
+     */
+    public int tint = -1;
+    /** #671: the glow setting, 0 (off) to 1. */
+    public float glowFactor = 1F;
+    /** #671: the collar setting (off: the stone shows where the collar band was). */
+    public boolean collar = true;
+    /** #671: "Show area" on: the area's box, relative to the creature's feet; null when off or none. */
+    public net.minecraft.world.phys.AABB area;
 
     /** The wolf's shake roll. */
     public float bodyRoll(float offset) {

@@ -21,6 +21,9 @@ public final class GadgetClient {
                 JsonNetClient.down(payload.json(), "Gadget screen state", msg -> {
                     if (Minecraft.getInstance().screen instanceof GadgetScreen screen) screen.receive(msg);
                 })));
+        // #671: a Crystal Companion's screen: "open" opens it (sneak and right-click), the rest updates the open one
+        modBus.addListener((RegisterClientPayloadHandlersEvent e) -> e.register(dev.restjack.draconicascension.companion.CompanionNet.Down.TYPE, (payload, context) ->
+                JsonNetClient.down(payload.json(), "Companion screen state", GadgetClient::companion)));
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerBlockEntityRenderer(Gadgets.TILE_MAGNET.get(), MagnetRenderer::new);
             e.registerBlockEntityRenderer(Gadgets.TILE_CORE.get(), CoreRenderer::new);
@@ -34,6 +37,21 @@ public final class GadgetClient {
             else if (be instanceof dev.restjack.draconicascension.sensor.SensorTile) Minecraft.getInstance().setScreen(new GadgetScreen(new SensorView(pos))); // job 09
             else if (be instanceof dev.restjack.draconicascension.weave.WeaveTile) Minecraft.getInstance().setScreen(new GadgetScreen(new WeaveView(pos))); // #80
         };
+    }
+
+    /** #671: a companion's state from the server: opens its screen when asked, else goes to the open one. */
+    static void companion(JsonObject msg) {
+        var mc = Minecraft.getInstance();
+        if (!msg.has("e")) return;
+        int id = msg.get("e").getAsInt();
+        boolean showing = mc.screen instanceof GadgetScreen screen && screen.view() instanceof CompanionView v && v.entityId == id;
+        if (!showing && msg.has("open") && msg.get("open").getAsBoolean()) {
+            GadgetScreen screen = new GadgetScreen(new CompanionView(id));
+            mc.setScreen(screen);
+            screen.receive(msg);
+            return;
+        }
+        if (mc.screen instanceof GadgetScreen screen) screen.receive(msg);
     }
 
     static void send(BlockPos pos, JsonObject msg) {

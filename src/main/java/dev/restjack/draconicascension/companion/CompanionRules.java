@@ -622,6 +622,19 @@ public final class CompanionRules {
         return dyeAfter(used, wash) != clampDye(current);
     }
 
+    // ---- #671: the settings screen ----
+
+    /**
+     * The box "Show area" draws, as {minX, minY, minZ, maxX, maxY, maxZ} blocks from its middle (inclusive): a guard's
+     * radius around its point, from the block below to three above; a worker's radius around its chest, as high as a
+     * Farmer looks for crops ({@link #FARM_HEIGHT} up and down).
+     */
+    public static int[] areaBox(Role role, int radius) {
+        int r = Math.max(0, radius);
+        if (role == Role.GUARD) return new int[]{-r, -1, -r, r, 3, r};
+        return new int[]{-r, -FARM_HEIGHT, -r, r, FARM_HEIGHT, r};
+    }
+
     // ---- sounds (#613 polish) ----
 
     /**

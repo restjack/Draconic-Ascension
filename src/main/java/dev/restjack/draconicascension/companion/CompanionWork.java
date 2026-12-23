@@ -274,6 +274,36 @@ public final class CompanionWork {
         if (cursor == 0) skipped.clear(); // a full pass: try the given-up crops again
     }
 
+    // ---- #671: the screen's filters ----
+
+    /** The Collector's item filter (allow or deny list, off by default) for {@code stack}. */
+    boolean filterAllows(ItemStack stack) {
+        return c.settings().allowsItem(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    }
+
+    /** A block's id, as the crop list keeps it. */
+    public static String blockId(BlockState s) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
+    }
+
+    /**
+     * #671: the kinds of crop it knows in its field (block ids, at most {@code max}, the first found first), for the
+     * screen's crop list.
+     */
+    public List<String> cropKinds(ServerLevel level, int max) {
+        List<String> out = new ArrayList<>();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (LongIterator it = crops.iterator(); it.hasNext() && out.size() < max; ) {
+            p.set(it.nextLong());
+            if (!level.isLoaded(p)) continue;
+            BlockState s = level.getBlockState(p);
+            if (harvestKind(level, p, s) == null) continue;
+            String id = blockId(s);
+            if (!out.contains(id)) out.add(id);
+        }
+        return out;
+    }
+
     // ---- crops ----
 
     /** A crop a Farmer works: any crop block (vanilla's and other mods' that build on it) and nether wart. */
@@ -327,7 +357,8 @@ public final class CompanionWork {
         BlockPos young = null;
         double youngD = Double.MAX_VALUE;
         // #624: bone meal only when due and the chest has some (counted once, not after reading every crop)
-        boolean meal = CompanionRules.bonemealReady(level.getGameTime(), lastBonemeal, CompanionRules.BONEMEAL_EVERY)
+        // #671: "use bone meal" is a setting (on by default)
+        boolean meal = c.settings().bonemeal() && CompanionRules.bonemealReady(level.getGameTime(), lastBonemeal, CompanionRules.BONEMEAL_EVERY)
                 && count(chest(level), Items.BONE_MEAL) > 0;
         // a big field is read a part at a time: at most CROP_READS_MAX crops from where the last pick stopped
         int size = crops.size(), from = 0, to = size;
@@ -353,6 +384,7 @@ public final class CompanionWork {
                 it.remove();
                 continue;
             }
+            if (!c.settings().worksCrop(blockId(s))) continue; // #671: a crop left out on its screen
             double d = c.distanceToSqr(Vec3.atCenterOf(p));
             if (kind == CompanionRules.Harvest.FRUIT || isRipe(s)) {
                 if (d < bestD) {
@@ -378,14 +410,15 @@ public final class CompanionWork {
         Entity best = null;
         double bestD = Double.MAX_VALUE;
         UUID owner = c.ownerId();
-        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, box, e -> e.isAlive() && !skippedEntities.contains(e.getId()) && collects(e, owner))) {
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, box, e -> e.isAlive() && !skippedEntities.contains(e.getId()) && collects(e, owner)
+                && filterAllows(e.getItem()))) {
             double d = c.distanceToSqr(e);
             if (d < bestD) {
                 best = e;
                 bestD = d;
             }
         }
-        if (c.storedXp() < CompanionRules.XP_MAX)
+        if (c.storedXp() < CompanionRules.XP_MAX && c.settings().xp()) // #671: "collect XP" is a setting
             for (ExperienceOrb o : level.getEntitiesOfClass(ExperienceOrb.class, box, o -> o.isAlive() && !skippedEntities.contains(o.getId()) && takesOrb(o))) {
                 double d = c.distanceToSqr(o);
                 if (d < bestD) {
@@ -547,7 +580,8 @@ public final class CompanionWork {
             return false;
         }
         List<ItemStack> drops = new ArrayList<>(Block.getDrops(s, level, pos, null, as, ItemStack.EMPTY));
-        Item seed = CompanionRules.replants(kind) ? seedFor(level, pos, s) : Items.AIR;
+        // #671: "replant" is a setting (on by default); off, the seed stays with the harvest
+        Item seed = CompanionRules.replants(kind) && c.settings().replant() ? seedFor(level, pos, s) : Items.AIR;
         // part 6: cocoa is planted again facing the same log; a crop as it starts; a stem's fruit not at all (the stem
         // at its side is never touched, and grows a new fruit by itself)
         BlockState plant = kind == CompanionRules.Harvest.COCOA ? s.setValue(CocoaBlock.AGE, 0) : s.getBlock().defaultBlockState();
@@ -604,7 +638,7 @@ public final class CompanionWork {
 
     /** Puts the item into the chest; what does not fit stays on the ground (and the chest shows as full). */
     boolean collect(ServerLevel level, ItemEntity e) {
-        if (!e.isAlive() || !collects(e, c.ownerId())) return false;
+        if (!e.isAlive() || !collects(e, c.ownerId()) || !filterAllows(e.getItem())) return false;
         ResourceHandler<ItemResource> chest = chest(level);
         if (chest == null) return false;
         ItemStack s = e.getItem();
