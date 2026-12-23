@@ -131,7 +131,7 @@ public final class QuarryCommand {
     private static Component row(Known k) {
         QuarryTile t = loaded(k.level(), k.pos());
         QuarryTile.Seen seen = t != null ? null : QuarryTile.seen(k.level().dimension().identifier().toString(), k.pos());
-        QuarryInfo.Readout r = t != null ? t.readout(true) : seen != null ? seen.readout() : QuarryInfo.Readout.NONE;
+        QuarryInfo.Readout r = t != null ? t.screen.readout(true) : seen != null ? seen.readout() : QuarryInfo.Readout.NONE;
         Component progress = !r.job() ? Component.translatable(K + "no_job")
                 : t != null ? Component.translatable(K + "progress", r.percent(), NumberFormat.full(t.mined.get()))
                 : Component.translatable(K + "progress_seen", r.percent());
@@ -157,7 +157,7 @@ public final class QuarryCommand {
     static int show(CommandSourceStack src, ServerLevel l, BlockPos p) {
         QuarryTile t = load(l, p);
         if (t == null) return notQuarry(src, l, p);
-        QuarryInfo.Readout r = t.readout(true);
+        QuarryInfo.Readout r = t.screen.readout(true);
         CommandFeedback.title(src, Component.translatable(K + "show.title", t.getBlockState().getBlock().getName(), ChunksCommand.teleport(l, p),
                 ChunksCommand.owner(ChunksCommand.name(l.getServer(), t.owner.get(), t.owner.name()))));
         CommandFeedback.row(src, K + "show.state", QuarryInfoText.stateLine(r));

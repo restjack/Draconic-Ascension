@@ -135,7 +135,7 @@ public final class QuarryReviewGameTests {
         q.putInt("jlength", 4);
         q.putInt("index", 2);
         q.putBoolean("running", false);
-        t.load(q, false);
+        t.save.load(q, false);
         h.assertValueEqual(t.setup().mode(), QuarryMath.LANE, "Setup: still a Lane");
         h.assertValueEqual(t.setup().length(), 4, "4 long");
         h.assertValueEqual(t.queued().size(), 2, "both queued jobs kept");
@@ -347,7 +347,7 @@ public final class QuarryReviewGameTests {
                     ok(h, t.markBox(null, c, c.offset(3, 0, 3)), "Mark while editing it");
                     ok(h, t.setInfo(null, QuarryTile.INFO_DRAIN, true), "Drain only while editing it");
                     h.assertValueEqual(t.setup().bw(), 4, "Setup shows the edit");
-                    CompoundTag saved = t.data(false);
+                    CompoundTag saved = t.save.data(false);
                     QuarryMath.Spec kept = QuarrySpecs.load(saved.getCompoundOrEmpty("setup"));
                     h.assertValueEqual(kept.bw(), before.bw(), "the save keeps Setup as it was before the edit");
                     h.assertTrue(!saved.getBooleanOr("drain_only", false), "and its Drain only");
@@ -376,8 +376,8 @@ public final class QuarryReviewGameTests {
                 .thenWaitUntil(() -> h.assertTrue(t.mined.get() >= 4, "mining"))
                 .thenExecute(() -> {
                     ok(h, t.stop(null), "Stop");
-                    h.assertTrue(t.data(false).contains("restore"), "the world's save keeps the ground");
-                    CompoundTag item = t.data(true);
+                    h.assertTrue(t.save.data(false).contains("restore"), "the world's save keeps the ground");
+                    CompoundTag item = t.save.data(true);
                     h.assertTrue(item.getBooleanOr("job", false), "the item keeps the job");
                     for (String k : new String[]{"restore", "made", "restoring", "rheads", "rpass", "plugs"})
                         h.assertTrue(!item.contains(k), "the item has no " + k);
@@ -425,12 +425,12 @@ public final class QuarryReviewGameTests {
             if (k != QuarryModules.Kind.MUFFLER) off.add(net.minecraft.nbt.StringTag.valueOf(k.key));
         mods.put("off", off);
         q.put("mods", mods);
-        c.load(q, false);
+        c.save.load(q, false);
         h.assertValueEqual((int) c.volume.get(), QuarryVolume.MUFFLED, "an old Creative with its Muffler on: muffled");
         h.assertTrue(c.modulesOff().contains(QuarryModules.Kind.MUFFLER), "its Muffler is off now");
         c.volume.set((byte) QuarryVolume.FULL);
-        CompoundTag again = c.data(false);
-        c.load(again, false);
+        CompoundTag again = c.save.data(false);
+        c.save.load(again, false);
         h.assertValueEqual((int) c.volume.get(), QuarryVolume.FULL, "set back to full: it stays full");
 
         // a Drake save with a linked Rift Output (a Draconic module): it goes to the held items and takes its channel
@@ -446,7 +446,7 @@ public final class QuarryReviewGameTests {
         m2.put("items", items);
         CompoundTag q2 = new CompoundTag();
         q2.put("mods", m2);
-        d.load(q2, false);
+        d.save.load(q2, false);
         h.assertValueEqual(d.pending().size(), 1, "the Rift Output is held");
         CompoundTag l = QuarryModuleItem.link(d.pending().getFirst());
         h.assertTrue(l != null && "Ores".equals(l.getStringOr("name", "")), "it carries its channel");

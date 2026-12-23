@@ -232,7 +232,7 @@ public final class QuarryFlattenGameTests {
                 .thenIdle(2)
                 .thenExecute(() -> {
                     var sl = h.getLevel();
-                    QuarryFlatten.Estimate e = t.flatEstimate(sl, t.setup());
+                    QuarryFlatten.Estimate e = t.pass.flatEstimate(sl, t.setup());
                     h.assertTrue(e != null, "a Flatten has an estimate");
                     h.assertValueEqual(e.cut(), 12L, "only the pillar is cut");
                     h.assertValueEqual(e.fill(), 1L, "only the dug column is filled");
@@ -244,7 +244,7 @@ public final class QuarryFlattenGameTests {
                     h.assertTrue(each > 0, "a cut block costs power");
                     h.assertValueEqual(e.fillOp(), QuarryRestore.blockCost(each, t.moduleCosts().restore()), "the fill at the Restore's cost");
                     // sent to the screen with the outline it is for
-                    var tag = t.screenTag(sl);
+                    var tag = t.screen.screenTag(sl);
                     h.assertValueEqual(QuarryFlatten.Estimate.load(tag.getLongArray("flat").orElse(null)), e, "synced");
                     h.assertTrue(java.util.Arrays.equals(tag.getIntArray("flatAt").orElse(new int[0]), t.planOf(t.setup()).bounds()), "for this outline");
                 })

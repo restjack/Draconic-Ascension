@@ -265,7 +265,7 @@ public final class QuarryRestoreTabGameTests {
         BlockPos off = chest(h, spot(s, 2), st(Items.STONE, 64));
         setMode(h, t, both, SideControl.Mode.BOTH);
         setMode(h, t, off, SideControl.Mode.OFF);
-        long[] need = t.restoreNeed(h.getLevel()), have = t.restoreHave(h.getLevel());
+        long[] need = t.screen.restoreNeed(h.getLevel()), have = t.screen.restoreHave(h.getLevel());
         h.assertValueEqual(need[QuarryRestoreSettings.NEED_DIRT], 1_024L, "dirt needed");
         h.assertValueEqual(need[QuarryRestoreSettings.NEED_STONE], 256L, "stone needed");
         h.assertValueEqual(have[QuarryRestoreSettings.NEED_DIRT], 164L, "dirt to hand");
@@ -290,7 +290,7 @@ public final class QuarryRestoreTabGameTests {
                     h.assertValueEqual(mode(h, t, vault), SideControl.Mode.BOTH, "a Rift Vault is Both");
                     h.assertValueEqual(mode(h, t, chest), SideControl.Mode.OUT, "a chest is Output");
                     h.assertTrue(t.sides().isEmpty(), "defaults are not kept");
-                    var n = t.screenTag(h.getLevel()).getList("n").orElseThrow();
+                    var n = t.screen.screenTag(h.getLevel()).getList("n").orElseThrow();
                     h.assertTrue(n.size() >= 2, "the screen lists the storage: " + n.size());
                 })
                 .thenSucceed();
@@ -417,7 +417,7 @@ public final class QuarryRestoreTabGameTests {
         QuarryTile t = build(h, s, QuarryMath.WYVERN, true);
         put(h, t, "item_wyvern_laser_restore");
         BlockPos chest = chest(h, spot(s, 0));
-        CompoundTag old = t.data(false);
+        CompoundTag old = t.save.data(false);
         CompoundTag rset = new CompoundTag();
         rset.putByte("mat", (byte) 1);
         rset.putInt("sw", 0x7FF);
@@ -432,22 +432,22 @@ public final class QuarryRestoreTabGameTests {
         old.put("buffer", buf);
         old.putBoolean("restore_only", true);
         long heldBefore = t.held.get();
-        t.load(old, false);
+        t.save.load(old, false);
         h.assertValueEqual(t.restoreSettings(), new QuarryRestoreSettings(QuarryRestoreSettings.PUT_AS_DIGS, QuarryRestoreSettings.FILL_DIRT_STONE),
                 "module fitted: As it digs; Picked: Dirt and stone");
         h.assertValueEqual((long) t.held.get(), heldBefore + 130, "the old buffer's 130 items are held for Output");
-        CompoundTag saved = t.data(false);
+        CompoundTag saved = t.save.data(false);
         h.assertFalse(saved.contains("buffer"), "no buffer saved");
         h.assertFalse(saved.contains("restore_only"), "the old Fill switch is gone");
         h.assertTrue(saved.getCompound("rset").orElseThrow().contains("put"), "saved in the new form");
         CompoundTag noModule = saved.copy();
         noModule.put("rset", rset.copy());
         noModule.remove("mods");
-        t.load(noModule, false);
+        t.save.load(noModule, false);
         h.assertValueEqual(t.restoreSettings().putBack(), QuarryRestoreSettings.PUT_OFF, "no module: Off");
         CompoundTag before517 = saved.copy();
         before517.remove("rset");
-        t.load(before517, false);
+        t.save.load(before517, false);
         h.assertValueEqual(t.restoreSettings(), new QuarryRestoreSettings(QuarryRestoreSettings.PUT_AS_DIGS, QuarryRestoreSettings.FILL_LIKE_BEFORE),
                 "before #517 with the module: As it digs, Like before");
         h.startSequence()
@@ -455,10 +455,10 @@ public final class QuarryRestoreTabGameTests {
                 .thenExecute(() -> {
                     h.assertValueEqual(mode(h, t, chest), SideControl.Mode.BOTH, "its chest is Both");
                     h.assertTrue(!t.sides().isEmpty(), "kept for good");
-                    CompoundTag none = t.data(false);
+                    CompoundTag none = t.save.data(false);
                     none.remove("rset");
                     none.remove("mods");
-                    t.load(none, false);
+                    t.save.load(none, false);
                     h.assertValueEqual(t.restoreSettings(), QuarryRestoreSettings.DEFAULT, "an old save without Restore: the new defaults");
                 })
                 .thenSucceed();

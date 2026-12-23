@@ -72,15 +72,15 @@ public final class QuarryAccessGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    h.assertTrue(!t.data(false).contains("access"), "Team is not written");
+                    h.assertTrue(!t.save.data(false).contains("access"), "Team is not written");
                     ok(h, t.setAccess(null, QuarryAccess.OWNER), "Owner only");
-                    CompoundTag world = t.data(false), item = t.data(true);
-                    t.load(new CompoundTag(), false);
+                    CompoundTag world = t.save.data(false), item = t.save.data(true);
+                    t.save.load(new CompoundTag(), false);
                     h.assertValueEqual((int) t.access.get(), QuarryAccess.TEAM, "an older save: Team");
-                    t.load(world, false);
+                    t.save.load(world, false);
                     h.assertValueEqual((int) t.access.get(), QuarryAccess.OWNER, "kept in the world");
-                    t.load(new CompoundTag(), false);
-                    t.load(item, true);
+                    t.save.load(new CompoundTag(), false);
+                    t.save.load(item, true);
                     h.assertValueEqual((int) t.access.get(), QuarryAccess.OWNER, "kept on the item");
                 })
                 .thenSucceed();

@@ -244,14 +244,14 @@ public final class QuarryRestoreHeadsGameTests {
                 .thenWaitUntil(() -> h.assertTrue(distinct(t.passPieces()) && t.restored() >= 6, "three heads at work"))
                 .thenExecute(() -> {
                     int[] p = t.passPieces();
-                    CompoundTag d = t.data(false);
+                    CompoundTag d = t.save.data(false);
                     h.assertTrue(d.contains("rpass"), "each head's piece is saved");
-                    h.assertTrue(!t.data(true).contains("rpass"), "not on the dropped controller");
-                    t.load(d, false);
+                    h.assertTrue(!t.save.data(true).contains("rpass"), "not on the dropped controller");
+                    t.save.load(d, false);
                     h.assertTrue(Arrays.equals(t.passPieces(), p), "loaded: " + Arrays.toString(t.passPieces()) + " was " + Arrays.toString(p));
                     int[] r = d.getIntArray("restoring").orElseThrow();
                     d.remove("rpass");
-                    t.load(d, false);
+                    t.save.load(d, false);
                     int[] q = t.passPieces();
                     h.assertValueEqual(q[0], r[0], "an old save: the built-in head on its piece");
                     h.assertTrue(q[1] < 0 && q[2] < 0, "the others take pieces again: " + Arrays.toString(q));

@@ -240,10 +240,10 @@ public final class QuarryStripFillGameTests {
                 .thenWaitUntil(() -> h.assertTrue(allOn(t) && t.restored() >= 9, "three heads at work: " + Arrays.toString(t.stripFillPieces())))
                 .thenExecute(() -> {
                     int[] p = t.stripFillPieces();
-                    CompoundTag d = t.data(false);
+                    CompoundTag d = t.save.data(false);
                     h.assertTrue(d.contains("rheads") && d.contains("rstrips"), "each head's strip is saved");
-                    h.assertTrue(!t.data(true).contains("rheads"), "not on the dropped controller");
-                    t.load(d, false);
+                    h.assertTrue(!t.save.data(true).contains("rheads"), "not on the dropped controller");
+                    t.save.load(d, false);
                     h.assertTrue(Arrays.equals(t.stripFillPieces(), p), "loaded: " + Arrays.toString(t.stripFillPieces()) + " was " + Arrays.toString(p));
                     int[] r = d.getIntArray("rheads").orElseThrow(); // an old save: only the built-in head fills
                     for (int k = 2; k < r.length; k += 2) {
@@ -252,7 +252,7 @@ public final class QuarryStripFillGameTests {
                     }
                     d.putIntArray("rheads", r);
                     d.remove("rstrips");
-                    t.load(d, false);
+                    t.save.load(d, false);
                     h.assertTrue(Arrays.equals(t.stripFillPieces(), p), "an old save: every head on its strip: " + Arrays.toString(t.stripFillPieces()));
                 })
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "done"))

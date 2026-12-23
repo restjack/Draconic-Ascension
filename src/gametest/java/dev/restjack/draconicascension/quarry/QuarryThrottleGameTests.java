@@ -91,7 +91,7 @@ public final class QuarryThrottleGameTests {
                     h.assertTrue(mined >= 60 && mined <= 100, "mines at the power coming in: " + mined + " blocks in 200 ticks");
                     int pct = t.slowPct.get() & 0xFF;
                     h.assertTrue(pct >= 12 && pct <= 28, "shown as slowed to about 20%: " + pct);
-                    QuarryPower.Status p = t.powerStatus();
+                    QuarryPower.Status p = t.screen.powerStatus();
                     h.assertTrue(p.slowed() && !p.capped(), "slowed for power, not capped");
                     h.assertTrue(t.energy.getOPStored() > 0, "a little kept in the store: " + t.energy.getOPStored());
                     h.assertValueEqual(QuarryInfoGameTests.count(t, QuarryInfo.Cause.POWER), 0L, "no \"no power\" alert while slowed");
@@ -121,7 +121,7 @@ public final class QuarryThrottleGameTests {
                     long ticks = h.getLevel().getGameTime() - at[1], used = (t.mined.get() - at[0]) * cost;
                     h.assertTrue(used <= cap * ticks + 2 * cost, "used " + used + " OP in " + ticks + " ticks, cap " + cap + " OP/t");
                     h.assertTrue(used >= cap * ticks * 8 / 10, "and mines up to it: " + used + " OP in " + ticks + " ticks");
-                    QuarryPower.Status p = t.powerStatus();
+                    QuarryPower.Status p = t.screen.powerStatus();
                     h.assertTrue(p.capped() && !p.slowed(), "capped, not slowed for power");
                     h.assertValueEqual(p.speed(), 25, "at a quarter speed");
                     h.assertValueEqual(p.capOpt(), cap, "the cap in the status");
@@ -135,11 +135,11 @@ public final class QuarryThrottleGameTests {
         Site s = site(h);
         floor(h);
         QuarryTile t = build(h, s, QuarryMath.DRAKE, true);
-        h.assertTrue(!t.data(true).contains("throttle") && !t.data(true).contains("power_cap"), "defaults: nothing saved");
+        h.assertTrue(!t.save.data(true).contains("throttle") && !t.save.data(true).contains("power_cap"), "defaults: nothing saved");
         ok(h, t.setAutoThrottle(null, true), "Auto-throttle on");
         ok(h, t.setPowerCap(null, 12_345), "Power cap");
         ok(h, t.setPowerCap(null, t.powerCap.get()), "set again");
-        h.assertValueEqual(t.data(false).getLongOr("power_cap", 0L), 12_345L, "saved");
+        h.assertValueEqual(t.save.data(false).getLongOr("power_cap", 0L), 12_345L, "saved");
         QuarryPowerGameTests.reload(h, t);
         h.assertTrue(t.autoThrottle.get(), "Auto-throttle after a reload");
         h.assertValueEqual(t.powerCap.get(), 12_345L, "the cap after a reload");

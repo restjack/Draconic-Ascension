@@ -108,8 +108,8 @@ public final class QuarryJobsGameTests {
                     h.assertValueEqual(QuarrySpecs.load(d.getCompoundOrEmpty("spec")).mode(), QuarryMath.BOX, "the job's setup kept");
                     h.assertTrue(t.jobSpec.get().isEmpty(), "no job set now");
                     allDone(h, t, "after the end");
-                    CompoundTag saved = t.data(false);
-                    t.load(saved, false);
+                    CompoundTag saved = t.save.data(false);
+                    t.save.load(saved, false);
                     h.assertValueEqual(t.done.get().getLongOr("blocks", 0L), 16L, "the summary over a save");
                     allDone(h, t, "after a load");
                     ok(h, t.clear(null), "Cancel job");

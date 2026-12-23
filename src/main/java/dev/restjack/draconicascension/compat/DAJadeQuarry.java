@@ -74,7 +74,7 @@ final class DAJadeQuarry {
             if (t.xp() > 0) c.putInt("xp", t.xp()); // #581
             boolean may = !(accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp)
                     || t.mayUse(sp); // #584: as the access level allows
-            if (may) c.put("r", t.readout(true).save()); // part 5
+            if (may) c.put("r", t.screen.readout(true).save()); // part 5
             c.putByte("acc", (byte) t.access.get()); // #584: who may use it, and the owner (with Jade's details)
             c.putString("owner", t.owner.get() == null ? "" : t.owner.name());
             data.put(KEY, c);

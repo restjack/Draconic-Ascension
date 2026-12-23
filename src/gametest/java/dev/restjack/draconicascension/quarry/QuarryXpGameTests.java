@@ -47,7 +47,7 @@ public final class QuarryXpGameTests {
         QuarryModuleGameTests.runToEnd(h, t, () -> {
             h.assertTrue(t.xp() >= 12 && t.xp() <= 28, "XP kept: " + t.xp());
             h.assertValueEqual(t.testXpLost, 0, "none lost");
-            h.assertValueEqual(t.data(true).getIntOr("xp", 0), t.xp(), "on the dropped controller");
+            h.assertValueEqual(t.save.data(true).getIntOr("xp", 0), t.xp(), "on the dropped controller");
         });
     }
 
@@ -62,7 +62,7 @@ public final class QuarryXpGameTests {
         QuarryModuleGameTests.runToEnd(h, t, () -> {
             h.assertValueEqual(t.xp(), 5, "the tank is full");
             h.assertTrue(t.testXpLost >= 7, "the rest lost: " + t.testXpLost);
-            t.addXp((ServerLevel) t.getLevel(), 3);
+            t.tank.addXp((ServerLevel) t.getLevel(), 3);
             h.assertValueEqual(t.xp(), 5, "still full");
         });
     }
@@ -115,7 +115,7 @@ public final class QuarryXpGameTests {
         Site s = site(h);
         QuarryTile t = QuarryModuleGameTests.ready(h, s, QuarryMath.DRAKE, ores(h, s));
         t.testXpOn = true;
-        t.addXp((ServerLevel) t.getLevel(), 10);
+        t.tank.addXp((ServerLevel) t.getLevel(), 10);
         h.assertValueEqual(t.xp(), 10, "kept in the tank");
         boolean liquid = any;
         h.startSequence()
@@ -145,7 +145,7 @@ public final class QuarryXpGameTests {
                     t.testXpOn = false;
                     h.assertValueEqual(t.xpTank(), 0, "XP off: no tank");
                     QuarryModuleGameTests.put(h, t, "quarry_module_xp_collector");
-                    t.addXp((ServerLevel) t.getLevel(), 10);
+                    t.tank.addXp((ServerLevel) t.getLevel(), 10);
                     h.assertValueEqual(t.xp(), 0, "XP off: nothing kept");
                 })
                 .thenSucceed();

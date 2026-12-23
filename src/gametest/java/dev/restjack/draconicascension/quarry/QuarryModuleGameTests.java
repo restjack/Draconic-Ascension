@@ -238,19 +238,19 @@ public final class QuarryModuleGameTests {
         h.setBlock(s.inF(1, 1, 0), Blocks.IRON_ORE);
         BlockPos chest = s.controller().offset(0, 0, 2);
         QuarryTile t = ready(h, s, QuarryMath.WYVERN, chest);
-        CompoundTag saved = t.data(false);
+        CompoundTag saved = t.save.data(false);
         saved.putBoolean("ores_only", true);
-        t.load(saved, false);
+        t.save.load(saved, false);
         h.assertTrue(t.oresNoteDue(), "an old save with Ores only: the note is due");
-        h.assertTrue(t.data(false).getBooleanOr("ores_note", false), "the note is kept until it is sent");
+        h.assertTrue(t.save.data(false).getBooleanOr("ores_note", false), "the note is kept until it is sent");
         // an old save (no restore_pass mark) with Restore on: that was Ores only, so the note too
         BlockPos other = s.controller().offset(0, 2, 0);
         h.setBlock(other, Quarries.CONTROLLERS.get(QuarryMath.WYVERN).get());
         QuarryTile old = h.getBlockEntity(other, QuarryTile.class);
         put(h, old, "item_wyvern_laser_restore");
-        CompoundTag before = old.data(false);
+        CompoundTag before = old.save.data(false);
         before.remove("restore_pass");
-        old.load(before, false);
+        old.save.load(before, false);
         h.assertTrue(old.oresNoteDue(), "an old save with Restore on: the note is due");
         h.setBlock(other, Blocks.AIR);
         h.startSequence()
@@ -280,13 +280,13 @@ public final class QuarryModuleGameTests {
         h.assertValueEqual((int) t.volume.get(), 50, "50%");
         ok(h, t.stepVolume(null, 1), "quieter");
         h.assertTrue(Math.abs(t.volume(1F) - 0.2F) < 1e-6, "its sounds at a fifth (the old Muffler)");
-        CompoundTag saved = t.data(true);
+        CompoundTag saved = t.save.data(true);
         ok(h, t.stepVolume(null, 1), "off");
         h.assertTrue(t.volume(1F) == 0F, "off: silent");
         ok(h, t.stepVolume(null, -1), "louder");
         h.assertValueEqual((int) t.volume.get(), QuarryVolume.MUFFLED, "back to 20%");
         ok(h, t.stepVolume(null, 1), "off");
-        t.load(saved.copy(), true);
+        t.save.load(saved.copy(), true);
         h.assertValueEqual((int) t.volume.get(), QuarryVolume.MUFFLED, "loaded from the controller's data");
         h.succeed();
     }
@@ -401,17 +401,17 @@ public final class QuarryModuleGameTests {
 
                     // four modules on a Drake controller: two kept, two held
                     for (String m : new String[]{"item_drake_laser_shears", "item_drake_laser_filter"}) put(h, up, m);
-                    CompoundTag four = up.data(true);
+                    CompoundTag four = up.save.data(true);
                     BlockPos other = s.controller().offset(0, 2, 0);
                     h.setBlock(other, Quarries.CONTROLLERS.get(QuarryMath.DRAKE).get());
                     QuarryTile down = h.getBlockEntity(other, QuarryTile.class);
-                    down.load(four.copy(), true);
+                    down.save.load(four.copy(), true);
                     h.assertValueEqual(down.fitted().size(), 2, "two kept in the slots");
                     h.assertValueEqual(down.held.get(), 2, "two held, never lost");
                     h.assertTrue(down.pending().stream().allMatch(i -> QuarryTile.fitOf(i) != null), "the held ones are the modules");
                     h.setBlock(other.east(), Quarries.CONTROLLERS.get(QuarryMath.CREATIVE).get());
                     QuarryTile creative = h.getBlockEntity(other.east(), QuarryTile.class);
-                    creative.load(four.copy(), true);
+                    creative.save.load(four.copy(), true);
                     h.assertTrue(creative.fitted().isEmpty(), "Creative: built in");
                     h.assertValueEqual(creative.held.get(), 4, "all four held");
                 })

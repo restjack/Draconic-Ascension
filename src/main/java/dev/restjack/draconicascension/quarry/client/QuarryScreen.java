@@ -242,18 +242,18 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
      */
     private MutableComponent powerLine() {
         if (QuarryMath.creative(tile.tier())) return tr("card.power", tr("power.creative"));
-        return QuarryInfoText.powerLine(powerLevel(), tile.powerStatus());
+        return QuarryInfoText.powerLine(powerLevel(), tile.screen.powerStatus());
     }
 
     /** #520 option 4: OK, Low or None now. */
     private QuarryPower.Level powerLevel() {
-        return QuarryPower.level(tile.stateNow(), tile.powerStatus());
+        return QuarryPower.level(tile.stateNow(), tile.screen.powerStatus());
     }
 
     /** #520 option 4: the card tooltip's power lines: the level, the draw and a block's cost, the input, the store and how long it lasts. */
     private void powerTip(List<Component> l) {
         if (QuarryMath.creative(tile.tier())) return;
-        QuarryPower.Status st = tile.powerStatus();
+        QuarryPower.Status st = tile.screen.powerStatus();
         l.add(powerLine());
         l.add(tr("power.status.use", QuarryOp.fullOpt(st.use()), QuarryOp.fullOp(tile.jobOn.get() ? tile.costNow.get() : 0)).withStyle(GadgetView.value()));
         l.add(tr("power.status.in", QuarryOp.fullOpt(st.in())).withStyle(GadgetView.value()));
@@ -502,7 +502,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     /** After the box: "OP/t", and "· 40% speed" while it holds the quarry back. */
     private Component capNote() {
         if (tile.powerCap.get() <= 0) return Component.empty();
-        QuarryPower.Status st = tile.powerStatus();
+        QuarryPower.Status st = tile.screen.powerStatus();
         String unit = dev.restjack.draconicascension.ui.EnergyUnit.OP.rate(); // #519: the quarry's power is always in OP
         return st.capped() ? tr("power_cap.note.capped", unit, st.speed()) : tr("power_cap.note", unit);
     }
@@ -516,7 +516,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     /** #520 option 6: the cap now, whether it holds the quarry back, what it does and does not do. */
     private List<Component> capTip() {
         long cap = tile.powerCap.get();
-        QuarryPower.Status st = tile.powerStatus();
+        QuarryPower.Status st = tile.screen.powerStatus();
         List<Component> l = new ArrayList<>(List.of(tr("power_cap.name"),
                 (cap <= 0 ? tr("power_cap.none") : tr("power_cap.value", QuarryOp.fullOpt(cap))).withStyle(ChatFormatting.WHITE)));
         if (cap > 0) l.add((st.capped() ? tr("power_cap.capped", st.speed()) : tr("power_cap.not_reached")).withStyle(ChatFormatting.AQUA));
@@ -528,7 +528,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
 
     /** #520 option 5: on or off, slowed now or not, what it does. */
     private List<Component> throttleTip() {
-        QuarryPower.Status st = tile.powerStatus();
+        QuarryPower.Status st = tile.screen.powerStatus();
         List<Component> l = new ArrayList<>(List.of(tr("throttle"), onOff(tile.autoThrottle.get())));
         if (st.slowed()) l.add(tr("throttle.now", st.speed()).withStyle(ChatFormatting.GOLD));
         l.add(tr("throttle.info").withStyle(ChatFormatting.GRAY));
@@ -1384,7 +1384,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
      */
     private void versusTip(List<Component> l, long op, long secs) {
         if (QuarryMath.creative(tile.tier())) return;
-        QuarryPower.Status st = tile.powerStatus();
+        QuarryPower.Status st = tile.screen.powerStatus();
         long capped = dev.restjack.draconicascension.quarry.QuarryThrottle.cappedSeconds(op, secs, tile.powerCap.get()); // #520 option 6
         if (capped > secs) l.add(tr("est.power.cap", QuarryOp.opt(tile.powerCap.get()), NumberFormat.duration(capped)).withStyle(ChatFormatting.AQUA));
         secs = capped;
@@ -1602,10 +1602,10 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
         State s = tile.stateNow();
         if (s == State.OUTPUT_FULL) return tr("card.warn.full", NumberFormat.full(tile.held.get())).withStyle(ChatFormatting.RED);
         if (s == State.NO_POWER) return tr("card.warn.power").withStyle(ChatFormatting.GOLD);
-        Component slow = tile.running.get() ? QuarryInfoText.slowLine(tile.powerStatus()) : null; // #520 options 5 and 6
+        Component slow = tile.running.get() ? QuarryInfoText.slowLine(tile.screen.powerStatus()) : null; // #520 options 5 and 6
         if (slow != null) return slow;
         if (tile.running.get() && powerLevel() == QuarryPower.Level.LOW) { // #520 option 4: low flag or a draining store
-            long lasts = tile.powerStatus().lasts();
+            long lasts = tile.screen.powerStatus().lasts();
             return (lasts >= 0 ? tr("card.warn.power.lasts", NumberFormat.duration(lasts)) : tr("card.warn.power")).withStyle(ChatFormatting.GOLD);
         }
         if (s == State.NO_BLOCKS) return tr("card.warn.blocks").withStyle(ChatFormatting.GOLD);
