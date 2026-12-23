@@ -347,7 +347,7 @@ final class QuarryMining {
             ItemStack tool = QuarryWorld.tool(sl, m.fortune(), m.silk(), m.shears() && dev.restjack.draconicascension.laserdrill.LaserShears.shearable(bs));
             List<ItemStack> drops = new ArrayList<>(QuarryWorld.drops(sl, p, bs, as, tool));
             boolean ore = bs.is(Tags.Blocks.ORES);
-            if (m.has(QuarryModules.Kind.XP_COLLECTOR)) tile.collectXp(sl, p, bs, as, tool); // #581
+            if (m.has(QuarryModules.Kind.XP_COLLECTOR)) tile.tank.collectXp(sl, p, bs, as, tool); // #581
             breakFx(sl, h, p, bs); // #526: the block's own break effect and sound, and the head's block
             sl.removeBlock(p, false);
             tile.made.remove(p.asLong()); // #519

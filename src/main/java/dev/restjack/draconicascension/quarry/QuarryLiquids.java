@@ -117,7 +117,7 @@ final class QuarryLiquids {
             case POWER -> pumpLava(sl, p);
             case VOID -> clearLiquid(sl, p, bs);
             case DRAIN -> {
-                if (m.liquidVoid()) tile.toTank(sl, bs.getFluidState());
+                if (m.liquidVoid()) tile.tank.toTank(sl, bs.getFluidState());
                 BlockState to = QuarryWorld.solidOf(step, bs);
                 sl.setBlock(p, to, Block.UPDATE_ALL);
                 if (QuarryWorld.sealBlock(to)) tile.made.add(p.asLong()); // #519
@@ -141,7 +141,7 @@ final class QuarryLiquids {
         tile.testVoided++;
         tile.tally.liquid(); // #582
         tile.tallyDirty = true;
-        tile.toTank(sl, bs.getFluidState());
+        tile.tank.toTank(sl, bs.getFluidState());
         sl.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 

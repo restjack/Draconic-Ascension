@@ -561,6 +561,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** #638: the liquids ({@link QuarryLiquids}). */
     final QuarryLiquids liquids = new QuarryLiquids(this);
 
+    /** #638: the XP tank ({@link QuarryXpTank}). */
+    final QuarryXpTank tank = new QuarryXpTank(this);
+
     public QuarryTile(BlockPos pos, BlockState state) {
         super(Quarries.TILE.get(), pos, state);
         tier = state.getBlock() instanceof QuarryControllerBlock b ? b.tier : QuarryMath.DRAKE;
@@ -582,7 +585,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         });
         serverPacket(PKT_FILTER_COPY, (in, p) -> copyFilter(p));
         serverPacket(PKT_TRASH, (in, p) -> setTrash(p, in.readBoolean())); // #580
-        serverPacket(PKT_XP_TAKE, (in, p) -> takeXp(p, in.readInt())); // #581
+        serverPacket(PKT_XP_TAKE, (in, p) -> tank.takeXp(p, in.readInt())); // #581
         serverPacket(PKT_ALERTS, (in, p) -> setAlerts(p, in.readByte()));
         serverPacket(PKT_INFO, (in, p) -> setInfo(p, in.readByte(), in.readBoolean()));
         serverPacket(PKT_REDSTONE, (in, p) -> stepRedstone(p, in.readInt()));
@@ -2181,7 +2184,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         layer.set(cursor.started() ? cursor.y : 0);
         costNow.set(costPerBlock());
         frameState(sl, u);
-        xpTick(sl); // #581
+        tank.xpTick(sl); // #581
         headsFx(sl);
         tickets(sl, u, st);
     }
@@ -2832,111 +2835,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return level != null && level.isClientSide() ? xpShown.get() : xpStored;
     }
 
-    /** #581: the XP of a block about to be mined with {@code tool}: to the Rift Tank, then the tank; the rest is lost. */
-    void collectXp(ServerLevel sl, BlockPos p, BlockState bs, FakePlayer as, ItemStack tool) {
-        if (!xpOn()) return;
-        int pts = bs.getExpDrop(sl, p, null, as, tool);
-        if (pts > 0) addXp(sl, pts);
-    }
-
-    /** #581 (GameTests too): {@code pts} XP points in: the Rift Output's Rift Tank first, then the tank. */
-    public void addXp(ServerLevel sl, int pts) {
-        var rift = liquids.riftTank(sl);
-        if (rift != null && pts > 0) {
-            long in = dev.restjack.draconicascension.laserdrill.LaserDrillMath.xpToTank(pts, rift.xp,
-                    dev.restjack.draconicascension.tank.TankLogic.xpCap(dev.restjack.draconicascension.tank.TankConfig.tuning(), rift.tier));
-            if (in > 0) {
-                rift.xp += in;
-                rift.changed();
-                testXpRift += (int) in;
-                pts -= (int) in;
-            }
-        }
-        int in = QuarryXp.fits(xpStored, pts, xpTank());
-        xpStored += in;
-        testXpLost += pts - in;
-        if (in > 0) setChanged();
-    }
-
-    /** #581: once a tick: the synced number; every {@link QuarryXp#PUSH_TICKS} liquid XP into a store on an Output or Both side. */
-    private void xpTick(ServerLevel sl) {
-        if (xpShown.get() != xpStored) xpShown.set(xpStored);
-        if (xpStored <= 0 || Math.floorMod(sl.getGameTime() + worldPosition.asLong(), QuarryXp.PUSH_TICKS) != 0) return;
-        var fluid = dev.restjack.draconicascension.ui.XpTanks.fluid();
-        if (fluid == null) return;
-        var res = net.neoforged.neoforge.transfer.fluid.FluidResource.of(fluid);
-        for (var o : outputs()) {
-            if (xpStored <= 0) break;
-            if (!sl.isLoaded(o.getKey()) || !sideMode(sl, o.getKey()).out()) continue;
-            ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> h = sl.getCapability(Capabilities.Fluid.BLOCK, o.getKey(), o.getValue());
-            if (h == null) continue;
-            int mb = dev.restjack.draconicascension.ui.XpMath.mb(xpStored);
-            long took;
-            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
-                took = h.insert(res, mb, tx); // a look only: not committed
-            }
-            int pts = QuarryXp.pointsFor(took); // whole points only
-            if (pts <= 0) continue;
-            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
-                int moved = QuarryXp.pointsFor(h.insert(res, pts * dev.restjack.draconicascension.ui.XpMath.MB_PER_POINT, tx));
-                if (moved <= 0) continue;
-                tx.commit();
-                xpStored -= moved;
-                testXpPushed += moved;
-                setChanged();
-            }
-        }
-    }
-
-    /** #581, server (GameTests too): {@code levels} levels (0 all) from the tank into the player. */
-    public @Nullable String takeXp(@Nullable ServerPlayer p, int levels) {
-        if (p == null) return reply("xp.empty");
-        if (!mayEdit(p)) return reply("locked");
-        if (xpStored <= 0) return reply("xp.empty");
-        int now = dev.restjack.draconicascension.ui.XpTanks.request(p, dev.restjack.draconicascension.ui.XpMath.TAKE, levels, xpStored, Math.max(xpTank(), xpStored));
-        if (now == xpStored) return reply("xp.empty");
-        int took = xpStored - now;
-        xpStored = now;
-        xpShown.set(xpStored);
-        setChanged();
-        return ok("xp.took", NumberFormat.full(took));
-    }
-
     public void requestTakeXp(int levels) {
         sendPacketToServer(out -> out.writeInt(levels), PKT_XP_TAKE);
-    }
-
-    /**
-     * Part 4a Liquid Void: a source's bucket into (#576) the Rift Output's Rift Tank channel, else the first fluid store
-     * touching a casing that takes all of it, else nowhere (voided); nothing for flowing liquid.
-     */
-    void toTank(ServerLevel sl, net.minecraft.world.level.material.FluidState fs) {
-        if (!fs.isSource()) return;
-        var res = net.neoforged.neoforge.transfer.fluid.FluidResource.of(fs.getType());
-        var rift = liquids.riftTank(sl);
-        if (rift != null) {
-            var h = dev.restjack.draconicascension.tank.TankTile.channelHandler(rift, sl);
-            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
-                if (h.insert(res, dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET, tx) == dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET) {
-                    tx.commit();
-                    rift.changed();
-                    testRiftTanked++;
-                    return;
-                }
-            }
-        }
-        for (var o : outputs()) {
-            if (!sl.isLoaded(o.getKey()) || !sideMode(sl, o.getKey()).out()) continue; // #517: liquids go only to Output or Both
-            ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> h = sl.getCapability(Capabilities.Fluid.BLOCK, o.getKey(), o.getValue());
-            if (h == null) continue;
-            try (var tx = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
-                if (h.insert(res, dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET, tx) < dev.restjack.draconicascension.laserdrill.LaserDrillTank.BUCKET)
-                    continue; // not committed: nothing went in
-                tx.commit();
-            }
-            testTanked++;
-            return;
-        }
     }
 
     /** The forgotten quarry check: the owner away (offline) for the server's number of days. Keeps the last time seen. */
