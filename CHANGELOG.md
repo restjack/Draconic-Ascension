@@ -81,6 +81,17 @@ moved here from the README (#475) as they were written there, without the Added 
   upgrade line names the crafting table's four ingots or fragments, and the core and seed show their charger upgrade;
   the whistle says "Called 1 companion" (#627).
 - JEI: the example companions in the upgrade recipe can no longer be let out, put in a charger or upgraded (#629).
+- Crystal Weave: a link left on one end after the other crystal was broken or unlinked while its chunk was not loaded
+  is dropped when both ends are loaded, shows as not working on the screen, and can no longer be listed twice (#658).
+- Crystal Weave: busy networks cost the server less: the link channels are only worked out again when links or
+  settings change, and a block change on an item, fluid or energy thread's block no longer starts a network pass (#661).
+- Crystal Weave: old Weave cards can no longer make a thread onto a block in someone else's claim, spawn protection or
+  Ward (#664).
+- Ward Crystal: Mob griefing now also guards blocks just inside the ward from mobs standing just outside it (endermen,
+  ravagers, withers), and fire from a blaze's or ghast's shot that lands in the ward (#660).
+- Ward Crystal: a crystal removed without a player (an explosion, `/setblock`, a block breaker) leaves `/da ward list`
+  (#663).
+- Ward Crystal: the JEI page says it stops block damage from mob blasts, not from every explosion (#666).
 - Laser Drill Rift Link: the reach line no longer says "fee per item" for a Rift Vault, which never pays a fee (#643),
   and a link in another dimension that the drill's tier can't reach now says it is out of reach and drops come to you
   (#646). Small clean-ups in the link code (#644).

@@ -270,6 +270,18 @@ public final class WardLogic {
         return (opts & flag) != 0;
     }
 
+    /** #660: how far past its own box a mob may change blocks (an enderman picks up blocks up to two away). */
+    public static final double GRIEF_REACH = 2.0;
+
+    /**
+     * #660: the chunks a box from (minX, minZ) to (maxX, maxZ), grown by {@code reach} on every side, touches, as
+     * {first chunk x, first chunk z, last chunk x, last chunk z}.
+     */
+    public static int[] reachChunks(double minX, double minZ, double maxX, double maxZ, double reach) {
+        return new int[] {(int) Math.floor(minX - reach) >> 4, (int) Math.floor(minZ - reach) >> 4,
+                (int) Math.floor(maxX + reach) >> 4, (int) Math.floor(maxZ + reach) >> 4};
+    }
+
     /** A single option flag the screen may toggle: one bit, positive, not above the highest flag (audit L8: MIN_VALUE has one bit). */
     public static boolean validOpt(int f) {
         return f > 0 && Integer.bitCount(f) == 1 && f <= LAST_OPT;

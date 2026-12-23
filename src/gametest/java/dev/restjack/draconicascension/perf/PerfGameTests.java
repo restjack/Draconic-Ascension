@@ -192,18 +192,28 @@ public final class PerfGameTests {
         }
         BlockPos clock = new BlockPos(3, 1, 1);
         int[] tick = {0};
-        long[] passes = new long[2];
+        long[] passes = new long[2], strands = new long[2];
         Map<String, List<BlockEntity>> groups = new LinkedHashMap<>();
         groups.put("weave_io", ios);
         run(h, "weave_clock", () -> groups, () -> {
-            if (tick[0] == WARM) passes[0] = dev.restjack.draconicascension.weave.WeaveNet.passes(); // the count window starts
-            if (tick[0] == WARM + COUNT) passes[1] = dev.restjack.draconicascension.weave.WeaveNet.passes(); // and ends
+            if (tick[0] == WARM) { // the count window starts
+                passes[0] = dev.restjack.draconicascension.weave.WeaveNet.passes();
+                strands[0] = dev.restjack.draconicascension.weave.WeaveStrands.computed();
+            }
+            if (tick[0] == WARM + COUNT) { // and ends
+                passes[1] = dev.restjack.draconicascension.weave.WeaveNet.passes();
+                strands[1] = dev.restjack.draconicascension.weave.WeaveStrands.computed();
+            }
             if (tick[0]++ % 4 == 0) h.setBlock(clock, (tick[0] / 4) % 2 == 0 ? Blocks.AIR : Blocks.REDSTONE_BLOCK);
         }, w -> {
             long n = passes[1] - passes[0], flips = COUNT / 4;
             note(String.format("DA-PERF weave_clock: %d network passes for %d clock flips (%.1f a flip)%n", n, flips, (double) n / flips));
             // #223 guard: one pass for the flip, one when the lamps answer (64 before the fix); a little room for timing
             h.assertTrue(n <= flips * 3, "Weave network passes " + n + " for " + flips + " flips: members are recomputing one by one again");
+            // #661 guard: nothing about the links or settings changes, so the link channels are not worked out again
+            long s = strands[1] - strands[0];
+            note(String.format("DA-PERF weave_clock: %d link-channel computations in the window%n", s));
+            h.assertTrue(s == 0, "Weave link channels computed " + s + " times while only redstone levels changed");
         });
     }
 

@@ -65,6 +65,13 @@ public final class WeaveStrands {
 
     // ------------------------------------------------------------------ server: what crosses each link
 
+    /** #661: link-channel computations run since the server started (the perf GameTest counts them). */
+    private static long computed;
+
+    public static long computed() {
+        return computed;
+    }
+
     /** A network recomputed: its links' channels replace what was kept for its crystals. */
     static void update(List<WeaveTile> net) {
         if (net.isEmpty() || !(net.getFirst().getLevel() instanceof ServerLevel level)) return;
@@ -82,6 +89,30 @@ public final class WeaveStrands {
         }
         List<List<WeaveLinkChannels.End>> ends = new ArrayList<>();
         for (WeaveTile t : net) ends.add(t.channelEnds());
+        // #661: the strands follow the members, their links, their ends and their threads only, not redstone levels or
+        // the blocks threads touch: when none of these changed since this same network's last pass, nothing is redone
+        List<List<Long>> near = new ArrayList<>();
+        for (int i = 0; i < net.size(); i++) near.add(new ArrayList<>());
+        for (int[] pr : pairs) {
+            near.get(pr[0]).add(net.get(pr[1]).getBlockPos().asLong());
+            near.get(pr[1]).add(net.get(pr[0]).getBlockPos().asLong());
+        }
+        Map<Long, List<Object>> sig = new HashMap<>();
+        for (int i = 0; i < net.size(); i++) {
+            List<Integer> flat = new ArrayList<>();
+            for (int[] r : net.get(i).threadRows()) {
+                flat.add(r.length);
+                for (int v : r) flat.add(v);
+            }
+            near.get(i).sort(null);
+            sig.put(net.get(i).getBlockPos().asLong(), List.of(near.get(i), ends.get(i), flat));
+        }
+        Object last = net.getFirst().strandSig;
+        boolean unchanged = last != null && last.equals(sig);
+        for (WeaveTile t : net) unchanged &= t.strandSig == last;
+        if (unchanged) return;
+        for (WeaveTile t : net) t.strandSig = sig;
+        computed++;
         List<List<WeaveLinkChannels.Strand>> strands = WeaveLinkChannels.compute(net.size(), pairs.toArray(int[][]::new), ends);
         int[] linkColours = new int[net.size()]; // #565: the colours on each crystal's links, for its jewels
         for (int k = 0; k < pairs.size(); k++)

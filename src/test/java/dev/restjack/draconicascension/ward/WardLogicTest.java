@@ -274,4 +274,17 @@ class WardLogicTest {
         assertEquals(c + "off", WardLogic.status(OFF, 0, 64, 30, dev.restjack.draconicascension.ui.RedstoneControl.Mode.ALWAYS_OFF, 4, 9, 7).key());
         assertEquals(dev.restjack.draconicascension.ui.StatusState.STOPPED, WardLogic.status(OFF, 0, 64, 30, dev.restjack.draconicascension.ui.RedstoneControl.Mode.ALWAYS_OFF, 4, 9, 7).state());
     }
+
+    /** #660: a mob's grief reach crosses the chunk border it stands next to, not one seven blocks off. */
+    @Test
+    void reachChunksCrossTheBorder() {
+        // a sheep (0.9 wide) one block west of chunk 1's border (x 16): reach 2 touches chunk 1
+        assertArrayEquals(new int[]{0, 0, 1, 0}, reachChunks(15.05, 5, 15.95, 5.9, GRIEF_REACH));
+        // seven blocks off: its own chunk only
+        assertArrayEquals(new int[]{0, 0, 0, 0}, reachChunks(9.05, 5, 9.95, 5.9, GRIEF_REACH));
+        // negative coordinates floor down: x -0.5 grown by 2 reaches chunk -1 and chunk 0
+        assertArrayEquals(new int[]{-1, -1, 0, 0}, reachChunks(-0.5, -0.5, 0.5, 0.5, GRIEF_REACH));
+        // reach 0 is the box's own chunks
+        assertArrayEquals(new int[]{2, -2, 2, -2}, reachChunks(40, -20, 41, -19, 0));
+    }
 }
