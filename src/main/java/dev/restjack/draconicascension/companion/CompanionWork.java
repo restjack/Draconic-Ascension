@@ -1,6 +1,7 @@
 package dev.restjack.draconicascension.companion;
 
 import dev.restjack.draconicascension.quarry.QuarryWorld;
+import dev.restjack.draconicascension.team.TeamAccess;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -15,6 +16,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.TriState;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -32,9 +35,12 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -44,6 +50,7 @@ import org.jspecify.annotations.Nullable;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The Farmer and Collector's work at a linked chest (#613 part 4), one per companion, server side only.
@@ -151,9 +158,11 @@ public final class CompanionWork {
 
     /** Why it is or is not working now. */
     public CompanionRules.WorkStatus status(ServerLevel level) {
+        if (c.stale()) return CompanionRules.WorkStatus.SITTING; // #622: an old copy sits still
         CompanionRules.WorkStatus base = c.workPlace(level);
         if (base != CompanionRules.WorkStatus.WORKING) return base;
         if (chest(level) == null) return CompanionRules.WorkStatus.CHEST_MISSING;
+        if (chestBlocked(level, c.chest().pos(), c.ownerId(), c.ownerName())) return CompanionRules.WorkStatus.CHEST_PROTECTED; // #619
         if (c.isOrderedToSit()) return CompanionRules.WorkStatus.SITTING;
         if (c.role() == CompanionRules.Role.FARMER && !farming()) return CompanionRules.WorkStatus.FARMING_OFF;
         return note != null ? note : CompanionRules.WorkStatus.WORKING;
@@ -172,18 +181,42 @@ public final class CompanionWork {
         return h != null ? h : level.getCapability(Capabilities.Item.BLOCK, pos, Direction.UP);
     }
 
-    /** The nearest block that holds items within {@code reach} blocks of {@code at}, or null when there is none. */
-    static @Nullable BlockPos nearestChest(ServerLevel level, BlockPos at, int reach) {
+    /**
+     * The nearest block that holds items within {@code reach} blocks of {@code at}, or null when there is none. #619:
+     * with {@code check} set, a block {@link #chestBlocked} for that owner is skipped (the next nearest is taken).
+     */
+    static @Nullable BlockPos nearestChest(ServerLevel level, BlockPos at, int reach, boolean check, @Nullable UUID owner, String ownerName) {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
+        List<BlockPos> found = new ArrayList<>();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-reach, -reach, -reach), at.offset(reach, reach, reach))) {
             double d = p.distSqr(at);
-            if (d > (double) reach * reach || d >= bestD) continue;
+            if (d > (double) reach * reach) continue;
             if (!level.getBlockState(p).hasBlockEntity() || handlerAt(level, p) == null) continue;
-            best = p.immutable();
-            bestD = d;
+            found.add(p.immutable());
         }
-        return best;
+        // nearest first; the (costlier) protection check only until one is allowed
+        found.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(at)));
+        for (BlockPos p : found) {
+            if (check && chestBlocked(level, p, owner, ownerName)) continue;
+            return p;
+        }
+        return null;
+    }
+
+    /**
+     * #619: true when the owner may not use the chest at {@code pos}: the Crystal Quarry's rules there (spawn
+     * protection, another team's claim, a stranger's active Ward Crystal; {@link QuarryWorld#waitAt}), or another mod
+     * (a claim or protection mod) cancels or denies a right-click on it by the owner's stand-in (a fake player with the
+     * owner's id, empty hand). Checked when linking and once a second while it works.
+     */
+    public static boolean chestBlocked(ServerLevel level, BlockPos pos, @Nullable UUID owner, String ownerName) {
+        FakePlayer as = QuarryWorld.as(level, owner, ownerName);
+        if (QuarryWorld.waitAt(level, pos, owner, as) != null) return true;
+        as.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        PlayerInteractEvent.RightClickBlock e = NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(as, InteractionHand.MAIN_HAND, pos, hit));
+        return e.isCanceled() || e.getUseBlock() == TriState.FALSE;
     }
 
     // ---- each server tick (from the companion) ----
@@ -342,7 +375,8 @@ public final class CompanionWork {
         AABB box = new AABB(chest).inflate(r, CompanionRules.FARM_HEIGHT + 1, r);
         Entity best = null;
         double bestD = Double.MAX_VALUE;
-        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, box, e -> e.isAlive() && !skippedEntities.contains(e.getId()) && collects(e))) {
+        UUID owner = c.ownerId();
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, box, e -> e.isAlive() && !skippedEntities.contains(e.getId()) && collects(e, owner))) {
             double d = c.distanceToSqr(e);
             if (d < bestD) {
                 best = e;
@@ -360,13 +394,37 @@ public final class CompanionWork {
         if (best != null) start(best instanceof ExperienceOrb ? Kind.XP : Kind.ITEM, null, best);
     }
 
-    /** The Collector's pickup filter for {@code e} ({@link CompanionRules#mayCollect}). */
-    public static boolean collects(ItemEntity e) {
+    /** The Collector's pickup filter for {@code e} ({@link CompanionRules#mayCollect}), for a Collector of {@code owner}. */
+    public static boolean collects(ItemEntity e, @Nullable UUID owner) {
         ItemStack s = e.getItem();
         if (s.isEmpty()) return false;
+        UUID by = droppedBy(e);
+        boolean other = by != null && !(e.level() instanceof ServerLevel sl && TeamAccess.sameTeam(sl.getServer(), owner, by));
         return CompanionRules.mayCollect(new CompanionRules.Loose(e.hasPickUpDelay(), e.getOwner() instanceof Player, e.getAge(),
                 e.getPersistentData().getBooleanOr(CompanionRules.PREVENT_REMOTE_MOVEMENT, false), s.is(NEVER_COLLECTS),
-                s.get(Companions.DATA.get()) != null));
+                s.get(Companions.DATA.get()) != null, other));
+    }
+
+    /**
+     * #621: the player who threw {@code e} or dropped it when they died ({@link CompanionRules#DROPPED_BY}, else the
+     * thrower if that is a loaded player), or null for anything else (a mob's drop, a broken block, a machine).
+     */
+    public static @Nullable UUID droppedBy(ItemEntity e) {
+        String tag = e.getPersistentData().getStringOr(CompanionRules.DROPPED_BY, "");
+        if (!tag.isEmpty()) {
+            try {
+                return UUID.fromString(tag);
+            } catch (IllegalArgumentException ignored) {
+                // a bad tag: read the thrower
+            }
+        }
+        return e.getOwner() instanceof Player p && !(p instanceof FakePlayer) ? p.getUUID() : null;
+    }
+
+    /** #621: marks {@code e} as thrown or dropped at death by {@code player} (a real player; fake players are machines). */
+    public static void tagDrop(ItemEntity e, @Nullable Player player) {
+        if (player == null || player instanceof FakePlayer) return;
+        e.getPersistentData().putString(CompanionRules.DROPPED_BY, player.getUUID().toString());
     }
 
     /** Part 6: a Collector never takes an orb a companion gave out ({@link CompanionRules#GIVEN_XP}). */
@@ -543,7 +601,7 @@ public final class CompanionWork {
 
     /** Puts the item into the chest; what does not fit stays on the ground (and the chest shows as full). */
     boolean collect(ServerLevel level, ItemEntity e) {
-        if (!e.isAlive() || !collects(e)) return false;
+        if (!e.isAlive() || !collects(e, c.ownerId())) return false;
         ResourceHandler<ItemResource> chest = chest(level);
         if (chest == null) return false;
         ItemStack s = e.getItem();

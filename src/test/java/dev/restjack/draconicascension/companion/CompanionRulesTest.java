@@ -250,7 +250,7 @@ class CompanionRulesTest {
     }
 
     static CompanionRules.Loose loose(boolean delay, boolean thrown, int age, boolean prevent, boolean tag, boolean holder) {
-        return new CompanionRules.Loose(delay, thrown, age, prevent, tag, holder);
+        return new CompanionRules.Loose(delay, thrown, age, prevent, tag, holder, false);
     }
 
     @Test
@@ -262,6 +262,9 @@ class CompanionRulesTest {
         assertFalse(CompanionRules.mayCollect(loose(false, false, 500, true, false, false)), "PreventRemoteMovement, as for magnets");
         assertFalse(CompanionRules.mayCollect(loose(false, false, 500, false, true, false)), "in the never-collect tag");
         assertFalse(CompanionRules.mayCollect(loose(false, false, 500, false, false, true)), "a companion's own core or item");
+        // #621: another player's thrown item or death drop, however old, is never taken
+        assertFalse(CompanionRules.mayCollect(new CompanionRules.Loose(false, true, 100_000, false, false, false, true)), "another player threw it");
+        assertFalse(CompanionRules.mayCollect(new CompanionRules.Loose(false, false, 100_000, false, false, false, true)), "another player's death drop");
         assertEquals("PreventRemoteMovement", CompanionRules.PREVENT_REMOTE_MOVEMENT, "the name other mods use");
     }
 
