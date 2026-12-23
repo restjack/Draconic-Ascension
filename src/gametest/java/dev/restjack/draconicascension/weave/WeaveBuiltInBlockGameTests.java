@@ -62,8 +62,7 @@ public final class WeaveBuiltInBlockGameTests {
         h.setBlock(at, SolarCrystals.CREATIVE.get());
         SolarCrystalTile s = h.getBlockEntity(at, SolarCrystalTile.class);
         WeaveTile relay = lampNet(h, lamp)[0];
-        relay.test().builtInForTest(p, s.getBlockPos());
-        h.assertValueEqual(relay.builtInLinks(), List.of(s.getBlockPos()), "the Relay lists the Solar Crystal");
+        link(h, relay, p, s.getBlockPos(), "the Relay lists the Solar Crystal");
         h.assertValueEqual(s.weaveRelay(), relay.getBlockPos(), "the Solar Crystal lists the Relay");
         // its link is saved on the block
         CompoundTag tag = new CompoundTag();
@@ -136,8 +135,7 @@ public final class WeaveBuiltInBlockGameTests {
         h.setBlock(at, Companions.CHARGER.get());
         CompanionChargerTile c = h.getBlockEntity(at, CompanionChargerTile.class);
         WeaveTile relay = lampNet(h, lamp)[0];
-        relay.test().builtInForTest(p, c.getBlockPos());
-        h.assertValueEqual(relay.builtInLinks(), List.of(c.getBlockPos()), "the Relay lists the charger");
+        link(h, relay, p, c.getBlockPos(), "the Relay lists the charger");
         h.assertValueEqual(c.weaveRelay(), relay.getBlockPos(), "the charger lists the Relay");
         relay.test().portForTest(p, 0, WeaveBuiltIns.CHARGER_GROWING, RED);
         c.opStorage.modifyEnergyStored(c.opStorage.getMaxOPStored() - c.opStorage.getOPStored());
@@ -155,5 +153,24 @@ public final class WeaveBuiltInBlockGameTests {
                 })
                 .thenExecute(WeaveBuiltIns::releaseForTest)
                 .thenSucceed();
+    }
+
+    /**
+     * Links the built-in block at {@code at} to the Relay and checks the Relay lists it. All GameTests run at once side by
+     * side, so another test's block (a running Ward Crystal, a pedestal) can protect this test's ground: a failed link
+     * names which check refused it, so a clash with another test is told apart from a real fault.
+     */
+    private static void link(GameTestHelper h, WeaveTile relay, ServerPlayer p, BlockPos at, String what) {
+        relay.test().builtInForTest(p, at);
+        if (relay.builtInLinks().equals(List.of(at))) return;
+        net.minecraft.server.level.ServerLevel sl = h.getLevel();
+        String why = "switch on " + WeaveBuiltIns.enabled()
+                + ", node " + (WeaveBuiltIns.at(sl, at) != null)
+                + ", Relay edit " + relay.mayEdit(p)
+                + ", may interact " + sl.mayInteract(p, at)
+                + ", foreign Ward " + WeaveThreadOps.foreignWard(sl, at, p)
+                + ", claims " + dev.restjack.draconicascension.pedestal.PedestalTravel.blocked(sl, at, p.getUUID(), true, false)
+                + ", distance squared " + relay.getBlockPos().distSqr(at);
+        h.fail(what + ": the link was refused (" + why + "), links " + relay.builtInLinks());
     }
 }
