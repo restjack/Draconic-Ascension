@@ -207,7 +207,7 @@ public final class QuarryScreenData {
                 ItemResource r = h.getResource(i);
                 if (r.isEmpty()) continue;
                 if (r.is(Items.TORCH)) out[1] += h.getAmountAsLong(i);
-                else if (QuarryTile.floorItem(r)) out[0] += h.getAmountAsLong(i);
+                else if (QuarryPlacing.floorItem(r)) out[0] += h.getAmountAsLong(i);
             }
         }
         return out;

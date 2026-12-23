@@ -373,7 +373,7 @@ final class QuarryMining {
                 }
                 tile.dropped(m, d); // to Output (#527: the fill takes its dirt and stone back from there)
             }
-            if (cleanCut) tile.cleanCut(sl, p); // part 4b Clean Cut
+            if (cleanCut) tile.placing.cleanCut(sl, p); // part 4b Clean Cut
             if (seal != null && sl.getBlockState(p).isAir()) { // #516: the edge sealed
                 sl.setBlock(p, seal, Block.UPDATE_ALL);
                 if (solid > 0) tile.energy.modifyEnergyStored(-solid);

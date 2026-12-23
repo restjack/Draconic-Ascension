@@ -40,27 +40,21 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.FallingBlock;
-import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.resource.ResourceStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -97,7 +91,7 @@ import static dev.restjack.draconicascension.quarry.QuarryMath.State;
  * Part 2: the setup is a {@link Spec} (Lane, Box or Tunnel; {@link #setup()}); Start turns it into a {@link Plan} of
  * chunk pieces ({@link QuarryMath#plan}), each mined top down like a Lane chunk. A Box sits on a side of the controller,
  * typed, or marked with two Laser Drill corners ({@link QuarryMarker}); a Tunnel lays a floor and torches from the
- * storage next to it after each piece ({@link #afterPart}; none there: it skips them and says so). The job queue
+ * storage next to it after each piece ({@link QuarryPlacing#afterPart}; none there: it skips them and says so). The job queue
  * ({@link #queued}) starts the next job when one finishes, each checked against the cap on its own. The forgotten
  * quarry check pauses a job and lets every chunk go once the owner has been away {@code forgottenAfterDays}.
  * <p>
@@ -566,6 +560,9 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** #638: the finds, the ore report and the chat alerts ({@link QuarryJobNotes}). */
     final QuarryJobNotes notes = new QuarryJobNotes(this);
+
+    /** #638: the Tunnel floor, Mob Guard and Clean Cut blocks ({@link QuarryPlacing}). */
+    final QuarryPlacing placing = new QuarryPlacing(this);
 
     public QuarryTile(BlockPos pos, BlockState state) {
         super(Quarries.TILE.get(), pos, state);
@@ -2395,8 +2392,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     /** A head finished piece {@code i}: the tunnel's floor and lights, Mob Guard, the map; then the head takes the next piece. */
     void pieceDone(ServerLevel sl, Part part, QuarryMath.Cursor c, int i, Plan pl, QuarryModules.Active m) {
         if (!jobDrain()) { // #516: Drain only digs nothing, so it lays no floor and lights nothing
-            afterPart(sl, part);
-            if (m.has(QuarryModules.Kind.MOB_GUARD)) mobGuard(sl, part);
+            placing.afterPart(sl, part);
+            if (m.has(QuarryModules.Kind.MOB_GUARD)) placing.mobGuard(sl, part);
         }
         setMapState(i, MAP_DONE);
         mining.claim(c, pl);
@@ -2724,74 +2721,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return Math.max(0, before - same);
     }
 
-    /** Stone-like blocks Clean Cut puts back: cobblestone or stone (the {@code c:cobblestones} and {@code c:stones} tags). */
-    static boolean cleanCutItem(ItemStack s) {
-        return !s.isEmpty() && s.getItem() instanceof BlockItem && (s.is(Tags.Items.COBBLESTONES) || s.is(Tags.Items.STONES));
-    }
-
-    /**
-     * Clean Cut: sand or gravel (any falling block) right above a block just mined would fall in; a stone block goes in its
-     * place, taken from what the quarry holds (what it just mined) first, then from the storage touching a casing. None:
-     * nothing is put back.
-     */
-    void cleanCut(ServerLevel sl, BlockPos p) {
-        if (!(sl.getBlockState(p.above()).getBlock() instanceof FallingBlock)) return;
-        BlockState put = null;
-        for (int i = pending.size() - 1; i >= 0 && put == null; i--) {
-            ItemStack s = pending.get(i);
-            if (!cleanCutItem(s)) continue;
-            put = ((BlockItem) s.getItem()).getBlock().defaultBlockState();
-            s.shrink(1);
-            if (s.isEmpty()) pending.remove(i);
-        }
-        if (put == null) {
-            for (var o : outputs()) {
-                if (!sl.isLoaded(o.getKey()) || sideMode(sl, o.getKey()) == SideControl.Mode.OFF) continue; // #517: Off is left alone
-                ResourceHandler<ItemResource> h = sl.getCapability(Capabilities.Item.BLOCK, o.getKey(), o.getValue());
-                if (h == null) continue;
-                ResourceStack<ItemResource> got = ResourceHandlerUtil.extractFirst(h, r -> cleanCutItem(r.toStack(1)), 1, null);
-                if (got == null || got.amount() <= 0 || !(got.resource().getItem() instanceof BlockItem bi)) continue;
-                put = bi.getBlock().defaultBlockState();
-                break;
-            }
-        }
-        if (put == null) return;
-        sl.setBlock(p, put, Block.UPDATE_ALL);
-        testCleanCut++;
-    }
-
-    /** Mob Guard: torches on the floor every this many blocks (world grid), so no spot on it is dark enough for mobs. */
-    public static final int GUARD_EVERY = 8;
-
-    /**
-     * Mob Guard after a piece: when an active Ward Crystal of the owner or a friend over the chunk keeps hostile mobs from
-     * spawning, it links to that ward and lights nothing; else a torch on the floor every {@link #GUARD_EVERY} blocks,
-     * from the storage touching a casing (none there: skipped, and the status says so once a job).
-     */
-    private void mobGuard(ServerLevel sl, Part part) {
-        if (QuarryWorld.friendlyWard(sl, part.cx(), part.cz(), owner.get())) {
-            testWardLinked++;
-            return;
-        }
-        boolean short_ = false;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int x = part.x0(); x <= part.x1(); x++)
-            for (int z = part.z0(); z <= part.z1(); z++) {
-                if (Math.floorMod(x, GUARD_EVERY) != GUARD_EVERY / 2 || Math.floorMod(z, GUARD_EVERY) != GUARD_EVERY / 2) continue;
-                pos.set(x, part.bottom(), z);
-                if (ownBlock(pos) || !sl.getBlockState(pos).isAir() || !Blocks.TORCH.defaultBlockState().canSurvive(sl, pos)) continue;
-                if (take(sl, false) == null) short_ = true;
-                else {
-                    sl.setBlockAndUpdate(pos.immutable(), Blocks.TORCH.defaultBlockState());
-                    testTorches++;
-                }
-            }
-        if (short_ && !skipped.get()) {
-            skipped.set(true);
-            reply("guard_short");
-        }
-    }
-
     /**
      * Rift Output: the Rift Vault channel the module was linked to, when it is on and the owner may still send to it
      * (the channel's scope, as for pipes); null otherwise.
@@ -2861,70 +2790,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         for (int x = part.x0(); x <= part.x1(); x++)
             for (int z = part.z0(); z <= part.z1(); z++) top = Math.max(top, c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15));
         return Math.min(top, Math.min(part.top(), sl.getMaxY()));
-    }
-
-    /**
-     * A piece is done. A Tunnel with floor and lights on: the floor under it is filled where it is open (air, liquid,
-     * plants) and a torch goes on the left wall every {@link QuarryMath#LIGHT_EVERY} blocks, from blocks and torches in
-     * the storage touching the casings. None there: that part is skipped, {@link #skipped} is set and the status says so
-     * once a job.
-     */
-    void afterPart(ServerLevel sl, Part part) {
-        Spec s = job;
-        if (s == null || s.mode() != QuarryMath.TUNNEL || !s.lights()) return;
-        FakePlayer as = asOwner(sl);
-        int d = s.dir(), dx = QuarryMath.dx(d), dz = QuarryMath.dz(d), rx = -dz, rz = dx, wall = -(s.tsize() - 1) / 2;
-        int[] o = QuarryMath.tunnelOrigin(s); // #537: along and across count from where the tunnel starts
-        int px = worldPosition.getX() + o[0], pz = worldPosition.getZ() + o[1];
-        boolean short_ = false;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int x = part.x0(); x <= part.x1(); x++)
-            for (int z = part.z0(); z <= part.z1(); z++) {
-                pos.set(x, part.bottom() - 1, z);
-                if (open(sl, pos) && sl.getWorldBorder().isWithinBounds(pos) && !sl.getServer().isUnderSpawnProtection(sl, pos, as)) {
-                    BlockState floorBlock = take(sl, true);
-                    if (floorBlock == null) short_ = true;
-                    else sl.setBlockAndUpdate(pos.immutable(), floorBlock);
-                }
-                int along = (x - px) * dx + (z - pz) * dz, across = (x - px) * rx + (z - pz) * rz;
-                if (across != wall || !QuarryMath.lightAt(s, along)) continue;
-                pos.set(x, part.bottom(), z);
-                if (!sl.getBlockState(pos).isAir() || !Blocks.TORCH.defaultBlockState().canSurvive(sl, pos)) continue;
-                if (take(sl, false) == null) short_ = true;
-                else sl.setBlockAndUpdate(pos.immutable(), Blocks.TORCH.defaultBlockState());
-            }
-        if (short_ && !skipped.get()) {
-            skipped.set(true);
-            reply("tunnel_short");
-        }
-    }
-
-    /** Open for the floor: air, a liquid or a block that may be replaced (grass, snow). */
-    private static boolean open(ServerLevel sl, BlockPos pos) {
-        BlockState b = sl.getBlockState(pos);
-        return b.isAir() || b.getBlock() instanceof LiquidBlock || b.canBeReplaced();
-    }
-
-    /** A plain full block for a floor: no block entity, does not fall, a full cube; never a quarry part. */
-    static boolean floorItem(ItemResource r) {
-        if (!(r.getItem() instanceof BlockItem bi)) return false;
-        Block b = bi.getBlock();
-        if (b instanceof FallingBlock || b instanceof QuarryControllerBlock || b instanceof QuarryPartBlock) return false;
-        BlockState st = b.defaultBlockState();
-        return !st.hasBlockEntity() && Block.isShapeFullBlock(st.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
-    }
-
-    /** Takes one floor block ({@code floorBlock}) or one torch from the storage touching the casings; null when there is none. */
-    private @Nullable BlockState take(ServerLevel sl, boolean floorBlock) {
-        for (var o : outputs()) {
-            if (!sl.isLoaded(o.getKey()) || sideMode(sl, o.getKey()) == SideControl.Mode.OFF) continue; // #517: Off is left alone
-            ResourceHandler<ItemResource> h = sl.getCapability(Capabilities.Item.BLOCK, o.getKey(), o.getValue());
-            if (h == null) continue;
-            ResourceStack<ItemResource> got = ResourceHandlerUtil.extractFirst(h, floorBlock ? QuarryTile::floorItem : r -> r.is(Items.TORCH), 1, null);
-            if (got == null || got.amount() <= 0) continue;
-            return floorBlock && got.resource().getItem() instanceof BlockItem bi ? bi.getBlock().defaultBlockState() : Blocks.TORCH.defaultBlockState();
-        }
-        return null;
     }
 
     boolean ownerOnline(ServerLevel sl) {
