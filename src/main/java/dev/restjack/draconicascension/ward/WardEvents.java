@@ -14,14 +14,17 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
@@ -41,10 +44,12 @@ public final class WardEvents {
         bus.addListener(WardEvents::pearl);
         bus.addListener(WardEvents::chorus);
         bus.addListener(WardEvents::grief);
+        bus.addListener(WardEvents::impact);
         bus.addListener(WardEvents::detonate);
         bus.addListener((ServerStoppedEvent e) -> {
             WardIndex.clear();
             WardTickets.clear();
+            impactOwner = null;
         });
     }
 
@@ -172,13 +177,50 @@ public final class WardEvents {
         return e instanceof Creeper || e instanceof LargeFireball || e instanceof WitherSkull || e instanceof WitherBoss;
     }
 
+    /** #660: OR of the options of every active ward over any chunk the box grown by {@code reach} touches; 0 = none. */
+    private static int activeOpts(Level level, AABB box, double reach) {
+        int[] c = WardLogic.reachChunks(box.minX, box.minZ, box.maxX, box.maxZ, reach);
+        int o = 0;
+        for (int x = c[0]; x <= c[2]; x++)
+            for (int z = c[1]; z <= c[3]; z++) o |= activeOpts(level, x * 16 + 8, z * 16 + 8);
+        return o;
+    }
+
+    /**
+     * #660: a projectile shot by a mob is about to hit something. Its griefing (a blaze's fire, a ghast's fire) is
+     * asked of the shooter, which may stand outside the ward, so the hit place is noted here: the shooter's grief
+     * check that follows in the same tick also looks there.
+     */
+    private static Entity impactOwner;
+    private static long impactTick;
+
+    private static void impact(ProjectileImpactEvent e) {
+        Projectile pr = e.getProjectile();
+        Level level = pr.level();
+        if (level.isClientSide() || !WardIndex.any(level)) return;
+        Entity owner = pr.getOwner();
+        if (owner == null || owner instanceof Player) return;
+        int flag = blastSource(pr) ? WardLogic.GRIEF_BLAST : WardLogic.GRIEF_PICK;
+        AABB hit = AABB.ofSize(e.getRayTraceResult().getLocation(), 0, 0, 0);
+        if (WardLogic.has(activeOpts(level, hit, 1.0), flag)) {
+            impactOwner = owner;
+            impactTick = level.getGameTime();
+        } else if (impactOwner == owner) impactOwner = null;
+    }
+
     private static void grief(EntityMobGriefingEvent e) {
         Entity ent = e.getEntity();
         if (ent == null || ent instanceof Player || !e.canGrief()) return;
         Level level = ent.level();
         if (level.isClientSide() || !WardIndex.any(level)) return;
-        int o = activeOpts(level, ent.getX(), ent.getZ());
-        int flag = blastSource(ent) ? WardLogic.GRIEF_BLAST : WardLogic.GRIEF_PICK;
+        if (ent == impactOwner && impactTick == level.getGameTime()) {
+            e.setCanGrief(false); // the shot lands in a ward that guards against it
+            return;
+        }
+        boolean blast = blastSource(ent);
+        int flag = blast ? WardLogic.GRIEF_BLAST : WardLogic.GRIEF_PICK;
+        // explosions are checked block by block in detonate; a mob itself reaches past the chunk it stands in
+        int o = blast && !(ent instanceof WitherBoss) ? activeOpts(level, ent.getX(), ent.getZ()) : activeOpts(level, ent.getBoundingBox(), WardLogic.GRIEF_REACH);
         if (WardLogic.has(o, flag)) e.setCanGrief(false);
     }
 

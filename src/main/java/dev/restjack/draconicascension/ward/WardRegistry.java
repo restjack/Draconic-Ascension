@@ -57,9 +57,14 @@ public final class WardRegistry extends SavedData {
 
     /** The crystal was broken: drop its entry. */
     static void gone(WardCrystalTile t) {
-        if (!(t.getLevel() instanceof ServerLevel sl) || sl.getServer() == null || sl.getServer().overworld() == null) return;
+        if (t.getLevel() instanceof ServerLevel sl) gone(sl, t.getBlockPos());
+    }
+
+    /** #663: the crystal at this spot is gone however it went (explosion, /setblock, a block breaker). Safe to call twice. */
+    static void gone(ServerLevel sl, BlockPos pos) {
+        if (sl.getServer() == null || sl.getServer().overworld() == null) return;
         try {
-            get(sl.getServer()).remove(sl.dimension().identifier().toString(), t.getBlockPos());
+            get(sl.getServer()).remove(sl.dimension().identifier().toString(), pos);
         } catch (RuntimeException e) {
             DraconicAscension.LOG.warn("Ward Crystal list could not drop a crystal: {}", e.toString());
         }

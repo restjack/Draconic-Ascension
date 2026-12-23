@@ -103,6 +103,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     private final WeaveJewels.Traffic traffic = new WeaveJewels.Traffic();
     /** #565: the colours on this crystal's links ({@link WeaveStrands#update}). */
     private int linkColours;
+    /** #661: what the last link-channel pass over this crystal's network saw ({@link WeaveStrands#update}); not saved. */
+    Object strandSig;
     private final int[] sideOut = new int[6];
     private boolean dirty = true;
     private long nextWake = -1;
@@ -750,15 +752,17 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             tell(p, "self", Feedback.Kind.FAIL);
             return;
         }
-        if (links.contains(other.worldPosition)) {
+        boolean mine = links.contains(other.worldPosition), theirs = other.links.contains(worldPosition);
+        if (mine && theirs) {
             unlink(other.worldPosition);
             other.unlink(worldPosition);
             tell(p, "unlinked", Feedback.Kind.DONE);
             sound(false);
             return;
         }
+        // #658: a one-way link (left by a crystal broken while this end's chunk was not loaded) is made whole, not unlinked
         WeaveLogic.Tuning u = tuning();
-        if (links.size() >= linkMax() || other.links.size() >= other.linkMax()) {
+        if (!mine && links.size() >= linkMax() || !theirs && other.links.size() >= other.linkMax()) {
             tell(p, "links_full", Feedback.Kind.FAIL);
             return;
         }
@@ -769,8 +773,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         // one name for the whole Weave: a network without a name takes the other one's
         if (other.name.isEmpty() && !name.isEmpty()) for (WeaveTile t : WeaveNet.collect(other)) t.copyNames(this);
         else if (name.isEmpty() && !other.name.isEmpty()) for (WeaveTile t : WeaveNet.collect(this)) t.copyNames(other);
-        links.add(other.worldPosition.immutable());
-        other.links.add(worldPosition.immutable());
+        addLink(other.worldPosition);
+        other.addLink(worldPosition);
         changed();
         other.changed();
         tell(p, "linked", Feedback.Kind.DONE, other.worldPosition.toShortString());
@@ -784,7 +788,28 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     }
 
     private void unlink(BlockPos p) {
-        if (links.remove(p)) changed();
+        if (links.removeIf(p::equals)) changed();
+    }
+
+    /** #661: does a thread here read redstone from the block at {@code target}? */
+    boolean readsRedstoneAt(BlockPos target) {
+        for (WeaveThread th : threads)
+            if (th.parts[WeaveSides.REDSTONE][WeaveSides.IN].on && th.at.equals(target)) return true;
+        return false;
+    }
+
+    /** #658: adds a link unless it is listed already (a link is never listed twice). */
+    private void addLink(BlockPos p) {
+        if (!links.contains(p)) links.add(p.immutable());
+    }
+
+    /**
+     * #658: drops links whose far end is loaded and is not a Weave crystal that lists this one back (it was broken or
+     * unlinked while this end was not loaded). Called by {@link WeaveNet#collect}; links to unloaded ends stay.
+     */
+    void dropOneWay(List<BlockPos> stale) {
+        if (stale.isEmpty()) return;
+        if (links.removeAll(stale)) changed();
     }
 
     /**
@@ -1085,6 +1110,10 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         }
         if (!WeaveLogic.remoteInRange(u, tier, worldPosition.distSqr(r.at().pos()))) {
             tell(p, "thread.far", Feedback.Kind.FAIL, (int) Math.round(Math.sqrt(worldPosition.distSqr(r.at().pos()))), u.remoteRange()[tier]);
+            return true;
+        }
+        if (!mayThread(p, r.at().pos())) { // #664: the Binder's protection rules apply to old cards too
+            tell(p, "thread.protected", Feedback.Kind.FAIL, faceLabel(r.at().pos(), r.face()));
             return true;
         }
         if (threads.size() >= u.remotes()[tier] && threadOn(r.at().pos(), r.face()) == null) {
@@ -1610,7 +1639,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             boolean loaded = level.isLoaded(p);
             BlockEntity be = loaded ? level.getBlockEntity(p) : null;
             l.addProperty("d", (int) Math.round(Math.sqrt(worldPosition.distSqr(p))));
-            l.addProperty("ok", !loaded || be instanceof WeaveTile);
+            l.addProperty("ok", !loaded || be instanceof WeaveTile w && w.links.contains(worldPosition)); // #658: it links back
             l.addProperty("loaded", loaded);
             l.addProperty("b", be instanceof WeaveTile ? be.getBlockState().getBlock().getDescriptionId() : "");
             l.addProperty("n", be instanceof WeaveTile w && all ? w.name : "");
@@ -2193,7 +2222,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         super.readExtraNBT(tag);
         tag.getCompound("weave").ifPresent(t -> {
             links.clear();
-            t.getLongArray("links").ifPresent(a -> { for (long l : a) links.add(BlockPos.of(l)); });
+            t.getLongArray("links").ifPresent(a -> { for (long l : a) addLink(BlockPos.of(l)); }); // #658: an old save's twice-listed link counts once
             t.getIntArray("ch").filter(a -> a.length == WeaveLogic.COLOURS).ifPresent(a -> channels = a.clone());
             if (level == null || !level.isClientSide()) litSync.set(lit(channels)); // #462
             t.getIntArray("side").filter(a -> a.length == 6).ifPresent(a -> System.arraycopy(a, 0, sideOut, 0, 6));
@@ -2504,8 +2533,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
 
     /** Test hook: link two crystals without a binder (no range check). */
     public void linkForTest(WeaveTile other) {
-        links.add(other.worldPosition.immutable());
-        other.links.add(worldPosition.immutable());
+        addLink(other.worldPosition);
+        other.addLink(worldPosition);
         changed();
         other.changed();
     }

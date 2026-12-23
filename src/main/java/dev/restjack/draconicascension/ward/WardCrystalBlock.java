@@ -66,6 +66,7 @@ public class WardCrystalBlock extends EntityBlockBCore implements IHudBlock {
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
         // the tile is gone by now; make sure no ticket outlives the block (explosions, /setblock, pistons)
         WardTickets.releaseAll(level, pos);
+        WardRegistry.gone(level, pos); // #663: also when no player broke it
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 

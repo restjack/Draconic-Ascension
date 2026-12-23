@@ -26,7 +26,7 @@ import java.util.WeakHashMap;
 public final class WeaveNet {
     private WeaveNet() {}
 
-    /** Every loaded Weave crystal linked (both ways) to {@code start}, start first. */
+    /** Every loaded Weave crystal linked (both ways) to {@code start}, start first. A one-way link to a loaded end is dropped (#658). */
     public static List<WeaveTile> collect(WeaveTile start) {
         Level level = start.getLevel();
         List<WeaveTile> out = new ArrayList<>();
@@ -38,10 +38,14 @@ public final class WeaveNet {
         while (!queue.isEmpty()) {
             WeaveTile t = queue.poll();
             out.add(t);
+            List<BlockPos> stale = new ArrayList<>();
             for (BlockPos p : t.links()) {
-                if (!seen.add(p) || !level.isLoaded(p)) continue;
-                if (level.getBlockEntity(p) instanceof WeaveTile o && !o.isRemoved() && o.links().contains(t.getBlockPos())) queue.add(o);
+                if (!level.isLoaded(p)) continue;
+                if (level.getBlockEntity(p) instanceof WeaveTile o && !o.isRemoved() && o.links().contains(t.getBlockPos())) {
+                    if (seen.add(p)) queue.add(o);
+                } else stale.add(p); // #658: the far end is loaded and does not link back
             }
+            t.dropOneWay(stale);
         }
         return out;
     }
@@ -94,19 +98,26 @@ public final class WeaveNet {
         if (s != null && s.remove(io) && s.isEmpty()) m.remove(target.asLong());
     }
 
-    /** A block notified its neighbours: the I/Os reading it, or a block next to it (power into it changed), recompute. */
+    /** A block notified its neighbours: the I/Os reading its redstone, or a block next to it (power into it changed), recompute. */
     static void onNotify(BlockEvent.NeighborNotifyEvent e) {
         if (e.getLevel().isClientSide()) return;
         Map<Long, Set<BlockPos>> m = WATCH.get(e.getLevel());
         if (m == null || m.isEmpty()) return;
         BlockPos p = e.getPos();
-        mark(e.getLevel(), m.get(p.asLong()));
-        for (Direction d : Direction.values()) mark(e.getLevel(), m.get(p.relative(d).asLong()));
+        mark(e.getLevel(), p, m.get(p.asLong()));
+        for (Direction d : Direction.values()) {
+            BlockPos q = p.relative(d);
+            mark(e.getLevel(), q, m.get(q.asLong()));
+        }
     }
 
-    private static void mark(LevelAccessor level, Set<BlockPos> ios) {
+    /**
+     * #661: only an I/O with a redstone In thread on {@code target} needs a pass when it changes; item, fluid and
+     * energy threads look at their block on their own timer.
+     */
+    private static void mark(LevelAccessor level, BlockPos target, Set<BlockPos> ios) {
         if (ios == null) return;
         for (BlockPos io : ios)
-            if (level.hasChunkAt(io) && level.getBlockEntity(io) instanceof WeaveTile t) t.markDirty();
+            if (level.hasChunkAt(io) && level.getBlockEntity(io) instanceof WeaveTile t && t.readsRedstoneAt(target)) t.markDirty();
     }
 }
