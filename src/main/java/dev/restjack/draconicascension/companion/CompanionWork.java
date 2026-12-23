@@ -52,7 +52,8 @@ import java.util.UUID;
  * <b>Cost:</b> a Farmer looks at its area (the work radius around the chest, {@link CompanionRules#FARM_HEIGHT} layers
  * above and below) at most {@link CompanionRules#SCAN_MAX} blocks every {@link CompanionRules#SCAN_EVERY} ticks and
  * keeps the crops it found in a set; every {@link CompanionRules#JOB_EVERY} ticks it picks the nearest ripe crop (or a
- * young one for bone meal, at most once every {@link CompanionRules#BONEMEAL_EVERY} ticks) from that set. A Collector
+ * young one for bone meal, at most once every {@link CompanionRules#BONEMEAL_EVERY} ticks and only with bone meal in
+ * the chest) from that set, reading at most {@link CompanionRules#CROP_READS_MAX} of them a time (#624). A Collector
  * does one entity box search every {@link CompanionRules#JOB_EVERY} ticks. Both walk to the job and do it when close.
  * <p>
  * <b>Rules:</b> a harvest is a block break as the owner (a fake player with the owner's id), so spawn protection,
@@ -101,6 +102,10 @@ public final class CompanionWork {
     public @Nullable Integer testRadius;
     /** For the bench note and the GameTests: blocks looked at by the scans, and jobs done. */
     public long scannedBlocks, jobsDone;
+    /** For the GameTests (#624): crops read by the job picks, and young crops checked for bone meal. */
+    public long cropReads, bonemealChecks;
+    /** Where the next job pick starts reading the crop set, when it holds more than {@link CompanionRules#CROP_READS_MAX}. */
+    private int cropCursor;
 
     CompanionWork(CrystalCompanion c) {
         this.c = c;
@@ -112,6 +117,7 @@ public final class CompanionWork {
         skipped.clear();
         skippedEntities.clear();
         cursor = 0;
+        cropCursor = 0;
         scannedChest = null;
         clearJob();
         note = null;
@@ -286,14 +292,28 @@ public final class CompanionWork {
         double bestD = Double.MAX_VALUE;
         BlockPos young = null;
         double youngD = Double.MAX_VALUE;
-        boolean meal = CompanionRules.bonemealReady(level.getGameTime(), lastBonemeal, CompanionRules.BONEMEAL_EVERY);
+        // #624: bone meal only when due and the chest has some (counted once, not after reading every crop)
+        boolean meal = CompanionRules.bonemealReady(level.getGameTime(), lastBonemeal, CompanionRules.BONEMEAL_EVERY)
+                && count(chest(level), Items.BONE_MEAL) > 0;
+        // a big field is read a part at a time: at most CROP_READS_MAX crops from where the last pick stopped
+        int size = crops.size(), from = 0, to = size;
+        if (size > CompanionRules.CROP_READS_MAX) {
+            from = cropCursor >= size ? 0 : cropCursor;
+            to = from + CompanionRules.CROP_READS_MAX;
+            cropCursor = CompanionRules.nextCursor(from, CompanionRules.CROP_READS_MAX, size);
+        }
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int index = -1;
         for (LongIterator it = crops.iterator(); it.hasNext(); ) {
             long l = it.nextLong();
+            index++;
+            if (index < from) continue;
+            if (index >= to) break;
             if (skipped.contains(l)) continue;
             p.set(l);
             if (!level.isLoaded(p)) continue;
             BlockState s = level.getBlockState(p);
+            cropReads++;
             CompanionRules.Harvest kind = harvestKind(level, p, s);
             if (kind == null) {
                 it.remove();
@@ -305,13 +325,16 @@ public final class CompanionWork {
                     best = p.immutable();
                     bestD = d;
                 }
-            } else if (meal && d < youngD && wantsBonemeal(level, p, s)) {
-                young = p.immutable();
-                youngD = d;
+            } else if (meal && d < youngD) {
+                bonemealChecks++;
+                if (wantsBonemeal(level, p, s)) {
+                    young = p.immutable();
+                    youngD = d;
+                }
             }
         }
         if (best != null) start(Kind.HARVEST, best, null);
-        else if (young != null && count(chest(level), Items.BONE_MEAL) > 0) start(Kind.BONEMEAL, young, null);
+        else if (young != null) start(Kind.BONEMEAL, young, null);
     }
 
     // ---- loose items and XP ----

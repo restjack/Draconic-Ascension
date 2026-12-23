@@ -68,6 +68,7 @@ public final class CompanionUpgradeRecipe extends CustomRecipe {
         for (ItemStack s : input.items()) {
             if (s.isEmpty()) continue;
             if (s.is(Companions.ITEM.get()) && s.get(Companions.DATA.get()) != null) {
+                if (CompanionItem.isExample(s)) return ItemStack.EMPTY; // #629: the recipe viewer's example
                 if (!found.isEmpty()) return ItemStack.EMPTY;
                 found = s;
             } else rest.add(s);

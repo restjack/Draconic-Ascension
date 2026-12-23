@@ -171,7 +171,7 @@ public final class CompanionLoopGameTests {
         ItemStack seed = CompanionLoop.stack(CompanionLoop.SEED, d);
         t.insert(p, seed);
         h.assertTrue(seed.isEmpty(), "the seed went in");
-        h.assertTrue(t.seed() != null && t.seed().id().equals(d.id()), "the charger holds it");
+        h.assertTrue(t.held() != null && t.held().id().equals(d.id()), "the charger holds it");
         t.progressTo(CompanionChargerTile.regrowTicks() - 5); // the last few ticks run for real, with power
         long before = t.opStorage.getOPStored();
         h.succeedWhen(() -> {
@@ -184,7 +184,7 @@ public final class CompanionLoopGameTests {
             h.assertTrue(c.ownedBy(p), "same owner");
             h.assertValueEqual(c.getHealth(), c.getMaxHealth(), "full health");
             h.assertTrue(c.blockPosition().equals(h.absolutePos(CHARGER.above())), "on top of the charger");
-            h.assertTrue(t.seed() == null, "the seed is used up");
+            h.assertTrue(t.held() == null, "the seed is used up");
             h.assertTrue(t.opStorage.getOPStored() < before, "it took power");
             CompanionIdRules.Entry e = CompanionIds.get(h.getLevel().getServer()).entry(d.id());
             h.assertTrue(e != null && e.state() == CompanionIdRules.State.ALIVE && e.gen() == c.gen(), "the list says out");
@@ -201,7 +201,7 @@ public final class CompanionLoopGameTests {
         t.progressTo(CompanionChargerTile.regrowTicks() - 5);
         h.runAfterDelay(40, () -> {
             h.assertValueEqual(companions(h, 5).size(), 0, "nothing regrown");
-            h.assertTrue(t.seed() != null, "the seed is still in");
+            h.assertTrue(t.held() != null, "the seed is still in");
             h.assertValueEqual(t.progress(), CompanionChargerTile.regrowTicks() - 5, "no progress without power");
             h.assertValueEqual(t.status(), CompanionChargerTile.Status.NO_POWER, "waiting for power");
             h.succeed();
@@ -223,14 +223,14 @@ public final class CompanionLoopGameTests {
         ItemStack seed = CompanionLoop.stack(CompanionLoop.SEED, live);
         t.insert(p, seed);
         h.assertValueEqual(seed.getCount(), 1, "the copied seed is refused and kept");
-        h.assertTrue(t.seed() == null, "the charger stays empty");
+        h.assertTrue(t.held() == null, "the charger stays empty");
         // an old copy: the list moved on past it (a core at the next generation), so the copy one behind is refused
         CompanionData other = data(p, "", CompanionRules.Role.FOLLOW);
         long gen = CompanionIds.get(h.getLevel().getServer()).move(other, CompanionIdRules.State.CORE, null);
         ItemStack stale = CompanionLoop.stack(CompanionLoop.SEED, other.withGen(gen - 1, 0F));
         t.insert(p, stale);
         h.assertValueEqual(stale.getCount(), 1, "an old copy is refused");
-        h.assertTrue(t.seed() == null, "the charger stays empty");
+        h.assertTrue(t.held() == null, "the charger stays empty");
         // a core copy of the live companion in water with glowstone: stays a core
         for (int x = 2; x < 5; x++)
             for (int z = 2; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), x == 3 && z == 3 ? Blocks.WATER : Blocks.STONE);

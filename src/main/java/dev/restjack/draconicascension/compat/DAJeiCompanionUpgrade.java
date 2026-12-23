@@ -1,7 +1,6 @@
 package dev.restjack.draconicascension.compat;
 
-import dev.restjack.draconicascension.companion.CompanionData;
-import dev.restjack.draconicascension.companion.CompanionRules;
+import dev.restjack.draconicascension.companion.CompanionItem;
 import dev.restjack.draconicascension.companion.CompanionUpgradeRecipe;
 import dev.restjack.draconicascension.companion.Companions;
 import mezz.jei.api.constants.VanillaTypes;
@@ -19,8 +18,6 @@ import net.minecraft.world.item.crafting.display.SlotDisplay;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * #613 part 5: the Crystal Companion's crafting upgrade in JEI's crafting category: a picked-up companion of the tier
@@ -28,13 +25,9 @@ import java.util.UUID;
  * shows the tier); the result's tooltip says what it keeps.
  */
 final class DAJeiCompanionUpgrade implements ICraftingCategoryExtension<CompanionUpgradeRecipe> {
-    private static final UUID EXAMPLE = UUID.nameUUIDFromBytes("draconicascension:companion_upgrade".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-
-    /** An example picked-up companion of {@code tier}. */
+    /** An example picked-up companion of {@code tier}, marked so it can't be let out (#629). */
     static ItemStack example(int tier) {
-        ItemStack s = new ItemStack(Companions.ITEM.get());
-        s.set(Companions.DATA.get(), new CompanionData(EXAMPLE, tier, 0F, "", Optional.empty(), "", CompanionRules.Role.FOLLOW));
-        return s;
+        return CompanionItem.example(tier);
     }
 
     private static List<ItemStack> stacks(Ingredient in) {
