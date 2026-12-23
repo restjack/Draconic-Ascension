@@ -119,6 +119,12 @@ public final class Companions {
             if (e.getLevel() instanceof ServerLevel sl) noteSeen(sl.getServer(), sl);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> noteSeen(e.getServer(), null));
+        // #621: a player's thrown items and death drops carry that player's id, so a Collector of someone else leaves them
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.item.ItemTossEvent e) -> CompanionWork.tagDrop(e.getEntity(), e.getPlayer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> {
+            if (e.getEntity() instanceof net.minecraft.world.entity.player.Player p)
+                for (net.minecraft.world.entity.item.ItemEntity drop : e.getDrops()) CompanionWork.tagDrop(drop, p);
+        });
     }
 
     /** #626: every loaded companion of {@code level} (null: every level) writes where it is to the world's list. */

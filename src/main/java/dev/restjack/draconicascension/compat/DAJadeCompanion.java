@@ -204,8 +204,10 @@ final class DAJadeCompanion {
             }
             Component owner = JadeLines.ownerDetail(true, t.getStringOr("owner", ""));
             if (owner != null) tooltip.add(owner);
-            if (t.getBooleanOr("stale", false))
+            if (t.getBooleanOr("stale", false)) {
                 tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.stale").withStyle(ChatFormatting.RED));
+                tooltip.add(Component.translatable("jade.draconicascension.crystal_companion.stale.adopt").withStyle(ChatFormatting.GRAY)); // #622
+            }
         }
 
         @Override

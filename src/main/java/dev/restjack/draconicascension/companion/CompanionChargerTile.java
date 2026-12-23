@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.companion;
 
 import com.brandon3055.brandonscore.api.power.OPStorage;
 import com.brandon3055.brandonscore.blocks.TileBCore;
+import dev.restjack.draconicascension.team.TeamAccess;
 import dev.restjack.draconicascension.ui.Feedback;
 import dev.restjack.draconicascension.ui.NumberFormat;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -225,6 +227,23 @@ public class CompanionChargerTile extends TileBCore {
         }
     }
 
+    /**
+     * #620: true when {@code player} may put {@code data} in, add material to it or take it out: its owner or the
+     * owner's team (the same team check as other DA machines, {@link TeamAccess#sameTeam}). A holder with no owner yet
+     * (or no data) is open to all.
+     */
+    public static boolean mayHandle(@Nullable MinecraftServer server, @Nullable CompanionData data, Player player) {
+        if (data == null || data.owner().isEmpty()) return true;
+        return TeamAccess.sameTeam(server, data.owner().get(), player.getUUID());
+    }
+
+    /** #620: refuses (with "This belongs to ...'s team" on the action bar) a player who may not handle {@code data}. */
+    private boolean refuseStranger(Player player, @Nullable CompanionData data) {
+        if (mayHandle(level instanceof ServerLevel sl ? sl.getServer() : null, data, player)) return false;
+        Feedback.bar(player, TeamAccess.blocked(data.ownerName()));
+        return true;
+    }
+
     /** The holder kind of {@code stack}: seed, core or a picked-up companion item; null for anything else. */
     static @Nullable String kindOf(ItemStack stack) {
         if (stack.is(Companions.SEED.get())) return CompanionLoop.SEED;
@@ -247,6 +266,7 @@ public class CompanionChargerTile extends TileBCore {
      * core or companion item at the highest tier is refused: only a seed regrows without an upgrade.
      */
     public void insert(Player player, ItemStack stack) {
+        if (refuseStranger(player, stack.get(Companions.DATA.get()))) return; // #620
         if (held != null) {
             Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.companion_charger.full");
             return;
@@ -297,6 +317,7 @@ public class CompanionChargerTile extends TileBCore {
     public boolean addMaterial(Player player, ItemStack stack) {
         int forTier = CompanionUpgrade.materialTier(stack);
         if (forTier < 0) return false;
+        if (refuseStranger(player, held)) return true; // #620
         if (held == null) {
             Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.companion_charger.material_first");
             return true;
@@ -336,6 +357,7 @@ public class CompanionChargerTile extends TileBCore {
             tellStatus(player);
             return;
         }
+        if (refuseStranger(player, held)) return; // #620
         ItemStack s = CompanionLoop.stack(kind, held);
         ItemStack m = material;
         held = null;
