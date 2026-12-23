@@ -142,10 +142,10 @@ public final class QuarryAuditGameTests {
                     long ticks = h.getLevel().getGameTime() - at[1], put = t.filled.get() - at[0];
                     h.assertTrue(put * fill <= cap * ticks + 2 * fill, "put " + put + " blocks in " + ticks + " ticks, cap " + cap + " OP/t");
                     h.assertTrue(t.filled.get() < QuarryFillGameTests.HOLE, "not done yet: " + t.filled.get());
-                    QuarryPower.Status p = t.powerStatus();
+                    QuarryPower.Status p = t.screen.powerStatus();
                     h.assertTrue(p.capped(), "shown as capped");
                     h.assertTrue(p.speed() < 100, "shown slowed: " + p.speed());
-                    QuarryInfo.Readout r = t.readout(true);
+                    QuarryInfo.Readout r = t.screen.readout(true);
                     h.assertTrue(r.opPerTick() > 0 && r.opPerTick() <= cap + 1, "the Remote's power a tick from the fill cost: " + r.opPerTick());
                     long left = QuarryFillGameTests.HOLE - t.filled.get();
                     h.assertTrue(r.secondsLeft() > 0, "time left while it fills: " + r.secondsLeft());
@@ -235,15 +235,15 @@ public final class QuarryAuditGameTests {
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
-                    long[] first = t.restoreNeed(level);
+                    long[] first = t.screen.restoreNeed(level);
                     int scans = t.testNeedScans;
                     h.assertTrue(scans > 0, "the ground looked at once");
-                    long[] again = t.restoreNeed(level);
+                    long[] again = t.screen.restoreNeed(level);
                     h.assertValueEqual(t.testNeedScans, scans, "kept: not looked at again");
                     h.assertTrue(java.util.Arrays.equals(first, again), "the same needs");
-                    h.assertTrue(t.screenTag(level).contains("need"), "Restore fitted: the needs go to the screen");
+                    h.assertTrue(t.screen.screenTag(level).contains("need"), "Restore fitted: the needs go to the screen");
                     ok(h, t.switchModule(null, QuarryModules.Kind.RESTORE, false), "Restore off");
-                    h.assertTrue(!t.screenTag(level).contains("need") && !t.screenTag(level).contains("have"), "Restore off: no needs worked out");
+                    h.assertTrue(!t.screen.screenTag(level).contains("need") && !t.screen.screenTag(level).contains("have"), "Restore off: no needs worked out");
                 })
                 .thenSucceed();
     }

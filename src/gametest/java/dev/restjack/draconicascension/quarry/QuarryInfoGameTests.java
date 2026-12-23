@@ -482,20 +482,20 @@ public final class QuarryInfoGameTests {
         h.startSequence()
                 .thenIdle(25) // emptying it counted on the store's tracker: its second goes by
                 .thenExecute(() -> {
-                    QuarryInfo.Readout r = QuarryInfo.Readout.load(t.readout(true).save());
+                    QuarryInfo.Readout r = QuarryInfo.Readout.load(t.screen.readout(true).save());
                     h.assertTrue(r.power().known(), "a Drake quarry tells its store");
                     h.assertValueEqual(r.power().cap(), t.energy.getMaxOPStored(), "the store's size");
                     h.assertValueEqual(r.powerLevel(), QuarryPower.Level.NONE, "empty, nothing coming in: None");
                     QuarryPower.Status st = new QuarryPower.Status(3_100, 1_100, 1_234_567, 2_000_000, true);
                     QuarryInfo.Readout sent = r.withPower(st);
                     h.assertValueEqual(QuarryInfo.Readout.load(sent.save()), sent, "the power through the sync tag");
-                    h.assertTrue(!QuarryInfo.Readout.NONE.save().contains("pcap") && !t.readout(false).save().contains("pcap"),
+                    h.assertTrue(!QuarryInfo.Readout.NONE.save().contains("pcap") && !t.screen.readout(false).save().contains("pcap"),
                             "no power sent when not known (or to a stranger)");
                     t.energy.modifyEnergyStored(half);
                 })
                 .thenIdle(25)
                 .thenExecute(() -> {
-                    QuarryInfo.Readout r = QuarryInfo.Readout.load(t.readout(true).save());
+                    QuarryInfo.Readout r = QuarryInfo.Readout.load(t.screen.readout(true).save());
                     h.assertValueEqual(r.powerLevel(), QuarryPower.Level.OK, "idle with half a store: OK");
                     h.assertValueEqual(r.power().stored(), half, "stored");
                     h.assertValueEqual(r.power().lasts(), -1L, "steady while idle");
@@ -503,7 +503,7 @@ public final class QuarryInfoGameTests {
                 })
                 .thenWaitUntil(() -> h.assertTrue(t.mined.get() >= 4 && t.drawNow() > 0 && t.inputNow() == 0, "mining on the store"))
                 .thenExecute(() -> {
-                    QuarryInfo.Readout r = QuarryInfo.Readout.load(t.readout(true).save());
+                    QuarryInfo.Readout r = QuarryInfo.Readout.load(t.screen.readout(true).save());
                     h.assertValueEqual(r.stateEnum(), QuarryMath.State.RUNNING, "mining");
                     h.assertValueEqual(r.powerLevel(), QuarryPower.Level.LOW, "on the store alone: Low (it drains)");
                     long lasts = r.power().lasts();
@@ -518,7 +518,7 @@ public final class QuarryInfoGameTests {
                     t.energy.modifyEnergyStored(-t.energy.getOPStored());
                 })
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.NO_POWER, "out of power"))
-                .thenExecute(() -> h.assertValueEqual(t.readout(true).powerLevel(), QuarryPower.Level.NONE, "waiting for power: None"))
+                .thenExecute(() -> h.assertValueEqual(t.screen.readout(true).powerLevel(), QuarryPower.Level.NONE, "waiting for power: None"))
                 .thenSucceed();
     }
 

@@ -204,7 +204,7 @@ public final class QuarrySetupGameTests {
         c.setItem(0, new ItemStack(Items.COBBLESTONE, 20));
         c.setItem(1, new ItemStack(Items.TORCH, 7));
         c.setItem(2, new ItemStack(Items.SAND, 5)); // falls: not a floor block
-        long[] st = t.tunnelStock((net.minecraft.server.level.ServerLevel) t.getLevel());
+        long[] st = t.screen.tunnelStock((net.minecraft.server.level.ServerLevel) t.getLevel());
         h.assertValueEqual(st[0], 20L, "20 floor blocks");
         h.assertValueEqual(st[1], 7L, "7 torches");
         h.assertValueEqual(t.markWithDrill(null), "mark.no_drill", "Mark with no drill");

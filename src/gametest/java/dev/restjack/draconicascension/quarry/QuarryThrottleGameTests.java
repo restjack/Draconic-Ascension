@@ -91,7 +91,7 @@ public final class QuarryThrottleGameTests {
                     h.assertTrue(mined >= 60 && mined <= 100, "mines at the power coming in: " + mined + " blocks in 200 ticks");
                     int pct = t.slowPct.get() & 0xFF;
                     h.assertTrue(pct >= 12 && pct <= 28, "shown as slowed to about 20%: " + pct);
-                    QuarryPower.Status p = t.powerStatus();
+                    QuarryPower.Status p = t.screen.powerStatus();
                     h.assertTrue(p.slowed() && !p.capped(), "slowed for power, not capped");
                     h.assertTrue(t.energy.getOPStored() > 0, "a little kept in the store: " + t.energy.getOPStored());
                     h.assertValueEqual(QuarryInfoGameTests.count(t, QuarryInfo.Cause.POWER), 0L, "no \"no power\" alert while slowed");
@@ -121,7 +121,7 @@ public final class QuarryThrottleGameTests {
                     long ticks = h.getLevel().getGameTime() - at[1], used = (t.mined.get() - at[0]) * cost;
                     h.assertTrue(used <= cap * ticks + 2 * cost, "used " + used + " OP in " + ticks + " ticks, cap " + cap + " OP/t");
                     h.assertTrue(used >= cap * ticks * 8 / 10, "and mines up to it: " + used + " OP in " + ticks + " ticks");
-                    QuarryPower.Status p = t.powerStatus();
+                    QuarryPower.Status p = t.screen.powerStatus();
                     h.assertTrue(p.capped() && !p.slowed(), "capped, not slowed for power");
                     h.assertValueEqual(p.speed(), 25, "at a quarter speed");
                     h.assertValueEqual(p.capOpt(), cap, "the cap in the status");

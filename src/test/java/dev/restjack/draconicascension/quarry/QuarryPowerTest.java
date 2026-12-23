@@ -142,7 +142,7 @@ class QuarryPowerTest {
                     long block = QuarryMath.cost(u, tier, distance);
                     int pct = QuarryModules.percent(c, a);
                     long[] bt = QuarryModuleGuide.baseAndTotal(block, pct, speed, heads);
-                    // the quarry's own draw (QuarryTile.readout): the cost a block with the modules at its speed
+                    // the quarry's own draw (QuarryScreenData.readout): the cost a block with the modules at its speed
                     double tileSpeed = QuarryMath.perHead(QuarryMath.speed(u, tier) * QuarryModules.speedFactor(e, a), heads, 50) * chrono;
                     long draw = QuarryInfo.opPerTick(QuarryModules.withPercent(block, pct), tileSpeed, heads);
                     assertEquals(draw, bt[1], "tier " + tier + ", " + distance + " chunks away, Chrono " + chrono);

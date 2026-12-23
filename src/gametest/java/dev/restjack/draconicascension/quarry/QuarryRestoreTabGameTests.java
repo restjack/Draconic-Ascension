@@ -265,7 +265,7 @@ public final class QuarryRestoreTabGameTests {
         BlockPos off = chest(h, spot(s, 2), st(Items.STONE, 64));
         setMode(h, t, both, SideControl.Mode.BOTH);
         setMode(h, t, off, SideControl.Mode.OFF);
-        long[] need = t.restoreNeed(h.getLevel()), have = t.restoreHave(h.getLevel());
+        long[] need = t.screen.restoreNeed(h.getLevel()), have = t.screen.restoreHave(h.getLevel());
         h.assertValueEqual(need[QuarryRestoreSettings.NEED_DIRT], 1_024L, "dirt needed");
         h.assertValueEqual(need[QuarryRestoreSettings.NEED_STONE], 256L, "stone needed");
         h.assertValueEqual(have[QuarryRestoreSettings.NEED_DIRT], 164L, "dirt to hand");
@@ -290,7 +290,7 @@ public final class QuarryRestoreTabGameTests {
                     h.assertValueEqual(mode(h, t, vault), SideControl.Mode.BOTH, "a Rift Vault is Both");
                     h.assertValueEqual(mode(h, t, chest), SideControl.Mode.OUT, "a chest is Output");
                     h.assertTrue(t.sides().isEmpty(), "defaults are not kept");
-                    var n = t.screenTag(h.getLevel()).getList("n").orElseThrow();
+                    var n = t.screen.screenTag(h.getLevel()).getList("n").orElseThrow();
                     h.assertTrue(n.size() >= 2, "the screen lists the storage: " + n.size());
                 })
                 .thenSucceed();
