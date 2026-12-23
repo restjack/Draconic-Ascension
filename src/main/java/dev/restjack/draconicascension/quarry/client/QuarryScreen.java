@@ -801,6 +801,7 @@ public class QuarryScreen extends ContainerGuiProvider<QuarryMenu> {
     }
 
     private List<Component> needTip() {
+        if (!restoreFitted()) return restoreHead(new ArrayList<>(List.of(tr("restore.need")))); // #635: no numbers without Restore
         List<Component> l = new ArrayList<>(List.of(tr("restore.need"), needLine(QuarryRestoreSettings.NEED_DIRT), needLine(QuarryRestoreSettings.NEED_STONE),
                 tr("restore.need.info").withStyle(ChatFormatting.GRAY)));
         long unknown = arr("need", QuarryRestoreSettings.NEEDS + 1)[QuarryRestoreSettings.NEEDS];

@@ -502,6 +502,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     public int testScanned, testEdgeKept, testSmelted, testLava, testCleanCut, testTorches, testWardLinked, testRiftSent;
     /** GameTests only (#516): liquid blocks made solid (frozen, turned to obsidian or cobblestone), waterlogged blocks drained, edge spots sealed. */
     public int testSolid, testDrained, testSealed;
+    /** #635 GameTests: pieces whose needs were read from the ground (not from the cache). */
+    public int testNeedScans;
     /** #519: plugs mined at the end, plugs kept as the edge seal (GameTests). */
     public int testPlugsMined, testPlugsKept;
     /** GameTests only (part 5): the alerts sent, in order (null: not kept). Kept whether or not the owner is online. */
@@ -674,6 +676,41 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (pl == null || cursor.index >= pl.total()) return 0;
         Part part = pl.part(cursor.index);
         return QuarryModules.withPercent(QuarryMath.cost(tuning(), tier, distance(part)), modulePercent());
+    }
+
+    /**
+     * #631, #633: OP a block of what the heads do now. A head in the restore pass, in a Restore fill, or filling its piece
+     * back as it digs pays the fill cost ({@code moduleCost.restore} percent of a mined block); a head that mines pays
+     * the mining cost with the active modules. The mean over the heads at work; 0 with no job.
+     */
+    public long workCost() {
+        Plan pl = plan();
+        if (pl == null) return 0;
+        QuarryMath.Tuning u = tuning();
+        int n = pl.total(), count = 0;
+        long sum = 0;
+        if (allDone(pl)) { // the restore pass after the job, or a Restore fill
+            for (int h = 0; h < Math.min(heads(), passPiece.length); h++) {
+                int i = passPiece[h];
+                if (i < 0 || i >= n) continue;
+                sum += fillCost(u, pl.part(i));
+                count++;
+            }
+            if (count > 0) return sum / count;
+            for (int i = Math.max(0, restoreIndex); i < n; i++) // between pieces, or before the pass: the next piece it fills
+                if (records.has(i)) return fillCost(u, pl.part(i));
+            return 0;
+        }
+        int percent = modulePercent();
+        for (int h = 0; h < heads(); h++) {
+            QuarryMath.Cursor c = head(h);
+            if (c.index < 0 || c.index >= n) continue;
+            int r = h < headRestore.length ? headRestore[h] : -1;
+            sum += r >= 0 && r < n ? fillCost(u, pl.part(r)) // As it digs: this head fills its piece back
+                    : QuarryModules.withPercent(QuarryMath.cost(u, tier, distance(pl.part(c.index))), percent);
+            count++;
+        }
+        return count == 0 ? 0 : sum / count;
     }
 
     /** #587: the speed a Chrono Crystal (or burst) runs it at (1: none), checked once a second; the screen's card says it. */
@@ -1162,6 +1199,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             sl.setBlockAndUpdate(worldPosition, s.setValue(QuarryControllerBlock.FORMED, now));
         look.formed(sl, worldPosition, now); // #514: the casings' ring and the crystal light up or go dark
         readSignal(); // #515: a casing's signal counts only while it is part of the quarry
+        comparatorsTold(sl); // #636: a casing reads the controller only while formed
         double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + 1.5, z = worldPosition.getZ() + 0.5;
         if (now) {
             sl.sendParticles(ParticleTypes.END_ROD, x, y, z, 40, 1.2, 0.6, 1.2, 0.02);
@@ -1249,7 +1287,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long now = sl.getGameTime();
         if (now != throttleAt) {
             throttleAt = now;
-            long cost = costPerBlock();
+            long cost = workCost(); // #631: a fill's cost while it fills, not 0
             int n = heads();
             double full = QuarryThrottle.fullDraw(cost, headSpeed, n, Math.max(1, chronoX.get()));
             long reserve = QuarryThrottle.reserve(cost, n, energy.getMaxOPStored());
@@ -1267,11 +1305,6 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (!due) return;
         if (slowPct.get() != pct) slowPct.set((byte) pct);
         if (slowByCap.get() != cap) slowByCap.set(cap);
-    }
-
-    /** GameTests: the speed factor this tick. */
-    double throttleNow() {
-        return throttle.factor();
     }
 
     /** One of the multiblock's own blocks (the 3x3 base and the crystal): never mined. */
@@ -2099,8 +2132,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         if (sl.getGameTime() % 40 == Math.floorMod(worldPosition.asLong(), 40)) outputs = null; // a new chest next to it
         if (!signalRead) readSignal(); // #515: after loading; then only when a neighbour changes
         if (sidesDirty || sidesLegacy) checkSides(sl); // #517: after loading, and when a neighbour of a casing changes
-        if (Math.floorMod(sl.getGameTime() + worldPosition.asLong(), SCREEN_TICKS) == 0 && !getAccessingPlayers().isEmpty())
-            screenData.set(screenTag(sl)); // #517: only for an open screen
+        // #517: only for an open screen; #635: a click marks it, built at most every SCREEN_GAP ticks
+        boolean screenDue = Math.floorMod(sl.getGameTime() + worldPosition.asLong(), SCREEN_TICKS) == 0
+                || screenDirty && sl.getGameTime() - screenBuilt >= SCREEN_GAP;
+        if (screenDue && !getAccessingPlayers().isEmpty()) {
+            screenData.set(screenTag(sl));
+            screenDirty = false;
+            screenBuilt = sl.getGameTime();
+        }
         long before = energy.getOPStored();
         boolean had = jobOn.get();
         State st = work(sl, u);
@@ -2539,7 +2578,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             // #516: liquid that came in after the pass (from outside the area) is handled where the head meets it
             QuarryMath.LiquidStep ls = own ? QuarryMath.LiquidStep.NONE : liquidStep(sl, pos, bs, m, box);
             if (ls.solid()) {
-                if (sl.getServer().isUnderSpawnProtection(sl, pos, as)) return State.PROTECTED;
+                if (sl.getServer().isUnderSpawnProtection(sl, pos, as) || QuarryWorld.cancelled(sl, pos, bs, as)) return State.PROTECTED; // #632
                 State w = solidify(sl, pos.immutable(), bs, ls, m, cost, solid);
                 if (w != null) return w;
                 budgets[h] -= 20;
@@ -2579,7 +2618,8 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 }
                 continue;
             }
-            if (sl.getServer().isUnderSpawnProtection(sl, pos, as) || !liquid && QuarryWorld.cancelled(sl, pos, bs, as)) return State.PROTECTED;
+            // #632: Liquid Void and Lava to Power ask the protection mods too, as mining the block would
+            if (sl.getServer().isUnderSpawnProtection(sl, pos, as) || QuarryWorld.cancelled(sl, pos, bs, as)) return State.PROTECTED;
             long need = seal == null ? cost : cost + solid;
             if (need > 0 && energy.getOPStored() < need) {
                 Arrays.fill(budgets, 0);
@@ -3980,7 +4020,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         SideControl.Mode next = all[Math.floorMod(now.ordinal() + steps, all.length)];
         sides.put(key, BuiltInRegistries.BLOCK.getKey(st.getBlock()).toString(), vault(st), next);
         setChanged();
-        screenData.set(screenTag(sl));
+        screenDirty = true; // #635: the next tick's screen numbers show it (at most every SCREEN_GAP ticks)
         return null;
     }
 
@@ -4015,9 +4055,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         t.put("n", n);
         QuarryFill.Estimate rf = screenFill(sl); // #594: where the Restore button's ground comes from, before any press
         if (rf != null) t.putIntArray("rfrom", rf.from());
-        long[] need = restoreNeed(sl), have = restoreHave(sl);
-        t.putLongArray("need", need);
-        t.putLongArray("have", have);
+        if (activeModules().restore()) { // #635: the Restore tab's needs and has only mean something with Restore fitted
+            t.putLongArray("need", restoreNeed(sl));
+            t.putLongArray("have", restoreHave(sl));
+        }
         if (mode.get() == QuarryMath.TUNNEL) t.putLongArray("tstock", tunnelStock(sl)); // #538: the Setup page's floor and lights line
         QuarryFlatten.Estimate fe = mode.get() == QuarryMath.FLAT ? flatEstimate(sl, setup()) : null; // #586 fix: the Setup estimate from the ground
         if (fe != null && flatEstBounds != null) {
@@ -4063,24 +4104,60 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 out[QuarryRestoreSettings.NEEDS]++;
                 continue;
             }
-            for (int x = part.x0(); x <= part.x1(); x++)
+            if (cols == null) { // #635: the ground now, kept for a while per piece (a column scan of each of its 256 columns)
+                long[] g = groundNeed(sl, pl, i, part);
+                for (int k = 0; k < QuarryRestoreSettings.NEEDS; k++) out[k] += g[k];
+                continue;
+            }
+            for (int x = part.x0(); x <= part.x1(); x++) // the ground kept for a piece mined and not yet filled
                 for (int z = part.z0(); z <= part.z1(); z++) {
-                    int g;
-                    String top;
-                    if (cols != null) {
-                        int c = cols[QuarryRestore.index(x, z)];
-                        g = QuarryRestore.y(c, minY);
-                        if (g == Integer.MIN_VALUE) continue;
-                        top = BuiltInRegistries.BLOCK.getKey(records.block(QuarryRestore.palette(c)).getBlock()).toString();
-                    } else { // the ground now, read as the restore pass keeps it (QuarryRestore.Records#record)
-                        g = QuarryRestore.groundNow(sl, x, z);
-                        if (g == Integer.MIN_VALUE) continue;
-                        top = BuiltInRegistries.BLOCK.getKey(sl.getBlockState(new BlockPos(x, g, z)).getBlock()).toString();
-                    }
-                    if (restoreSettings().solid()) top = "minecraft:grass_block"; // Fill with Dirt and stone: grass on every column
+                    int c = cols[QuarryRestore.index(x, z)], g = QuarryRestore.y(c, minY);
+                    if (g == Integer.MIN_VALUE) continue;
+                    String top = restoreSettings().solid() ? "minecraft:grass_block" // Fill with Dirt and stone: grass on every column
+                            : BuiltInRegistries.BLOCK.getKey(records.block(QuarryRestore.palette(c)).getBlock()).toString();
                     QuarryRestoreSettings.column(out, top, g, part.bottom(), part.top());
                 }
         }
+        return out;
+    }
+
+    /** #635: ticks a piece's needs from the ground now are kept before they are read again. */
+    static final int NEED_TICKS = 200;
+    private long @Nullable [][] needCache;
+    private long[] needCacheAt = new long[0];
+    private int @Nullable [] needCacheKey;
+
+    /**
+     * #635: what a piece still to mine needs by group, from the ground now (its heightmap), as the restore pass would keep
+     * it. Kept per piece for {@link #NEED_TICKS}; worked out again for a new plan or a new Fill with.
+     */
+    private long[] groundNeed(ServerLevel sl, Plan pl, int i, Part part) {
+        int[] b = pl.bounds();
+        int[] key = Arrays.copyOf(b, b.length + 2);
+        key[b.length] = pl.total();
+        key[b.length + 1] = restoreSettings().solid() ? 1 : 0;
+        if (needCache == null || !Arrays.equals(key, needCacheKey)) {
+            needCache = new long[pl.total()][];
+            needCacheAt = new long[pl.total()];
+            needCacheKey = key;
+        }
+        long now = sl.getGameTime();
+        long[] got = needCache[i];
+        if (got != null && now >= needCacheAt[i] && now - needCacheAt[i] < NEED_TICKS) return got;
+        testNeedScans++;
+        long[] out = new long[QuarryRestoreSettings.NEEDS + 1];
+        boolean solid = restoreSettings().solid();
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int x = part.x0(); x <= part.x1(); x++)
+            for (int z = part.z0(); z <= part.z1(); z++) {
+                int g = QuarryRestore.groundNow(sl, x, z);
+                if (g == Integer.MIN_VALUE) continue;
+                String top = solid ? "minecraft:grass_block" // Fill with Dirt and stone: grass on every column
+                        : BuiltInRegistries.BLOCK.getKey(sl.getBlockState(q.set(x, g, z)).getBlock()).toString();
+                QuarryRestoreSettings.column(out, top, g, part.bottom(), part.top());
+            }
+        needCache[i] = out;
+        needCacheAt[i] = now;
         return out;
     }
 
@@ -4317,6 +4394,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                     if (step == QuarryMath.LiquidStep.NONE) continue;
                     if (budgets[h] < 20) return State.RUNNING;
                     if (sl.getServer().isUnderSpawnProtection(sl, q, as)) continue; // the head waits there when it gets to it
+                    if (QuarryWorld.cancelled(sl, q, bs, as)) return State.PROTECTED; // #632: a claim mod's water stays as it is
                     State w = solidify(sl, q.immutable(), bs, step, m, cost, solid);
                     if (w != null) return w;
                     budgets[h] -= 20;
@@ -4975,7 +5053,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             case INFO_KEEP -> keepFinds.set(on); // #535: from the next block on
             case INFO_MAP -> { // #583: the map hears it on its next ask
                 showOnMap.set(on);
-                if (level instanceof ServerLevel sl) toBoard(sl);
+                if (level instanceof ServerLevel sl) mapEntry(sl); // #635: only the map entry (the remote's readout does not change)
             }
             case INFO_DRAIN -> { // #516: a Setup switch too; needs Liquid Void fitted and on (#540: the job set up keeps it)
                 if (setupLocked()) return reply("job_set");
@@ -5082,6 +5160,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         if (now == comparatorNow) return;
         comparatorNow = now;
+        setChanged(); // #636: saved, so a comparator does not read 0 after a load
+        comparatorsTold(sl);
+    }
+
+    /** Tells the comparators beside the controller and its casings to read again. */
+    private void comparatorsTold(ServerLevel sl) {
         sl.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++) {
@@ -5093,24 +5177,69 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** The job's percent (0-99 until done): pieces done plus the share of the pieces being mined, as the Readout counts it. */
     private int jobPercent(Plan pl) {
-        int n = pl.total(), done = 0;
+        return progress(pl, false).percent();
+    }
+
+    /** #638: the job's percent, and (with {@code withBlocks}) the blocks it has still to mine at most. */
+    private record Progress(int percent, long blocks) {}
+
+    /** #638: one count for the comparator and the Readout: pieces done plus each head's share of the piece it mines. */
+    private Progress progress(Plan pl, boolean withBlocks) {
+        int n = pl.total(), done = 0, py = worldPosition.getY();
         double partial = 0;
+        long blocks = 0;
+        boolean[] working = withBlocks ? new boolean[n] : null;
         for (int h = 0; h < heads(); h++) {
             QuarryMath.Cursor c = head(h);
             if (c.index < 0 || c.index >= n) continue;
+            if (working != null) working[c.index] = true;
             Part piece = pl.part(c.index), p = headPart(piece, h); // #520: each head's strip, its share of the piece
             if (p == null) continue;
             double share = (double) p.cells() / piece.cells();
             if ((stripDone & 1 << h) != 0) partial += share;
-            if ((stripDone & 1 << h) != 0 || !c.started()) continue;
-            long all = (long) Math.max(0, c.top - p.bottom() + 1) * p.cells();
-            long gone = Math.min(all, (long) (c.top - c.y) * p.cells() + c.cell);
-            if (all > 0) partial += (double) gone / all * share;
+            else if (c.started()) {
+                long all = (long) Math.max(0, c.top - p.bottom() + 1) * p.cells();
+                long gone = Math.min(all, (long) (c.top - c.y) * p.cells() + c.cell);
+                if (all > 0) partial += (double) gone / all * share;
+                blocks += Math.max(0, all - gone);
+            } else if (withBlocks) blocks += pieceBlocks(pl, p, py);
         }
-        for (int i = 0; i < n; i++)
-            if (mapSt != null && i < mapSt.length ? mapSt[i] == MAP_DONE || mapSt[i] == MAP_SKIPPED : i < pieceNow()) done++;
-        return QuarryInfo.percent(done, partial, n);
+        for (int i = 0; i < n; i++) {
+            boolean isDone = mapSt != null && i < mapSt.length ? mapSt[i] == MAP_DONE || mapSt[i] == MAP_SKIPPED : i < pieceNow();
+            if (isDone) done++;
+            else if (working != null && !working[i]) blocks += pieceBlocks(pl, pl.part(i), py);
+        }
+        return new Progress(QuarryInfo.percent(done, partial, n), withBlocks ? blocks : 0);
     }
+
+    /**
+     * #633: blocks the restore pass (or a Restore fill) has still to put down at most: each kept column from the layer
+     * its head is on (or the piece's bottom) up to the ground kept. Worked out at most once a second.
+     */
+    private long passLeft(Plan pl) {
+        long now = level == null ? 0 : level.getGameTime();
+        if (passLeftAt != Long.MIN_VALUE && now - passLeftAt < 20 && now >= passLeftAt) return passLeftNow;
+        int n = pl.total(), minY = level == null ? 0 : level.getMinY();
+        long left = 0;
+        for (int i = Math.max(0, restoreIndex); i < n; i++) {
+            int[] cols = records.get(i);
+            if (cols == null) continue;
+            Part part = pl.part(i);
+            int from = part.bottom();
+            for (int h = 0; h < Math.min(heads(), passPiece.length); h++)
+                if (passPiece[h] == i && passY[h] != Integer.MIN_VALUE) from = Math.max(from, passY[h]);
+            for (int x = part.x0(); x <= part.x1(); x++)
+                for (int z = part.z0(); z <= part.z1(); z++) {
+                    int g = QuarryRestore.y(cols[QuarryRestore.index(x, z)], minY);
+                    if (g != Integer.MIN_VALUE) left += Math.max(0, Math.min(g, part.top()) - from + 1);
+                }
+        }
+        passLeftAt = now;
+        passLeftNow = left;
+        return left;
+    }
+
+    private long passLeftAt = Long.MIN_VALUE, passLeftNow;
 
     /** Feeds the state to the alert tracker; sends the alert it gives (chat to the owner, when online). */
     private void alert(ServerLevel sl, State st) {
@@ -5149,37 +5278,20 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         long left = -1, opt = 0;
         Plan pl = jobOn.get() ? plan() : null;
         if (pl != null) {
-            int n = pl.total(), done = 0, py = worldPosition.getY();
-            double partial = 0;
-            long blocks = 0;
-            boolean[] working = new boolean[n];
-            for (int h = 0; h < heads(); h++) {
-                QuarryMath.Cursor c = head(h);
-                if (c.index < 0 || c.index >= n) continue;
-                working[c.index] = true;
-                Part piece = pl.part(c.index), p = headPart(piece, h); // #520: each head's strip, its share of the piece
-                if (p == null) continue;
-                double share = (double) p.cells() / piece.cells();
-                if ((stripDone & 1 << h) != 0) partial += share;
-                else if (c.started()) {
-                    long all = (long) Math.max(0, c.top - p.bottom() + 1) * p.cells();
-                    long gone = Math.min(all, (long) (c.top - c.y) * p.cells() + c.cell);
-                    if (all > 0) partial += (double) gone / all * share;
-                    blocks += Math.max(0, all - gone);
-                } else blocks += pieceBlocks(pl, p, py);
+            Progress pr = progress(pl, true);
+            pct = pr.percent();
+            long blocks = pr.blocks();
+            if (fillJob.get() || allDone(pl)) { // #633: a Restore fill, or the restore pass after the job
+                blocks = fillJob.get() && fillTotal.get() > 0 ? Math.max(0, fillTotal.get() - filled.get()) : passLeft(pl);
+                if (fillJob.get() && fillTotal.get() > 0)
+                    pct = QuarryInfo.percent(0, (double) Math.min(filled.get(), fillTotal.get()) / fillTotal.get(), 1);
             }
-            for (int i = 0; i < n; i++) {
-                boolean isDone = mapSt != null && i < mapSt.length ? mapSt[i] == MAP_DONE || mapSt[i] == MAP_SKIPPED : i < pieceNow();
-                if (isDone) done++;
-                else if (!working[i]) blocks += pieceBlocks(pl, pl.part(i), py);
-            }
-            pct = QuarryInfo.percent(done, partial, n);
             QuarryModules.Active m = activeModules();
             double speed = QuarryMath.perHead(QuarryMath.speed(tuning(), tier) * QuarryModules.speedFactor(effects(), m), heads(), extraHeadPercent()); // #572
             int chrono = dev.restjack.draconicascension.chrono.ChronoSpeed.at(level, worldPosition); // #587: a Chrono speed-up
             double slow = slowPct.get() / 100.0; // #520 options 5 and 6: slowed or capped
             left = QuarryInfo.secondsLeft(blocks, speed * heads() * chrono * slow);
-            opt = QuarryInfo.opPerTick(costPerBlock(), speed * chrono * slow, heads());
+            opt = QuarryInfo.opPerTick(workCost(), speed * chrono * slow, heads()); // #633: a fill's cost while it fills
         } else if (finished.get()) {
             pct = 100;
             left = 0;
@@ -5218,6 +5330,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     static final int FILL_SLOTS = 4096;
     /** #517: how often an open screen's storage list and Restore numbers are worked out again. */
     static final int SCREEN_TICKS = 20;
+    /** #635: the least ticks between two screen (or board) rebuilds a packet asked for. */
+    static final int SCREEN_GAP = 5;
+    /** #635: a packet changed what the open screen shows, and when the screen's numbers were last built. */
+    private boolean screenDirty;
+    private long screenBuilt = Long.MIN_VALUE / 2;
     /** Every this many ticks a quarry leaves its readout on the board, for remotes when its chunk is not loaded. */
     static final int BOARD_TICKS = 200;
 
@@ -5247,7 +5364,12 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     void toBoard(ServerLevel sl) {
         BOARD.put(boardKey(sl.dimension().identifier().toString(), worldPosition), new Seen(readout(true), System.currentTimeMillis(), owner.get()));
-        QuarryMapNet.put(new QuarryMapMarks.Entry(mapMark(sl), owner.get(), showOnMap.get())); // #583
+        mapEntry(sl);
+    }
+
+    /** #583: this quarry's entry in the map list. */
+    private void mapEntry(ServerLevel sl) {
+        QuarryMapNet.put(new QuarryMapMarks.Entry(mapMark(sl), owner.get(), showOnMap.get()));
     }
 
     /** #583: this quarry on the map: the running job's area, or the finished job's while it shows as done. */
@@ -5258,10 +5380,33 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
                 pl == null ? null : QuarryMapMarks.area(pl.bounds()));
     }
 
+    /** #630: set while the chunk unloads, so {@link #setRemoved} keeps the tickets (the quarry is still there). */
+    private boolean unloading;
+
     @Override
     public void onChunkUnloaded() {
+        unloading = true;
         if (level instanceof ServerLevel sl) toBoard(sl);
         super.onChunkUnloaded();
+    }
+
+    /**
+     * #630: removed without {@link #preRemoveSideEffects} (/setblock, /fill, or a mod placing with the "no side
+     * effects" flag): let the chunks, the board and the map entry go here too. Not on a chunk unload.
+     */
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (!unloading && level instanceof ServerLevel sl) forget(sl, worldPosition);
+    }
+
+    /** Lets go of everything that names this quarry outside the block: chunks, the sleeping entry, board and map. */
+    private void forget(ServerLevel sl, BlockPos pos) {
+        QuarryTickets.releaseAll(sl, pos);
+        QuarryTickets.awake(pos, owner.get());
+        BOARD.remove(boardKey(sl.dimension().identifier().toString(), pos)); // part 5: a remote no longer finds it
+        QuarryMapNet.remove(boardKey(sl.dimension().identifier().toString(), pos)); // #583: off the map
+        ticketsNow = new long[0];
     }
 
     // ------------------------------------------------------------------ interaction
@@ -5315,11 +5460,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level instanceof ServerLevel sl) {
-            QuarryTickets.releaseAll(sl, pos);
-            QuarryTickets.awake(pos, owner.get());
-            BOARD.remove(boardKey(sl.dimension().identifier().toString(), pos)); // part 5: a remote no longer finds it
-            QuarryMapNet.remove(boardKey(sl.dimension().identifier().toString(), pos)); // #583: off the map
-            ticketsNow = new long[0];
+            forget(sl, pos);
             look.removed(sl, pos); // #514: its parts go dark
             if (!dev.restjack.draconicascension.Dismantle.wrenching()) dropModules(sl, pos); // #579
         }
@@ -5398,6 +5539,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         t.putBoolean("finished", finished.get());
         t.putLong("mined", mined.get());
         if (xpStored > 0) t.putInt("xp", xpStored); // #581
+        if (!item && comparatorNow > 0) t.putByte("comparator_now", (byte) comparatorNow); // #636
         if (trashed.get() > 0) t.putLong("trashed", trashed.get()); // #580
         if (!set.equals(Spec.DEFAULT)) t.put("setup", QuarrySpecs.save(set));
         if (!queue.get().isEmpty()) t.put("queue", queue.get().copy());
@@ -5566,6 +5708,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         finished.set(t.getBooleanOr("finished", false));
         mined.set(Math.max(0, t.getLongOr("mined", 0L)));
         xpStored = Math.max(0, t.getIntOr("xp", 0)); // #581
+        if (!item) comparatorNow = Math.max(0, Math.min(15, t.getByteOr("comparator_now", (byte) 0))); // #636
         xpShown.set(xpStored);
         trashed.set(Math.max(0, t.getLongOr("trashed", 0L))); // #580
         // #535: Alerts (a part 5 save keeps what it had: muted is Off, else Problems + done; a new quarry is Off).
@@ -5839,13 +5982,21 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         super.collectImplicitComponents(components);
         CompoundTag t = data(true);
         if (!dev.restjack.draconicascension.Dismantle.wrenching()) stripModuleItems(t); // #579
-        if (t.getBooleanOr("job", false) || t.contains("pending") || t.contains("e") || t.getLongOr("mined", 0L) > 0
-                || t.getIntOr("dir", 0) != QuarryMath.NORTH || t.getIntOr("length", DEFAULT_LENGTH) != DEFAULT_LENGTH || t.getBooleanOr("turn", false)
-                || t.getIntOr("floor", QuarryMath.FLOOR_BEDROCK) != QuarryMath.FLOOR_BEDROCK || t.contains("setup") || t.contains("queue") || t.contains("mods")
-                || t.getByteOr("alerts", (byte) 0) != QuarryInfo.ALERTS_OFF || t.contains("beacon") || t.contains("no_keep") || t.contains("no_map") || t.contains("ores_note")
-                || t.contains("red") || t.contains("vol") || t.contains("access") || t.contains("tally") || t.contains("reports") || t.contains("heads_use") || t.contains("throttle") || t.contains("power_cap") || t.contains("cmp_mode") || t.contains("drain_only") || t.contains("fill_job") || t.contains("sides") || t.contains("xp")
-                || !t.getCompound("rset").map(r -> r.equals(restoreTag(QuarryRestoreSettings.DEFAULT))).orElse(true))
+        if (keepsData(t)) // #638: anything that differs from a new controller's, so no new setting can be missed here
             components.set(Quarries.DATA.get(), CustomData.of(t));
+    }
+
+    /** #638: what a new controller's item data would hold, but not worth keeping on its own (when the owner was last seen). */
+    private static final List<String> ITEM_PLAIN = List.of("seen");
+
+    /** #638: {@code t} (this quarry's item data) holds anything a new controller of this tier would not. */
+    private boolean keepsData(CompoundTag t) {
+        CompoundTag mine = t.copy(), plain = new QuarryTile(worldPosition, getBlockState()).data(true);
+        for (String k : ITEM_PLAIN) {
+            mine.remove(k);
+            plain.remove(k);
+        }
+        return !mine.equals(plain);
     }
 
     @Override

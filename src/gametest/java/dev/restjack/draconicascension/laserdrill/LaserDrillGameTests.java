@@ -191,7 +191,7 @@ public final class LaserDrillGameTests {
     }
 
     /** #417: {@code id} is inside the stand-in claim ({@code on}) or not. */
-    static void claimed(UUID id, boolean on) {
+    public static void claimed(UUID id, boolean on) {
         listenForClaims();
         if (on) CLAIMED.add(id);
         else CLAIMED.remove(id);
