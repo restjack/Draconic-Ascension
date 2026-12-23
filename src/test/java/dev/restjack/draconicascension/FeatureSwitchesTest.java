@@ -76,7 +76,7 @@ class FeatureSwitchesTest {
             Map.entry("equipment/drake_gear", List.of("drakeGear")),
             Map.entry("machines/rift_vault", List.of("riftVault")),
             Map.entry("machines/decorative_blocks", List.of("decorative")),
-            Map.entry("machines/crystal_weave", List.of("crystalWeave", "weaveBuiltIn")), // #669: a part that is off on its own
+            Map.entry("machines/crystal_weave", List.of("crystalWeave", "weaveBuiltIn", "weaveLogic")), // #669, #670: parts that are off on their own
             Map.entry("machines/rift_tank", List.of("riftTank")),
             Map.entry("machines/soul_spawner_tiers", List.of("soulSpawner")),
             Map.entry("endgame/rift_nexus", List.of("riftNexus")),
@@ -101,6 +101,7 @@ class FeatureSwitchesTest {
         if (rel.equals("crystal_quarry/drake_quarry_controller.json")) return List.of("crystalQuarry", "drakeGear");
         if (rel.matches("modules/item_[a-z]+_looting\\.json")) return List.of("looting", "scythe");
         if (rel.equals("laser_drill/modules/item_wyvern_laser_restore.json")) return List.of("laserDrill", "laserRestore"); // #437
+        if (rel.equals("crystal_weave/weave_logic_card.json")) return List.of("crystalWeave", "weaveLogic"); // #670
         String folder = rel.contains("/") ? rel.substring(0, rel.indexOf('/')) : "";
         List<String> keys = FOLDERS.get(folder);
         assertNotNull(keys, "recipe in no feature: " + rel + " (add its folder to Features, the plan and this test)");
@@ -133,7 +134,7 @@ class FeatureSwitchesTest {
 
     @Test
     void tableIsAsDecided() {
-        assertEquals(40, Features.ALL.size()); // #613: crystalCompanion, off; #669: weaveBuiltIn, off
+        assertEquals(41, Features.ALL.size()); // #613: crystalCompanion, off; #669: weaveBuiltIn, off; #670: weaveLogic, off
         Set<String> on = new HashSet<>();
         for (Features.Feature f : Features.ALL) if (f.defaultOn()) on.add(f.key());
         assertEquals(Set.of("rift", "riftCharging", "gadgets", "fieldCrystal", "wardCrystal", "machines", "solarCrystal",

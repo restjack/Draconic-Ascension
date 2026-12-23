@@ -98,6 +98,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.weave.WeaveShareGameTests.tests()); // issue #305
             list.addAll(dev.restjack.draconicascension.weave.WeaveKitGameTests.tests()); // issue #320
             list.addAll(dev.restjack.draconicascension.weave.WeaveDesignCardGameTests.tests()); // issue #318
+            list.addAll(dev.restjack.draconicascension.weave.WeaveLogicGameTests.tests()); // issue #670
             list.addAll(dev.restjack.draconicascension.weave.WeaveJewelGameTests.tests()); // issue #565
             list.addAll(dev.restjack.draconicascension.weave.WeaveLinkGameTests.tests()); // issues #658, #661, #664
             list.addAll(dev.restjack.draconicascension.weave.WeaveSinkGameTests.tests()); // issue #668

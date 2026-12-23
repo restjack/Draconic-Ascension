@@ -41,7 +41,7 @@ public final class TabOrder {
                     "spawner_speed_card", "spawner_count_card", "spawner_range_card", "spawner_no_player_card", "spawner_light_card",
                     "celestial_manipulator", "sensor", "ward_crystal", "rift_magnet", "chaos_crux", "chaos_feeder", "chaos_summoning_crystal",
                     "enchanter", // #422
-                    "weave_relay", "weave_io", "weave_tap", "weave_kit", "weave_design_card",
+                    "weave_relay", "weave_io", "weave_tap", "weave_kit", "weave_design_card", "weave_logic_card", // #670
                     "weave_redstone_card", "weave_item_card", "weave_fluid_card", "repair_station",
                     "disenchanter", // #499
                     "quarry_controller", "quarry_casing", "quarry_crystal", "quarry_module", "quarry_remote", // #511
@@ -85,7 +85,7 @@ public final class TabOrder {
                     "rift_dimensional_upgrade", "rift_link_card",
                     // machines: kits and cards
                     "injector_kit", "soul_spawner_kit", "spawner_speed_card", "spawner_count_card", "spawner_range_card",
-                    "spawner_no_player_card", "spawner_light_card", "weave_kit", "weave_design_card", "weave_redstone_card",
+                    "spawner_no_player_card", "spawner_light_card", "weave_kit", "weave_design_card", "weave_logic_card", "weave_redstone_card",
                     "weave_item_card", "weave_fluid_card", "quarry_module", "quarry_remote", // #511
                     // storage: kits, keys, cards, tablets
                     "rift_vault_kit", "rift_colour_key", "stack_card", "void_card", "compacting_card", "push_pull_card",

@@ -109,6 +109,8 @@ final class WeaveView extends GadgetView {
     /** Rows the list shows at once. */
     static final int SHOWN = VS / ROW;
     boolean netView, typeChosen;
+    /** #670: the Logic view is open (it sets {@link #netView} too, so the sides and tabs hide as for the Network view). */
+    boolean logicView;
     int hoverRow = -1;
     private String text = "";
     private boolean touched;
@@ -170,7 +172,7 @@ final class WeaveView extends GadgetView {
     void build(GuiElement<?> root) {
         // the top row: the tabs, then Links (the network's name is in Settings)
         GuiButton links = FlatButton.create(root, () -> tk.translate("links", i("links"), i("lmax"))).setTooltip(this::linksTip)
-                .onPress(this::flipNet).setToggleMode(() -> netView);
+                .onPress(this::flipNet).setToggleMode(() -> netView && !logicView);
         place(links, root, W - 6 - LINKS_W, TOP, LINKS_W, 15).setEnabled(this::io);
 
         // #214: a Relay has nothing to set here: what it does, then its links as a flat list (the Links button only
@@ -182,7 +184,8 @@ final class WeaveView extends GadgetView {
         GuiElement<?> view = (isTap() ? tapPicker() : ioPicker()).element(root, 6, VY + (VS - SQ) / 2, SQ, SidesPicker.Layout.DRAWING);
         view.setEnabled(() -> io() && !netView);
         sideList(root);
-        place(new WeaveNetView(this, root), root, 6, VY, W - 12, VS).setEnabled(() -> io() && netView);
+        place(new WeaveNetView(this, root), root, 6, VY, W - 12, VS).setEnabled(() -> io() && netView && !logicView);
+        place(new WeaveLogicView(this, root), root, 6, VY, W - 12, VS).setEnabled(() -> io() && logicView); // #670
 
         detail(root);
         // #328: the shared SoftStatus box: a long line 1 ("Working: Ore to smelt items in · Spare power energy in · Lights
@@ -209,7 +212,7 @@ final class WeaveView extends GadgetView {
             placeDyn(tab, root, () -> (double) (TABS_X + tabLayout().x(at, TAB_GAP)), TOP, () -> (double) tabLayout().widths()[at], 15);
             tab.setEnabled(() -> io() && !netView);
         }
-        place(label(root, () -> tk.translate("net.title"), Align.LEFT).setEnabled(() -> io() && netView), root, 8, TOP + 4, 200, 9);
+        place(label(root, () -> tk.translate(logicView ? "logic.title" : "net.title"), Align.LEFT).setEnabled(() -> io() && netView), root, 8, TOP + 4, 200, 9);
     }
 
     /** "Items 1 on", or with {@code brief} "Items 1" (#324: when the four full labels don't fit the row). */
@@ -444,7 +447,9 @@ final class WeaveView extends GadgetView {
                 .info(() -> List.of(tk.translate("control.info")));
         // I/O only: Alerts (what can't work), then the Network view
         sb.button(() -> FlatButton.hdSprite("alerts"), this::alertsTip, this::goToAlert, this::goToAlert).setEnabled(this::io);
-        sb.toggle(() -> FlatButton.hdSprite("network"), () -> netView, this::netTip, this::flipNet).setEnabled(this::io);
+        sb.toggle(() -> FlatButton.hdSprite("network"), () -> netView && !logicView, this::netTip, this::flipNet).setEnabled(this::io);
+        // #670: the Logic view (an I/O's logic slots; a Tap and a Relay have none)
+        sb.toggle(() -> FlatButton.hdSprite("gauge"), () -> logicView, this::logicTip, this::flipLogic).setEnabled(() -> io() && i("gslots") > 0);
     }
 
     @Override
@@ -873,15 +878,28 @@ final class WeaveView extends GadgetView {
     }
 
     private void flipNet() {
-        netView = !netView;
+        netView = logicView || !netView;
+        logicView = false;
         popups.closePopups();
+    }
+
+    /** #670: the Logic view on or off (back to the sides). */
+    private void flipLogic() {
+        logicView = !logicView;
+        netView = logicView;
+        popups.closePopups();
+    }
+
+    private List<Component> logicTip() {
+        return List.of(tk.translate("logic"), tk.translate("logic.head", s.has("lg") ? s.getAsJsonArray("lg").size() : 0, i("gslots")).withStyle(value()),
+                tk.translate(logicView ? "logic.on.info" : "logic.info").withStyle(ChatFormatting.GRAY));
     }
 
     private void goToAlert() {
         List<int[]> a = alerts();
         if (a.isEmpty()) return;
         int[] f = a.get(0);
-        netView = false;
+        netView = logicView = false;
         side = f[0];
         type = f[1];
         showRow(side);

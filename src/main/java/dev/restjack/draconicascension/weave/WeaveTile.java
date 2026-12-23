@@ -114,6 +114,8 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     /** #667: the screen's state and clicks ({@link WeaveScreenState}, {@link WeaveActions}). */
     final WeaveScreenState screen = new WeaveScreenState(this);
     final WeaveActions actions = new WeaveActions(this);
+    /** #670: the logic slots ({@link WeaveLogicCards}). */
+    final WeaveLogicCards logic = new WeaveLogicCards(this);
     /** #667: save and load ({@link WeaveSave}). */
     private final WeaveSave save = new WeaveSave(this);
     /** #667: the GameTest hooks ({@link WeaveTestAccess}). */
@@ -483,6 +485,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             guessAll = false;
             for (Direction d : Direction.values()) guess(d);
         }
+        if (logic.due(level.getGameTime())) dirty = true; // #670: a Timer's turn, a held card, a switch change
         if (dirty) {
             dirty = false;
             WeaveNet.recompute(this);
@@ -719,7 +722,16 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     public int cardMask() {
         int m = 0;
         if (io) for (Slot sl : everything()) if (sl.on) m |= 1 << sl.s.colour();
-        return m;
+        return m | logic.mask(); // #670: the logic cards' colours
+    }
+
+    /** #670: logic slots and the cards in them, for Jade: per card {gate, a, b, out, n, op, readA, readB, output, count, state}. */
+    public int logicSlots() {
+        return logic.slots();
+    }
+
+    public int[] logicParts() {
+        return logic.jade();
     }
 
     /** #669: the colours this Relay's built-in ports use. */
@@ -1114,6 +1126,11 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
     public InteractionResult onBlockUse(BlockState state, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         ItemStack held = player.getMainHandItem();
+        if (held.getItem() instanceof WeaveLogicCardItem) { // #670: into a logic slot
+            if (!io) return InteractionResult.PASS;
+            if (player instanceof ServerPlayer sp) logic.insert(held, sp);
+            return InteractionResult.SUCCESS;
+        }
         if (held.getItem() instanceof WeaveCard) {
             if (!io) return InteractionResult.PASS;
             if (player instanceof ServerPlayer sp) threadOps.insert(held, sp);
@@ -1154,6 +1171,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             zeroPorts(true); // #669: the built-in blocks forget this Relay (an unloaded one does when it next looks)
             builtIns.clear();
             for (ItemStack it : loose) Block.popResource(level, worldPosition, it);
+            logic.dropAll(); // #670: the logic cards drop with their settings
             threads.clear();
             loose.clear();
         }
@@ -1319,6 +1337,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
             boolean in = sl.moves() ? sl.flow.mode() == WeaveLogic.IN : !sl.s.out();
             l.add(new WeaveLinkChannels.End(type, sl.s.colour(), in));
         }
+        logic.ends(l); // #670
         return l;
     }
 

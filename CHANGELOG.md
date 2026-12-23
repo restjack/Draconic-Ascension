@@ -75,6 +75,13 @@ moved here from the README (#475) as they were written there, without the Added 
   Crystal's Control port counts as a redstone signal on the crystal, so its own Control setting decides (With signal:
   on, Without signal: off). A Companion Charger gives redstone while it regrows or upgrades a companion (Growing); it
   still takes its power from a cable or crystal next to it (#669).
+- Crystal Weave: **Weave Logic Cards** (off by default while they are tried: `weaveLogic`). One card for every gate:
+  AND, OR, XOR, NOT, Timer, Counter, Compare and Latch, working on the Weave's redstone colours instead of redstone
+  wiring. Right-click a Weave I/O with a card to put it in a logic slot (Drake 2 up to Chaotic 8), then set its gate,
+  input colours, output colour and number in the I/O's new Logic view; right-click the air with a card to pick its gate
+  first. A card taken out keeps its settings; a Counter's count, a Latch and a Timer are saved with the I/O. Jade and the
+  Network view show what each card reads and gives. Cards run once per network update in a fixed order (a loop settles
+  on the next tick), and the server caps the cards run per network (`logicCardsPerPass`, 64) (#670).
 
 ### Changed
 

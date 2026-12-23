@@ -72,7 +72,7 @@ public final class ComponentHashGameTests {
         }
         UUID id = new UUID(1, 2);
         Map<String, Object> m = new HashMap<>();
-        for (String s : List.of("weave_card", "weave_thread_clip", "weave_design", "weave_designs", "field_crystal_settings",
+        for (String s : List.of("weave_card", "weave_thread_clip", "weave_design", "weave_designs", "weave_logic", "field_crystal_settings", // #670: weave_logic
                 "rift_charger_settings", "rift_nexus_data", "rift_vault_data", "rift_vault_card", "celestial_data", "rift_settings",
                 "compact_generator_data", "soul_spawner_data", "compact_core_data", "rift_magnet_data", "mob_grinder_data",
                 "sensor_data", "dislocator_pedestal_data", "rift_tank_data", "rift_tank_card", "solar_crystal_settings",

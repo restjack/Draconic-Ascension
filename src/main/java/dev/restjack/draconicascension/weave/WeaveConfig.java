@@ -18,7 +18,7 @@ public final class WeaveConfig {
     private static final ModConfigSpec.IntValue[] COLOURS = new ModConfigSpec.IntValue[4],
             REMOTES = new ModConfigSpec.IntValue[4], LINKS = new ModConfigSpec.IntValue[4], RANGE = new ModConfigSpec.IntValue[4],
             REMOTE_RANGE = new ModConfigSpec.IntValue[4], ENERGY = new ModConfigSpec.IntValue[4];
-    private static final ModConfigSpec.IntValue CLOCK, THREAD_SPEED, THREAD_CHECK;
+    private static final ModConfigSpec.IntValue CLOCK, THREAD_SPEED, THREAD_CHECK, LOGIC_CAP;
     /** #192: default seconds between thread protection checks. */
     static final int DEFAULT_CHECK_SECONDS = 5;
 
@@ -48,6 +48,8 @@ public final class WeaveConfig {
         THREAD_CHECK = B.comment("Seconds between checks that a Weave Thread's block is not protected (another team's claim or Ward Crystal, #192).",
                         "A protected thread stops until the next check finds it free. A Ward Crystal turning on or off is seen within a second.")
                 .defineInRange("threadCheckSeconds", DEFAULT_CHECK_SECONDS, 1, 60);
+        LOGIC_CAP = B.comment("Weave Logic Cards (#670) run on one network in one pass, in a fixed order; cards past this give nothing (feature switch weaveLogic).")
+                .defineInRange("logicCardsPerPass", WeaveGates.DEFAULT_CAP, 1, WeaveGates.CAP_MAX);
         B.pop();
     }
 
@@ -58,6 +60,13 @@ public final class WeaveConfig {
     /** #81: energy per move at Max for a crystal of {@code tier} (a Creative crystal moves more). */
     public static int energyPerMove(int tier, boolean creative) {
         return WeaveLogic.energyPerMove(energy, tier, creative);
+    }
+
+    private static volatile int logicCap = WeaveGates.DEFAULT_CAP;
+
+    /** #670: logic cards run per network per pass. */
+    public static int logicCap() {
+        return logicCap;
     }
 
     /** #192: ticks between thread protection checks. */
@@ -76,6 +85,7 @@ public final class WeaveConfig {
             int[] en = new int[4];
             for (int t = 0; t < 4; t++) en[t] = ENERGY[t].get();
             energy = en;
+            logicCap = LOGIC_CAP.get();
         }
     }
 
@@ -84,6 +94,7 @@ public final class WeaveConfig {
             tuning = WeaveLogic.DEFAULT;
             checkTicks = WeaveThreads.checkTicks(DEFAULT_CHECK_SECONDS);
             energy = WeaveLogic.ENERGY_PER_MOVE.clone();
+            logicCap = WeaveGates.DEFAULT_CAP;
         }
     }
 

@@ -71,6 +71,8 @@ public final class WeaveNet {
         int[] ch = new int[WeaveLogic.COLOURS];
         for (WeaveTile t : net) t.offerIns(ch);
         long now = start.getLevel().getGameTime();
+        // #670: the logic cards, once per pass in a fixed order; a loop settles on the next pass (next tick)
+        if (WeaveLogicCards.pass(net, ch, now)) start.markDirty();
         for (WeaveTile t : net) t.apply(ch, now, net);
         WeaveStrands.update(net); // #188: the channels on each link, for the Binder strands and Jade
     }

@@ -21,6 +21,7 @@ item_ids:
   - draconicascension:draconic_weave_kit
   - draconicascension:chaotic_weave_kit
   - draconicascension:weave_design_card
+  - draconicascension:weave_logic_card
   - draconicascension:weave_redstone_card
   - draconicascension:weave_item_card
   - draconicascension:weave_fluid_card
@@ -123,6 +124,12 @@ A thread can only be made to a block you may use: not inside another team's clai
 
 A **Ward Crystal** and a **Crystal Quarry**'s crystal can join the Weave without an I/O (off on most servers: a server owner turns it on with `weaveBuiltIn = true` in the `[features]` section of `config/draconicascension-common.toml`). Sneak-click a **Weave Relay** with the Crystal Binder, then click the block: it takes one of the Relay's links, and the range is the lower of the two tiers'. In the Relay's screen the block shows under its links with its own ports: turn a port on and pick its colour there. A Ward Crystal gives redstone while it turns mobs away (**Threat**) and while its power is short (**Low power**), and takes food into its store (**Food**). A quarry's crystal gives its held drops (**Mined items**) and redstone while it mines (**Running**), and a signal on **Pause** pauses it. A port only reaches the block itself, never the blocks round it. Click the block again with the Binder to unlink it.
 
+## Logic cards
+
+A **Weave Logic Card** is a logic gate on the Weave's redstone colours (off on most servers: a server owner turns it on with `weaveLogic = true` in the `[features]` section of `config/draconicascension-common.toml`). Right-click a **Weave I/O** with the card to put it in one of its logic slots (Drake 2, Wyvern 4, Draconic 6, Chaotic 8; a Tap and a Relay have none), then open the I/O's **Logic** view in the side column to set it: click a part to step it, right-click to step back. A card reads input colours and gives 15 on its output colour while it is on, like an In side, so any Out side or card on the network can use it. **AND**, **OR**, **XOR** and **NOT** work as their names say. A **Timer** is on for the first half of each period (2 to 1200 ticks), while its Enable colour is on if it has one. A **Counter** counts each time its input turns on and is on from its target, until its Reset colour is on. A **Compare** is on while its input's strength is above, at or below a number or another colour. A **Latch** turns on with Set and stays on until Reset. A card never touches a block itself: the I/O's own sides and threads do that. Taken out, a card keeps its settings.
+
+Cards run once each time the network works out its colours, in a fixed order, and a loop settles on the next tick; a card that would switch more than the clock guard allows waits until the next second. Server owners: `logicCardsPerPass` in the `[weave]` section caps the cards run per network.
+
 ## Good to know
 
 - Redstone runs only on a change: a crystal works its network out again only when a neighbour, a thread's block or a link changes. Item and fluid In ends work every half second.
@@ -159,3 +166,5 @@ Each tier above Drake is fused from the one below: a Wyvern Energy Relay Crystal
 A Weave Upgrade Kit is fused from the tier's core (a Wyvern Core for the Wyvern kit), two items of that tier's Weave step (Ender Pearls, Eyes of Ender, Large Chaos Fragments) and a Block of Redstone.
 
 <Recipe id="draconicascension:crystal_weave/weave_design_card" fallbackText="This recipe is switched off on this server." />
+
+<Recipe id="draconicascension:crystal_weave/weave_logic_card" fallbackText="This recipe is switched off on this server." />
