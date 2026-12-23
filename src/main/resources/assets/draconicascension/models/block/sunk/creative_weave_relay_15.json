@@ -1,0 +1,11 @@
+{
+  "parent": "draconicascension:block/weave_sunk_15",
+  "textures": {
+    "particle": "#wside",
+    "wside": "draconicascension:block/rift/rift_base_side_creative",
+    "wtop": "draconicascension:block/rift/rift_base_top_creative",
+    "bottom": "draconicascension:block/crystal_bottom_chaotic",
+    "eside": "draconicascension:block/weave_emitter_side_chaotic",
+    "etop": "draconicascension:block/weave_emitter_top"
+  }
+}

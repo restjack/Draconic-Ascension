@@ -59,6 +59,7 @@ public final class QuarryInfoGameTests {
                 new DAGameTests.Test("quarry_remote_readout", box, 200, QuarryInfoGameTests::remoteReadout),
                 new DAGameTests.Test("quarry_overlay_packet", box, 100, QuarryInfoGameTests::overlayPacket),
                 new DAGameTests.Test("quarry_map_marks", box, 200, QuarryInfoGameTests::mapMarks),
+                new DAGameTests.Test("quarry_owner_only_offline_and_map", DAGameTests.AIR_5x4x5, 40, QuarryInfoGameTests::ownerOnlyOffline),
                 new DAGameTests.Test("quarry_power_status", box, 400, QuarryInfoGameTests::powerStatus));
     }
 
@@ -558,6 +559,45 @@ public final class QuarryInfoGameTests {
                     h.assertTrue(QuarryMapNet.answer(owner).marks().stream().noneMatch(x -> x.key().equals(key)), "a broken quarry leaves the list");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * #634: a quarry that is not loaded (only its board reading and its map entry are left), owned by a player with a
+     * teammate. At Team the teammate's Remote gets the full reading and the map mark; at Owner only the teammate gets
+     * the state alone and no mark, while the owner still gets both; a stranger never gets either.
+     */
+    static void ownerOnlyOffline(GameTestHelper h) {
+        FakePlayer owner = player(h), mate = player(h), stranger = player(h);
+        dev.restjack.draconicascension.rift.RiftData d = dev.restjack.draconicascension.rift.RiftData.get(h.getLevel().getServer());
+        UUID leader = owner.getUUID();
+        d.parties.put(leader, new java.util.HashSet<>(java.util.Set.of(owner.getUUID(), mate.getUUID())));
+        d.partyNames.put(leader, "quarry access test party");
+        String dim = "draconicascension:access_test_" + UUID.randomUUID().toString().substring(0, 8); // no such level: never live
+        BlockPos pos = h.absolutePos(new BlockPos(2, 1, 2));
+        QuarryInfo.Readout full = new QuarryInfo.Readout(QuarryMath.State.RUNNING.ordinal(), 40, 100, 50, 20, 0, 1, 2, true, 0);
+        QuarryMapMarks.Mark mark = new QuarryMapMarks.Mark(dim, pos.asLong(), QuarryMath.State.RUNNING.ordinal(), null);
+        QuarryRemoteItem.Link link = new QuarryRemoteItem.Link(dim, pos);
+        try {
+            for (int access : new int[]{QuarryAccess.TEAM, QuarryAccess.OWNER}) {
+                QuarryTile.seenForTest(dim, pos, new QuarryTile.Seen(full, System.currentTimeMillis(), owner.getUUID(), access));
+                QuarryMapNet.put(new QuarryMapMarks.Entry(mark, owner.getUUID(), true, access));
+                boolean team = access == QuarryAccess.TEAM;
+                String at = team ? "Team: " : "Owner only: ";
+                h.assertTrue(QuarryNet.remoteReadout(owner, link).orElseThrow().full(), at + "the owner gets the full reading");
+                h.assertTrue(QuarryNet.remoteReadout(mate, link).orElseThrow().full() == team, at + "the teammate's full reading");
+                h.assertTrue(!QuarryNet.remoteReadout(stranger, link).orElseThrow().full(), at + "a stranger gets the state only");
+                h.assertValueEqual(QuarryNet.remoteReadout(mate, link).orElseThrow().stateEnum(), QuarryMath.State.RUNNING, at + "the state is always shown");
+                h.assertTrue(QuarryMapNet.answer(owner).marks().stream().anyMatch(m -> m.key().equals(mark.key())), at + "on the owner's map");
+                h.assertTrue(QuarryMapNet.answer(mate).marks().stream().anyMatch(m -> m.key().equals(mark.key())) == team, at + "on the teammate's map");
+                h.assertTrue(QuarryMapNet.answer(stranger).marks().stream().noneMatch(m -> m.key().equals(mark.key())), at + "never on a stranger's map");
+            }
+        } finally {
+            QuarryTile.seenForTest(dim, pos, null);
+            QuarryMapNet.remove(mark.key());
+            d.parties.remove(leader);
+            d.partyNames.remove(leader);
+        }
+        h.succeed();
     }
 
     static net.minecraft.nbt.CompoundTag ownerTag(UUID id) {

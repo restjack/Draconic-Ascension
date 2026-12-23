@@ -7,6 +7,8 @@ package dev.restjack.draconicascension.weave.client;
  * <p>
  * Before #217 a beam drawn by the I/O to a Tap ended at the I/O's gem height in the Tap's block, well above the Tap's
  * small gem; now both ends of every beam use this point.
+ * <p>
+ * #668: a Relay or I/O sunk onto a low block below has its point lower by the same amount, at both ends of a beam.
  */
 final class WeaveGemPoint {
     private WeaveGemPoint() {}
@@ -21,14 +23,27 @@ final class WeaveGemPoint {
 
     /** The gem point inside the block, {x, y, z} from its corner: {@code tapSide} the Tap's facing ordinal, or -1 for a Relay or I/O. */
     static float[] of(int tapSide) {
-        if (tapSide < 0 || tapSide > 5) return new float[]{0.5F, GIRDLE_Y, 0.5F};
+        return of(tapSide, 0);
+    }
+
+    /**
+     * #668: as {@link #of(int)}, for a Relay or I/O sunk {@code sink} sixteenths onto a low block below (its gem moves down
+     * with the rest of its look). A Tap never sinks, so {@code sink} is ignored for one.
+     */
+    static float[] of(int tapSide, int sink) {
+        if (tapSide < 0 || tapSide > 5) return new float[]{0.5F, GIRDLE_Y - sink / 16F, 0.5F};
         int[] d = STEP[tapSide];
         return new float[]{0.5F + d[0] * TAP_GIRDLE, 0.5F + d[1] * TAP_GIRDLE, 0.5F + d[2] * TAP_GIRDLE};
     }
 
     /** A beam's far end, from this block's corner: the linked crystal is {@code (dx, dy, dz)} blocks away, {@code farTap} as {@link #of}. */
     static float[] beamEnd(int dx, int dy, int dz, int farTap) {
-        float[] g = of(farTap);
+        return beamEnd(dx, dy, dz, farTap, 0);
+    }
+
+    /** #668: as {@link #beamEnd(int, int, int, int)}, the far crystal sunk {@code farSink} sixteenths. */
+    static float[] beamEnd(int dx, int dy, int dz, int farTap, int farSink) {
+        float[] g = of(farTap, farSink);
         return new float[]{dx + g[0], dy + g[1], dz + g[2]};
     }
 }

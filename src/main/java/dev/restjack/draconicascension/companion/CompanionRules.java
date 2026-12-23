@@ -305,6 +305,8 @@ public final class CompanionRules {
         FARMING_OFF("farming_off"),
         /** A claim or protection stopped its last harvest. */
         PROTECTED("protected"),
+        /** #619: a claim or protection covers its chest (checked as its owner): it does not use the chest. */
+        CHEST_PROTECTED("chest_protected"),
         /** The chest is full: the Collector leaves the items where they are. */
         CHEST_FULL("chest_full"),
         /** Ordered to sit: it waits. */
@@ -358,16 +360,23 @@ public final class CompanionRules {
 
     /** What the Collector's pickup filter needs to know about a dropped item. */
     public record Loose(boolean pickupDelay, boolean thrownByPlayer, int age, boolean preventRemoteMovement,
-                        boolean neverCollectTag, boolean companionHolder) {}
+                        boolean neverCollectTag, boolean companionHolder, boolean otherPlayers) {}
+
+    /**
+     * #621: the persistent data key on an item a player threw or dropped when they died: that player's id (as text).
+     * Set by {@link CompanionWork#tagDrop}; a Collector leaves such an item alone unless it is its owner's or their team's.
+     */
+    public static final String DROPPED_BY = "draconicascension:dropped_by";
 
     /**
      * The Collector's pickup filter. Never: an item whose pickup delay runs (a player just dropped it, or a mod set it
      * never to be picked up), a player's thrown item younger than {@link #THROWN_GRACE} ticks, an item flagged
-     * {@code PreventRemoteMovement} (the other magnets' rule), an item in the {@code companion_never_collects} tag, or
-     * a companion's own item, core or seed (left where its owner looks for it).
+     * {@code PreventRemoteMovement} (the other magnets' rule), an item in the {@code companion_never_collects} tag, a
+     * companion's own item, core or seed (left where its owner looks for it), or (#621) an item another player threw or
+     * dropped when they died ({@code otherPlayers}: not the owner, not the owner's team).
      */
     public static boolean mayCollect(Loose e) {
-        if (e.pickupDelay() || e.preventRemoteMovement() || e.neverCollectTag() || e.companionHolder()) return false;
+        if (e.pickupDelay() || e.preventRemoteMovement() || e.neverCollectTag() || e.companionHolder() || e.otherPlayers()) return false;
         return !(e.thrownByPlayer() && e.age() < THROWN_GRACE);
     }
 

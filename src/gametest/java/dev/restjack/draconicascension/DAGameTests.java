@@ -81,6 +81,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.companion.CompanionTierGameTests.tests()); // issue #613 part 5
             list.addAll(dev.restjack.draconicascension.companion.CompanionFinishGameTests.tests()); // issue #613 part 6
             list.addAll(dev.restjack.draconicascension.companion.CompanionAuditGameTests.tests()); // issues #615, #616, #623, #629
+            list.addAll(dev.restjack.draconicascension.companion.CompanionAccessGameTests.tests()); // issues #619, #620, #621, #622
             list.addAll(dev.restjack.draconicascension.deco.DecoCrystalGameTests.tests()); // issue #224
             list.addAll(dev.restjack.draconicascension.advancement.AdvancementGameTests.tests()); // issue #13
             list.addAll(dev.restjack.draconicascension.soulbound.SoulboundGameTests.tests()); // issue #7
@@ -99,6 +100,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.weave.WeaveDesignCardGameTests.tests()); // issue #318
             list.addAll(dev.restjack.draconicascension.weave.WeaveJewelGameTests.tests()); // issue #565
             list.addAll(dev.restjack.draconicascension.weave.WeaveLinkGameTests.tests()); // issues #658, #661, #664
+            list.addAll(dev.restjack.draconicascension.weave.WeaveSinkGameTests.tests()); // issue #668
             list.addAll(dev.restjack.draconicascension.tank.TankGameTests.tests()); // issue #11
             list.addAll(dev.restjack.draconicascension.nexus.NexusGameTests.tests()); // issue #12
             list.addAll(FeatureCommandGameTests.tests()); // /da feature
@@ -203,6 +205,7 @@ public final class DAGameTests {
             list.addAll(AdminCommandGameTests.tests()); // issues #544-#546: /da chunks, /da quarry, /da owner
             list.addAll(WardCommandGameTests.tests()); // issue #547: /da ward
             list.addAll(dev.restjack.draconicascension.ward.WardGuardGameTests.tests()); // issues #660, #663
+            list.addAll(dev.restjack.draconicascension.ward.WardFoodGameTests.tests()); // issues #662, #665
             list.addAll(CelestialCommandGameTests.tests()); // issue #548: /da celestial
             list.addAll(RetrogenCommandGameTests.tests()); // issue #549: /da retrogen
             list.addAll(FreshCatalystGameTests.tests()); // issue #607: fresh fusion catalysts carry no data (AE2)
