@@ -200,6 +200,8 @@ moved here from the README (#475) as they were written there, without the Added 
 - Fusion Conductor: Jade shows the speed line once while crafting, and none with no capacitor (#654).
 - Laser Drill Undo puts a block back from an item only as that item places it: grown plants such as nether wart come
   back as new plants, and a resin clump, glow lichen or sculk vein takes one item per face it covers.
+- Laser Drill Tank Link checks build rights before it takes a water or lava source: where breaking blocks is not
+  allowed (claims and other protection mods), the source stays and nothing goes into the channel.
 
 ## [1.12.0] - 2026-12-22
 

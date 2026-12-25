@@ -90,11 +90,12 @@ public final class LaserDrillWorld {
                             if (!LaserDrillTank.pullable(state)) continue;
                             if (access == null) access = LaserDrillTank.access(p, tier, link);
                             if (!access.ok()) continue;
-                            if (LaserDrillTank.pull(level, p, access, q, state)) {
+                            LaserDrillTank.Pull got = LaserDrillTank.pull(level, p, access, q, state);
+                            if (got == LaserDrillTank.Pull.PULLED) {
                                 pulled++;
                                 break steps;
                             }
-                            full = true;
+                            if (got == LaserDrillTank.Pull.FULL) full = true;
                         }
                         case FREEZE -> {
                             if (freeze(level, p, q, state)) {

@@ -49,7 +49,8 @@ public final class LaserWorldGameTests {
                 new DAGameTests.Test("laser_liquid_void_lava", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidLava),
                 new DAGameTests.Test("laser_liquid_void_freeze_wins", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidFreezeWins),
                 new DAGameTests.Test("laser_liquid_void_tank_first", DAGameTests.AIR_9x5x9, 100, LaserWorldGameTests::liquidVoidTankFirst),
-                new DAGameTests.Test("laser_liquid_void_claim", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidClaim));
+                new DAGameTests.Test("laser_liquid_void_claim", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidClaim),
+                new DAGameTests.Test("laser_tank_link_claim", DAGameTests.AIR_9x5x9, 100, LaserWorldGameTests::tankLinkClaim));
     }
 
     /** Light Placer: a torch on a dark spot, none within 6 blocks of it, none in the light, none without torches. */
@@ -307,6 +308,41 @@ public final class LaserWorldGameTests {
         LaserDrillItem.drillTick(p, stack);
         h.assertBlockPresent(Blocks.AIR, side);
         h.succeed();
+    }
+
+    /**
+     * Tank Link in a claim (any mod cancelling the break event, for this test's player only): the water source stays
+     * and the channel gets nothing; outside the claim the same source is pulled.
+     */
+    static void tankLinkClaim(GameTestHelper h) {
+        BlockPos tankAt = new BlockPos(7, 1, 7);
+        h.setBlock(tankAt, Tanks.block(0));
+        TankTile tank = h.getBlockEntity(tankAt, TankTile.class);
+        // a key of its own: channels are shared by key across every test
+        tank.keyForTest(DyeColor.WHITE.getId(), DyeColor.GRAY.getId(), DyeColor.PURPLE.getId());
+        h.startSequence().thenIdle(2).thenExecute(() -> {
+            ItemStack stack = areaDrill("drake_laser_tank_link");
+            FakePlayer p = player(h, stack);
+            h.assertTrue(LaserDrillTank.use(p, stack, h.absolutePos(tankAt)), "linked");
+            TankChannels.Channel ch = tank.channel();
+            BlockPos source = new BlockPos(3, 2, 4);
+            h.setBlock(source, Blocks.WATER);
+            h.setBlock(new BlockPos(4, 2, 4), Blocks.OBSIDIAN);
+            aim(h, p, new BlockPos(4, 2, 4));
+            LaserDrillGameTests.claimed(p.getUUID(), true);
+            try {
+                LaserDrillItem.drillTick(p, stack);
+                h.assertBlockPresent(Blocks.WATER, source);
+                h.assertValueEqual(LaserDrills.of(p).lastWorld.pulled(), 0, "nothing pulled in the claim");
+                h.assertValueEqual(ch.store.drain(FluidResource.of(Fluids.WATER), Long.MAX_VALUE, true), 0L, "the channel got nothing");
+            } finally {
+                LaserDrillGameTests.claimed(p.getUUID(), false);
+            }
+            LaserDrillItem.drillTick(p, stack);
+            h.assertBlockPresent(Blocks.AIR, source);
+            h.assertValueEqual(ch.store.drain(FluidResource.of(Fluids.WATER), Long.MAX_VALUE, true), 1000L, "outside the claim: a bucket");
+            h.assertTrue(LaserDrillTank.use(p, stack, h.absolutePos(tankAt)), "unlinked");
+        }).thenSucceed();
     }
 
     /** Ore Ping: finds the diamond ore and not the stone, pays its energy, waits 2 s, refuses without energy; only at the air. */
