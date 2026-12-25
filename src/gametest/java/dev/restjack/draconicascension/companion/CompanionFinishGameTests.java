@@ -246,7 +246,7 @@ public final class CompanionFinishGameTests {
             c.pickUp(p);
             List<ExperienceOrb> out = level.getEntitiesOfClass(ExperienceOrb.class, new AABB(p.blockPosition()).inflate(1.5), x -> x.isAlive() && !given.contains(x));
             h.assertTrue(!out.isEmpty() && out.stream().allMatch(x -> !CompanionWork.takesOrb(x)), "picked up: its XP at the owner, flagged");
-            h.assertValueEqual(out.stream().mapToInt(ExperienceOrb::getValue).sum(), 7, "all of it");
+            h.assertValueEqual(out.stream().mapToInt(dev.restjack.draconicascension.DAGameTests::orbXp).sum(), 7, "all of it");
             given.forEach(ExperienceOrb::discard);
             out.forEach(ExperienceOrb::discard);
             h.succeed();

@@ -248,4 +248,18 @@ public final class DAGameTests {
                     new TestData<>(e, id(t.structure()), t.maxTicks(), 0, true)));
         }
     }
+
+    /**
+     * The XP an orb holds: its value times how many orbs merged into it. Vanilla merges orbs of the same value into one
+     * entity and keeps the number in a private count, so summing {@code getValue()} alone comes up short at random.
+     */
+    public static int orbXp(net.minecraft.world.entity.ExperienceOrb orb) {
+        try {
+            java.lang.reflect.Field f = net.minecraft.world.entity.ExperienceOrb.class.getDeclaredField("count");
+            f.setAccessible(true);
+            return orb.getValue() * Math.max(1, f.getInt(orb));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("ExperienceOrb.count not found", e);
+        }
+    }
 }

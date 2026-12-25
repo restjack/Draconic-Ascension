@@ -109,7 +109,7 @@ public final class CompanionAuditGameTests {
                 .thenWaitUntil(() -> {
                     h.assertValueEqual(items(h, 5, Items.DIAMOND).stream().mapToInt(e -> e.getItem().getCount()).sum(), 3, "the pouch's diamonds dropped");
                     AABB box = new AABB(Vec3.atLowerCornerOf(h.absolutePos(BlockPos.ZERO)), Vec3.atLowerCornerOf(h.absolutePos(new BlockPos(5, 6, 5)))).inflate(1);
-                    int xp = level.getEntitiesOfClass(ExperienceOrb.class, box).stream().mapToInt(ExperienceOrb::getValue).sum();
+                    int xp = level.getEntitiesOfClass(ExperienceOrb.class, box).stream().mapToInt(dev.restjack.draconicascension.DAGameTests::orbXp).sum();
                     h.assertTrue(xp >= 50, "its XP dropped: " + xp);
                 })
                 .thenExecute(() -> {
