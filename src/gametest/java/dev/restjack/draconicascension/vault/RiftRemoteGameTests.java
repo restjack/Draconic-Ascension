@@ -28,7 +28,8 @@ public final class RiftRemoteGameTests {
                 new DAGameTests.Test("rift_tablet_pair_limit", air, 100, RiftRemoteGameTests::pairLimit),
                 new DAGameTests.Test("rift_tablet_reach_and_charge", air, 100, RiftRemoteGameTests::reachAndCharge),
                 new DAGameTests.Test("rift_terminal_needs_power", air, 100, RiftRemoteGameTests::terminal),
-                new DAGameTests.Test("rift_list_pin_label_recent_unpair", air, 100, RiftRemoteGameTests::listActions));
+                new DAGameTests.Test("rift_list_pin_label_recent_unpair", air, 100, RiftRemoteGameTests::listActions),
+                new DAGameTests.Test("rift_terminal_pin_real_channels_capped", air, 100, RiftRemoteGameTests::terminalPins));
     }
 
     static ItemStack tablet(int tier, long op) {
@@ -133,6 +134,61 @@ public final class RiftRemoteGameTests {
         standAt(h, p, termPos, 20);
         h.assertFalse(term.keeps(p), net.minecraft.network.chat.Component.literal("20 blocks away: still open"));
         p.closeContainer();
+        h.succeed();
+    }
+
+    /**
+     * A terminal pin is kept only for a real channel the player may use, at most {@link RiftTabletLogic#TERMINAL_PAIRS}
+     * per terminal and player; on load an entry over the cap is cut to it.
+     */
+    static void terminalPins(GameTestHelper h) {
+        ServerPlayer p = VaultGameTests.player(h), other = VaultGameTests.player(h);
+        BlockPos termPos = new BlockPos(0, 1, 0);
+        VaultTile mine = VaultGameTests.placeFresh(h, p, new BlockPos(2, 1, 2));
+        VaultTile theirs = VaultGameTests.placeFresh(h, other, new BlockPos(4, 1, 4));
+        h.setBlock(termPos, RiftVaults.TERMINAL.get());
+        RiftTerminalTile term = h.getBlockEntity(termPos, RiftTerminalTile.class);
+        standAt(h, p, termPos, 1);
+        RiftRemote.Source src = new RiftRemote.Source(null, term);
+        RiftTabletData data = RiftTabletData.get(h.getLevel().getServer());
+        RiftTabletData.Tablet tb = RiftRemote.prefs(data, p, src);
+
+        UUID madeUp = UUID.randomUUID();
+        RiftRemote.act(p, msg("fav", madeUp, null), "fav", src);
+        h.assertTrue(tb.pair(madeUp) == null, "a pin for a channel that does not exist was kept");
+        RiftRemote.act(p, msg("fav", theirs.channelId(), null), "fav", src);
+        h.assertTrue(tb.pair(theirs.channelId()) == null, "a pin for another player's Personal channel was kept");
+        RiftRemote.act(p, msg("fav", mine.channelId(), null), "fav", src);
+        h.assertTrue(tb.pair(mine.channelId()) != null && tb.pair(mine.channelId()).favourite, "the player's own channel is pinned");
+        RiftRemote.act(p, msg("fav", mine.channelId(), null), "fav", src);
+        h.assertTrue(!tb.pair(mine.channelId()).favourite, "a second click unpins");
+
+        // full of pins: a new one is refused; with one unpinned entry, that one makes room
+        tb.pairs.removeIf(pr -> pr.channel.equals(mine.channelId()));
+        for (int i = 0; i < RiftTabletLogic.TERMINAL_PAIRS; i++) {
+            RiftTabletData.Pair pr = new RiftTabletData.Pair(UUID.randomUUID());
+            pr.favourite = true;
+            tb.pairs.add(pr);
+        }
+        RiftRemote.act(p, msg("fav", mine.channelId(), null), "fav", src);
+        h.assertTrue(tb.pair(mine.channelId()) == null && tb.pairs.size() == RiftTabletLogic.TERMINAL_PAIRS, "a pin past the cap was kept");
+        UUID loose = tb.pairs.get(5).channel;
+        tb.pairs.get(5).favourite = false;
+        RiftRemote.act(p, msg("fav", mine.channelId(), null), "fav", src);
+        h.assertTrue(tb.pair(mine.channelId()) != null && tb.pair(loose) == null, "the unpinned entry made room");
+        h.assertValueEqual(tb.pairs.size(), RiftTabletLogic.TERMINAL_PAIRS, "still at the cap");
+
+        // on load an entry over the cap is cut to it (pins kept first); tablets and channels are never touched
+        for (int i = 0; i < 10; i++) tb.pairs.add(new RiftTabletData.Pair(UUID.randomUUID()));
+        RiftTabletData loaded = new RiftTabletData(data.save());
+        RiftTabletData.Tablet lt = RiftRemote.prefs(loaded, p, src);
+        h.assertValueEqual(lt.pairs.size(), RiftTabletLogic.TERMINAL_PAIRS, "cut to the cap on load");
+        h.assertTrue(lt.pair(mine.channelId()) != null && lt.pair(mine.channelId()).favourite, "the real pin stays");
+        long pins = tb.pairs.stream().filter(pr -> pr.favourite).count();
+        h.assertValueEqual(lt.pairs.stream().filter(pr -> pr.favourite).count(), pins, "every pin stays");
+        h.assertTrue(VaultNetwork.index(h.getLevel().getServer()).channel(theirs.channelId()) != null, "channels are never touched");
+        tb.pairs.clear();
+        data.changed();
         h.succeed();
     }
 

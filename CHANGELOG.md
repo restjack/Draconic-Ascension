@@ -115,6 +115,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Vault Terminal pins: a terminal now keeps a pin only for a channel that exists and that its list shows the player,
+  at most 64 per terminal and player. When the list is full, the channel opened longest ago that is not pinned makes
+  room. On load, an entry over 64 keeps its pins and most recent channels (the channels themselves are untouched).
 - Placed Crystal Lights: changing the shape or redstone mode now checks build rights (not in adventure mode, someone
   else's claim or spawn protection), like the Decorative Crystal.
 - Compact Energy Core: a core placed from an item is now owned by the player who places it, and keeps its saved

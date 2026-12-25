@@ -56,7 +56,7 @@ public final class RiftTabletData extends SavedData {
 
     private final Map<UUID, Tablet> tablets = new LinkedHashMap<>();
 
-    private RiftTabletData(CompoundTag tag) {
+    RiftTabletData(CompoundTag tag) { // package-private for the load GameTest
         tag.getList("tablets").ifPresent(l -> {
             for (int i = 0; i < l.size(); i++) {
                 CompoundTag t = l.getCompoundOrEmpty(i);
@@ -68,10 +68,11 @@ public final class RiftTabletData extends SavedData {
                 tb.tier = VaultLogic.tier(t.getIntOr("tier", 0));
                 tb.place = t.getStringOr("place", "");
                 t.getList("pairs").ifPresent(pl -> {
+                    java.util.Set<UUID> seen = new java.util.HashSet<>();
                     for (int j = 0; j < pl.size(); j++) {
                         CompoundTag p = pl.getCompoundOrEmpty(j);
                         UUID ch = VaultTile.uuid(p.getStringOr("channel", ""));
-                        if (ch == null || tb.pair(ch) != null) continue;
+                        if (ch == null || !seen.add(ch)) continue;
                         Pair pr = new Pair(ch);
                         pr.favourite = p.getBooleanOr("fav", false);
                         pr.lastOpen = p.getLongOr("last", 0L);
@@ -79,12 +80,13 @@ public final class RiftTabletData extends SavedData {
                         tb.pairs.add(pr);
                     }
                 });
+                if (capTerminal(tb) > 0) setDirty();
                 tablets.put(id, tb);
             }
         });
     }
 
-    private CompoundTag save() {
+    CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putInt("version", VERSION);
         ListTag l = new ListTag();
@@ -166,15 +168,44 @@ public final class RiftTabletData extends SavedData {
         return gone;
     }
 
-    /** The pair for {@code channel}, added when missing. */
-    public Pair pairOrAdd(Tablet tb, UUID channel) {
+    /**
+     * A terminal entry's pair for {@code channel}, added when missing. The caller checks that the channel exists and
+     * that the player may use it. At {@link RiftTabletLogic#TERMINAL_PAIRS} the unpinned pair opened longest ago makes
+     * room; null when every pair is pinned.
+     */
+    public @org.jetbrains.annotations.Nullable Pair pairOrAdd(Tablet tb, UUID channel) {
         Pair p = tb.pair(channel);
-        if (p == null) {
-            p = new Pair(channel);
-            tb.pairs.add(p);
-            setDirty();
+        if (p != null) return p;
+        while (tb.pairs.size() >= RiftTabletLogic.TERMINAL_PAIRS) {
+            int drop = RiftTabletLogic.makeRoom(logic(tb));
+            if (drop < 0) return null;
+            tb.pairs.remove(drop);
         }
+        p = new Pair(channel);
+        tb.pairs.add(p);
+        setDirty();
         return p;
+    }
+
+    private static List<RiftTabletLogic.Pair<UUID>> logic(Tablet tb) {
+        List<RiftTabletLogic.Pair<UUID>> out = new ArrayList<>();
+        for (int i = 0; i < tb.pairs.size(); i++) {
+            Pair p = tb.pairs.get(i);
+            out.add(new RiftTabletLogic.Pair<>(p.channel, p.favourite, p.lastOpen, i));
+        }
+        return out;
+    }
+
+    /**
+     * On load: a Vault Terminal entry (no owner) keeps at most {@link RiftTabletLogic#TERMINAL_PAIRS} pairs, pins first,
+     * then the most recently opened, in their saved order. Tablets and channels are never touched. Returns how many went.
+     */
+    static int capTerminal(Tablet tb) {
+        if (tb.owner != null || tb.pairs.size() <= RiftTabletLogic.TERMINAL_PAIRS) return 0;
+        java.util.Set<UUID> keep = new java.util.HashSet<>(RiftTabletLogic.keep(logic(tb), id -> true, RiftTabletLogic.TERMINAL_PAIRS));
+        int before = tb.pairs.size();
+        tb.pairs.removeIf(p -> !keep.contains(p.channel));
+        return before - tb.pairs.size();
     }
 
     public Tablet find(UUID id) {

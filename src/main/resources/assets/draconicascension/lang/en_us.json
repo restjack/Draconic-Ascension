@@ -5134,6 +5134,7 @@
   "vault.draconicascension.tablet.paired": "Paired %s (%s of %s)",
   "vault.draconicascension.tablet.unpaired": "Unpaired",
   "vault.draconicascension.tablet.rename_refused": "Only someone who may use this channel can rename it",
+  "vault.draconicascension.tablet.pins_full": "Can't pin more: this terminal keeps %s pins for you. Unpin one first",
   "vault.draconicascension.tablet.refused.full": "Can't pair %s: this tablet holds %s pairs. Unpair one in its list (the x on a row, or right-click the row)",
   "vault.draconicascension.tablet.refused.paired": "%s is paired already. Unpair it in the tablet's list (the x on its row, or right-click the row)",
   "vault.draconicascension.tablet.why.no_access": "You can't use this channel",
