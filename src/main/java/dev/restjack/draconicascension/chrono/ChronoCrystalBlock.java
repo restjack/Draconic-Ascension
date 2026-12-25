@@ -52,6 +52,7 @@ public class ChronoCrystalBlock extends EntityBlockBCore implements IHudBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && placer instanceof Player p && level.getBlockEntity(pos) instanceof ChronoTile t && t.owner.isNull()) t.setOwner(p);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ChronoTile t) t.placedNow();
     }
 
     @Override

@@ -43,6 +43,7 @@ public final class ChronoGameTests {
         list.add(new DAGameTests.Test("chrono_blocked", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::blocked));
         list.add(new DAGameTests.Test("chrono_cap", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::cap));
         list.add(new DAGameTests.Test("chrono_ward", DAGameTests.AIR_32x4x32, 200, ChronoGameTests::ward));
+        list.add(new DAGameTests.Test("chrono_ward_later", DAGameTests.AIR_32x4x32, 200, ChronoGameTests::wardLater));
         list.add(new DAGameTests.Test("chrono_feature_off", DAGameTests.AIR_9x5x9, 200, ChronoGameTests::featureOff));
         list.addAll(ChronoBurstGameTests.tests()); // #513
         list.addAll(ChronoRowGameTests.tests()); // #559
@@ -343,6 +344,40 @@ public final class ChronoGameTests {
                     h.getBlockEntity(wardAt, dev.restjack.draconicascension.ward.WardCrystalTile.class).readExtraNBT(mine);
                     c.scanForTest();
                     h.assertValueEqual(c.machinesForTest(), 1, "the owner's own ward lets it in");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A placed crystal that was there first: a stranger's ward painted over its chunk afterwards does not keep it out;
+     * the same crystal counted as placed after the ward is kept out.
+     */
+    static void wardLater(GameTestHelper h) {
+        BlockPos o = h.absolutePos(BlockPos.ZERO);
+        int fx = ((o.getX() + 15) >> 4 << 4) - o.getX(), fz = ((o.getZ() + 15) >> 4 << 4) - o.getZ();
+        BlockPos wardAt = new BlockPos(fx + 8, 1, fz + 12);
+        ChronoTile c = crystal(h, new BlockPos(fx + 8, 1, fz + 8), 3, tuning());
+        c.ownerForTest(UUID.randomUUID(), "da-chrono");
+        furnace(h, new BlockPos(fx + 9, 1, fz + 8));
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    c.scanForTest();
+                    h.assertValueEqual(c.machinesForTest(), 1, "no ward yet: it speeds up the furnace");
+                    c.placedSinceForTest(h.getLevel().getGameTime() - 1); // placed a tick before the ward (a tie goes to the ward)
+                    h.setBlock(wardAt, dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get());
+                    CompoundTag wt = new CompoundTag();
+                    wt.putString("wc_owner", UUID.randomUUID().toString());
+                    h.getBlockEntity(wardAt, dev.restjack.draconicascension.ward.WardCrystalTile.class).readExtraNBT(wt);
+                })
+                .thenWaitUntil(() -> h.assertTrue(h.getBlockEntity(wardAt, dev.restjack.draconicascension.ward.WardCrystalTile.class).active(), "the ward is on"))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    c.scanForTest();
+                    h.assertValueEqual(c.machinesForTest(), 1, "placed before the ward: a stranger's ward painted later does not keep it out");
+                    c.placedSinceForTest(h.getLevel().getGameTime());
+                    c.scanForTest();
+                    h.assertValueEqual(c.machinesForTest(), 0, "placed after the ward: the ward keeps it out");
                 })
                 .thenSucceed();
     }

@@ -181,6 +181,10 @@ moved here from the README (#475) as they were written there, without the Added 
   player's ward painted over them later; a ward that was there first still keeps new ones out. Each warded chunk now
   remembers when it was painted (chunks of crystals from older saves count as warded from the start, so nothing
   changes for them).
+- Chrono Crystal: a placed Chrono Crystal now follows the same rule. It keeps speeding up blocks in a chunk that
+  another player's Ward Crystal warded after the Chrono Crystal was placed; a ward that was there first still keeps it
+  out. The crystal remembers when it was placed (one picked up and placed again counts from then; one from an older
+  save counts from its first look after loading). The Chrono Burst Module still stops at any other player's ward.
 - Laser Drill config update: a Rift Link range a server owner had set by hand (any number of 0 or more, which used to
   mean "this dimension only") now keeps that tier in its own dimension, and a tier with `linkVaultAnywhere = false`
   keeps its old Rift Vault distance (Drake 64 stays 64) (#640, #641).
