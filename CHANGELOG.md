@@ -125,6 +125,17 @@ moved here from the README (#475) as they were written there, without the Added 
   Bucket Card only counts as near its tank while that tank is still there on the channel.
 - Rift Tank: Take on a liquid XP channel holding more than about 2.1 billion points (only possible with a much raised
   server setting) takes only the points asked for; the rest used to be lost (#674).
+- Field Crystal, Crystal Network Monitor and gadget screens (Compact Energy Core, Rift Magnet, Sensor, Weave,
+  Pedestal): an action the screen does not know gets no answer, a change from a player who may not edit the block is
+  answered only as often as a screen refresh, and changes are handled at most 20 a second per player and block.
+- Vault Terminal pins: a terminal now keeps a pin only for a channel that exists and that its list shows the player,
+  at most 64 per terminal and player. When the list is full, the channel opened longest ago that is not pinned makes
+  room. On load, an entry over 64 keeps its pins and most recent channels (the channels themselves are untouched).
+- Placed Crystal Lights: changing the shape or redstone mode now checks build rights (not in adventure mode, someone
+  else's claim or spawn protection), like the Decorative Crystal.
+- Compact Energy Core: a core placed from an item is now owned by the player who places it, and keeps its saved
+  channel storage only if that player may join the channel (placed by a machine, storage is off). A core joins a
+  channel only while its owner may use it. Cores already placed keep their owner and channel.
 - Ward Crystal: what stood in a chunk before a Ward Crystal warded it keeps working for its owner. A Crystal Quarry job,
   a Crystal Companion's chest link and a Weave thread that were set up first are no longer stopped by another
   player's ward painted over them later; a ward that was there first still keeps new ones out. Each warded chunk now

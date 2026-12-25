@@ -3,10 +3,14 @@ package dev.restjack.draconicascension;
 import codechicken.lib.data.MCDataByteBuf;
 import codechicken.lib.inventory.container.modular.ModularSlot;
 import com.mojang.authlib.GameProfile;
+import dev.restjack.draconicascension.deco.CrystalLightBlock;
 import dev.restjack.draconicascension.deco.Deco;
 import dev.restjack.draconicascension.deco.DecoCrystal;
 import dev.restjack.draconicascension.deco.DecoCrystalBlock;
 import dev.restjack.draconicascension.deco.DecoCrystalNet;
+import dev.restjack.draconicascension.deco.LightMode;
+import dev.restjack.draconicascension.deco.LightShapeNet;
+import dev.restjack.draconicascension.deco.LightShapes;
 import dev.restjack.draconicascension.disenchanter.DisenchantLogic;
 import dev.restjack.draconicascension.disenchanter.DisenchanterMenu;
 import dev.restjack.draconicascension.disenchanter.DisenchanterTile;
@@ -45,6 +49,7 @@ public final class SafetyGapGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("safety_deco_restyle_needs_build", DAGameTests.AIR_5x4x5, 20, SafetyGapGameTests::decoRestyle),
+                new DAGameTests.Test("safety_light_shape_mode_needs_build", DAGameTests.AIR_5x4x5, 20, SafetyGapGameTests::lightNeedsBuild),
                 new DAGameTests.Test("safety_disenchanter_slots_locked", DAGameTests.AIR_5x4x5, 20, SafetyGapGameTests::disenchanterSlots),
                 new DAGameTests.Test("safety_disenchanter_target_cap", DAGameTests.AIR_5x4x5, 20, SafetyGapGameTests::disenchanterTarget),
                 new DAGameTests.Test("safety_monitor_test_alert_owner_only", DAGameTests.AIR_5x4x5, 20, SafetyGapGameTests::monitorTestAlert),
@@ -104,6 +109,34 @@ public final class SafetyGapGameTests {
         h.assertTrue(DecoCrystalNet.apply(builder, new DecoCrystalNet.Set(DecoCrystalNet.STYLE, other.ordinal(), -1, abs)),
                 "a player who may build restyles it");
         h.assertTrue(h.getBlockState(pos).getValue(DecoCrystalBlock.STYLE) == other, "the style shows");
+        h.succeed();
+    }
+
+    /** A player in adventure mode can't change a placed Crystal Light's shape or redstone mode; a survival player can. */
+    static void lightNeedsBuild(GameTestHelper h) {
+        BlockPos floor = new BlockPos(2, 1, 2), pos = floor.above();
+        h.setBlock(floor, Blocks.STONE);
+        h.setBlock(pos, Deco.LIGHTS.get(0).get().defaultBlockState().setValue(CrystalLightBlock.FACING, net.minecraft.core.Direction.UP));
+        BlockPos abs = h.absolutePos(pos);
+        Vec3 near = Vec3.atCenterOf(h.absolutePos(pos.east()));
+        int shape = h.getBlockState(pos).getValue(CrystalLightBlock.SHAPE), other = (shape + 1) % LightShapes.COUNT;
+        LightMode mode = h.getBlockState(pos).getValue(LightMode.MODE), otherMode = mode.step(1);
+
+        FakePlayer visitor = fake(h, "visitor");
+        visitor.setPos(near.x, near.y, near.z);
+        visitor.setGameMode(GameType.ADVENTURE);
+        h.assertTrue(!LightShapeNet.apply(visitor, new LightShapeNet.Pick(other, -1, abs)), "shape: a player who may not build is refused");
+        h.assertTrue(!LightShapeNet.apply(visitor, new LightShapeNet.SetMode(otherMode.ordinal(), -1, abs)), "mode: a player who may not build is refused");
+        h.assertTrue(h.getBlockState(pos).getValue(CrystalLightBlock.SHAPE) == shape, "the refused shape changed nothing");
+        h.assertTrue(h.getBlockState(pos).getValue(LightMode.MODE) == mode, "the refused mode changed nothing");
+
+        FakePlayer builder = fake(h, "builder");
+        builder.setPos(near.x, near.y, near.z);
+        builder.setGameMode(GameType.SURVIVAL);
+        h.assertTrue(LightShapeNet.apply(builder, new LightShapeNet.Pick(other, -1, abs)), "shape: a player who may build reshapes it");
+        h.assertTrue(LightShapeNet.apply(builder, new LightShapeNet.SetMode(otherMode.ordinal(), -1, abs)), "mode: a player who may build sets it");
+        h.assertTrue(h.getBlockState(pos).getValue(CrystalLightBlock.SHAPE) == other, "the shape shows");
+        h.assertTrue(h.getBlockState(pos).getValue(LightMode.MODE) == otherMode, "the mode shows");
         h.succeed();
     }
 

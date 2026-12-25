@@ -1241,6 +1241,11 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         actions.action(player, msg);
     }
 
+    @Override
+    public boolean knows(String a) {
+        return WeaveActions.knows(a); // lock and designs check their own rights, so no screen-wide edit check
+    }
+
     /** The description id of the block a side touches or a card reads ("" when it is air or not loaded). */
     String targetBlock(Slot sl) {
         return targetBlock(sl.at != null ? sl.at : worldPosition.relative(Direction.values()[sl.s.target()]));

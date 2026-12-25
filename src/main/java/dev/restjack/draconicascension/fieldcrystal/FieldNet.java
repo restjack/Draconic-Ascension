@@ -42,8 +42,13 @@ public final class FieldNet {
             if (!(context.player() instanceof ServerPlayer player)) return;
             JsonNet.up(player, payload.json(), "Field Crystal action", REACH_SQ, (p, msg, pos, a) -> {
                 if (!(p.level().getBlockEntity(pos) instanceof FieldCrystalTile tile)) return;
-                if (a.equals("get") && !JsonNet.getAllowed(p, "field_get", pos)) return; // audit L7
-                tile.action(p, msg);
+                switch (JsonNet.step(p, "field", pos, a, FieldCrystalTile.knows(a), tile.mayChange(p))) {
+                    case DROP -> {
+                        return;
+                    }
+                    case ACT -> tile.action(p, msg);
+                    case ANSWER -> {} // changes nothing: the state only
+                }
                 JsonNet.send(p, new Down(tile.screenState(p).toString()));
             });
         });

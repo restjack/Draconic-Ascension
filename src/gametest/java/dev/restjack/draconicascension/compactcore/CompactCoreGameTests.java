@@ -9,12 +9,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.List;
+import java.util.UUID;
 
 import static dev.restjack.draconicascension.compactcore.CompactCoreLogic.*;
 
@@ -32,7 +34,9 @@ public final class CompactCoreGameTests {
         return List.of(
                 new DAGameTests.Test("compact_core_old_ids_keep_tier", DAGameTests.AIR_5x4x5, 40, CompactCoreGameTests::oldIdsKeepTier),
                 new DAGameTests.Test("compact_core_old_saves_keep_settings", DAGameTests.AIR_5x4x5, 40, CompactCoreGameTests::oldSavesKeepSettings),
-                new DAGameTests.Test("compact_core_drake_upgrade_keeps", DAGameTests.AIR_5x4x5, 40, CompactCoreGameTests::drakeUpgradeKeeps));
+                new DAGameTests.Test("compact_core_drake_upgrade_keeps", DAGameTests.AIR_5x4x5, 40, CompactCoreGameTests::drakeUpgradeKeeps),
+                new DAGameTests.Test("compact_core_item_placer_owns", DAGameTests.AIR_9x5x9, 200, CompactCoreGameTests::itemPlacerOwns),
+                new DAGameTests.Test("compact_core_screen_edits_limited", DAGameTests.AIR_5x4x5, 100, CompactCoreGameTests::screenEditsLimited));
     }
 
     private static Block byId(GameTestHelper h, String path) {
@@ -123,5 +127,115 @@ public final class CompactCoreGameTests {
         h.assertTrue(wyvern.tier() == WYVERN, "the result is a Wyvern core");
         assertSettings(h, "Drake to Wyvern", wyvern, 3_000_000L);
         h.succeed();
+    }
+
+    private static net.neoforged.neoforge.common.util.FakePlayer player(GameTestHelper h, String name) {
+        UUID id = UUID.randomUUID();
+        return new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(), new com.mojang.authlib.GameProfile(id, name + "-" + id.toString().substring(0, 6)));
+    }
+
+    private static boolean member(GameTestHelper h, dev.restjack.draconicascension.rift.RiftChannel ch, BlockPos rel) {
+        return ch.members.containsKey(dev.restjack.draconicascension.rift.RiftChannel.key(h.getLevel().dimension().identifier().toString(), h.absolutePos(rel).asLong()));
+    }
+
+    /**
+     * A core item saved by player A with Channel storage on A's private channel (and A as owner, as older items carry):
+     * placed by player B, B owns it and it is off the channel (never online, not a member, so never filled from it).
+     * Placed by A, it joins again. A core saved in the world keeps its owner and channel.
+     */
+    static void itemPlacerOwns(GameTestHelper h) {
+        var a = player(h, "da-core-a");
+        var b = player(h, "da-core-b");
+        var eng = dev.restjack.draconicascension.rift.RiftEngine.INSTANCE;
+        String[] why = new String[1];
+        var ch = eng.create(a, "da-test-core-item", false, why);
+        if (ch == null) {
+            h.fail("could not make a channel: " + why[0]);
+            return;
+        }
+        CompoundTag saved = new CompoundTag();
+        saved.putLong("e", 0L);
+        saved.putIntArray("sides", new int[]{SIDE_IN, SIDE_IN, SIDE_IN, SIDE_IN, SIDE_IN, SIDE_IN});
+        saved.putBoolean("store", true);
+        saved.putString("chan", ch.id.toString());
+        saved.putString("own", a.getUUID().toString());
+        saved.putString("ownn", a.getGameProfile().name());
+        Block block = Gadgets.CORES.get(WYVERN).get();
+        BlockPos byB = new BlockPos(2, 2, 4), byA = new BlockPos(6, 2, 4), loaded = new BlockPos(4, 2, 7);
+
+        ItemStack item = new ItemStack(block.asItem());
+        item.set(Gadgets.CORE_DATA.get(), CustomData.of(saved.copy()));
+        ItemStack forA = item.copy();
+        b.setItemInHand(InteractionHand.MAIN_HAND, item);
+        h.placeAt(b, item, byB.below(), Direction.UP);
+        a.setItemInHand(InteractionHand.MAIN_HAND, forA);
+        h.placeAt(a, forA, byA.below(), Direction.UP);
+        CompactCoreTile tb = h.getBlockEntity(byB, CompactCoreTile.class), ta = h.getBlockEntity(byA, CompactCoreTile.class);
+        h.assertTrue(b.getUUID().equals(tb.accessOwner()), "B's core is not owned by B: " + tb.accessOwnerName());
+        h.assertTrue(tb.riftChannel() == null, "B's core kept A's channel");
+        h.assertTrue(a.getUUID().equals(ta.accessOwner()), "A's core is not owned by A");
+        h.assertTrue(ch.id.equals(ta.riftChannel()), "A's own core lost its channel");
+        var newer = tb.collectComponents().get(Gadgets.CORE_DATA.get());
+        h.assertTrue(newer == null || !newer.copyTag().contains("own"), "the item's data carries an owner");
+
+        CompactCoreTile old = fresh(h, block, loaded);
+        CompoundTag save = new CompoundTag();
+        save.put("cc", saved.copy());
+        old.readExtraNBT(save); // a core saved in the world
+        h.assertTrue(a.getUUID().equals(old.accessOwner()), "a saved core lost its owner");
+        h.assertTrue(ch.id.equals(old.riftChannel()), "a saved core lost its channel");
+
+        h.succeedWhen(() -> {
+            h.assertTrue(ta.riftOnline() && member(h, ch, byA), "A's core is not on A's channel yet");
+            h.assertTrue(!tb.riftOnline() && !member(h, ch, byB), "B's core joined A's channel");
+            eng.delete(ch, "gametest");
+        });
+    }
+
+    private static CompactCoreTile fresh(GameTestHelper h, Block block, BlockPos at) {
+        h.setBlock(at, Blocks.AIR);
+        h.setBlock(at, block);
+        return h.getBlockEntity(at, CompactCoreTile.class);
+    }
+
+    private static com.google.gson.JsonObject all(int v) {
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        o.addProperty("a", "all");
+        o.addProperty("v", v);
+        return o;
+    }
+
+    private static void allSides(GameTestHelper h, CompactCoreTile t, int v, String what) {
+        for (Direction d : Direction.values()) h.assertTrue(t.side(d) == v, what + ": side " + d + " is " + t.side(d));
+    }
+
+    /**
+     * The screen handler: the owner's edits are handled up to 20 a second for the block, then dropped until the next
+     * second; another player's edit and an unknown action change nothing.
+     */
+    static void screenEditsLimited(GameTestHelper h) {
+        var a = player(h, "da-core-edit-a");
+        var b = player(h, "da-core-edit-b");
+        CompactCoreTile t = fresh(h, Gadgets.CORES.get(WYVERN).get());
+        BlockPos pos = h.absolutePos(AT);
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(a, all(SIDE_IN), pos, "all"); // the first editor claims it
+        h.assertTrue(a.getUUID().equals(t.accessOwner()), "the first editor does not own the core");
+        for (int i = 1; i < dev.restjack.draconicascension.NetRate.EDITS; i++)
+            dev.restjack.draconicascension.gadget.GadgetNet.handle(a, all(i % 2 == 0 ? SIDE_IN : SIDE_OFF), pos, "all");
+        allSides(h, t, SIDE_OFF, "20 edits in a second"); // the 20th (i = 19) set Off
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(a, all(SIDE_OUT), pos, "all");
+        allSides(h, t, SIDE_OFF, "a 21st edit in the same second was handled");
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(b, all(SIDE_OUT), pos, "all");
+        allSides(h, t, SIDE_OFF, "another player's edit was handled");
+        com.google.gson.JsonObject odd = new com.google.gson.JsonObject();
+        odd.addProperty("a", "x");
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(b, odd, pos, "x");
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(a, odd, pos, "x");
+        allSides(h, t, SIDE_OFF, "an unknown action");
+        h.runAfterDelay(dev.restjack.draconicascension.NetRate.EDIT_WINDOW + 1, () -> {
+            dev.restjack.draconicascension.gadget.GadgetNet.handle(a, all(SIDE_OUT), pos, "all");
+            allSides(h, t, SIDE_OUT, "an edit in the next second");
+            h.succeed();
+        });
     }
 }

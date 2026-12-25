@@ -46,10 +46,10 @@ public final class CatalystNet {
             JsonNet.up(p, payload.json(), "Crystal Network Monitor request", VIEW_SQ, (player, msg, pos, a) -> {
                 if (!a.equals("get") && player.distanceToSqr(pos.getCenter()) > REACH_SQ) return; // overlay reads reach further
                 if (!(player.level().getBlockEntity(pos) instanceof CatalystTile tile)) return;
-                if (a.equals("get") && !JsonNet.getAllowed(player, "catalyst_get", pos)) return; // audit L7
-                if (a.equals("red")) {
-                    if (tile.edit(player)) tile.cycleRedstone(msg.has("d") ? Integer.signum(msg.get("d").getAsInt()) : 1);
-                } else if (!a.equals("get")) return;
+                var step = JsonNet.step(player, "catalyst", pos, a, a.equals("red"), tile.mayEdit(player));
+                if (step == dev.restjack.draconicascension.NetRate.Step.DROP) return;
+                if (step == dev.restjack.draconicascension.NetRate.Step.ACT && a.equals("red") && tile.edit(player))
+                    tile.cycleRedstone(msg.has("d") ? Integer.signum(msg.get("d").getAsInt()) : 1);
                 // owner, their team or an op see the whole network; anyone else status and counts only (audit L6)
                 boolean all = tile.seesAll(player);
                 JsonObject st = all ? tile.screenState() : CatalystLogic.limited(tile.screenState());

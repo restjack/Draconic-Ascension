@@ -504,6 +504,18 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
         return a;
     }
 
+    private static final java.util.Set<String> ACTIONS = java.util.Set.of("rad", "off", "mode", "def", "red", "area", "arcs", "tick", "cap");
+
+    /** A screen action this crystal knows ("get" aside). */
+    static boolean knows(String a) {
+        return ACTIONS.contains(a);
+    }
+
+    /** The owner, their team or an op (an unowned crystal: anyone, who then claims it). */
+    boolean mayChange(ServerPlayer p) {
+        return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, p);
+    }
+
     /** A change from the screen. Values are validated here; the client is never trusted. */
     public void action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();

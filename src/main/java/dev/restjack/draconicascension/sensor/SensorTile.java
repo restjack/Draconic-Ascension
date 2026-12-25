@@ -363,6 +363,16 @@ public class SensorTile extends TileBCore implements IInteractTile, ITilePlaceLi
             "fadd", "fdel", "fclear");
 
     @Override
+    public boolean knows(String a) {
+        return ACTIONS.contains(a);
+    }
+
+    @Override
+    public boolean mayChangeScreen(ServerPlayer p) {
+        return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, p);
+    }
+
+    @Override
     public void action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
         if (!ACTIONS.contains(a)) return; // "get" and unknown: state only

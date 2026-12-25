@@ -103,6 +103,40 @@ public final class RiftTabletLogic {
         return out;
     }
 
+    /**
+     * Most entries (pins and recent opens) one player keeps on one Vault Terminal. The list shows every channel the
+     * player may use anyway; the entries only mark the few they pin, and the Recent section shows 5. 64 is well above
+     * what a player pins by hand, and keeps each entry small in the world save.
+     */
+    public static final int TERMINAL_PAIRS = 64;
+
+    /**
+     * A full terminal entry gets a new channel: which pair makes room. The one opened longest ago that is not pinned
+     * (never opened counts as oldest), or -1 when every pair is pinned (the new one is refused).
+     */
+    public static <T> int makeRoom(List<Pair<T>> pairs) {
+        int best = -1;
+        for (int i = 0; i < pairs.size(); i++) {
+            Pair<T> p = pairs.get(i);
+            if (p.favourite()) continue;
+            if (best < 0 || p.lastOpen() < pairs.get(best).lastOpen()) best = i;
+        }
+        return best;
+    }
+
+    /**
+     * A terminal entry on load: the channels kept, in their saved order. Only channels that still exist, and at most
+     * {@code max}: pins first, then the most recently opened (the list order).
+     */
+    public static <T> List<T> keep(List<Pair<T>> pairs, java.util.function.Predicate<T> exists, int max) {
+        List<Pair<T>> live = new ArrayList<>();
+        for (Pair<T> p : pairs) if (exists.test(p.channel())) live.add(p);
+        List<Pair<T>> kept = ordered(live).subList(0, Math.min(max, live.size()));
+        List<T> out = new ArrayList<>();
+        for (Pair<T> p : live) if (kept.contains(p)) out.add(p.channel());
+        return out;
+    }
+
     /** Right-click (the owner, 2026-12-05): the pair opened last, or null when none was ever opened (show the list). */
     public static <T> T last(List<Pair<T>> pairs) {
         Pair<T> best = null;
