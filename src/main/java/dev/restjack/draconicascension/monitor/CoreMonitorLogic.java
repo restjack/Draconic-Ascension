@@ -311,4 +311,15 @@ public final class CoreMonitorLogic {
         int gaps = heights.length - 1;
         return Math.max(0, Math.min(maxGap, (room - sum) / gaps));
     }
+
+    /** A day of the core's minute samples (Draconic's {@code TileEnergyCore.MINUTE_SAMPLES}). */
+    public static final int DAY_MINUTES = 1440;
+
+    /**
+     * #656: whether the Low card covers less than a day: the core has some minute samples but not a full day (they
+     * start over when its chunk unloads or the server restarts). Then the card says how far back it goes.
+     */
+    public static boolean partialDay(int minutes) {
+        return minutes > 0 && minutes < DAY_MINUTES;
+    }
 }

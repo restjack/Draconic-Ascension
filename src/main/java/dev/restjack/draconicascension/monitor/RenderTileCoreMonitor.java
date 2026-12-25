@@ -614,11 +614,14 @@ public class RenderTileCoreMonitor implements BlockEntityRenderer<TileCoreMonito
             }
         }
 
-        /** Four stat boxes: AVG 1 H, PEAK DRAW, PEAK IN, LOW 24 H. Returns the y below them. */
+        /** Four stat boxes: AVG 1 H, PEAK DRAW, PEAK IN, LOW 24 H (LOW 45 MIN, LOW 5 H under a day of samples). Returns the y below them. */
         float cards(float y, float size, float gap) {
             float cw = (x1 - x0 - 3 * 8) / 4, ch = size * 2 + 12;
             boolean none = t.statMinutes == 0;
-            String[] labels = {tr(K + "card.avg"), tr(K + "card.peak_draw"), tr(K + "card.peak_in"), tr(K + "card.low")};
+            String low = CoreMonitorLogic.partialDay(t.statMinutes) // #656: under a day of samples, say how far back
+                    ? tr(K + "card.low.since", dev.restjack.draconicascension.ui.NumberFormat.durationShort(t.statMinutes * 60L).toUpperCase(Locale.ROOT))
+                    : tr(K + "card.low");
+            String[] labels = {tr(K + "card.avg"), tr(K + "card.peak_draw"), tr(K + "card.peak_in"), low};
             String[] values = {none ? "-" : signed(t.statAvg) + " " + unit + "/t", none ? "-" : "-" + num(t.statPeakOut),
                     none ? "-" : "+" + num(t.statPeakIn), t.statLow < 0 ? "-" : String.format(Locale.ROOT, "%.1f%%", t.statLow)};
             int[] colours = {signColour(t.statAvg), RED, GREEN, GOLD};

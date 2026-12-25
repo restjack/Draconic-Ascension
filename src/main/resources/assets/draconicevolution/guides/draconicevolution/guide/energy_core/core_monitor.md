@@ -32,11 +32,13 @@ Right-click a panel with an empty hand. Every kind has the same pages:
 - **Alerts**: chat, toast, sound and team, each with a **Test** button; the warn and alarm levels; the **Bell**.
 - **Redstone** (side button): the signal the panels give, the comparator, and **Alarm works**.
 
-An Energy Core adds **Pylons** (each pylon, its mode and the core's rate limits) and **Stats** (averages, peaks and a graph over 5 minutes, 1 hour or 24 hours).
+An Energy Core adds **Pylons** (each pylon, its mode and the core's rate limits) and **Stats** (averages, peaks and a graph over 5 minutes, 1 hour or 24 hours). The stats start over when the core's chunk unloads or the server restarts; until a full day is in, the Low card says how far back it goes (Low 45 min, Low 5 h).
 
 The **Info** button opens what it does, a quick start, the owner and the computer peripheral.
 
 Levels and limits step with the - and + buttons (Shift, Ctrl and Ctrl+Shift for bigger steps), or click the number to type one.
+
+DA's `machines` switch only removes the recipe. Placed Monitors stop watching an Energy Core only with Draconic's `coreMonitor` switch (Draconic's server config, Extras section); watching a Compact Core, a Rift channel or a reactor does not follow it.
 
 The player who places it owns it. The owner, their team and operators can change settings.
 
