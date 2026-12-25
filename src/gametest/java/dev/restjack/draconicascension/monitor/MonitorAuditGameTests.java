@@ -30,7 +30,9 @@ public final class MonitorAuditGameTests {
                 new DAGameTests.Test("monitor_pylons_of_an_off_core", DAGameTests.AIR_5x4x5, 200, MonitorAuditGameTests::pylonsOfAnOffCore),
                 new DAGameTests.Test("monitor_origin_cached", DAGameTests.AIR_5x4x5, 20, MonitorAuditGameTests::originCached),
                 new DAGameTests.Test("monitor_target_access", DAGameTests.AIR_5x4x5, 20, MonitorAuditGameTests::targetAccess),
-                new DAGameTests.Test("monitor_limits_go_with_the_screen", DAGameTests.AIR_5x4x5, 20, MonitorAuditGameTests::limitsGo));
+                new DAGameTests.Test("monitor_limits_go_with_the_screen", DAGameTests.AIR_5x4x5, 20, MonitorAuditGameTests::limitsGo),
+                new DAGameTests.Test("monitor_limits_new_origin", DAGameTests.AIR_5x4x5, 200, MonitorAuditGameTests::limitsNewOrigin), // #684
+                new DAGameTests.Test("monitor_limits_handed_over", DAGameTests.AIR_5x4x5, 20, MonitorAuditGameTests::limitsHandedOver)); // #684
     }
 
     private static void same(GameTestHelper h, Object got, Object want, String what) {
@@ -144,6 +146,95 @@ public final class MonitorAuditGameTests {
             core.limitOut.set(0L);
             core.reserve.set((byte) 0);
         }
+        h.succeed();
+    }
+
+    /**
+     * #684: screen A set the core's limits; screen B watches the same core and set none. A panel added below B's only
+     * panel becomes B's origin panel: it takes B's link but does not claim A's limits, and breaking it leaves them.
+     */
+    static void limitsNewOrigin(GameTestHelper h) {
+        FakePlayer a = fake(h, "mo");
+        var state = DAContent.CORE_MONITOR.get().defaultBlockState().setValue(CoreMonitor.FACING, Direction.NORTH);
+        BlockPos corePos = new BlockPos(1, 1, 1), atA = new BlockPos(3, 1, 3), atB = new BlockPos(1, 2, 3), below = new BlockPos(1, 1, 3);
+        h.setBlock(corePos, DEContent.ENERGY_CORE.get());
+        h.setBlock(atA, state);
+        h.setBlock(atB, state);
+        TileCoreMonitor ma = h.getBlockEntity(atA, TileCoreMonitor.class), mb = h.getBlockEntity(atB, TileCoreMonitor.class);
+        ma.owner.set(a.getUUID());
+        mb.owner.set(a.getUUID());
+        TileEnergyCore core = h.getBlockEntity(corePos, TileEnergyCore.class);
+        GlobalPos at = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(corePos));
+        same(h, ma.linkScreen(at, a), 1, "screen A is one panel");
+        same(h, mb.linkScreen(at, a), 1, "screen B is one panel");
+        core.limitOut.set(100L); // screen A sets the limits (as its packet does)
+        ma.limitsSet.set(true);
+        h.setBlock(below, state);
+        TileCoreMonitor added = h.getBlockEntity(below, TileCoreMonitor.class);
+        h.assertTrue(added.isOriginPanel() && !mb.isOriginPanel(), "the added panel is B's origin now");
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(added.isLinked(), "the added panel takes B's link"))
+                .thenIdle(45) // two of its once-a-second polls as the origin
+                .thenExecute(() -> {
+                    h.assertTrue(added.limitsChecked.get(), "the added panel needs no check for old saves");
+                    h.assertFalse(added.limitsSet.get(), "it does not claim screen A's limits");
+                    h.setBlock(below, Blocks.AIR);
+                    same(h, core.limitOut.get(), 100L, "breaking it leaves screen A's limits");
+                    h.setBlock(atA, Blocks.AIR);
+                    same(h, core.limitOut.get(), 0L, "breaking screen A clears them");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * #684: a screen saved with the limits on its origin panel only (the old one-time check) hands them over when that
+     * panel is broken, and they go with the last panel; a panel added to a screen that holds them holds them too; the
+     * one-time check of an old screen marks every panel of it.
+     */
+    static void limitsHandedOver(GameTestHelper h) {
+        FakePlayer a = fake(h, "mh");
+        var state = DAContent.CORE_MONITOR.get().defaultBlockState().setValue(CoreMonitor.FACING, Direction.NORTH);
+        // facing north, a panel's left is east (+x): the origin is the one at the larger x
+        BlockPos corePos = new BlockPos(1, 1, 1), origin = new BlockPos(3, 1, 3), right = new BlockPos(2, 1, 3), top = new BlockPos(3, 2, 3);
+        h.setBlock(corePos, DEContent.ENERGY_CORE.get());
+        h.setBlock(origin, state);
+        h.setBlock(right, state);
+        TileCoreMonitor o = h.getBlockEntity(origin, TileCoreMonitor.class), r = h.getBlockEntity(right, TileCoreMonitor.class);
+        o.owner.set(a.getUUID());
+        r.owner.set(a.getUUID());
+        TileEnergyCore core = h.getBlockEntity(corePos, TileEnergyCore.class);
+        GlobalPos at = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(corePos));
+        same(h, o.linkScreen(at, a), 2, "a screen of two panels");
+        h.assertTrue(o.isOriginPanel() && !r.isOriginPanel(), "the origin panel");
+        // as an old save loads: neither panel checked yet, the core has limits
+        core.limitOut.set(100L);
+        o.limitsChecked.set(false);
+        r.limitsChecked.set(false);
+        o.checkOldLimits(true);
+        h.assertTrue(o.limitsSet.get() && r.limitsSet.get() && r.limitsChecked.get(), "the old check marks the whole screen");
+        // as a save made by the old check: only the origin panel holds them
+        r.limitsSet.set(false);
+        h.setBlock(origin, Blocks.AIR);
+        same(h, core.limitOut.get(), 100L, "the origin panel broken: the limits stay");
+        h.assertTrue(r.limitsSet.get(), "the panel left holds them now");
+        h.setBlock(right, Blocks.AIR);
+        same(h, core.limitOut.get(), 0L, "the last panel broken: the limits go");
+
+        // a panel added to a screen holding the limits holds them too (it copies them with the link)
+        h.setBlock(origin, state);
+        TileCoreMonitor one = h.getBlockEntity(origin, TileCoreMonitor.class);
+        one.owner.set(a.getUUID());
+        one.linkScreen(at, a);
+        core.limitOut.set(100L);
+        one.limitsSet.set(true);
+        h.setBlock(top, state);
+        TileCoreMonitor added = h.getBlockEntity(top, TileCoreMonitor.class);
+        added.copyFromForTest(one);
+        h.assertTrue(added.limitsSet.get() && added.limitsChecked.get(), "the added panel holds them");
+        h.setBlock(origin, Blocks.AIR);
+        same(h, core.limitOut.get(), 100L, "one of two broken: the limits stay");
+        h.setBlock(top, Blocks.AIR);
+        same(h, core.limitOut.get(), 0L, "the last one broken: the limits go");
         h.succeed();
     }
 

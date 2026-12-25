@@ -118,6 +118,9 @@ moved here from the README (#475) as they were written there, without the Added 
 - Weave built-in links (with the `weaveBuiltIn` switch on): a linked block whose chunk unloads and loads again
   gets its Weave power back; turning the switch off now gives every linked block 0 (a paused quarry runs again); and
   the Binder can unlink a built-in block while the switch is off (#682).
+- Core Monitor: the Energy Core's rate limits stay with the whole screen that set them. A panel added to another
+  screen watching the same core no longer claims them, breaking a screen's first panel hands them to the panels
+  left, and they are cleared only when the screen's last panel goes. Screens from older saves keep their limits (#684).
 - Laser Drill Tunnel mode: the "blocks left" count is worked out only when the bar is shown (twice a second, not
   every tick), and tunnel layers in chunks that are not loaded are no longer read, so a long tunnel does not load
   chunks (#679).
