@@ -84,6 +84,8 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     public static final int SLOT_IN = 0, SLOT_OUT = 1, SLOT_UPGRADE = 2, SLOT_CARD = 3, SLOTS = 7;
     /** Client to server: one JSON action (the screen). */
     public static final int PKT_ACT = 50;
+    /** Server to client: the screen's view, built for that player ({@link #view}). */
+    public static final int PKT_VIEW = 51;
     public static final int PUBLIC = 0, TEAM = 1, PERSONAL = 2;
 
     private final int tier;
@@ -97,8 +99,11 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
      * while the contents change; {@link #lookJson} puts the two together. Not saved.
      */
     public final ManagedString fill = register(new ManagedString("fill", "", DataFlags.SYNC_TILE, DataFlags.DONT_DIRTY));
-    /** The screen's copy of everything (only sent to players with the screen open). */
-    public final ManagedString view = register(new ManagedString("view", "{}", DataFlags.SYNC_CONTAINER));
+    /**
+     * The screen's copy of everything, on the client. Each player with the screen open gets their own ({@link #PKT_VIEW}):
+     * the channel's contents only for a player who may use the channel.
+     */
+    public final ManagedString view = register(new ManagedString("view", "{}", DataFlags.NONE));
 
     private final int[] colours = {-1, -1, -1};
     private int scope = PERSONAL;
@@ -115,8 +120,8 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
 
     private @Nullable String joined;
     private int lastComparator = -1;
-    /** Players with the screen open; the channel's contents are only in the view while every one of them may use it. */
-    private final java.util.Set<ServerPlayer> viewers = new java.util.HashSet<>();
+    /** Players with the screen open, each with the view last sent to them. */
+    private final java.util.Map<ServerPlayer, String> viewers = new java.util.LinkedHashMap<>();
     private long[] lastAmounts = new long[0];
     private String lastMsg = "";
     private boolean upgrading;
@@ -133,6 +138,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         items.setContentsChangeListener(slot -> setChanged());
         java.util.Arrays.fill(sides, TankLogic.IN);
         java.util.Arrays.fill(rates, 1000);
+        setClientSidePacketHandler(PKT_VIEW, in -> view.set(in.readString()));
     }
 
     public int tier() {
@@ -648,7 +654,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                 level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             }
         }
-        if (!viewers.isEmpty() && onInterval(5)) view.set(buildView(ch));
+        if (!viewers.isEmpty() && onInterval(5)) sendViews(ch);
     }
 
     /** The bucket In slot: a full container is emptied into the channel, an empty one filled from the picked slot; the result goes Out. */
@@ -957,24 +963,42 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     // ------------------------------------------------------------------ the screen's view
 
     void opened(ServerPlayer p) {
-        viewers.add(p);
-        if (level instanceof ServerLevel) view.set(buildView(channel()));
+        viewers.put(p, "");
+        if (level instanceof ServerLevel) sendViews(channel());
     }
 
     void closed(ServerPlayer p) {
         viewers.remove(p);
     }
 
-    /** The channel as the screen may show it: null while a viewer may not use the channel or the owner's key does not hold. */
-    private TankChannels.@Nullable Channel shown(TankChannels.@Nullable Channel ch) {
-        if (ch == null || !ownerOk()) return null;
-        for (ServerPlayer p : viewers) if (!mayUseChannel(p)) return null;
-        return ch;
+    /**
+     * Sends each player with the screen open their view, when it changed: with the channel's contents for a player who
+     * may use the channel (while the owner's key holds), without them for anyone else. Each kind is built once.
+     */
+    private void sendViews(TankChannels.@Nullable Channel linked) {
+        boolean ok = linked != null && ownerOk();
+        String with = null, without = null;
+        for (var e : viewers.entrySet()) {
+            ServerPlayer p = e.getKey();
+            String v;
+            if (ok && mayUseChannel(p)) v = with != null ? with : (with = buildView(linked, linked));
+            else v = without != null ? without : (without = buildView(linked, null));
+            if (v.equals(e.getValue())) continue;
+            e.setValue(v);
+            if (!(p instanceof net.neoforged.neoforge.common.util.FakePlayer)) sendPacketToClient(p, out -> out.writeString(v), PKT_VIEW);
+        }
+        lastMsg = ""; // shown once
     }
 
-    private String buildView(TankChannels.@Nullable Channel linked) {
+    /** The view last sent to {@code p} ("{}" when they have no screen open). */
+    String viewFor(ServerPlayer p) {
+        String v = viewers.get(p);
+        return v == null || v.isEmpty() ? "{}" : v;
+    }
+
+    /** {@code ch}: the channel to show, or null for a player who may not see it. */
+    private String buildView(TankChannels.@Nullable Channel linked, TankChannels.@Nullable Channel ch) {
         TankLogic.Tuning u = tuning();
-        TankChannels.Channel ch = shown(linked);
         JsonObject o = new JsonObject();
         JsonArray k = new JsonArray();
         for (int c : colours) k.add(c);
@@ -1001,7 +1025,6 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         o.addProperty("cards", u.cardSlots()[tier]);
         o.addProperty("maxrate", u.maxRate()[tier]);
         o.addProperty("msg", lastMsg);
-        lastMsg = ""; // shown once
         JsonArray sd = new JsonArray(), rt = new JsonArray();
         for (int i = 0; i < 6; i++) {
             sd.add(sides[i]);
@@ -1152,7 +1175,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             return;
         }
         act(client, m);
-        view.set(buildView(channel()));
+        sendViews(channel());
     }
 
     private static int num(JsonObject m, String k) {

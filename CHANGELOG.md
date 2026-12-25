@@ -115,6 +115,8 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Rift Tank screen: each player with the screen open now gets their own view. A player who may use the channel
+  sees its contents while someone who may not has the same screen open, and that player sees none of them.
 - Rift Tank: Cauldron mode, JEI recipe fill and the Bucket Card now pay the other-dimension OP cost away from the
   channel's home dimension, as pipes do. Without enough power they move nothing; JEI fill and the Bucket Card say so
   (#678).

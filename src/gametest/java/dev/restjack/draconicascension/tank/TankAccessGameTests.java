@@ -24,7 +24,8 @@ import java.util.UUID;
 /**
  * Rift Tank access: a tank keyed to one player's Personal channel and owned by another gives that owner no fluid
  * through the bucket slots or Cauldron mode, and its screen does not show the channel; placing a tank whose saved key
- * the placer may not use starts it unlinked on the placer's own key, while the key's owner keeps the link.
+ * the placer may not use starts it unlinked on the placer's own key, while the key's owner keeps the link. Each player
+ * with the screen open gets their own view: the channel's contents only for one who may use the channel.
  */
 public final class TankAccessGameTests {
     private TankAccessGameTests() {}
@@ -32,7 +33,8 @@ public final class TankAccessGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("rift_tank_foreign_key_gives_nothing", DAGameTests.AIR_9x5x9, 200, TankAccessGameTests::foreignKey),
-                new DAGameTests.Test("rift_tank_placed_by_other_unlinks", DAGameTests.AIR_9x5x9, 200, TankAccessGameTests::placedByOther));
+                new DAGameTests.Test("rift_tank_placed_by_other_unlinks", DAGameTests.AIR_9x5x9, 200, TankAccessGameTests::placedByOther),
+                new DAGameTests.Test("rift_tank_screen_view_per_viewer", DAGameTests.AIR_9x5x9, 100, TankAccessGameTests::viewPerViewer));
     }
 
     static FakePlayer player(GameTestHelper h, String name) {
@@ -76,12 +78,12 @@ public final class TankAccessGameTests {
                     tb.items.setStackInSlot(TankTile.SLOT_IN, new ItemStack(Items.BUCKET, 4));
                     tb.modeForTest(TankLogic.CAULDRON);
                     tb.opened(b);
-                    JsonObject v = JsonParser.parseString(tb.view.get()).getAsJsonObject();
+                    JsonObject v = JsonParser.parseString(tb.viewFor(b)).getAsJsonObject();
                     h.assertFalse(v.has("slots"), "B's screen shows A's fluids");
                     h.assertTrue(v.has("na"), "B's screen does not say the channel is not open to them");
                     tb.closed(b);
                     ta.opened(a);
-                    h.assertTrue(JsonParser.parseString(ta.view.get()).getAsJsonObject().has("slots"), "A's own screen lost the fluids");
+                    h.assertTrue(JsonParser.parseString(ta.viewFor(a)).getAsJsonObject().has("slots"), "A's own screen lost the fluids");
                     ta.closed(a);
                 })
                 .thenIdle(45)
@@ -125,6 +127,35 @@ public final class TankAccessGameTests {
                     TankTile tb = h.getBlockEntity(byB, TankTile.class);
                     h.assertTrue(tb.items.getStackInSlot(TankTile.SLOT_OUT).isEmpty(), "B's tank filled a bucket");
                     h.assertTrue(home.channel().store.drain(FluidResource.of(Fluids.WATER), Long.MAX_VALUE, true) == 8000, "A's water went down");
+                })
+                .thenSucceed();
+    }
+
+    /** A's tank on A's Personal key, screen open for A and B at once: A's view keeps the fluids, B's has none. */
+    static void viewPerViewer(GameTestHelper h) {
+        FakePlayer a = player(h, "da-tank-a"), b = player(h, "da-tank-b");
+        BlockPos at = new BlockPos(4, 2, 4);
+        TankTile t = tank(h, at, a, personalKey(a.getUUID(), DyeColor.RED.getId(), DyeColor.LIME.getId(), DyeColor.GRAY.getId()));
+        Runnable check = () -> {
+            JsonObject va = JsonParser.parseString(t.viewFor(a)).getAsJsonObject(), vb = JsonParser.parseString(t.viewFor(b)).getAsJsonObject();
+            h.assertTrue(va.has("slots") && !va.has("na"), "A's view lost the fluids while B has the screen open");
+            h.assertFalse(vb.has("slots"), "B's view shows A's fluids");
+            h.assertTrue(vb.has("na"), "B's view does not say the channel is not open to them");
+        };
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    t.channel().store.fill(FluidResource.of(Fluids.WATER), 5000, false);
+                    t.opened(a);
+                    t.opened(b);
+                    check.run();
+                })
+                .thenIdle(10) // the views sent again on the tick
+                .thenExecute(() -> {
+                    check.run();
+                    t.closed(b);
+                    t.closed(a);
+                    h.assertValueEqual(t.viewFor(a), "{}", "a closed screen's view");
                 })
                 .thenSucceed();
     }
