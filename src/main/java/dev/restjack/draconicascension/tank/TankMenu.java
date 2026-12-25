@@ -28,12 +28,12 @@ public class TankMenu extends DETileMenu<TankTile> {
         // #259: a slot the tier does not have is off (the screen draws it locked) unless it still holds an item
         extra.addSlots(5, TankTile.SLOT_UPGRADE, i -> new ModularSlot(tile.items, i).setEnabled(() -> tile.slotUsable(i)));
         bucketOut.addSlots(1, TankTile.SLOT_OUT, i -> new ModularSlot(tile.items, i));
-        if (playerInv.player instanceof ServerPlayer) tile.opened();
+        if (playerInv.player instanceof ServerPlayer sp) tile.opened(sp);
     }
 
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (player instanceof ServerPlayer) tile.closed();
+        if (player instanceof ServerPlayer sp) tile.closed(sp);
     }
 }

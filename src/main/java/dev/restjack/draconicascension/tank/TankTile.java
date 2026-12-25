@@ -114,7 +114,9 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     private long lastTotal = -1, rippleUntil;
 
     private @Nullable String joined;
-    private int lastComparator = -1, viewers;
+    private int lastComparator = -1;
+    /** Players with the screen open; the channel's contents are only in the view while every one of them may use it. */
+    private final java.util.Set<ServerPlayer> viewers = new java.util.HashSet<>();
     private long[] lastAmounts = new long[0];
     private String lastMsg = "";
     private boolean upgrading;
@@ -609,10 +611,11 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         TankChannels.Channel ch = channel();
         if (ch != null) {
             feed(ch);
-            if (onInterval(5)) buckets(ch);
-            if (onInterval(10)) upgrade(ch);
+            boolean ok = ownerOk(); // the bucket slots, the upgrade slot and Cauldron mode act as the owner, like pipes
+            if (ok && onInterval(5)) buckets(ch);
+            if (ok && onInterval(10)) upgrade(ch);
             if (onInterval(u.pushInterval()) && hasCard("push") && ownerOk()) pushPull(ch, u);
-            if (onInterval(20) && tankMode == TankLogic.CAULDRON) cauldron(ch);
+            if (ok && onInterval(20) && tankMode == TankLogic.CAULDRON) cauldron(ch);
             if (onInterval(20) && hasCard("range")) ch.rangeSeen = now;
             if (now - ch.sampledAt >= TankLogic.SAMPLE_TICKS) {
                 ch.sampledAt = now;
@@ -631,7 +634,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                 level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             }
         }
-        if (viewers > 0 && onInterval(5)) view.set(buildView(ch));
+        if (!viewers.isEmpty() && onInterval(5)) view.set(buildView(ch));
     }
 
     /** The bucket In slot: a full container is emptied into the channel, an empty one filled from the picked slot; the result goes Out. */
@@ -895,17 +898,25 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
 
     // ------------------------------------------------------------------ the screen's view
 
-    void opened() {
-        viewers++;
+    void opened(ServerPlayer p) {
+        viewers.add(p);
         if (level instanceof ServerLevel) view.set(buildView(channel()));
     }
 
-    void closed() {
-        viewers = Math.max(0, viewers - 1);
+    void closed(ServerPlayer p) {
+        viewers.remove(p);
     }
 
-    private String buildView(@Nullable TankChannels.Channel ch) {
+    /** The channel as the screen may show it: null while a viewer may not use the channel or the owner's key does not hold. */
+    private TankChannels.@Nullable Channel shown(TankChannels.@Nullable Channel ch) {
+        if (ch == null || !ownerOk()) return null;
+        for (ServerPlayer p : viewers) if (!mayUseChannel(p)) return null;
+        return ch;
+    }
+
+    private String buildView(TankChannels.@Nullable Channel linked) {
         TankLogic.Tuning u = tuning();
+        TankChannels.Channel ch = shown(linked);
         JsonObject o = new JsonObject();
         JsonArray k = new JsonArray();
         for (int c : colours) k.add(c);
@@ -914,8 +925,9 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         o.addProperty("tier", tier);
         o.addProperty("own", owner.name());
         o.addProperty("name", channelName());
-        o.addProperty("lk", ch != null);
-        o.addProperty("st", status(ch));
+        o.addProperty("lk", linked != null);
+        o.addProperty("st", status(linked));
+        if (linked != null && ch == null) o.addProperty("na", true);
         o.addProperty("op", ch != null ? ch.op : opStorage.getOPStored());
         o.addProperty("opcap", ch != null ? poolCap() : opStorage.getMaxOPStored());
         o.addProperty("mode", tankMode);
@@ -1047,6 +1059,24 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     public void onTilePlaced(net.minecraft.world.item.context.BlockPlaceContext context, BlockState state) {
         owner.placed(context.getPlayer());
         if (keyOwner == null && context.getPlayer() != null) keyOwner = context.getPlayer().getUUID();
+    }
+
+    /**
+     * Placed by a player, after the item's saved settings are read (they are applied after {@link #onTilePlaced}). A
+     * Personal or Team key the placer may not use is not kept: the tank starts unlinked on the placer's own Personal key,
+     * as a fresh tank does. Its other settings stay.
+     */
+    void placedBy(ServerPlayer p) {
+        VaultKey.Scope sc = VaultKey.Scope.of(scope);
+        if (sc == VaultKey.Scope.PUBLIC || keyOwner == null) return;
+        if (VaultNetwork.mayUse(p, new VaultKey(sc, keyOwner, 0, 0, 0, VaultLogic.tier(tier)))) return;
+        boolean wasLinked = colours[0] >= 0 && colours[1] >= 0 && colours[2] >= 0;
+        colours[0] = colours[1] = colours[2] = -1;
+        scope = PERSONAL;
+        keyOwner = p.getUUID();
+        join();
+        setChanged();
+        if (wasLinked) Feedback.bar(p, Feedback.Kind.NOTICE, "msg.draconicascension.rift_tank.key_reset");
     }
 
     @Override
@@ -1186,7 +1216,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                 if (i < 0 || i > 5) return;
                 // "" (any), then each fluid on the channel in slot order
                 java.util.List<String> opts = new java.util.ArrayList<>(java.util.List.of(""));
-                if (ch != null) for (int k = 0; k < ch.store.size(); k++) {
+                if (ch != null && mayUseChannel(p)) for (int k = 0; k < ch.store.size(); k++) {
                     var s = ch.store.slot(k);
                     FluidResource f = s.shown();
                     if (s.raw != null || f == null) continue;

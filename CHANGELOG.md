@@ -198,6 +198,9 @@ moved here from the README (#475) as they were written there, without the Added 
   its pylons can be flipped (#652). On a Monitor watching a reactor, the computer's `getEta()` now gives -1 (#653).
   Panels of a big screen no longer search the whole screen every second (#655).
 - Fusion Conductor: Jade shows the speed line once while crafting, and none with no capacitor (#654).
+- Rift Tank: the bucket slots, the upgrade slot and Cauldron mode now check that the tank's owner may use its
+  channel, as pipes do, and the screen shows the channel's fluids only to players who may use it. A tank placed by a
+  player who may not use its saved Personal or Team key starts unlinked on that player's own key.
 
 ## [1.12.0] - 2026-12-22
 
