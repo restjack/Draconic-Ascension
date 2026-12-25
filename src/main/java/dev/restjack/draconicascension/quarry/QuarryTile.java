@@ -3171,7 +3171,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel sl) dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(sl, worldPosition.above(), this); // #669: its Relay reads it again
+        if (level instanceof ServerLevel sl) dev.restjack.draconicascension.weave.WeaveBuiltIns.loaded(sl, worldPosition.above(), this); // #669: its Relay reads it again
     }
 
     @Override

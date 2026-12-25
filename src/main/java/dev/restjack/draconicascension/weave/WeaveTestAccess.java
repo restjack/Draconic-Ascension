@@ -215,6 +215,12 @@ public final class WeaveTestAccess {
         return new boolean[]{tile.lone(sl), tile.energyFar(sl)};
     }
 
+    /** Test hook (#682): the Relay's slow check and a network pass now, as its next ticks would run them. */
+    public void passForTest() {
+        tile.checkBuiltIns();
+        WeaveNet.recompute(tile);
+    }
+
     /** Test hook: run every item and fluid In card now. */
     public void moveForTest() {
         tile.moveAll();

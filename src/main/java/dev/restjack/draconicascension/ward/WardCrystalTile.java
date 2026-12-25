@@ -339,7 +339,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         super.onLoad();
         if (level instanceof ServerLevel) {
             reindex();
-            dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(level, worldPosition, this); // #669: its Relay reads it again
+            dev.restjack.draconicascension.weave.WeaveBuiltIns.loaded(level, worldPosition, this); // #669: its Relay reads it again
         }
     }
 

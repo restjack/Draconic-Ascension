@@ -16,8 +16,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * {@code weaveBuiltIn} feature switch, the Binder's link rule and the block side of a link (changed, broken, checked).
  * The rules are plain Java, so a unit test checks them.
  * <p>
- * While the switch is off the Binder refuses new links and existing links stay saved but carry nothing: their ports
- * read 0, give 0 and move nothing. Switching it on again brings them back as they were.
+ * While the switch is off the Binder refuses new links (it can still unlink, #682) and existing links stay saved but
+ * carry nothing: their ports read 0, give 0 and move nothing (the Relay gives each block 0 once when the switch goes
+ * off). Switching it on again brings them back as they were.
  */
 public final class WeaveBuiltIns {
     private WeaveBuiltIns() {}
@@ -175,8 +176,8 @@ public final class WeaveBuiltIns {
      */
     public static Link decide(boolean on, boolean relay, boolean both, boolean relayLists, boolean other, int used, int max, boolean inRange) {
         if (!relay) return Link.THREAD;
+        if (both) return Link.UNLINK; // #682: unlinking works while the switch is off
         if (!on) return Link.OFF;
-        if (both) return Link.UNLINK;
         if (other) return Link.OTHER;
         if (!relayLists && used >= max) return Link.FULL;
         if (!inRange) return Link.FAR;
@@ -250,6 +251,18 @@ public final class WeaveBuiltIns {
         if (level.isClientSide() || b.weaveRelay() == null) return;
         WeaveTile t = relayOf(level, node, b);
         if (t != null) t.markDirty();
+    }
+
+    /**
+     * The block's block entity loaded (its chunk loaded again, #682): a new block entity starts with no Weave power, so
+     * the Relay forgets what it last gave this block and gives it again on the next pass.
+     */
+    public static void loaded(Level level, BlockPos node, WeaveBuiltIn b) {
+        if (level.isClientSide() || b.weaveRelay() == null) return;
+        WeaveTile t = relayOf(level, node, b);
+        if (t == null) return;
+        t.forgetGiven(node);
+        t.markDirty();
     }
 
     /** The block was broken: its Relay (when loaded) drops it; an unloaded Relay drops it when it next looks (#658). */

@@ -164,7 +164,7 @@ public class CompanionChargerTile extends TileBCore implements dev.restjack.drac
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel sl) dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(sl, worldPosition, this); // #669: its Relay reads it again
+        if (level instanceof ServerLevel sl) dev.restjack.draconicascension.weave.WeaveBuiltIns.loaded(sl, worldPosition, this); // #669: its Relay reads it again
     }
 
     @Override

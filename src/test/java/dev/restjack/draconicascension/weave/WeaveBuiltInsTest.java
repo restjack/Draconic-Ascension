@@ -25,7 +25,7 @@ class WeaveBuiltInsTest {
         assertEquals(WeaveBuiltIns.Link.THREAD, WeaveBuiltIns.decide(true, false, false, false, false, 0, 4, true), "an I/O makes a thread, as before");
         assertEquals(WeaveBuiltIns.Link.THREAD, WeaveBuiltIns.decide(false, false, false, false, false, 0, 4, true), "the switch only covers Relays");
         assertEquals(WeaveBuiltIns.Link.OFF, decide(false, false, false, false, 0, 4, true), "switch off: refused");
-        assertEquals(WeaveBuiltIns.Link.OFF, decide(false, true, true, false, 0, 4, true), "switch off: not even unlinked by the Binder");
+        assertEquals(WeaveBuiltIns.Link.UNLINK, decide(false, true, true, false, 0, 4, true), "#682: switch off: the Binder still unlinks");
         assertEquals(WeaveBuiltIns.Link.MAKE, decide(true, false, false, false, 0, 4, true));
         assertEquals(WeaveBuiltIns.Link.UNLINK, decide(true, true, true, false, 4, 4, true), "linked both ways: unlinked, even when full");
         assertEquals(WeaveBuiltIns.Link.FULL, decide(true, false, false, false, 4, 4, true), "every link slot taken");

@@ -125,8 +125,9 @@ public final class WeaveBuiltInGameTests {
 
     /**
      * A working link (low power on red lights the lamp). With the switch off (a test-only override, never the config):
-     * a network pass gives the lamp 0 and marks the port broken, the screen builds, the Binder neither unlinks it nor
-     * links another ward, and the link stays saved; switched on again it works as before.
+     * a network pass gives the lamp 0 and marks the port broken, the screen builds, the Binder links no other ward, and
+     * the link stays saved; switched on again it works as before. (#682: the Binder may unlink while it is off, checked
+     * in {@code WeaveBuiltInBlockGameTests.switchOff}.)
      */
     static void switchOff(GameTestHelper h) {
         WeaveBuiltIns.holdOnForTest();
@@ -148,8 +149,6 @@ public final class WeaveBuiltInGameTests {
                     h.assertValueEqual(io.sideOutput(Direction.EAST), 0, "off: the port gives 0");
                     h.assertValueEqual(relay.test().portState(0, WeaveBuiltIns.WARD_LOW)[3], 1, "off: the port shows as not working");
                     h.assertTrue(relay.screenState(p).getAsJsonArray("bi").size() == 1, "the screen still lists it");
-                    relay.test().builtInForTest(p, w.getBlockPos());
-                    h.assertValueEqual(relay.builtInLinks(), List.of(w.getBlockPos()), "off: the Binder does not unlink it");
                     relay.test().builtInForTest(p, other.getBlockPos());
                     h.assertTrue(other.weaveRelay() == null && relay.builtInLinks().size() == 1, "off: the Binder links nothing new");
                     h.assertValueEqual(w.weaveRelay(), relay.getBlockPos(), "the link stays saved on the ward");
