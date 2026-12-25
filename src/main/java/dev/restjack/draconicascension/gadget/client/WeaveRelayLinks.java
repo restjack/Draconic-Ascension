@@ -49,18 +49,20 @@ final class WeaveRelayLinks extends GuiElement<WeaveRelayLinks> implements Backg
      * One list row: a crystal link ({@code bi} -1), a built-in block's row ({@code port} -1) or one of its ports.
      * {@code o} is the link, the block or the port.
      */
-    record Row(JsonObject o, int bi, int port) {}
+    /** {@code id}: the built-in block's row id from the server (#685: a click names the block by it, not by its place). */
+    record Row(JsonObject o, int bi, int port, int id) {}
 
     private List<Row> rows() {
         List<Row> l = new ArrayList<>();
-        if (view.s.has("lk")) for (JsonElement e : view.s.getAsJsonArray("lk")) l.add(new Row(e.getAsJsonObject(), -1, -1));
+        if (view.s.has("lk")) for (JsonElement e : view.s.getAsJsonArray("lk")) l.add(new Row(e.getAsJsonObject(), -1, -1, -1));
         if (view.s.has("bi")) {
             int i = 0;
             for (JsonElement e : view.s.getAsJsonArray("bi")) {
                 JsonObject b = e.getAsJsonObject();
-                l.add(new Row(b, i, -1));
+                int id = b.has("id") ? b.get("id").getAsInt() : -1;
+                l.add(new Row(b, i, -1, id));
                 int k = 0;
-                for (JsonElement p : b.getAsJsonArray("ports")) l.add(new Row(p.getAsJsonObject(), i, k++));
+                for (JsonElement p : b.getAsJsonArray("ports")) l.add(new Row(p.getAsJsonObject(), i, k++, id));
                 i++;
             }
         }
@@ -88,7 +90,7 @@ final class WeaveRelayLinks extends GuiElement<WeaveRelayLinks> implements Backg
         Row row = rowAt(mx, my);
         if (row == null || row.bi < 0 || !view.mayEdit()) return false;
         JsonObject m = new JsonObject();
-        m.addProperty("i", row.bi);
+        m.addProperty("id", row.id); // #685
         if (row.port < 0) { // the block's row: shift-click unlinks it
             if (button != 0 || !GadgetView.shift()) return false;
             view.send("bunlink", m);

@@ -31,7 +31,9 @@ public final class WeaveLogicGameTests {
                 new DAGameTests.Test("weave_logic_timer", DAGameTests.AIR_9x5x9, 200, WeaveLogicGameTests::timer),
                 new DAGameTests.Test("weave_logic_loop", DAGameTests.AIR_9x5x9, 200, WeaveLogicGameTests::loop),
                 new DAGameTests.Test("weave_logic_save_take", DAGameTests.AIR_9x5x9, 40, WeaveLogicGameTests::saveTake),
-                new DAGameTests.Test("weave_logic_switch_off", DAGameTests.AIR_9x5x9, 200, WeaveLogicGameTests::switchOff));
+                new DAGameTests.Test("weave_logic_switch_off", DAGameTests.AIR_9x5x9, 200, WeaveLogicGameTests::switchOff),
+                new DAGameTests.Test("weave_logic_lower_tier", DAGameTests.AIR_9x5x9, 40, WeaveLogicGameTests::lowerTier), // #685
+                new DAGameTests.Test("weave_logic_click_ids", DAGameTests.AIR_9x5x9, 40, WeaveLogicGameTests::clickIds)); // #685
     }
 
     private static BlockPos lever(GameTestHelper h, BlockPos at) {
@@ -140,6 +142,68 @@ public final class WeaveLogicGameTests {
                 .thenWaitUntil(() -> h.assertFalse(io.test().logicCards().getFirst().st.held, "it runs again the next second"))
                 .thenExecute(WeaveLogicCards::releaseForTest)
                 .thenSucceed();
+    }
+
+    /**
+     * #685: a card set in a high-tier I/O goes into a Drake I/O: every colour the Drake tier can't use moves to one it
+     * can (A and Out on one colour stay on one colour); a card that fits goes in as it is.
+     */
+    static void lowerTier(GameTestHelper h) {
+        WeaveLogicCards.holdOnForTest();
+        ServerPlayer p = WeaveGameTests.player(h);
+        WeaveTile drake = WeaveGameTests.place(h, true, 0, new BlockPos(1, 1, 1));
+        WeaveLogic.Tuning u = drake.tuning();
+        int high = -1; // the last colour in channel order: no Drake I/O has it unless the server gives it all 16
+        for (int c : WeaveLogic.ORDER) if (!WeaveLogic.colourAllowed(u, 0, c)) high = c;
+        if (high < 0) { // this server lets a Drake I/O use every colour: nothing to move
+            WeaveLogicCards.releaseForTest();
+            h.succeed();
+            return;
+        }
+        WeaveGates.Settings s = new WeaveGates.Settings(WeaveGates.Gate.AND, high, RED, high, 0, 0);
+        drake.test().logicForTest(p, s);
+        WeaveGates.Settings in = drake.test().logicCards().getFirst().s;
+        h.assertTrue(WeaveLogic.colourAllowed(u, 0, in.a()), "A moved to a Drake colour: " + in.a());
+        h.assertTrue(WeaveLogic.colourAllowed(u, 0, in.out()), "Out moved to a Drake colour: " + in.out());
+        h.assertValueEqual(in.a(), in.out(), "A and Out still share a colour");
+        h.assertValueEqual(in.b(), RED, "B fitted already and stays");
+        h.assertValueEqual(in.gate(), s.gate(), "the gate stays");
+        WeaveGates.Settings fits = new WeaveGates.Settings(WeaveGates.Gate.OR, RED, BLUE, GREEN, 0, 0);
+        drake.test().logicForTest(p, fits);
+        h.assertValueEqual(drake.test().logicCards().get(1).s, fits, "a card that fits goes in as it is");
+        WeaveLogicCards.releaseForTest();
+        h.succeed();
+    }
+
+    /**
+     * #685: Logic view clicks name a card by its id, not its slot. Three cards; one player takes the first out. Another
+     * player's screen still shows the old list and clicks Take on what it shows as the second card: that card comes out,
+     * not the one that moved up into its slot. A click on a card that is gone changes nothing.
+     */
+    static void clickIds(GameTestHelper h) {
+        WeaveLogicCards.holdOnForTest();
+        ServerPlayer p = WeaveGameTests.player(h);
+        WeaveTile io = WeaveGameTests.place(h, true, 1, new BlockPos(1, 1, 1));
+        WeaveGates.Settings s0 = new WeaveGates.Settings(WeaveGates.Gate.AND, RED, BLUE, GREEN, 0, 0),
+                s1 = new WeaveGates.Settings(WeaveGates.Gate.OR, RED, BLUE, GREEN, 0, 0),
+                s2 = new WeaveGates.Settings(WeaveGates.Gate.XOR, RED, BLUE, GREEN, 0, 0);
+        for (WeaveGates.Settings s : List.of(s0, s1, s2)) io.test().logicForTest(p, s);
+        List<WeaveGates.Card> before = List.copyOf(io.test().logicCards());
+        h.assertValueEqual(before.size(), 3, "three cards in");
+        h.assertTrue(before.get(0).id != before.get(1).id && before.get(1).id != before.get(2).id, "each card has its own id");
+        // the ids go to the screen
+        var lg = io.screenState(p).getAsJsonArray("lg");
+        h.assertValueEqual(lg.get(1).getAsJsonObject().get("id").getAsInt(), before.get(1).id, "the screen gets the second card's id");
+        io.test().logicClickId(p, "gtake", before.get(0).id, 1); // the first player takes card 1
+        io.test().logicClickId(p, "gtake", before.get(1).id, 1); // the second player's screen still shows the old list
+        h.assertValueEqual(io.test().logicCards().size(), 1, "one card left");
+        h.assertValueEqual(io.test().logicCards().getFirst().s, s2, "the clicked card came out, not the one that moved up");
+        io.test().logicClickId(p, "ggate", before.get(0).id, 1);
+        io.test().logicClickId(p, "gtake", before.get(1).id, 1);
+        h.assertValueEqual(io.test().logicCards().size(), 1, "clicks on cards that are gone do nothing");
+        h.assertValueEqual(io.test().logicCards().getFirst().s, s2, "and change no other card");
+        WeaveLogicCards.releaseForTest();
+        h.succeed();
     }
 
     /** A Counter's settings and count go through a save; Take gives the card back with its settings and frees the slot. */

@@ -40,7 +40,8 @@ public final class WeaveBuiltInBlockGameTests {
                 new DAGameTests.Test("weave_builtin_field", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::field),
                 new DAGameTests.Test("weave_builtin_charger", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::charger),
                 new DAGameTests.Test("weave_builtin_field_reload", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::fieldReload), // #682
-                new DAGameTests.Test("weave_builtin_switch_off_power", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::switchOff)); // #682
+                new DAGameTests.Test("weave_builtin_switch_off_power", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::switchOff), // #682
+                new DAGameTests.Test("weave_builtin_click_ids", DAGameTests.AIR_9x5x9, 40, WeaveBuiltInBlockGameTests::clickIds)); // #685
     }
 
     /** A Chaotic Relay at (1,1,4) linked to an I/O at (4,1,4) whose east side lights a lamp on red. */
@@ -182,6 +183,36 @@ public final class WeaveBuiltInBlockGameTests {
                 }))
                 .thenExecute(WeaveBuiltIns::releaseForTest)
                 .thenSucceed();
+    }
+
+    /**
+     * #685: Relay screen clicks name a built-in block by its row id, not its place in the list. Two Field Crystals
+     * linked; one player unlinks the first. A second player's screen still shows the old list and clicks Unlink on the
+     * second: the second goes, not a block that moved up. A click on a block that is gone changes nothing.
+     */
+    static void clickIds(GameTestHelper h) {
+        WeaveBuiltIns.holdOnForTest();
+        ServerPlayer p = WeaveGameTests.player(h);
+        BlockPos at1 = new BlockPos(1, 1, 1), at2 = new BlockPos(3, 1, 1), at3 = new BlockPos(5, 1, 1);
+        for (BlockPos at : List.of(at1, at2, at3)) h.setBlock(at, FieldCrystals.BLOCK_LIST.get(0).get());
+        WeaveTile relay = WeaveGameTests.place(h, false, 3, new BlockPos(1, 1, 4));
+        relay.test().builtInForTest(p, h.absolutePos(at1));
+        relay.test().builtInForTest(p, h.absolutePos(at2));
+        relay.test().builtInForTest(p, h.absolutePos(at3));
+        h.assertValueEqual(relay.builtInLinks().size(), 3, "three Field Crystals linked");
+        int id1 = relay.test().builtInId(0), id2 = relay.test().builtInId(1);
+        h.assertTrue(id1 != id2, "each link has its own id");
+        var bi = relay.screenState(p).getAsJsonArray("bi");
+        h.assertValueEqual(bi.get(1).getAsJsonObject().get("id").getAsInt(), id2, "the screen gets the second block's id");
+        relay.test().builtInClick(p, "bunlink", id1, -1); // the first player unlinks block 1
+        relay.test().builtInClick(p, "bunlink", id2, -1); // the second player's screen still shows the old list
+        h.assertValueEqual(relay.builtInLinks(), List.of(h.absolutePos(at3)), "the clicked block went, not the one that moved up");
+        relay.test().builtInClick(p, "bon", id1, WeaveBuiltIns.FIELD_CONTROL);
+        relay.test().builtInClick(p, "bunlink", id2, -1);
+        h.assertValueEqual(relay.builtInLinks(), List.of(h.absolutePos(at3)), "clicks on blocks that are gone do nothing");
+        h.assertValueEqual(relay.test().portState(0, WeaveBuiltIns.FIELD_CONTROL)[0], 0, "and turn no other block's port on");
+        WeaveBuiltIns.releaseForTest();
+        h.succeed();
     }
 
     /** A Field Crystal at {@code at} linked to a Relay at (1,1,4), its Control port on red; red is on (a redstone block at the I/O's west side). */

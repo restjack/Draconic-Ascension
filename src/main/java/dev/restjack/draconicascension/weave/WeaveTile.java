@@ -267,6 +267,9 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         final Slot[] ports;
         /** What each redstone Out port last gave the block (-1: not yet), so the block hears only changes. */
         final int[] given;
+        /** #685: this link's row id for the screen (not saved; never reused while the server runs), so a click names it, not its place. */
+        final int id = IDS.incrementAndGet();
+        private static final java.util.concurrent.atomic.AtomicInteger IDS = new java.util.concurrent.atomic.AtomicInteger();
 
         BuiltInLink(BlockPos at, WeaveBuiltIns.Kind kind) {
             this.at = at.immutable();

@@ -121,6 +121,10 @@ moved here from the README (#475) as they were written there, without the Added 
 - Core Monitor: the Energy Core's rate limits stay with the whole screen that set them. A panel added to another
   screen watching the same core no longer claims them, breaking a screen's first panel hands them to the panels
   left, and they are cleared only when the screen's last panel goes. Screens from older saves keep their limits (#684).
+- Weave Logic Cards (with the `weaveLogic` switch on): a card put into a lower-tier Weave I/O has any colour that
+  tier can't use moved to one it can, as designs and copied threads already do, and the action bar says so. Clicks
+  in the Relay's built-in list and the Logic view now name the block or card itself, so a click made just after
+  another player changed the same list can't change the wrong row (#685).
 - Laser Drill Tunnel mode: the "blocks left" count is worked out only when the bar is shown (twice a second, not
   every tick), and tunnel layers in chunks that are not loaded are no longer read, so a long tunnel does not load
   chunks (#679).

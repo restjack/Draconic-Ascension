@@ -238,8 +238,11 @@ final class WeaveLogicView extends GuiElement<WeaveLogicView> implements Backgro
             case NUM -> "gn";
             case TAKE -> "gtake";
         };
+        JsonArray all = cards();
+        if (h.card < 0 || h.card >= all.size()) return true;
+        JsonObject card = all.get(h.card).getAsJsonObject();
         JsonObject m = new JsonObject();
-        m.addProperty("i", h.card);
+        m.addProperty("id", card.has("id") ? card.get("id").getAsInt() : -1); // #685: the card by its id, not its place
         m.addProperty("d", d);
         m.addProperty("big", GadgetView.shift());
         view.send(a, m);

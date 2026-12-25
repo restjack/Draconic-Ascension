@@ -134,12 +134,28 @@ public final class WeaveLogicCards {
             tile.tell(p, "logic.full", Feedback.Kind.FAIL, slots());
             return;
         }
-        WeaveGates.Settings s = WeaveLogicCardItem.settings(held);
+        WeaveGates.Settings from = WeaveLogicCardItem.settings(held);
+        WeaveGates.Settings s = fitted(from);
         cards.add(new WeaveGates.Card(s));
         if (!p.getAbilities().instabuild) held.shrink(1);
         tile.changed();
         tile.sound(true);
-        tile.tell(p, "logic.added", Feedback.Kind.DONE, WeaveLogicCardItem.gateName(s.gate()), cards.size(), slots());
+        tile.tell(p, s.equals(from) ? "logic.added" : "logic.added_moved", s.equals(from) ? Feedback.Kind.DONE : Feedback.Kind.NOTICE, WeaveLogicCardItem.gateName(s.gate()), cards.size(), slots());
+    }
+
+    /**
+     * #685: a card's settings fitted to this I/O's tier: a colour the tier can't use moves to one it can, the network's
+     * free colours first (as a design or a copied thread does).
+     */
+    private WeaveGates.Settings fitted(WeaveGates.Settings s) {
+        WeaveLogic.Tuning u = tile.tuning();
+        java.util.function.IntPredicate allowed = c -> WeaveLogic.colourAllowed(u, tile.tier, c);
+        if (allowed.test(s.a()) && (s.b() < 0 || allowed.test(s.b())) && allowed.test(s.out())) return s;
+        int used = 0;
+        for (WeaveTile t : tile.getLevel() instanceof net.minecraft.server.level.ServerLevel ? WeaveNet.collect(tile) : List.of(tile))
+            used |= t.cardMask() | t.portMask();
+        for (int c : new int[]{s.a(), s.b(), s.out()}) if (c >= 0 && allowed.test(c)) used |= 1 << c;
+        return WeaveGates.fit(s, allowed, WeaveGates.spare(u.colours()[WeaveLogic.tier(tile.tier)], used));
     }
 
     /** The card in slot {@code k} as an item, with its settings (its state stays behind). */
@@ -169,11 +185,15 @@ public final class WeaveLogicCards {
     /**
      * Card {@code i}: {@code ggate} steps its gate by {@code d}; {@code ga}, {@code gb}, {@code gout} pick a colour
      * ({@code c}, else a step by {@code d}; B steps through "none" when the gate may leave it empty); {@code gn} steps
-     * the number (Shift: by 10, a Timer by 20); {@code gop} steps the Compare op; {@code gtake} takes it out.
+     * the number (Shift: by 10, a Timer by 20); {@code gop} steps the Compare op; {@code gtake} takes it out. #685: the
+     * card is named by its id ({@code id}), not its slot, so a click after another player's change can't hit another
+     * card; an id that is gone is dropped.
      */
     void action(ServerPlayer p, String a, JsonObject msg, int d, boolean big) {
-        int i = msg.has("i") ? msg.get("i").getAsInt() : -1;
-        if (i < 0 || i >= cards.size()) return;
+        int id = msg.has("id") ? msg.get("id").getAsInt() : -1;
+        int i = -1;
+        for (int k = 0; k < cards.size(); k++) if (cards.get(k).id == id) i = k;
+        if (i < 0) return;
         if (a.equals("gtake")) {
             take(i, p);
             return;
@@ -260,6 +280,7 @@ public final class WeaveLogicCards {
         long now = tile.getLevel().getGameTime();
         for (WeaveGates.Card c : cards) {
             JsonObject j = new JsonObject();
+            j.addProperty("id", c.id); // #685: clicks name the card by it
             j.addProperty("g", c.s.gate().id());
             j.addProperty("a", c.s.a());
             j.addProperty("b", c.s.b());

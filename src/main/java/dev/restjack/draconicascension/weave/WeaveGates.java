@@ -144,10 +144,42 @@ public final class WeaveGates {
     public static final class Card {
         public Settings s;
         public final State st = new State();
+        /** #685: the card's id for the Logic view (not saved; never reused while the server runs), so a click names it, not its slot. */
+        public final int id = IDS.incrementAndGet();
+        private static final java.util.concurrent.atomic.AtomicInteger IDS = new java.util.concurrent.atomic.AtomicInteger();
 
         public Card(Settings s) {
             this.s = s;
         }
+    }
+
+    /** #685: the first {@code n} colours in channel order, those not in {@code used} first. */
+    public static int[] spare(int n, int used) {
+        int[] r = new int[Math.max(0, Math.min(n, WeaveLogic.ORDER.length))];
+        int k = 0;
+        for (int pass = 0; pass < 2; pass++)
+            for (int j = 0; j < r.length; j++) {
+                int c = WeaveLogic.ORDER[j];
+                if (((used >> c & 1) == 0) == (pass == 0)) r[k++] = c;
+            }
+        return r;
+    }
+
+    /**
+     * #685: {@code s} with each colour that is not {@code allowed} moved to the next of {@code spare} (one colour always
+     * moves to the same one, so two ends on one colour stay together). B's "none" stays.
+     */
+    public static Settings fit(Settings s, java.util.function.IntPredicate allowed, int[] spare) {
+        int[] to = new int[16];
+        java.util.Arrays.fill(to, -1);
+        int[] next = {0};
+        java.util.function.IntUnaryOperator move = c -> {
+            if (c < 0 || allowed.test(c) || spare.length == 0) return c;
+            if (to[c] < 0) to[c] = spare[Math.min(next[0]++, spare.length - 1)];
+            return to[c];
+        };
+        int a = move.applyAsInt(s.a()), b = move.applyAsInt(s.b()), out = move.applyAsInt(s.out());
+        return new Settings(s.gate(), a, b, out, s.n(), s.op());
     }
 
     // ------------------------------------------------------------------ the gates
