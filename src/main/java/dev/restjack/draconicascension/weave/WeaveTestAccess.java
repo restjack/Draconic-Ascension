@@ -141,7 +141,14 @@ public final class WeaveTestAccess {
     /** Test hook (#669): the Binder's click on a block with a built-in crystal, with this Relay saved, as a player. */
     public void builtInForTest(ServerPlayer p, BlockPos at) {
         WeaveBuiltIn node = WeaveBuiltIns.at(tile.getLevel(), at);
-        if (node != null) tile.toggleBuiltIn(at.immutable(), node, p);
+        if (node == null) return;
+        // another test's unowned running Ward Crystal next to this test's area must not refuse the link
+        WeaveThreadOps.ignoreWardsForTest++;
+        try {
+            tile.toggleBuiltIn(at.immutable(), node, p);
+        } finally {
+            WeaveThreadOps.ignoreWardsForTest--;
+        }
     }
 
     /** Test hook (#669): built-in block {@code bi}'s port {@code k} on with colour {@code colour}, as the screen's clicks do. */
