@@ -15,9 +15,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -316,19 +318,34 @@ public final class LaserDrillUndo {
         return s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || s.hasProperty(BlockStateProperties.BED_PART);
     }
 
-    /** Items one block takes ({@link LaserUndo#itemsFor}): a double slab two, candles and the like their count. */
+    /**
+     * Items one block takes ({@link LaserUndo#itemsFor}): a double slab two, candles and the like their count, and a
+     * block on several faces (resin clump, glow lichen, sculk vein) one item per face, as placing it by hand costs.
+     */
     static int count(BlockState s) {
         boolean dbl = s.hasProperty(BlockStateProperties.SLAB_TYPE) && s.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.DOUBLE;
         int n = 0;
         for (IntegerProperty prop : new IntegerProperty[]{BlockStateProperties.CANDLES, BlockStateProperties.PICKLES, BlockStateProperties.EGGS,
                 BlockStateProperties.LAYERS, BlockStateProperties.FLOWER_AMOUNT, BlockStateProperties.SEGMENT_AMOUNT})
             if (s.hasProperty(prop)) n = s.getValue(prop);
+        if (s.getBlock() instanceof MultifaceBlock) n = MultifaceBlock.availableFaces(s).size();
         return LaserUndo.itemsFor(dbl, n);
     }
 
-    /** The state put back from an item: as it was, but never waterlogged (an item makes no water). */
+    /**
+     * The state put back from an item: the state the item places. As it was, but never waterlogged (an item makes no
+     * water), and growth (age, stage, hatch) back at the block's start: nether wart from an item is a new plant.
+     */
     static BlockState plain(BlockState s) {
-        return s.hasProperty(BlockStateProperties.WATERLOGGED) ? s.setValue(BlockStateProperties.WATERLOGGED, false) : s;
+        if (s.hasProperty(BlockStateProperties.WATERLOGGED)) s = s.setValue(BlockStateProperties.WATERLOGGED, false);
+        BlockState start = s.getBlock().defaultBlockState();
+        for (Property<?> prop : s.getProperties())
+            if (LaserUndo.growth(prop.getName())) s = reset(s, prop, start);
+        return s;
+    }
+
+    private static <T extends Comparable<T>> BlockState reset(BlockState s, Property<T> prop, BlockState start) {
+        return start.hasProperty(prop) ? s.setValue(prop, start.getValue(prop)) : s;
     }
 
     private static Component name(Item item) {

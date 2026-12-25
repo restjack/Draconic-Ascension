@@ -132,6 +132,12 @@ class LaserUndoTest {
         assertEquals(1, LaserUndo.itemsFor(false, 0));
         assertEquals(2, LaserUndo.itemsFor(true, 0), "a double slab takes two");
         assertEquals(4, LaserUndo.itemsFor(false, 4), "four candles take four");
+        assertEquals(3, LaserUndo.itemsFor(false, 3), "a block on three faces takes three");
+        assertTrue(LaserUndo.growth("age"), "a crop's age starts again");
+        assertTrue(LaserUndo.growth("stage"));
+        assertTrue(LaserUndo.growth("hatch"));
+        assertFalse(LaserUndo.growth("facing"), "the way it faces stays");
+        assertFalse(LaserUndo.growth("layers"), "layers are paid for, not reset");
     }
 
     @Test
