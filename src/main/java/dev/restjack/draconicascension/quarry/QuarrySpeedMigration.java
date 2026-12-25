@@ -45,9 +45,13 @@ public final class QuarrySpeedMigration {
         return new Result(CURRENT, List.copyOf(changed));
     }
 
-    /** The stored version: 0 when the key is missing or not a number. */
+    /**
+     * The stored version: 0 when the key is missing or not a number. #673: a stored number counts as at least 1. DA
+     * writes 1 the moment it updates a file, so a 0 in a file only comes from the config screen's Reset before #673 (the
+     * mark's default was 0 then) and the update already ran there.
+     */
     public static int version(Object stored) {
-        return stored instanceof Number n ? n.intValue() : 0;
+        return stored instanceof Number n ? Math.max(1, n.intValue()) : 0;
     }
 
     /** The log line after an update that changed speeds. */

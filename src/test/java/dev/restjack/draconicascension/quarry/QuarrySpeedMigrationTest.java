@@ -42,6 +42,7 @@ class QuarrySpeedMigrationTest {
         assertArrayEquals(QuarrySpeedMigration.NEW, QuarryMath.Tuning.DEFAULT.speed());
         assertEquals(0, QuarrySpeedMigration.version(null));
         assertEquals(1, QuarrySpeedMigration.version(1));
+        assertEquals(1, QuarrySpeedMigration.version(0), "#673: a stored 0 came from the old Reset");
     }
 
     @Test

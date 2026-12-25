@@ -36,7 +36,7 @@ public final class LaserDrillConfig {
     @SuppressWarnings("unchecked")
     public static final ModConfigSpec.EnumValue<LaserDrillMath.LinkDimensions>[] LINK_DIMENSIONS = new ModConfigSpec.EnumValue[LaserDrillMath.TIERS];
     /** #608 round 2: the section's one-time update marker ({@link LaserLinkMigration}). */
-    public static final ModConfigSpec.IntValue VERSION;
+    public static final ModConfigSpec.ConfigValue<Integer> VERSION;
     public static final ModConfigSpec.LongValue CROSS_DIMENSION_FEE;
     public static final ModConfigSpec.BooleanValue HURTS_MOBS;
     /** #403: one break sound per dig (default) or one per block. */
@@ -156,10 +156,10 @@ public final class LaserDrillConfig {
         COST_RESTORE = B.comment("Restore module (#437): per block it puts back (the block's item is taken too).")
                 .defineInRange("restore", c.restore(), 0, 1000);
         B.pop();
-        VERSION = B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
+        B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
                         "1 (#608): each tier's linkRange still at its old default (Drake 64, Wyvern 256, Chaotic -1) moved to 0, no limit, once;",
-                        "a range set by hand kept its tier in its own dimension (linkDimensions = SAME), and a tier with linkVaultAnywhere = false kept its range.")
-                .defineInRange(LaserLinkMigration.VERSION_KEY, 0, 0, 1000);
+                        "a range set by hand kept its tier in its own dimension (linkDimensions = SAME), and a tier with linkVaultAnywhere = false kept its range.");
+        VERSION = ConfigBuilders.versionMark(B, LaserLinkMigration.VERSION_KEY, LaserLinkMigration.CURRENT); // #673
         B.pop();
     }
 
