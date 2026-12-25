@@ -42,7 +42,8 @@ import java.util.Map;
  *   <li>Only the player's own digs (the history is theirs, on the server), with a drill in the hand the packet names,
  *       in the dig's dimension, within {@link LaserUndo#REACH} blocks of its middle, at most once every
  *       {@link LaserUndo#COOLDOWN} ticks.</li>
- *   <li>A spot someone changed since the dig keeps their change ({@link LaserUndo#spotFree}); so does a spot not loaded.</li>
+ *   <li>A spot someone changed since the dig keeps their change ({@link LaserUndo#spotFree}); so does a spot not loaded,
+ *       and one a player, mob or armor stand is in ({@link LaserDrillWorld#clear}; its item is given back).</li>
  *   <li>Each block needs its own item ({@link LaserUndo#fromItem}), else its stand-in ({@link LaserUndo#standIn}: stone
  *       takes cobblestone, grass dirt); ores need the ore item. Items come from the inventory first, then the drill's
  *       Restore store (#479: where Keep fill put the dug dirt and stone), then the linked chest or Rift Vault (Rift
@@ -298,7 +299,10 @@ public final class LaserDrillUndo {
         for (Spot sp : all) {
             boolean viaStand = stand.contains(sp);
             BlockState put = viaStand ? sp.stand() : sp.own();
-            if (LaserDrillWorld.place(level, p, sp.pos(), put)) restored++;
+            if (!LaserDrillWorld.clear(level, sp.pos(), put)) { // a player, mob or armor stand in the spot: left as it is
+                changed++;
+                if (!free) pool.giveBack(viaStand ? sp.standItem() : sp.ownItem(), viaStand ? 1 : sp.count());
+            } else if (LaserDrillWorld.place(level, p, sp.pos(), put)) restored++;
             else {
                 blocked++;
                 if (!free) pool.giveBack(viaStand ? sp.standItem() : sp.ownItem(), viaStand ? 1 : sp.count());

@@ -202,6 +202,8 @@ moved here from the README (#475) as they were written there, without the Added 
   back as new plants, and a resin clump, glow lichen or sculk vein takes one item per face it covers.
 - Laser Drill Tank Link checks build rights before it takes a water or lava source: where breaking blocks is not
   allowed (claims and other protection mods), the source stays and nothing goes into the channel.
+- Laser Drill Undo, Freeze and Fill Holes check for players and mobs first: a spot someone stands in is left open (Undo
+  gives its item back and counts it as changed), as when placing a block by hand.
 
 ## [1.12.0] - 2026-12-22
 

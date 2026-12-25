@@ -6,6 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -59,7 +61,8 @@ public final class LaserUndoGameTests {
                 new DAGameTests.Test("laser_undo_skips_holders", DAGameTests.AIR_9x5x9, 40, LaserUndoGameTests::skipsHolders),
                 new DAGameTests.Test("laser_undo_checks", DAGameTests.AIR_9x5x9, 40, LaserUndoGameTests::checks),
                 new DAGameTests.Test("laser_undo_grown_plant", DAGameTests.AIR_9x5x9, 40, LaserUndoGameTests::grownPlant),
-                new DAGameTests.Test("laser_undo_faces", DAGameTests.AIR_9x5x9, 40, LaserUndoGameTests::faces));
+                new DAGameTests.Test("laser_undo_faces", DAGameTests.AIR_9x5x9, 40, LaserUndoGameTests::faces),
+                new DAGameTests.Test("laser_undo_entity_in_spot", DAGameTests.AIR_9x5x9, 40, LaserUndoGameTests::entityInSpot));
     }
 
     /** A Drake drill with a 3x3 AOE module (and {@code more} modules) and full energy. */
@@ -294,6 +297,30 @@ public final class LaserUndoGameTests {
         h.assertValueEqual(r.restored(), 1, "three items pay for three faces");
         h.assertTrue(h.getLevel().getBlockState(at) == clump, "the clump on all three faces");
         h.assertValueEqual(p.getInventory().countItem(Items.RESIN_CLUMP), 0, "all three used");
+        h.succeed();
+    }
+
+    /**
+     * An armor stand standing in the dug wall (the two spots of its body): those spots stay empty and count as changed,
+     * their dirt is given back, the other seven come back.
+     */
+    static void entityInSpot(GameTestHelper h) {
+        ItemStack stack = drill3x3();
+        FakePlayer p = player(h, stack);
+        digWall(h, p, stack, Blocks.DIRT);
+        ArmorStand stand = h.spawn(EntityType.ARMOR_STAND, new BlockPos(4, 1, 4));
+        p.getInventory().add(new ItemStack(Items.DIRT, 9));
+        LaserDrillUndo.Result r;
+        try {
+            r = LaserDrillUndo.undo(p, 0);
+        } finally {
+            stand.discard();
+        }
+        h.assertValueEqual(r.restored(), 7, "seven back");
+        h.assertValueEqual(r.changed(), 2, "the two spots of the stand's body are left");
+        h.assertBlockPresent(Blocks.AIR, new BlockPos(4, 1, 4));
+        h.assertBlockPresent(Blocks.AIR, new BlockPos(4, 2, 4));
+        h.assertValueEqual(p.getInventory().countItem(Items.DIRT), 2, "their dirt is given back");
         h.succeed();
     }
 }
