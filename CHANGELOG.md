@@ -115,6 +115,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Solar Crystal: taking the capacitor out, or swapping it for a smaller one, no longer deletes the stored OP above the
+  smaller buffer. The crystal keeps it and sends it out as usual, and makes no new OP until it is below the new buffer,
+  the same rule as the Fusion Conductor (#680).
 - Config: pressing Reset on the config screen no longer runs the one-time config updates again at the next start
   (features switched back on, Laser Drill link ranges, Crystal Quarry speeds and Repair Station rules changed again).
   The `configVersion` marks now default to the current version; a file that a Reset already set to 0 is taken as
