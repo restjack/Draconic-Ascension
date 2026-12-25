@@ -163,6 +163,30 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     /** GameTests: the magnet's owner, as placing it sets. */
     public void ownerForTest(UUID id) { owner = id; }
 
+    /** GameTests: the magnet counts as placed at game time {@code t}. */
+    public void placedSinceForTest(long t) { placedSince = t; }
+
+    /** GameTests: does the magnet leave {@code at} alone for claims and wards? */
+    public boolean forbiddenForTest(BlockPos at) {
+        return level instanceof ServerLevel sl && forbidden(sl, at, new HashMap<>());
+    }
+
+    /**
+     * When the magnet was placed here (game time; -1: not known yet, set on the next look): a stranger's Ward Crystal
+     * that warded a chunk after that does not stop it there ({@link WardCrystalTile#guardsSince}). Saved on the block,
+     * not in the item: a magnet placed again counts from then. One from an older save counts from its first look after
+     * loading.
+     */
+    private long placedSince = -1;
+
+    private long placedSince() {
+        if (placedSince < 0 && level != null) {
+            placedSince = level.getGameTime();
+            setChanged();
+        }
+        return placedSince < 0 ? Long.MAX_VALUE : placedSince;
+    }
+
     @Override
     public void setLevel(Level level) {
         super.setLevel(level);
@@ -174,6 +198,10 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         if (context.getPlayer() != null) {
             owner = context.getPlayer().getUUID();
             ownerName = context.getPlayer().getGameProfile().name();
+        }
+        if (level != null && !level.isClientSide()) {
+            placedSince = level.getGameTime();
+            setChanged();
         }
     }
 
@@ -335,7 +363,8 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
 
     /**
      * Claims and wards (M2: the server config decides, there is no per-magnet switch): skip anything in another team's
-     * FTB claim or active Ward Crystal; a magnet with no owner skips every claimed or warded chunk. Cached per pull.
+     * FTB claim or active Ward Crystal; a magnet with no owner skips every claimed or warded chunk. A ward counts only
+     * where it warded the chunk before the magnet was placed ({@link #placedSince}). Cached per pull.
      */
     private boolean forbidden(ServerLevel sl, BlockPos at, Map<Long, Boolean> cache) {
         if (!GadgetConfig.get(GadgetConfig.MAGNET_CLAIMS)) return false;
@@ -345,8 +374,9 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
             Optional<WardFtb.Claim> claim = WardFtb.claim(sl, cx, cz);
             boolean ownClaim = claim.isPresent() && owner != null && (claim.get().team().equals(team) || claim.get().team().equals(owner));
             boolean anyWard = false, foreignWard = false;
+            long from = placedSince();
             for (WardCrystalTile w : WardIndex.at(sl, cx, cz)) {
-                if (!w.active()) continue;
+                if (!w.active() || !w.guardsSince(cx, cz, from)) continue;
                 anyWard = true;
                 if (owner == null || !dev.restjack.draconicascension.team.TeamAccess.who(sl.getServer(), w.owner(), owner).member()) foreignWard = true; // issue #14, #135: allies do not count
             }
@@ -777,6 +807,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
         tag.putLong("mg_px", pulledXp);
         if (owner != null) tag.putString("mg_owner", owner.toString());
         tag.putString("mg_owner_name", ownerName);
+        if (placedSince >= 0) tag.putLong("mg_since", placedSince);
     }
 
     @Override
@@ -797,6 +828,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
             DraconicAscension.LOG.warn("Rift Magnet at {}: bad owner id {}", worldPosition, o);
         }
         ownerName = tag.getStringOr("mg_owner_name", ownerName);
+        placedSince = tag.getLongOr("mg_since", -1L);
     }
 
     /** The buffer drops when the block goes (it is never packed into the item); XP and energy travel on the item. */
