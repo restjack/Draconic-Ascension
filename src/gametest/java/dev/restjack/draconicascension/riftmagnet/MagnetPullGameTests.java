@@ -7,6 +7,7 @@ import dev.restjack.draconicascension.gadget.Gadgets;
 import dev.restjack.draconicascension.rift.RiftData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +34,8 @@ public final class MagnetPullGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("magnet_leaves_protected_items", DAGameTests.AIR_9x5x9, 40, MagnetPullGameTests::rules),
-                new DAGameTests.Test("magnet_pull_leaves_protected_items", DAGameTests.AIR_9x5x9, 100, MagnetPullGameTests::pull));
+                new DAGameTests.Test("magnet_pull_leaves_protected_items", DAGameTests.AIR_9x5x9, 100, MagnetPullGameTests::pull),
+                new DAGameTests.Test("magnet_ward_later", DAGameTests.AIR_32x4x32, 200, MagnetPullGameTests::wardLater));
     }
 
     static FakePlayer player(GameTestHelper h, String name) {
@@ -132,6 +134,46 @@ public final class MagnetPullGameTests {
             flagged.discard();
             display.discard();
         });
+    }
+
+    /**
+     * A magnet that was there first keeps pulling in its chunk after a stranger's ward is painted over it; the same
+     * magnet counted as placed after the ward is stopped there.
+     */
+    static void wardLater(GameTestHelper h) {
+        FakePlayer owner = player(h, "da-magnet");
+        BlockPos o = h.absolutePos(BlockPos.ZERO);
+        int fx = ((o.getX() + 15) >> 4 << 4) - o.getX(), fz = ((o.getZ() + 15) >> 4 << 4) - o.getZ();
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) h.setBlock(new BlockPos(fx + x, 0, fz + z), Blocks.STONE);
+        BlockPos at = new BlockPos(fx + 8, 1, fz + 8), wardAt = new BlockPos(fx + 8, 1, fz + 12);
+        h.setBlock(at, Gadgets.MAGNETS.get(MagnetLogic.DRAKE).get());
+        MagnetTile t = h.getBlockEntity(at, MagnetTile.class);
+        t.ownerForTest(owner.getUUID());
+        t.energy.modifyEnergyStored(t.energy.getMaxOPStored());
+        BlockPos item = h.absolutePos(new BlockPos(fx + 10, 1, fz + 8));
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertFalse(t.forbiddenForTest(item), "no ward yet: the magnet pulls here");
+                    t.placedSinceForTest(h.getLevel().getGameTime() - 1); // placed a tick before the ward (a tie goes to the ward)
+                    h.setBlock(wardAt, dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get());
+                    CompoundTag wt = new CompoundTag();
+                    wt.putString("wc_owner", UUID.randomUUID().toString());
+                    h.getBlockEntity(wardAt, dev.restjack.draconicascension.ward.WardCrystalTile.class).readExtraNBT(wt);
+                })
+                .thenWaitUntil(() -> h.assertTrue(h.getBlockEntity(wardAt, dev.restjack.draconicascension.ward.WardCrystalTile.class).active(), "the ward is on"))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    h.assertTrue(h.getBlockEntity(wardAt, dev.restjack.draconicascension.ward.WardCrystalTile.class).wards(item), "the ward covers the magnet's chunk");
+                    h.assertFalse(t.forbiddenForTest(item), "placed before the ward: a stranger's ward painted later does not stop it");
+                    drop(h, Items.COBBLESTONE, 2, fx + 10.5, fz + 8.5);
+                })
+                .thenWaitUntil(() -> h.assertTrue(count(t, Items.COBBLESTONE) == 2, "the magnet placed first pulls under the later ward (" + t.state() + ")"))
+                .thenExecute(() -> {
+                    t.placedSinceForTest(h.getLevel().getGameTime());
+                    h.assertTrue(t.forbiddenForTest(item), "placed after the ward: the ward stops it");
+                })
+                .thenSucceed();
     }
 
     static int count(MagnetTile t, Item item) {
