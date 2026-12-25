@@ -134,6 +134,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.fusion.FusionConductorGameTests.tests()); // issue #114
             list.addAll(dev.restjack.draconicascension.compactcore.CompactCoreGameTests.tests()); // issue #116
             list.addAll(dev.restjack.draconicascension.riftmagnet.MagnetGameTests.tests()); // issue #121
+            list.addAll(dev.restjack.draconicascension.riftmagnet.MagnetPullGameTests.tests());
             list.addAll(ConfigMoveGameTests.tests()); // issue #134
             list.addAll(ConfigRestartGameTests.tests()); // issue #77
             list.addAll(ConfigFollowUpGameTests.tests()); // issue #165

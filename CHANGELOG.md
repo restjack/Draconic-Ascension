@@ -203,6 +203,9 @@ moved here from the README (#475) as they were written there, without the Added 
   player who may not use its saved Personal or Team key starts unlinked on that player's own key.
 - Bucket Card: picking up and pouring now check build rights at that spot, as a bucket does (spawn protection, the
   world border, Adventure mode).
+- Rift Magnet: it now leaves items whose pickup delay runs (also display items that never expire), items other mods
+  mark not to be moved (`PreventRemoteMovement`), and items another player threw or dropped when they died, unless
+  that player is the magnet's owner or on the owner's team (the Crystal Companion Collector's rule).
 
 ## [1.12.0] - 2026-12-22
 
