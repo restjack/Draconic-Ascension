@@ -521,6 +521,19 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     }
 
     @Override
+    public boolean knows(String a) {
+        return ACTIONS.contains(a);
+    }
+
+    private static final java.util.Set<String> ACTIONS = java.util.Set.of("rad", "off", "box", "boxreset", "on", "items", "xpon", "area", "red",
+            "fmode", "fadd", "fdel", "fclear", "push", "chan", "xp", "eject");
+
+    @Override
+    public boolean mayChangeScreen(ServerPlayer p) {
+        return canEdit(p);
+    }
+
+    @Override
     public void action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
         if (a.equals("get")) return;

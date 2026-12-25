@@ -2,6 +2,7 @@ package dev.restjack.draconicascension.gadget;
 
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.JsonNet;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,6 +27,17 @@ public final class GadgetNet {
         JsonObject screenState(ServerPlayer viewer);
 
         void action(ServerPlayer player, JsonObject msg);
+
+        /** Is {@code a} one of this screen's actions? Anything else but "get" is dropped unanswered. */
+        boolean knows(String a);
+
+        /**
+         * May this player change anything here? An action from anyone else is not handled and is answered only as a
+         * "get" would be. A block whose actions check their own rights (some are open to visitors) keeps true.
+         */
+        default boolean mayChangeScreen(ServerPlayer player) {
+            return true;
+        }
     }
 
     public record Down(String json) implements CustomPacketPayload {
@@ -45,13 +57,21 @@ public final class GadgetNet {
         registrar.playToClient(Down.TYPE, Down.CODEC); // client handler: GadgetClient
         registrar.playToServer(Up.TYPE, Up.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            JsonNet.up(player, payload.json(), "Gadget screen action", REACH_SQ, (p, msg, pos, a) -> {
-                if (!(p.level().getBlockEntity(pos) instanceof Screen tile)) return;
-                if (a.equals("get") && !JsonNet.getAllowed(p, "gadget_get", pos)) return; // audit L7
-                tile.action(p, msg);
-                send(p, tile);
-            });
+            JsonNet.up(player, payload.json(), "Gadget screen action", REACH_SQ, GadgetNet::handle);
         });
+    }
+
+    /** One screen request for the block at {@code pos} (loaded and in reach). */
+    public static void handle(ServerPlayer p, JsonObject msg, BlockPos pos, String a) {
+        if (!(p.level().getBlockEntity(pos) instanceof Screen tile)) return;
+        switch (JsonNet.step(p, "gadget", pos, a, tile.knows(a), tile.mayChangeScreen(p))) {
+            case DROP -> {
+                return;
+            }
+            case ACT -> tile.action(p, msg);
+            case ANSWER -> {} // changes nothing: the state only
+        }
+        send(p, tile);
     }
 
     public static void send(ServerPlayer player, Screen tile) {

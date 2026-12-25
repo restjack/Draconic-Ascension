@@ -317,10 +317,16 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         return o;
     }
 
+    private static final java.util.Set<String> ACTIONS = java.util.Set.of("side", "all", "red", "store", "chan");
+
+    @Override public boolean knows(String a) { return ACTIONS.contains(a); }
+
+    @Override public boolean mayChangeScreen(ServerPlayer p) { return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, p); }
+
     @Override
     public void action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
-        if (!java.util.Set.of("side", "all", "red", "store", "chan").contains(a)) return; // "get" and unknown: state only
+        if (!ACTIONS.contains(a)) return; // "get" and unknown: state only
         if (!dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, player)) return; // owner, owner's team or an op (audit #1); the screen says so
         if (owner == null) { // no owner yet (placed by a machine or an old save): the first editor claims it
             owner = player.getUUID();

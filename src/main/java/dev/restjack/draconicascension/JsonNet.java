@@ -40,6 +40,19 @@ public final class JsonNet {
         return NetRate.SERVER.allow(player.getUUID(), key + "@" + pos.asLong(), player.level().getServer().getTickCount(), NetRate.GET);
     }
 
+    /** May this player's real edit for {@code key} at {@code pos} be handled now ({@link NetRate#EDITS} a second)? */
+    public static boolean editAllowed(ServerPlayer player, String key, BlockPos pos) {
+        return NetRate.SERVER.allowCount(player.getUUID(), key + "@" + pos.asLong(), player.level().getServer().getTickCount(), NetRate.EDIT_WINDOW, NetRate.EDITS);
+    }
+
+    /**
+     * How to treat screen request {@code a} at {@code pos} ({@link NetRate#step}): reads use {@code key + "_get"} (the
+     * "get" limit), real edits {@code key + "_edit"}.
+     */
+    public static NetRate.Step step(ServerPlayer player, String key, BlockPos pos, String a, boolean known, boolean mayChange) {
+        return NetRate.step(a.equals("get"), known, mayChange, () -> getAllowed(player, key + "_get", pos), () -> editAllowed(player, key + "_edit", pos));
+    }
+
     /** Sends a Down payload to a player whose client has the channel (an older client without it is skipped). */
     public static void send(ServerPlayer player, CustomPacketPayload payload) {
         if (player.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(player, payload);

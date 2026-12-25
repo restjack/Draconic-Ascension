@@ -27,6 +27,11 @@ final class WeaveActions {
             "lsave", "lpaste", "lren", "ldel", "lcard", "lfrom", "red", "bon", "bcol", "bunlink",
             "ggate", "ga", "gb", "gout", "gn", "gop", "gtake");
 
+    /** A screen action the weave knows ("get" aside). */
+    static boolean knows(String a) {
+        return ACTIONS.contains(a);
+    }
+
     /**
      * A click from the screen. Rows: {@code i} 0..5 a side, then the threads (#189). A row's message also names the type
      * ({@code t}: 0 redstone, 1 items, 2 fluids) and the direction ({@code dir}: 0 In, 1 Out). A step goes by {@code d}

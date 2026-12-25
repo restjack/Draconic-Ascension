@@ -35,7 +35,8 @@ public final class CompactCoreGameTests {
                 new DAGameTests.Test("compact_core_old_ids_keep_tier", DAGameTests.AIR_5x4x5, 40, CompactCoreGameTests::oldIdsKeepTier),
                 new DAGameTests.Test("compact_core_old_saves_keep_settings", DAGameTests.AIR_5x4x5, 40, CompactCoreGameTests::oldSavesKeepSettings),
                 new DAGameTests.Test("compact_core_drake_upgrade_keeps", DAGameTests.AIR_5x4x5, 40, CompactCoreGameTests::drakeUpgradeKeeps),
-                new DAGameTests.Test("compact_core_item_placer_owns", DAGameTests.AIR_9x5x9, 200, CompactCoreGameTests::itemPlacerOwns));
+                new DAGameTests.Test("compact_core_item_placer_owns", DAGameTests.AIR_9x5x9, 200, CompactCoreGameTests::itemPlacerOwns),
+                new DAGameTests.Test("compact_core_screen_edits_limited", DAGameTests.AIR_5x4x5, 100, CompactCoreGameTests::screenEditsLimited));
     }
 
     private static Block byId(GameTestHelper h, String path) {
@@ -195,5 +196,46 @@ public final class CompactCoreGameTests {
         h.setBlock(at, Blocks.AIR);
         h.setBlock(at, block);
         return h.getBlockEntity(at, CompactCoreTile.class);
+    }
+
+    private static com.google.gson.JsonObject all(int v) {
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        o.addProperty("a", "all");
+        o.addProperty("v", v);
+        return o;
+    }
+
+    private static void allSides(GameTestHelper h, CompactCoreTile t, int v, String what) {
+        for (Direction d : Direction.values()) h.assertTrue(t.side(d) == v, what + ": side " + d + " is " + t.side(d));
+    }
+
+    /**
+     * The screen handler: the owner's edits are handled up to 20 a second for the block, then dropped until the next
+     * second; another player's edit and an unknown action change nothing.
+     */
+    static void screenEditsLimited(GameTestHelper h) {
+        var a = player(h, "da-core-edit-a");
+        var b = player(h, "da-core-edit-b");
+        CompactCoreTile t = fresh(h, Gadgets.CORES.get(WYVERN).get());
+        BlockPos pos = h.absolutePos(AT);
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(a, all(SIDE_IN), pos, "all"); // the first editor claims it
+        h.assertTrue(a.getUUID().equals(t.accessOwner()), "the first editor does not own the core");
+        for (int i = 1; i < dev.restjack.draconicascension.NetRate.EDITS; i++)
+            dev.restjack.draconicascension.gadget.GadgetNet.handle(a, all(i % 2 == 0 ? SIDE_IN : SIDE_OFF), pos, "all");
+        allSides(h, t, SIDE_OFF, "20 edits in a second"); // the 20th (i = 19) set Off
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(a, all(SIDE_OUT), pos, "all");
+        allSides(h, t, SIDE_OFF, "a 21st edit in the same second was handled");
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(b, all(SIDE_OUT), pos, "all");
+        allSides(h, t, SIDE_OFF, "another player's edit was handled");
+        com.google.gson.JsonObject odd = new com.google.gson.JsonObject();
+        odd.addProperty("a", "x");
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(b, odd, pos, "x");
+        dev.restjack.draconicascension.gadget.GadgetNet.handle(a, odd, pos, "x");
+        allSides(h, t, SIDE_OFF, "an unknown action");
+        h.runAfterDelay(dev.restjack.draconicascension.NetRate.EDIT_WINDOW + 1, () -> {
+            dev.restjack.draconicascension.gadget.GadgetNet.handle(a, all(SIDE_OUT), pos, "all");
+            allSides(h, t, SIDE_OUT, "an edit in the next second");
+            h.succeed();
+        });
     }
 }

@@ -115,6 +115,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Field Crystal, Crystal Network Monitor and gadget screens (Compact Energy Core, Rift Magnet, Sensor, Weave,
+  Pedestal): an action the screen does not know gets no answer, a change from a player who may not edit the block is
+  answered only as often as a screen refresh, and changes are handled at most 20 a second per player and block.
 - Vault Terminal pins: a terminal now keeps a pin only for a channel that exists and that its list shows the player,
   at most 64 per terminal and player. When the list is full, the channel opened longest ago that is not pinned makes
   room. On load, an entry over 64 keeps its pins and most recent channels (the channels themselves are untouched).
