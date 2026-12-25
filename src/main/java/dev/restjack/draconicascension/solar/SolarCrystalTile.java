@@ -122,10 +122,20 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
         return TileFusionConductor.capacitorTier(items.getStackInSlot(CAP_SLOT));
     }
 
+    /** The buffer the capacitor (and the config) gives, without OP held above it (#680). */
+    public long realCapacity() {
+        return SolarLogic.buffer(tuning(), getTier(), capTier());
+    }
+
+    /**
+     * #680, the Fusion Conductor's rule (#647): the buffer follows the capacitor, but OP above a smaller buffer (the
+     * capacitor taken out or swapped for a smaller one, or a smaller config) is never cut. The capacity stays at the
+     * stored amount while that is above the real buffer, so nothing has room to add more, and comes down with it as the
+     * OP is sent out; the crystal makes no OP until it is below the real buffer again.
+     */
     private void updateCapacity() {
-        long cap = SolarLogic.buffer(tuning(), getTier(), capTier());
-        opStorage.setCapacity(cap).setMaxTransfer(cap);
-        if (opStorage.getOPStored() > cap) opStorage.modifyEnergyStored(cap - opStorage.getOPStored());
+        long cap = SolarLogic.capacity(realCapacity(), opStorage.getOPStored());
+        if (opStorage.getMaxOPStored() != cap) opStorage.setCapacity(cap).setMaxTransfer(cap);
     }
 
     // ------------------------------------------------------------------ Draconic network
@@ -217,17 +227,21 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
                 timer = 0;
                 refresh();
             }
-            long gen = output.get();
-            if (gen > 0) opStorage.modifyEnergyStored(Math.min(gen, opStorage.getMaxOPStored() - opStorage.getOPStored()));
+            long gen = SolarLogic.generated(output.get(), opStorage.getOPStored(), realCapacity()); // #680: none while over-full
+            if (gen > 0) opStorage.modifyEnergyStored(gen);
         }
         super.tick(); // DE: balanceLinkedDevices (ours, links first) and the link effects
-        if (level instanceof ServerLevel) pushFaces();
+        if (level instanceof ServerLevel) {
+            pushFaces();
+            if (opStorage.getMaxOPStored() > realCapacity()) updateCapacity(); // #680: an over-full buffer shrinks as it empties
+        }
     }
 
     /** Once a second: what the sun, sky, weather, dimension and redstone allow right now. */
     private void refresh() {
         SolarLogic.Tuning u = tuning();
-        if (opStorage.getMaxOPStored() != SolarLogic.buffer(u, getTier(), capTier())) updateCapacity(); // config saved while running
+        if (opStorage.getMaxOPStored() != SolarLogic.capacity(SolarLogic.buffer(u, getTier(), capTier()), opStorage.getOPStored()))
+            updateCapacity(); // config saved while running
         boolean creative = creative();
         // #181: the Creative crystal sees a clear noon sky wherever it is (redstone still turns it off)
         boolean seesSky = creative || level.canSeeSky(worldPosition.above());
@@ -395,7 +409,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
             items.setStackInSlot(CAP_SLOT, held.split(1));
             if (!old.isEmpty() && !player.getInventory().add(old)) player.drop(old, false);
             Feedback.bar(sp, Feedback.Kind.INFO, "msg.draconicascension.solar_crystal.capacitor",
-                    NumberFormat.shortNum(opStorage.getMaxOPStored()));
+                    NumberFormat.shortNum(realCapacity())); // #680: the new buffer, not OP still held above it
             return InteractionResult.CONSUME;
         }
         if (!canEdit(sp)) {

@@ -383,7 +383,7 @@ class RepairLogicTest {
         String perTier = src.substring(loop, src.indexOf("B.pop();", loop));
         for (String key : new String[]{"pointsPerTick", "ticksPerPoint", "costPercent", "bufferOP", "inputPerTick"})
             assertTrue(perTier.contains("\"" + key + "\""), "[repairStation.<tier>] " + key);
-        assertTrue(src.contains("defineInRange(RepairRulesMigration.VERSION_KEY"), "[repairStation] configVersion");
+        assertTrue(src.contains("versionMark(B, RepairRulesMigration.VERSION_KEY, RepairRulesMigration.CURRENT)"), "[repairStation] configVersion");
         assertTrue(src.contains("push(\"repairStation\")"));
     }
 }

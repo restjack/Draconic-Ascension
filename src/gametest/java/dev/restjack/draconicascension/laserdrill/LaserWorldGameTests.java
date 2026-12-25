@@ -44,6 +44,7 @@ public final class LaserWorldGameTests {
         return List.of(
                 new DAGameTests.Test("laser_module_light", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::light),
                 new DAGameTests.Test("laser_module_freeze", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::freeze),
+                new DAGameTests.Test("laser_freeze_flowing_cleared", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::freezeFlowingCleared),
                 new DAGameTests.Test("laser_module_fill", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::fill),
                 new DAGameTests.Test("laser_module_tank_link", DAGameTests.AIR_9x5x9, 100, LaserWorldGameTests::tankLink),
                 new DAGameTests.Test("laser_module_ore_ping", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::orePing),
@@ -94,6 +95,25 @@ public final class LaserWorldGameTests {
         h.assertBlockPresent(Blocks.STONE, new BlockPos(4, 2, 5));
         h.assertBlockPresent(Blocks.PACKED_ICE, new BlockPos(3, 2, 4));
         h.assertValueEqual(LaserDrills.of(p).lastWorld.frozen(), 2, "two frozen");
+        h.succeed();
+    }
+
+    /**
+     * #681: Freeze turns only source blocks solid: flowing water and lava beside the broken block are cleared without
+     * leaving a block, so no packed ice comes from flowing water; the source beside it still turns to packed ice.
+     */
+    static void freezeFlowingCleared(GameTestHelper h) {
+        ItemStack stack = drillWith(0, "drake_laser_freeze");
+        FakePlayer p = player(h, stack);
+        BlockPos flowingWater = new BlockPos(3, 2, 4), flowingLava = new BlockPos(5, 2, 4), source = new BlockPos(4, 2, 5);
+        h.setBlock(flowingWater, Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 3));
+        h.setBlock(flowingLava, Blocks.LAVA.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 2));
+        h.setBlock(source, Blocks.WATER);
+        mineOne(h, p, stack, Blocks.STONE);
+        h.assertBlockPresent(Blocks.AIR, flowingWater);
+        h.assertBlockPresent(Blocks.AIR, flowingLava);
+        h.assertBlockPresent(Blocks.PACKED_ICE, source);
+        h.assertValueEqual(LaserDrills.of(p).lastWorld.frozen(), 3, "one frozen, two cleared");
         h.succeed();
     }
 

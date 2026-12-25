@@ -115,6 +115,16 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Laser Drill: Freeze now turns only lava and water sources solid; flowing lava and water are cleared without leaving
+  a block, so flowing water no longer gives endless packed ice. With the drill in the off hand, the main-hand tool's
+  Fortune or Silk Touch no longer counts (the drill's own modules still do) (#681).
+- Solar Crystal: taking the capacitor out, or swapping it for a smaller one, no longer deletes the stored OP above the
+  smaller buffer. The crystal keeps it and sends it out as usual, and makes no new OP until it is below the new buffer,
+  the same rule as the Fusion Conductor (#680).
+- Config: pressing Reset on the config screen no longer runs the one-time config updates again at the next start
+  (features switched back on, Laser Drill link ranges, Crystal Quarry speeds and Repair Station rules changed again).
+  The `configVersion` marks now default to the current version; a file that a Reset already set to 0 is taken as
+  updated (#673).
 - Rift Tank screen: each player with the screen open now gets their own view. A player who may use the channel
   sees its contents while someone who may not has the same screen open, and that player sees none of them.
 - Rift Tank: Cauldron mode, JEI recipe fill and the Bucket Card now pay the other-dimension OP cost away from the

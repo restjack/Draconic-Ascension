@@ -51,6 +51,7 @@ class RepairRulesMigrationTest {
         assertEquals(0, RepairRulesMigration.version(null));
         assertEquals(0, RepairRulesMigration.version("1"));
         assertEquals(1, RepairRulesMigration.version(1));
+        assertEquals(1, RepairRulesMigration.version(0), "#673: a stored 0 came from the old Reset");
     }
 
     @Test

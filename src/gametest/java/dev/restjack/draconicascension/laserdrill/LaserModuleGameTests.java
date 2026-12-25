@@ -59,6 +59,7 @@ public final class LaserModuleGameTests {
                 new DAGameTests.Test("laser_module_guide_kinds", DAGameTests.AIR_5x4x5, 20, LaserModuleGameTests::guideKinds),
                 new DAGameTests.Test("laser_module_shears", DAGameTests.AIR_9x5x9, 100, LaserModuleGameTests::shears),
                 new DAGameTests.Test("laser_module_shears_off_hand", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::shearsOffHand),
+                new DAGameTests.Test("laser_off_hand_main_tool_ignored", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::offHandMainToolIgnored),
                 new DAGameTests.Test("laser_shears_covers_loot", DAGameTests.AIR_5x4x5, 20, LaserModuleGameTests::shearsCoverLoot),
                 new DAGameTests.Test("laser_module_muffler", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::muffler),
                 new DAGameTests.Test("laser_aim_shears_plants", DAGameTests.AIR_9x5x9, 40, LaserModuleGameTests::aimShearsPlants),
@@ -294,6 +295,33 @@ public final class LaserModuleGameTests {
         h.assertTrue(p.getOffhandItem() == stack, "the drill stays in the off hand");
         mineOne(h, p, stack, Blocks.STONE);
         h.assertTrue(p.getMainHandItem().is(Items.STICK), "stone: nothing swapped");
+        h.succeed();
+    }
+
+    /**
+     * #681: the drill in the off hand: the main hand's Silk Touch pickaxe doesn't count (diamond ore gives a diamond),
+     * takes no wear and comes back; the drill's own Silk Touch module still counts (stone drops stone).
+     */
+    static void offHandMainToolIgnored(GameTestHelper h) {
+        var silkTouch = h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
+        ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+        pick.enchant(silkTouch, 1);
+        ItemStack plain = drillWith(0);
+        FakePlayer p = player(h, pick);
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, plain);
+        mineOne(h, p, plain, Blocks.DIAMOND_ORE);
+        h.assertValueEqual(floorCount(h, p, Items.DIAMOND_ORE.asItem()), 0, "the main hand's Silk Touch counted");
+        h.assertValueEqual(floorCount(h, p, Items.DIAMOND), 1, "a diamond");
+        h.assertTrue(p.getMainHandItem() == pick && pick.getDamageValue() == 0, "the pickaxe is back in the main hand, unworn");
+        h.assertTrue(p.getOffhandItem() == plain, "the drill stays in the off hand");
+
+        ItemStack silk = drillWith(0, "drake_laser_silk");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, silk);
+        mineOne(h, p, silk, Blocks.STONE);
+        h.assertValueEqual(floorCount(h, p, Items.STONE), 1, "the drill's Silk Touch module counts in the off hand");
+        h.assertValueEqual(floorCount(h, p, Items.COBBLESTONE), 0, "no cobblestone");
+        h.assertTrue(p.getMainHandItem().is(Items.STICK), "the stick is back");
         h.succeed();
     }
 

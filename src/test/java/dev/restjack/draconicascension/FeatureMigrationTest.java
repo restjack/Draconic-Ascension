@@ -68,6 +68,7 @@ class FeatureMigrationTest {
         assertEquals(0, FeatureMigration.version("1"));
         assertEquals(1, FeatureMigration.version(1));
         assertEquals(1, FeatureMigration.version(1L));
+        assertEquals(1, FeatureMigration.version(0), "#673: a stored 0 came from the old Reset, after the update ran");
     }
 
     @Test
@@ -79,7 +80,7 @@ class FeatureMigrationTest {
     @Test
     void configKeepsTheVersionKeyAtTheTopLevel() throws IOException {
         String config = Files.readString(Path.of("src/main/java/dev/restjack/draconicascension/Config.java"));
-        assertTrue(config.contains("defineInRange(\"" + FeatureMigration.VERSION_KEY + "\", 0,"),
-                "configVersion must default to 0: NeoForge adds a missing key with its default before DA sees the file, so an old file must read as 0");
+        assertTrue(config.contains("versionMark(") && config.contains("FeatureMigration.VERSION_KEY, FeatureMigration.CURRENT)"),
+                "#673: configVersion is a version mark with the current version as its default (a missing key stays missing, so an old file reads as 0)");
     }
 }

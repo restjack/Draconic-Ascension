@@ -114,5 +114,6 @@ class LaserLinkMigrationTest {
         assertEquals(0, LaserLinkMigration.version(null));
         assertEquals(0, LaserLinkMigration.version("1"));
         assertEquals(1, LaserLinkMigration.version(1L));
+        assertEquals(1, LaserLinkMigration.version(0), "#673: a stored 0 came from the old Reset");
     }
 }

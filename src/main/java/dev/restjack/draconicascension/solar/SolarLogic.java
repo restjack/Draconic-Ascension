@@ -127,6 +127,19 @@ public final class SolarLogic {
         return Math.max(1, u.peak()[tier] * 20L * u.bufferSeconds() * u.capMult()[Math.max(0, Math.min(3, capTier))]);
     }
 
+    /**
+     * #680 (the Fusion Conductor's rule, #647): the storage's capacity for a {@code real} buffer while it holds
+     * {@code stored}. OP above a smaller buffer is kept: the capacity stays at the stored amount until it is spent.
+     */
+    public static long capacity(long real, long stored) {
+        return Math.max(real, stored);
+    }
+
+    /** #680: the OP a tick adds: what the sun gives, up to the room left in the {@code real} buffer (none while over it). */
+    public static long generated(long output, long stored, long real) {
+        return output <= 0 || stored >= real ? 0 : Math.min(output, real - stored);
+    }
+
     /** Corner gems = links: Drake 1 up to Chaotic 4. */
     public static int links(int tier) {
         return Math.max(1, Math.min(4, tier + 1));

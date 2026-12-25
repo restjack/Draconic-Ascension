@@ -31,7 +31,9 @@ public final class QuarryConfig {
     private static final ModConfigSpec.IntValue COST_SILK, COST_SHEARS, COST_LIQUID_VOID, COST_FILTER, COST_RESTORE;
     /** Part 4b: the quarry's own modules' costs, and [crystalQuarry.moduleEffect]. */
     private static final ModConfigSpec.IntValue COST_SPEED, COST_EFFICIENCY, COST_ORE_SCANNER, COST_EXTRA_HEAD, COST_AUTO_SMELT,
-            COST_CLEAN_CUT, COST_MOB_GUARD, COST_LAVA_POWER, COST_RIFT_OUTPUT, SPEED_PERCENT, EFFICIENCY_SLOW, EXTRA_HEAD_PERCENT, VERSION;
+            COST_CLEAN_CUT, COST_MOB_GUARD, COST_LAVA_POWER, COST_RIFT_OUTPUT, SPEED_PERCENT, EFFICIENCY_SLOW, EXTRA_HEAD_PERCENT;
+    /** #572: the section's one-time update mark ({@link QuarrySpeedMigration}); #673: its default is the current version. */
+    private static final ModConfigSpec.ConfigValue<Integer> VERSION;
     private static final ModConfigSpec.LongValue LAVA_OP;
 
     static {
@@ -106,9 +108,9 @@ public final class QuarryConfig {
                 .defineInRange("lavaOP", fx.lavaOP(), 0L, 100_000_000L);
         B.pop();
         QuarryXpConfig.define(B); // #581
-        VERSION = B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
-                "1 (#572): blocksPerSecond still at the old defaults (2 / 4 / 16 / 64 / 128) moved to the new ones (1 / 2 / 6 / 16 / 48) once.")
-                .defineInRange(QuarrySpeedMigration.VERSION_KEY, 0, 0, 1000);
+        B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
+                "1 (#572): blocksPerSecond still at the old defaults (2 / 4 / 16 / 64 / 128) moved to the new ones (1 / 2 / 6 / 16 / 48) once.");
+        VERSION = ConfigBuilders.versionMark(B, QuarrySpeedMigration.VERSION_KEY, QuarrySpeedMigration.CURRENT);
         B.pop();
     }
 

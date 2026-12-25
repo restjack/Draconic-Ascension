@@ -9,6 +9,19 @@ class SolarLogicTest {
     private static final Tuning T = Tuning.DEFAULT;
 
     @Test
+    void overFullBufferKeepsItsOp() {
+        // #680: a smaller buffer keeps the OP above it, the capacity stays at the stored amount
+        assertEquals(1000, capacity(1000, 400));
+        assertEquals(64_000, capacity(1000, 64_000));
+        // no OP made while at or above the real buffer; below it, only up to it
+        assertEquals(0, generated(500, 64_000, 1000));
+        assertEquals(0, generated(500, 1000, 1000));
+        assertEquals(500, generated(500, 100, 1000));
+        assertEquals(100, generated(500, 900, 1000));
+        assertEquals(0, generated(0, 100, 1000));
+    }
+
+    @Test
     void sunCurve() {
         assertEquals(0, sun(0), 1e-9);
         assertEquals(1, sun(6000), 1e-9);

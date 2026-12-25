@@ -726,7 +726,8 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
                     (sound.getVolume() + 1F) / 2F * vol(volume), sound.getPitch() * 0.8F);
         }
         // part 3: the loot sees the drill's Silk Touch or Fortune module, and the XP module takes the block's XP
-        // #416: and shears, with the Shears module on and a shear-able block (a stand-in Shears when held in the off hand)
+        // #416: and shears, with the Shears module on and a shear-able block (a stand-in Shears when held in the off hand);
+        // #681: held in the off hand, a plain stand-in in the main hand, so the main hand's own enchantments don't count
         boolean shear = fitted.shears() && LaserShears.shearable(state);
         ItemStack had = LaserShears.standIn(p, drill, shear);
         LaserModules.Breaking b = new LaserModules.Breaking(p.getMainHandItem(), drill, fitted, pos);

@@ -694,6 +694,19 @@ public final class LaserDrillMath {
         return out;
     }
 
+    /** #681: what Freeze does to one fluid block. */
+    public enum FreezeAction { NONE, SOLID, CLEAR }
+
+    /**
+     * #681 (the owner's pick): Freeze turns only a source block solid (lava to stone, water to packed ice); a flowing
+     * water or lava block is cleared without leaving a block, so one source over a floor can't make endless packed ice.
+     * Plain fluid blocks only ({@code liquidBlock}), of water or lava (the fluid tags); other fluids are left alone.
+     */
+    public static FreezeAction freezeAction(boolean liquidBlock, boolean source, boolean water, boolean lava) {
+        if (!liquidBlock || !(water || lava)) return FreezeAction.NONE;
+        return source ? FreezeAction.SOLID : FreezeAction.CLEAR;
+    }
+
     // ------------------------------------------------------------------ #401: the Creative Laser Drill
 
     /** #401: Speed modules built into the Creative drill: as many as Draconic lets one item take (full speed). */

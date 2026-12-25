@@ -33,7 +33,7 @@ public final class RepairConfig {
     private static final ModConfigSpec.IntValue[] SPEED = new ModConfigSpec.IntValue[TIERS], TICKS = new ModConfigSpec.IntValue[TIERS],
             COST = new ModConfigSpec.IntValue[TIERS];
     /** #602: the section's one-time update marker ({@link RepairRulesMigration}). */
-    public static final ModConfigSpec.IntValue VERSION;
+    public static final ModConfigSpec.ConfigValue<Integer> VERSION;
     private static final ModConfigSpec.LongValue[] BUFFER = new ModConfigSpec.LongValue[TIERS], INPUT = new ModConfigSpec.LongValue[TIERS];
 
     static {
@@ -72,9 +72,9 @@ public final class RepairConfig {
             INPUT[t] = B.comment("Most OP per tick it takes in.").defineInRange("inputPerTick", d.input()[t], 1L, Long.MAX_VALUE / 4);
             B.pop();
         }
-        VERSION = B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
-                        "1 (#602): tierRules still exactly at the old default (no Drake tier) moved to the new default once.")
-                .defineInRange(RepairRulesMigration.VERSION_KEY, 0, 0, 1000);
+        B.comment("Draconic Ascension's own record of the one-time updates this section has had. Leave it as it is.",
+                        "1 (#602): tierRules still exactly at the old default (no Drake tier) moved to the new default once.");
+        VERSION = ConfigBuilders.versionMark(B, RepairRulesMigration.VERSION_KEY, RepairRulesMigration.CURRENT); // #673
         B.pop();
     }
 

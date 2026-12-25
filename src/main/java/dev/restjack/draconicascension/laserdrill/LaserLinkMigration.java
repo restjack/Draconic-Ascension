@@ -21,8 +21,8 @@ import java.util.Map;
  *   <li>#641: a tier whose {@code linkVaultAnywhere} is off keeps its old default distance too (the owner meant "a Rift
  *   Vault only within that many blocks"), in its own dimension.</li>
  * </ul>
- * Draconic's old default 0 still moves to ANY_WITH_FEE, the owner's decision. A new file has the version's default 0
- * too, so a file whose ranges are all at the new default (0) is left as it is (an old file with every tier set to 0 by
+ * Draconic's old default 0 still moves to ANY_WITH_FEE, the owner's decision. A new file has no version key either
+ * (#673), so a file whose ranges are all at the new default (0) is left as it is (an old file with every tier set to 0 by
  * hand reads the same and is taken as new). No Minecraft, NeoForge or night-config
  * types, so unit tests can run it on maps.
  */
@@ -65,7 +65,7 @@ public final class LaserLinkMigration {
         if (version >= CURRENT) return new Result(version, List.of(), List.of(), List.of());
         List<String> changed = new ArrayList<>(), dims = new ArrayList<>(), kept = new ArrayList<>();
         int[] old = LaserDrillMath.Extras.OLD_LINK_RANGE, now = LaserDrillMath.Extras.LINK_RANGE;
-        // a new file (NeoForge writes the version's default 0 into it too) has every range at the new default: nothing to keep
+        // a new file (no version key either, #673) has every range at the new default: nothing to keep
         boolean fresh = true;
         for (int t = 0; t < now.length && t < LaserDrillMath.TIER_NAMES.length; t++)
             if (!(ranges.get(LaserDrillMath.TIER_NAMES[t]) instanceof Number n) || n.doubleValue() != now[t]) fresh = false;
@@ -97,9 +97,13 @@ public final class LaserLinkMigration {
         return new Result(CURRENT, List.copyOf(changed), List.copyOf(dims), List.copyOf(kept));
     }
 
-    /** The stored version: 0 when the key is missing or not a number. */
+    /**
+     * The stored version: 0 when the key is missing or not a number. #673: a stored number counts as at least 1. DA
+     * writes 1 the moment it updates a file, so a 0 in a file only comes from the config screen's Reset before #673 (the
+     * mark's default was 0 then) and the update already ran there.
+     */
     public static int version(Object stored) {
-        return stored instanceof Number n ? n.intValue() : 0;
+        return stored instanceof Number n ? Math.max(1, n.intValue()) : 0;
     }
 
     /** The log line after an update that changed something. */
