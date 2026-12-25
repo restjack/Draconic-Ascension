@@ -143,7 +143,15 @@ final class WeaveThreadOps {
      * #189: the block sits in a chunk an active Ward Crystal guards for someone who is not the player, their team or an
      * FTB ally (the Rift Magnet's rule, #14 / #135): no thread reaches into it.
      */
+    /**
+     * GameTests only: while above 0, {@link #foreignWard} answers false. All GameTests run at once side by side, and an
+     * unowned running Ward Crystal in another test (a creative one) protects its chunks from every player, which made the
+     * built-in link tests refuse their link at random. Set and cleared around one call on the server thread.
+     */
+    static int ignoreWardsForTest;
+
     static boolean foreignWard(ServerLevel level, BlockPos at, ServerPlayer p) {
+        if (ignoreWardsForTest > 0) return false;
         for (dev.restjack.draconicascension.ward.WardCrystalTile w : dev.restjack.draconicascension.ward.WardIndex.at(level, at.getX() >> 4, at.getZ() >> 4))
             if (w.active() && !TeamAccess.who(w.owner(), p).friend()) return true;
         return false;
