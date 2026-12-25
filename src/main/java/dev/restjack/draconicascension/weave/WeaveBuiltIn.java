@@ -43,6 +43,14 @@ public interface WeaveBuiltIn {
     /** A redstone port that comes from the Weave ({@link WeaveSides#OUT}): the power on its colour now (0 when off or not linked). */
     default void weavePower(int port, int power) {}
 
+    /**
+     * #683: true when the block saves what its Relay gave it and keeps it while the Relay is not loaded (an unloading
+     * Relay then gives it no 0; the Relay gives it again when it loads, and a broken Relay or an unlink still ends it).
+     */
+    default boolean weaveKeepsPower() {
+        return false;
+    }
+
     /** An item port: the block's own store for it (In: the Weave takes from it, Out: the Weave puts into it), or null. */
     default @Nullable ResourceHandler<ItemResource> weaveItems(int port) {
         return null;

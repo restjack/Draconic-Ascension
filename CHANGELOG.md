@@ -115,6 +115,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Crystal Quarry: a quarry paused by the Weave (its Pause port) now stays paused when the Relay's chunk unloads or the
+  server restarts. The pause is saved with the controller and lasts until the Relay gives it no signal, is broken or
+  unlinks the quarry; with the Weave built-in switch off it no longer counts (#683).
 - Laser Drill: Freeze now turns only lava and water sources solid; flowing lava and water are cleared without leaving
   a block, so flowing water no longer gives endless packed ice. With the drill in the off hand, the main-hand tool's
   Fortune or Silk Touch no longer counts (the drill's own modules still do) (#681).
