@@ -6797,6 +6797,7 @@
   "tooltip.draconicascension.bucket_card.keys": "Use it on fluid to pick it up, sneak-use it on a block to pour, sneak-use it in the air for the next fluid.",
   "msg.draconicascension.bucket_card.gone": "That tank channel no longer exists",
   "msg.draconicascension.bucket_card.linked": "Bucket Card linked to %s",
+  "msg.draconicascension.bucket_card.moved": "The linked tank is not there any more: sneak-use the card on a tank to link it again",
   "msg.draconicascension.bucket_card.no_fluid": "Less than a bucket in that slot",
   "msg.draconicascension.bucket_card.no_pickup": "Nothing to pick up there, or the channel is full",
   "msg.draconicascension.bucket_card.no_place": "The fluid cannot be poured there",

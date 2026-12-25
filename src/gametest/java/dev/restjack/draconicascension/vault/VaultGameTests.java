@@ -80,6 +80,7 @@ public final class VaultGameTests {
                 new DAGameTests.Test("vault_void_always", air, 1200, VaultGameTests::voidAlways),
                 new DAGameTests.Test("vault_void_when_full", air, 1200, VaultGameTests::voidWhenFull),
                 new DAGameTests.Test("vault_kit_upgrade_moves_items", air, 100, VaultGameTests::kitUpgrade),
+                new DAGameTests.Test("vault_kit_upgrade_rechecks_room", air, 100, VaultGameTests::kitUpgradeRechecks), // #675
                 new DAGameTests.Test("vault_push_pull_power", air, 400, VaultGameTests::pushPull),
                 // #178: a Draconic wireless crystal fills the Cable port
                 new DAGameTests.Test("vault_crystal_fills_cable_port", air, 600, VaultGameTests::crystalFillsCablePort),
@@ -896,6 +897,35 @@ public final class VaultGameTests {
         VaultData.Channel left = VaultNetwork.index(s).channel(drake);
         h.assertTrue(left == null || VaultNetwork.storage(s, drake).totalItems() == 0, "items left on the Drake channel");
         h.assertTrue(p.getMainHandItem().isEmpty(), "the kit was used");
+        h.succeed();
+    }
+
+    /**
+     * #675: the Wyvern channel of the same colours fills up while the upgrade question is open. Yes then refuses before
+     * anything changes: the block stays Drake, the kit stays in hand, the cobble stays on the Drake channel.
+     */
+    static void kitUpgradeRechecks(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        MinecraftServer s = server(h);
+        BlockPos vaultPos = new BlockPos(2, 1, 2);
+        VaultTile t = placeFresh(h, p, vaultPos);
+        VaultKey drakeKey = t.key(), wyvernKey = drakeKey.withTier(VaultLogic.WYVERN);
+        UUID drake = t.channelId();
+        VaultStorage low = storage(h, drake);
+        ItemResource cobble = ItemResource.of(Items.COBBLESTONE), dirt = ItemResource.of(Items.DIRT);
+        h.assertValueEqual(insert(low, cobble, 300), 300, "cobble put in");
+        VaultData.Channel lowCh = VaultNetwork.index(s).channel(drake);
+        h.assertTrue(VaultNetwork.upgradeRefusal(s, lowCh, wyvernKey) == null, "the move fits before the Wyvern channel fills");
+        // meanwhile: the Wyvern channel fills with dirt
+        VaultStorage high = storage(h, VaultNetwork.obtain(s, wyvernKey).id);
+        h.assertTrue(insert(high, dirt, 1_000_000) > 0, "dirt put in the Wyvern channel");
+        h.assertTrue(VaultNetwork.upgradeRefusal(s, lowCh, wyvernKey) != null, "the move no longer fits");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RiftVaults.KITS.get(VaultLogic.WYVERN).get(), 1));
+        VaultNetwork.finishUpgrade(p, t, lowCh, wyvernKey, true, InteractionHand.MAIN_HAND, 1);
+        h.assertBlockPresent(RiftVaults.BLOCKS.get(VaultLogic.DRAKE).get(), vaultPos);
+        h.assertValueEqual(h.getBlockEntity(vaultPos, VaultTile.class).channelId(), drake, "the vault stays on the Drake channel");
+        h.assertValueEqual(p.getMainHandItem().getCount(), 1, "the kit was not used");
+        h.assertValueEqual(count(contents(low), cobble), 300L, "the cobble stays");
         h.succeed();
     }
 

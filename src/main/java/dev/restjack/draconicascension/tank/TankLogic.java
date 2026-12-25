@@ -164,6 +164,40 @@ public final class TankLogic {
         return Math.max(0, xp + ((long) after - now));
     }
 
+    // ------------------------------------------------------------------ Sort (#675)
+
+    /**
+     * #675: a slot number after a Sort moved the slots ({@code to[old] = new}, from {@code TankStore.sort}).
+     * {@code oneBased}: the number counts from 1 and 0 means "none" (Show, comparator target); otherwise it counts from 0
+     * (the picked slot, the Bucket Card's slot). A number past the slots stays as it is.
+     */
+    public static int movedSlot(int n, int[] to, boolean oneBased) {
+        int i = oneBased ? n - 1 : n;
+        if (i < 0 || i >= to.length) return n;
+        return oneBased ? to[i] + 1 : to[i];
+    }
+
+    /**
+     * #675: the Bucket Card's slot, following the fluid it was set to ({@code isIt}; null for a card set before #675):
+     * the saved slot while it still shows that fluid, else the first slot that does (a Sort moved it), else the saved slot.
+     */
+    public static <F> int cardSlot(TankStore<F> store, int slot, @Nullable java.util.function.Predicate<F> isIt) {
+        if (isIt == null) return slot;
+        if (slot >= 0 && slot < store.size() && store.slot(slot).raw == null && store.slot(slot).shown() != null && isIt.test(store.slot(slot).shown())) return slot;
+        for (int i = 0; i < store.size(); i++) {
+            var s = store.slot(i);
+            if (s.raw == null && s.shown() != null && isIt.test(s.shown())) return i;
+        }
+        return slot;
+    }
+
+    /** #675: the level history rows moved with their slots after a Sort; rows past the moved slots stay. */
+    public static byte[][] movedRows(byte[][] rows, int[] to) {
+        byte[][] out = rows.clone();
+        for (int i = 0; i < to.length && i < rows.length; i++) if (to[i] < rows.length) out[to[i]] = rows[i];
+        return out;
+    }
+
     // ------------------------------------------------------------------ history (#17)
 
     /** The level graph keeps one sample a minute for the last hour. */

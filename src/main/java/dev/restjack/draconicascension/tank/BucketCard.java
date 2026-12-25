@@ -4,6 +4,7 @@ import dev.restjack.draconicascension.ui.Feedback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -114,8 +115,11 @@ public class BucketCard extends Item {
         int n = access.channel().store.size();
         int next = Math.floorMod(t.getIntOr("slot", 0) + 1, Math.max(1, n));
         t.putInt("slot", next);
-        stack.set(Tanks.CARD_DATA.get(), CustomData.of(t));
         var s = access.channel().store.slot(next);
+        // #675: the card remembers the slot's fluid, so it follows it when Sort moves the slots
+        if (s.raw == null && s.shown() != null) t.putString("f", BuiltInRegistries.FLUID.getKey(s.shown().getFluid()).toString());
+        else t.remove("f");
+        stack.set(Tanks.CARD_DATA.get(), CustomData.of(t));
         Component what = s.shown() == null ? Component.translatable("screen.draconicascension.rift_tank.empty") : s.shown().getFluidType().getDescription();
         Feedback.bar(sp, Feedback.Kind.ROW, "msg.draconicascension.bucket_card.slot", next + 1, what);
     }
@@ -136,8 +140,15 @@ public class BucketCard extends Item {
         }
         TankTile.CardAccess access = access(sp, stack);
         if (access == null) return;
-        int slot = data(stack).getIntOr("slot", 0);
+        CompoundTag t = data(stack);
         var store = access.channel().store;
+        int saved = t.getIntOr("slot", 0);
+        String f = t.getStringOr("f", "");
+        int slot = TankLogic.cardSlot(store, saved, f.isEmpty() ? null : r -> BuiltInRegistries.FLUID.getKey(r.getFluid()).toString().equals(f));
+        if (slot != saved) {
+            t.putInt("slot", slot);
+            stack.set(Tanks.CARD_DATA.get(), CustomData.of(t));
+        }
         if (slot >= store.size() || store.slot(slot).amount < 1000) {
             Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.no_fluid");
             return;
@@ -172,13 +183,25 @@ public class BucketCard extends Item {
         }
         boolean anywhere = sp.level().getGameTime() - ch.rangeSeen < 100;
         BlockPos pos = BlockPos.of(t.getLongOr("pos", 0L));
-        boolean near = sp.level().dimension().identifier().toString().equals(t.getStringOr("dim", ""))
+        String dim = t.getStringOr("dim", "");
+        // #675: "near" counts only while the linked tank is still on the channel (not moved away or re-coloured)
+        boolean there = linkedTankThere(ch, dim, pos);
+        boolean near = there && sp.level().dimension().identifier().toString().equals(dim)
                 && sp.distanceToSqr(pos.getCenter()) <= (double) RANGE * RANGE;
+        if (!anywhere && !there) {
+            Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.moved");
+            return null;
+        }
         if (!anywhere && !near) {
             Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.too_far", RANGE);
             return null;
         }
         return new TankTile.CardAccess(ch, TankTile.channelHandler(ch, (ServerLevel) sp.level()));
+    }
+
+    /** #675: is the tank the card was linked to still on {@code ch} at its saved place? */
+    static boolean linkedTankThere(TankChannels.Channel ch, String dim, BlockPos pos) {
+        return ch.members.contains(dim + "|" + pos.getX() + "|" + pos.getY() + "|" + pos.getZ());
     }
 
     @Override

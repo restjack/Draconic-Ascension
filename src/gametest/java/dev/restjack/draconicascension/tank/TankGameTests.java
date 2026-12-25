@@ -2,6 +2,11 @@ package dev.restjack.draconicascension.tank;
 
 import dev.restjack.draconicascension.DAGameTests;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.DyeColor;
@@ -31,7 +36,9 @@ public final class TankGameTests {
                 new DAGameTests.Test("rift_tank_cauldron_mode", DAGameTests.AIR_9x5x9, 200, TankGameTests::cauldron),
                 new DAGameTests.Test("rift_tank_side_fluid", DAGameTests.AIR_9x5x9, 100, TankGameTests::sideFluid),
                 new DAGameTests.Test("rift_tank_shared_power", DAGameTests.AIR_9x5x9, 100, TankGameTests::sharedPower),
-                new DAGameTests.Test("rift_tank_idle_no_save", DAGameTests.AIR_9x5x9, 100, TankGameTests::idleNoSave));
+                new DAGameTests.Test("rift_tank_idle_no_save", DAGameTests.AIR_9x5x9, 100, TankGameTests::idleNoSave),
+                new DAGameTests.Test("rift_tank_frozen_slot_thaws", DAGameTests.AIR_9x5x9, 100, TankGameTests::frozenThaws), // #675
+                new DAGameTests.Test("rift_tank_sort_moves_settings", DAGameTests.AIR_9x5x9, 100, TankGameTests::sortMovesSettings)); // #675
     }
 
     static TankTile place(GameTestHelper h, int tier, BlockPos at) {
@@ -194,5 +201,82 @@ public final class TankGameTests {
         c.sample();
         h.assertTrue(d.isDirty(), "a new slot's history did not save");
         h.succeed();
+    }
+
+    /** A copy of a saved fluid with its id swapped for one no mod has, as if its mod were missing. */
+    static Tag missing(Tag f) {
+        if (f instanceof StringTag) return StringTag.valueOf("da_missing_mod:goo");
+        CompoundTag c = ((CompoundTag) f).copy();
+        for (String k : c.keySet()) if (c.get(k) instanceof StringTag st && st.value().contains(":")) c.putString(k, "da_missing_mod:goo");
+        return c;
+    }
+
+    /**
+     * #675: a slot frozen while its fluid's mod was missing is read again on the next load: water saved as frozen comes
+     * back as water. A slot whose fluid still does not parse stays frozen and is written back as it was.
+     */
+    static void frozenThaws(GameTestHelper h) {
+        HolderLookup.Provider reg = h.getLevel().registryAccess();
+        TankChannels d = new TankChannels();
+        TankChannels.Channel c = d.channel("test675_thaw", 0, TankLogic.DEFAULT);
+        c.members.add("minecraft:overworld|0|64|0");
+        c.store.fill(0, FluidResource.of(Fluids.WATER), 1000, false);
+        c.store.fill(1, FluidResource.of(Fluids.LAVA), 500, false);
+        CompoundTag root = d.save(reg);
+        ListTag slots = ((CompoundTag) root.getList("channels").orElseThrow().get(0)).getList("slots").orElseThrow();
+        CompoundTag water = slots.getCompoundOrEmpty(0).copy(), lava = slots.getCompoundOrEmpty(1).copy();
+        h.assertTrue(water.contains("f"), "water was saved");
+        lava.put("f", missing(lava.get("f")));
+        // as saved after a start without the fluid's mod: the slot inside "raw"
+        CompoundTag frozenWater = new CompoundTag();
+        frozenWater.put("raw", water);
+        CompoundTag frozenGoo = new CompoundTag();
+        frozenGoo.put("raw", lava.copy());
+        slots.set(0, frozenWater);
+        slots.set(1, frozenGoo);
+        TankChannels back = TankChannels.load(root, reg);
+        TankStore.Slot<FluidResource> s0 = back.find("test675_thaw").store.slot(0), s1 = back.find("test675_thaw").store.slot(1);
+        h.assertTrue(s0.raw == null, "the water slot is still frozen");
+        h.assertTrue(FluidResource.of(Fluids.WATER).equals(s0.fluid) && s0.amount == 1000, "the water came back: " + s0.fluid + " " + s0.amount);
+        h.assertTrue(s1.raw != null, "a fluid whose mod is still missing thawed");
+        CompoundTag again = (CompoundTag) back.save(reg).getList("channels").orElseThrow().getCompoundOrEmpty(0).getList("slots").orElseThrow().get(1);
+        h.assertTrue(lava.equals(again.get("raw")), "the frozen slot was not written back as it was: " + again);
+        h.succeed();
+    }
+
+    /**
+     * #675: Sort moves the per-slot settings with their fluid: tank A shows the lava slot, tank B's comparator reads it;
+     * after Sort puts the lava first, both name slot 1 again.
+     */
+    static void sortMovesSettings(GameTestHelper h) {
+        TankTile a = place(h, 0, new BlockPos(1, 1, 1)), b = place(h, 0, new BlockPos(5, 1, 5));
+        a.keyForTest(DyeColor.BROWN.getId(), DyeColor.PINK.getId(), DyeColor.GRAY.getId());
+        b.keyForTest(DyeColor.BROWN.getId(), DyeColor.PINK.getId(), DyeColor.GRAY.getId());
+        var p = TankAccessGameTests.player(h, "da-sort");
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    TankChannels.Channel ch = a.channel();
+                    h.assertTrue(ch == b.channel(), "the tanks are not on one channel");
+                    ch.store.fill(0, FluidResource.of(Fluids.WATER), 1000, false);
+                    ch.store.fill(1, FluidResource.of(Fluids.LAVA), 3000, false);
+                    com.google.gson.JsonObject show = new com.google.gson.JsonObject();
+                    show.addProperty("a", "show");
+                    a.act(p, show);
+                    a.act(p, show);
+                    com.google.gson.JsonObject cmp = new com.google.gson.JsonObject();
+                    cmp.addProperty("a", "cmp");
+                    b.act(p, cmp);
+                    b.act(p, cmp);
+                    h.assertValueEqual(a.settings().getIntOr("show", -1), 2, "A shows slot 2");
+                    h.assertValueEqual(b.settings().getIntOr("cmp", -1), 2, "B reads slot 2");
+                    com.google.gson.JsonObject sort = new com.google.gson.JsonObject();
+                    sort.addProperty("a", "sort");
+                    a.act(p, sort);
+                    h.assertTrue(FluidResource.of(Fluids.LAVA).equals(ch.store.slot(0).fluid), "Sort did not put the lava first");
+                    h.assertValueEqual(a.settings().getIntOr("show", -1), 1, "A's shown slot followed the lava");
+                    h.assertValueEqual(b.settings().getIntOr("cmp", -1), 1, "B's comparator followed the lava");
+                })
+                .thenSucceed();
     }
 }

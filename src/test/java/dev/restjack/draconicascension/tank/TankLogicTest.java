@@ -214,4 +214,33 @@ class TankLogicTest {
         assertEquals(80, TankLogic.xpAfter(50, 50, 80));
         assertEquals(0, TankLogic.xpAfter(10, 10, 0));
     }
+
+    @Test
+    void sortMovesSlotNumbers() {
+        int[] to = {2, 0, 1}; // slot 0 went to 2, 1 to 0, 2 to 1
+        assertEquals(0, TankLogic.movedSlot(0, to, true), "0 = none stays");
+        assertEquals(3, TankLogic.movedSlot(1, to, true));
+        assertEquals(1, TankLogic.movedSlot(2, to, true));
+        assertEquals(9, TankLogic.movedSlot(9, to, true), "past the slots stays");
+        assertEquals(2, TankLogic.movedSlot(0, to, false));
+        assertEquals(1, TankLogic.movedSlot(2, to, false));
+        assertEquals(3, TankLogic.movedSlot(3, to, false), "the XP row (one past the slots) stays");
+        byte[] r0 = {0}, r1 = {1}, r2 = {2};
+        byte[][] moved = TankLogic.movedRows(new byte[][]{r0, r1, r2}, to);
+        assertSame(r1, moved[0]);
+        assertSame(r2, moved[1]);
+        assertSame(r0, moved[2]);
+    }
+
+    @Test
+    void bucketCardFollowsItsFluid() {
+        TankStore<String> s = new TankStore<>(3, 1000);
+        s.fill(0, "water", 100, false);
+        s.fill(1, "lava", 900, false);
+        assertEquals(1, TankLogic.cardSlot(s, 1, "lava"::equals), "still there");
+        s.sort();
+        assertEquals(0, TankLogic.cardSlot(s, 1, "lava"::equals), "Sort moved the lava to slot 0");
+        assertEquals(1, TankLogic.cardSlot(s, 1, null), "a card set before the fix keeps its number");
+        assertEquals(2, TankLogic.cardSlot(s, 2, "milk"::equals), "a fluid not in the tank keeps the number");
+    }
 }

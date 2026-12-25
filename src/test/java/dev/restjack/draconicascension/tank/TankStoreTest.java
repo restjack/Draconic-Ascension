@@ -130,4 +130,32 @@ class TankStoreTest {
         s.toggleLock(0);
         assertFalse(s.matches(snap), "a lock changed");
     }
+
+    @Test
+    void sortWithAFrozenSlotIsATrueSort() {
+        // #675: 64 slots with one frozen slot used to throw "Comparison method violates its general contract" in about
+        // a third of random runs
+        java.util.Random r = new java.util.Random(675);
+        for (int run = 0; run < 2000; run++) {
+            int n = 32 + r.nextInt(33);
+            TankStore<String> s = new TankStore<>(n, 1000);
+            for (int i = 0; i < n; i++) {
+                int k = r.nextInt(4);
+                if (k > 0) s.fill(i, "f" + i, r.nextInt(1000) + 1, false);
+                if (k == 1 && r.nextBoolean()) s.toggleLock(i);
+            }
+            int frozen = r.nextInt(n);
+            s.slot(frozen).raw = "data";
+            TankStore.Slot<String> was = s.slot(frozen);
+            java.util.List<TankStore.Slot<String>> before = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) before.add(s.slot(i));
+            int[] to = assertDoesNotThrow(s::sort);
+            assertSame(was, s.slot(n - 1), "the frozen slot goes last");
+            for (int i = 0; i < n; i++) assertSame(before.get(i), s.slot(to[i]), "to[] says where each slot went");
+            for (int i = 1; i < n - 1; i++) {
+                long a = s.slot(i - 1).empty() ? -1 : s.slot(i - 1).amount, b = s.slot(i).empty() ? -1 : s.slot(i).amount;
+                assertTrue(a >= b, "fullest first");
+            }
+        }
+    }
 }

@@ -1258,6 +1258,36 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         }
     }
 
+    /** #675: the tanks on {@code ch} whose chunk is loaded (this one included). */
+    private java.util.List<TankTile> loadedOn(TankChannels.Channel ch) {
+        java.util.List<TankTile> out = new java.util.ArrayList<>();
+        out.add(this);
+        if (!(level instanceof ServerLevel sl)) return out;
+        for (String m : ch.members) {
+            String[] p = m.split("\\|");
+            if (p.length != 4) continue;
+            Identifier dim = Identifier.tryParse(p[0]);
+            if (dim == null) continue;
+            ServerLevel l = sl.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dim));
+            if (l == null) continue;
+            try {
+                BlockPos at = new BlockPos(Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]));
+                if (l.isLoaded(at) && l.getBlockEntity(at) instanceof TankTile t && t != this && t.channel() == ch) out.add(t);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return out;
+    }
+
+    /** #675: after a Sort, Show, the comparator target and the picked slot name the same fluid as before. */
+    void slotsMoved(TankChannels.Channel ch, int[] to) {
+        show = TankLogic.movedSlot(show, to, true);
+        cmpTarget = TankLogic.movedSlot(cmpTarget, to, true);
+        pick = TankLogic.movedSlot(pick, to, false);
+        setChanged();
+        updateLook(ch);
+    }
+
     private void channelAct(ServerPlayer p, String a, int i, int d, boolean back, TankChannels.Channel ch) {
         switch (a) {
             case "lock" -> {
@@ -1267,7 +1297,11 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                 if (i < 0 || i >= ch.store.size()) return;
                 ch.store.setOverflow(i, TankLogic.cycle(ch.store.slot(i).overflow, TankLogic.OVERFLOWS, back));
             }
-            case "sort" -> ch.store.sort();
+            case "sort" -> {
+                int[] to = ch.sort();
+                // #675: the per-slot settings of every loaded tank on the channel follow their fluid
+                for (TankTile t : loadedOn(ch)) t.slotsMoved(ch, to);
+            }
             case "spill" -> {
                 if (i < 0 || i > 2) return;
                 if (ch.spill == null) ch.spill = colours.clone();

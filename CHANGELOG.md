@@ -115,6 +115,11 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Rift Tank and Vault fixes (#675): a fluid frozen while its mod was missing comes back once the mod is back; a
+  Vault Upgrade Kit checks again that the items fit before it replaces the vault and uses the kit; Sort no longer
+  throws an error on tanks with 32 or more slots and a frozen slot (frozen slots now go last); after Sort, each
+  tank's shown slot, comparator slot and picked slot, the level graph and the Bucket Card follow their fluid; the
+  Bucket Card only counts as near its tank while that tank is still there on the channel.
 - Rift Tank: Take on a liquid XP channel holding more than about 2.1 billion points (only possible with a much raised
   server setting) takes only the points asked for; the rest used to be lost (#674).
 - Ward Crystal: what stood in a chunk before a Ward Crystal warded it keeps working for its owner. A Crystal Quarry job,
