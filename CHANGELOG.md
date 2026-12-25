@@ -115,6 +115,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Laser Drill: Freeze now turns only lava and water sources solid; flowing lava and water are cleared without leaving
+  a block, so flowing water no longer gives endless packed ice. With the drill in the off hand, the main-hand tool's
+  Fortune or Silk Touch no longer counts (the drill's own modules still do) (#681).
 - Solar Crystal: taking the capacitor out, or swapping it for a smaller one, no longer deletes the stored OP above the
   smaller buffer. The crystal keeps it and sends it out as usual, and makes no new OP until it is below the new buffer,
   the same rule as the Fusion Conductor (#680).

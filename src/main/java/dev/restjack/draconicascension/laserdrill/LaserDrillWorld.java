@@ -39,7 +39,7 @@ import java.util.function.ToIntFunction;
  *       to a block that just broke, are pulled into the channel ({@link LaserDrillTank}).</li>
  *   <li><b>Freeze</b>: what the tank didn't take turns solid: lava to stone, water to packed ice (plain ice would melt
  *       by the Light Placer's torches). Frozen blocks in the area are mined like any other; the ones beside it seal the
- *       walls.</li>
+ *       walls. #681: only source blocks freeze; flowing water and lava are cleared without leaving a block.</li>
  *   <li><b>Liquid Void</b> (#417): what the tank and Freeze left of the lava and water inside the dig area is cleared to
  *       air ({@link #voidLiquid}); fluid beside the area is left alone. The order is {@link LaserDrillMath#liquidSteps}.</li>
  *   <li><b>Fill Holes</b> (Tunnel mode): air and fluid in the ring of blocks around the layer being dug (walls, roof,
@@ -139,13 +139,22 @@ public final class LaserDrillWorld {
         return state.getBlock() instanceof LiquidBlock;
     }
 
-    /** Freeze: lava to stone, water to packed ice; other fluids are left alone. */
+    /**
+     * Freeze: a lava source to stone, a water source to packed ice; #681: flowing water or lava is cleared to air, as
+     * Liquid Void clears it ({@link #voidLiquid}), and leaves no block. Other fluids are left alone.
+     */
     static boolean freeze(ServerLevel level, ServerPlayer p, BlockPos pos, BlockState state) {
-        if (!isFluid(state)) return false;
-        BlockState to;
-        if (state.getFluidState().is(FluidTags.LAVA)) to = Blocks.STONE.defaultBlockState();
-        else if (state.getFluidState().is(FluidTags.WATER)) to = Blocks.PACKED_ICE.defaultBlockState();
-        else return false;
+        boolean lava = state.getFluidState().is(FluidTags.LAVA);
+        switch (LaserDrillMath.freezeAction(isFluid(state), state.getFluidState().isSource(), state.getFluidState().is(FluidTags.WATER), lava)) {
+            case NONE -> {
+                return false;
+            }
+            case CLEAR -> {
+                return voidLiquid(level, p, pos, state);
+            }
+            default -> {}
+        }
+        BlockState to = (lava ? Blocks.STONE : Blocks.PACKED_ICE).defaultBlockState();
         if (!clear(level, pos, to)) return false; // never around a player or mob in the fluid
         return place(level, p, pos, to);
     }

@@ -57,15 +57,16 @@ public final class LaserShears {
     }
 
     /**
-     * Off hand: the loot reads the main hand's item, which is not the drill. When {@code shear} (module on, shear-able
-     * block) and the drill is not in the main hand, a plain Shears goes there for that one break (the drill's Silk Touch
-     * and Fortune still count, on it); {@link #restore} puts the item back. Returns what was in the main hand, or null
-     * when nothing was swapped.
+     * Off hand: the loot reads the main hand's item, which is not the drill. When the drill is not in the main hand, a
+     * plain stand-in goes there for that one break; {@link #restore} puts the item back. With {@code shear} (module on,
+     * shear-able block) a plain Shears, else (#681) a plain drill of the same kind, so the main hand's own Fortune or
+     * Silk Touch never counts (and it takes no wear either way); the drill's Silk Touch and Fortune modules count on the
+     * stand-in ({@link LaserModules}). Returns what was in the main hand, or null when nothing was swapped.
      */
     static ItemStack standIn(Player p, ItemStack drill, boolean shear) {
-        if (!shear || p.getMainHandItem() == drill) return null;
+        if (p.getMainHandItem() == drill) return null;
         ItemStack had = p.getMainHandItem();
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(shear ? Items.SHEARS : drill.getItem()));
         return had;
     }
 

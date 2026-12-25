@@ -14,6 +14,17 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class LaserLiquidVoidTest {
     @Test
+    void freezeOnlySolidifiesSources() {
+        // #681: a source freezes; flowing water or lava is cleared without leaving a block; other fluids are left alone
+        assertEquals(LaserDrillMath.FreezeAction.SOLID, LaserDrillMath.freezeAction(true, true, true, false));
+        assertEquals(LaserDrillMath.FreezeAction.SOLID, LaserDrillMath.freezeAction(true, true, false, true));
+        assertEquals(LaserDrillMath.FreezeAction.CLEAR, LaserDrillMath.freezeAction(true, false, true, false));
+        assertEquals(LaserDrillMath.FreezeAction.CLEAR, LaserDrillMath.freezeAction(true, false, false, true));
+        assertEquals(LaserDrillMath.FreezeAction.NONE, LaserDrillMath.freezeAction(true, true, false, false), "a modded fluid");
+        assertEquals(LaserDrillMath.FreezeAction.NONE, LaserDrillMath.freezeAction(false, true, true, false), "a waterlogged block");
+    }
+
+    @Test
     void tankThenFreezeThenVoid() {
         assertEquals(List.of(LiquidStep.TANK, LiquidStep.FREEZE, LiquidStep.VOID), LaserDrillMath.liquidSteps(true, true, true, true),
                 "all three: the tank first, Freeze wins over Void");
