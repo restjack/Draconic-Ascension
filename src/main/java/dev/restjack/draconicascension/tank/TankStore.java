@@ -174,14 +174,28 @@ public final class TankStore<F> {
         if (i >= 0 && i < slots.size()) slots.get(i).overflow = Math.floorMod(mode, TankLogic.OVERFLOWS);
     }
 
-    /** Fullest first, then kept slots, then empty ones (the Sort action); amounts and locks travel with their slot. */
-    public void sort() {
-        slots.sort((a, b) -> {
-            if (a.raw != null || b.raw != null) return 0;
+    /**
+     * Fullest first, then kept slots, then empty ones (the Sort action); amounts and locks travel with their slot.
+     * Frozen slots (#675) go last in their old order, so the order is a true sort for any slot count. Returns where
+     * each slot went: {@code to[old] = new}, for settings that name a slot by its number.
+     */
+    public int[] sort() {
+        Integer[] order = new Integer[slots.size()];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        java.util.Arrays.sort(order, (x, y) -> {
+            Slot<F> a = slots.get(x), b = slots.get(y);
+            if (a.raw != null || b.raw != null) return Boolean.compare(a.raw != null, b.raw != null);
             int c = Long.compare(b.empty() ? -1 : b.amount, a.empty() ? -1 : a.amount);
             if (c != 0) return c;
             return Boolean.compare(b.lock != null, a.lock != null);
         });
+        List<Slot<F>> was = new ArrayList<>(slots);
+        int[] to = new int[order.length];
+        for (int i = 0; i < order.length; i++) {
+            slots.set(i, was.get(order[i]));
+            to[order[i]] = i;
+        }
+        return to;
     }
 
     // ------------------------------------------------------------------ snapshots (transactions)

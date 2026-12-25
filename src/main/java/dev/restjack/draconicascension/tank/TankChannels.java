@@ -114,6 +114,14 @@ public final class TankChannels extends SavedData {
             if (resized || dirty) changed();
         }
 
+        /** #675: Sort ({@code TankStore.sort}): the level history rows move with their slots. */
+        public int[] sort() {
+            int[] to = store.sort();
+            history = TankLogic.movedRows(TankLogic.historyRows(history, store.size()), to);
+            changed();
+            return to;
+        }
+
         /** Pipe transactions: the slots and XP as they were, put back on a rollback. */
         public final class Journal extends SnapshotJournal<Object[]> {
             public void touch(net.neoforged.neoforge.transfer.transaction.TransactionContext tx) {
@@ -205,7 +213,10 @@ public final class TankChannels extends SavedData {
 
     private static void readSlot(TankStore.Slot<FluidResource> s, CompoundTag t, RegistryOps<Tag> ops) {
         if (t.contains("raw")) {
-            s.raw = t.get("raw").copy();
+            // #675: a slot frozen while its fluid's mod was missing is read again; it stays frozen only while the fluid
+            // still does not parse (the inner tag is the slot as it was saved before the freeze)
+            if (t.get("raw") instanceof CompoundTag inner && !inner.contains("raw")) readSlot(s, inner, ops);
+            else s.raw = t.get("raw").copy();
             return;
         }
         Tag f = t.get("f");

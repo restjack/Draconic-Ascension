@@ -232,6 +232,8 @@ public final class LaserDrills {
         long lastFail = Long.MIN_VALUE;
         /** Part 2: the last mining bar and the last low-energy warning (game time). */
         long lastBar = Long.MIN_VALUE, lastLow = Long.MIN_VALUE;
+        /** #679: the blocks left shown on the last bar, and how often it was counted (tests). */
+        int left, leftCounts;
         /** Part 3: the last note (a usable block in the way, a full or far linked chest). */
         long lastNote = Long.MIN_VALUE;
         /** #608: when each Rift Link fallback reason was last said (game time), and the last one said (tests). */

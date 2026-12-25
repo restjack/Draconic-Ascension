@@ -115,6 +115,16 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Laser Drill Tunnel mode: the "blocks left" count is worked out only when the bar is shown (twice a second, not
+  every tick), and tunnel layers in chunks that are not loaded are no longer read, so a long tunnel does not load
+  chunks (#679).
+- Rift Tank and Vault fixes (#675): a fluid frozen while its mod was missing comes back once the mod is back; a
+  Vault Upgrade Kit checks again that the items fit before it replaces the vault and uses the kit; Sort no longer
+  throws an error on tanks with 32 or more slots and a frozen slot (frozen slots now go last); after Sort, each
+  tank's shown slot, comparator slot and picked slot, the level graph and the Bucket Card follow their fluid; the
+  Bucket Card only counts as near its tank while that tank is still there on the channel.
+- Rift Tank: Take on a liquid XP channel holding more than about 2.1 billion points (only possible with a much raised
+  server setting) takes only the points asked for; the rest used to be lost (#674).
 - Field Crystal, Crystal Network Monitor and gadget screens (Compact Energy Core, Rift Magnet, Sensor, Weave,
   Pedestal): an action the screen does not know gets no answer, a change from a player who may not edit the block is
   answered only as often as a screen refresh, and changes are handled at most 20 a second per player and block.

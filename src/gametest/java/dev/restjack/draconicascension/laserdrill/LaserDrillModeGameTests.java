@@ -36,6 +36,8 @@ public final class LaserDrillModeGameTests {
                 new DAGameTests.Test("laser_drill_ore_only", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::oreOnly),
                 new DAGameTests.Test("laser_drill_vein", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::vein),
                 new DAGameTests.Test("laser_drill_tunnel", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::tunnel),
+                new DAGameTests.Test("laser_drill_tunnel_left_when_due", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::tunnelLeftWhenDue), // #679
+                new DAGameTests.Test("laser_drill_tunnel_unloaded_chunk", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::tunnelUnloaded), // #679
                 new DAGameTests.Test("laser_drill_floor_off", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::floorOff),
                 new DAGameTests.Test("laser_drill_settings", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::settings),
                 new DAGameTests.Test("laser_drill_low_warning", DAGameTests.AIR_9x5x9, 40, LaserDrillModeGameTests::lowWarning),
@@ -169,6 +171,52 @@ public final class LaserDrillModeGameTests {
         h.assertValueEqual(broken, 7, "the whole line");
         for (int z = 2; z <= 8; z++) h.assertBlockPresent(Blocks.AIR, new BlockPos(4, 2, z));
         h.assertBlockPresent(Blocks.STONE, new BlockPos(5, 2, 3));
+        h.succeed();
+    }
+
+    /**
+     * #679: Tunnel counts the blocks left only when the bar is due: many drill ticks in one game tick count once, and the
+     * number shown is kept (7 stone in the line).
+     */
+    static void tunnelLeftWhenDue(GameTestHelper h) {
+        ItemStack stack = drill(0, LaserDrillMath.capacity(u(), 0), false);
+        set(stack, LaserDrillMath.K_MODE, LaserDrillMath.TUNNEL);
+        set(stack, LaserDrillMath.K_LENGTH, 8);
+        FakePlayer p = player(h, stack);
+        for (int z = 2; z <= 8; z++) h.setBlock(new BlockPos(4, 2, z), Blocks.STONE);
+        p.snapTo(p.getX(), p.getY(), p.getZ(), 0F, 0F);
+        int ticks = LaserDrillMath.breakTicks(u(), 0, 1.5F, 0);
+        for (int i = 0; i < ticks - 1; i++) LaserDrillItem.drillTick(p, stack);
+        LaserDrills.State s = LaserDrills.of(p);
+        h.assertValueEqual(s.leftCounts, 1, "times the blocks left were counted in one game tick");
+        h.assertValueEqual(s.left, 7, "blocks left on the bar");
+        h.succeed();
+    }
+
+    /**
+     * #679: a tunnel layer in a chunk that is not loaded is skipped when counting, and asking does not load the chunk;
+     * in the test's own (loaded) area the count is as before.
+     */
+    static void tunnelUnloaded(GameTestHelper h) {
+        var level = h.getLevel();
+        LaserDrills.State s = new LaserDrills.State();
+        BlockPos far = new BlockPos(29_000_000 - 64, 64, 29_000_000 - 64);
+        h.assertFalse(level.hasChunk(far.getX() >> 4, far.getZ() >> 4), "the far chunk is already loaded");
+        s.tunnelStart = far;
+        s.tunnelFace = net.minecraft.core.Direction.NORTH;
+        s.tunnelRadius = 1;
+        s.tunnelLength = 16;
+        h.assertValueEqual(LaserDrillItem.Aim.tunnelLeft(level, s, 0, (q, b) -> true), 0, "blocks counted in an unloaded chunk");
+        h.assertFalse(level.hasChunk(far.getX() >> 4, far.getZ() >> 4), "counting loaded the chunk");
+
+        for (int z = 2; z <= 6; z++) h.setBlock(new BlockPos(4, 2, z), Blocks.STONE);
+        s.tunnelStart = h.absolutePos(new BlockPos(4, 2, 2));
+        s.tunnelFace = net.minecraft.core.Direction.NORTH;
+        s.tunnelRadius = 0;
+        s.tunnelLength = 5;
+        // a north face: the tunnel goes south (+z), along the line of stone
+        h.assertValueEqual(LaserDrillItem.Aim.tunnelLeft(level, s, 0, (q, b) -> b.is(Blocks.STONE)), 5, "the stone in a loaded tunnel");
+        h.assertValueEqual(LaserDrillItem.Aim.tunnelLeft(level, s, 2, (q, b) -> b.is(Blocks.STONE)), 3, "from layer 2 on");
         h.succeed();
     }
 

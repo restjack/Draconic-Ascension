@@ -725,6 +725,12 @@ public final class VaultNetwork {
                                       net.minecraft.world.InteractionHand hand, int kits) {
         Component msg;
         if (kit) {
+            // #675: the channels may have changed while the question was open; refuse before the block and kit go
+            Component why = upgradeRefusal(p.level().getServer(), low, to);
+            if (why != null) {
+                Feedback.bar(p, Feedback.line(Feedback.Kind.FAIL, why));
+                return;
+            }
             if (!VaultKitItem.upgrade(p, tile, hand, kits)) return;
             msg = null;
         } else msg = Component.translatable("vault.draconicascension.msg.fusion_done", RiftVaults.tierName(to.tier()));
