@@ -49,6 +49,7 @@ public final class QuarryGameTests {
                 new DAGameTests.Test("quarry_chunk_cap", box, 40, QuarryGameTests::chunkCap),
                 new DAGameTests.Test("quarry_chunk_loading", box, 300, QuarryGameTests::chunkLoading),
                 new DAGameTests.Test("quarry_waits_at_ward", box, 300, QuarryGameTests::waitsAtWard),
+                new DAGameTests.Test("quarry_ward_after_job", box, 300, QuarryGameTests::wardAfterJob),
                 new DAGameTests.Test("quarry_world_border", box, 20, QuarryGameTests::worldBorder),
                 new DAGameTests.Test("quarry_steps_over", box, 200, QuarryGameTests::stepsOver),
                 new DAGameTests.Test("quarry_item_keeps_job", box, 100, QuarryGameTests::itemKeepsJob),
@@ -414,6 +415,43 @@ public final class QuarryGameTests {
                 })
                 .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "the ward gone: it mines"))
                 .thenExecute(() -> h.assertValueEqual(t.mined.get(), 4L, "four mined"))
+                .thenSucceed();
+    }
+
+    /**
+     * The job was set first: a stranger's Creative Ward Crystal put in F afterwards does not stop it (what stood there
+     * before the ward keeps working for its owner). It mines all four, and a stop and start keeps the job's time.
+     */
+    static void wardAfterJob(GameTestHelper h) {
+        floor(h);
+        Site s = site(h);
+        for (int i = 0; i < 4; i++) h.setBlock(s.inF(i, 1, 6), Blocks.DIRT);
+        BlockPos ward = s.inF(8, 1, 8);
+        QuarryTile t = build(h, s, QuarryMath.CREATIVE, true);
+        t.owner.placed(player(h));
+        t.testTuning = fast(200);
+        h.setBlock(s.backCasing().above(), Blocks.CHEST);
+        laneToF(h, t, s, 1);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    ok(h, t.start(null), "Start");
+                    ok(h, t.stop(null), "Stop at once (nothing mined yet)");
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.setBlock(ward, dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get());
+                    CompoundTag wt = new CompoundTag();
+                    wt.putString("wc_owner", UUID.randomUUID().toString());
+                    h.getBlockEntity(ward, dev.restjack.draconicascension.ward.WardCrystalTile.class).readExtraNBT(wt);
+                })
+                .thenWaitUntil(() -> h.assertTrue(h.getBlockEntity(ward, dev.restjack.draconicascension.ward.WardCrystalTile.class).active(), "the ward is on"))
+                .thenExecute(() -> ok(h, t.start(null), "Start again (resumed)"))
+                .thenWaitUntil(() -> h.assertValueEqual(t.stateNow(), QuarryMath.State.FINISHED, "a ward painted after the job: it mines"))
+                .thenExecute(() -> {
+                    h.assertValueEqual(t.mined.get(), 4L, "four mined");
+                    h.setBlock(ward, Blocks.AIR);
+                })
                 .thenSucceed();
     }
 

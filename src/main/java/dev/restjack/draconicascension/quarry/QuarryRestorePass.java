@@ -370,7 +370,7 @@ final class QuarryRestorePass {
             tile.chunkZ.set(part.cz());
         }
         if (!sl.hasChunk(part.cx(), part.cz())) return State.LOADING;
-        if (QuarryWorld.chunkGuarded(sl, new BlockPos(part.cx() << 4, 0, part.cz() << 4), tile.owner.get())) return State.PROTECTED;
+        if (QuarryWorld.chunkGuarded(sl, new BlockPos(part.cx() << 4, 0, part.cz() << 4), tile.owner.get(), tile.jobSince())) return State.PROTECTED;
         int minY = sl.getMinY(), maxTop = Integer.MIN_VALUE;
         for (int x = part.x0(); x <= part.x1(); x++)
             for (int z = part.z0(); z <= part.z1(); z++) maxTop = Math.max(maxTop, QuarryRestore.y(cols[QuarryRestore.index(x, z)], minY));
