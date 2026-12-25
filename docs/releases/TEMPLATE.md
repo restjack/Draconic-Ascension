@@ -51,7 +51,7 @@ with a clear message (#455); newer builds of the same line load.
 |---|---|
 | Minecraft | `26.1.2` |
 | NeoForge | `26.1.2.126` (up to below 26.2) |
-| Draconic Evolution (fork) | `3.1.4-unofficial-1.49` |
+| Draconic Evolution (fork) | `3.1.4-unofficial-1.50` |
 | Brandon's Core | `3.2.1+26.1.2-port.7` |
 | CodeChicken Lib | `4.7.0+26.1.2-port.3` |
 
