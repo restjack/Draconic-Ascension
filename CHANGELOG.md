@@ -95,6 +95,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Changed
 
+- The Monitor's Stats page and the screen's Low card say how far back the lowest fill goes while the core has less
+  than a day of history (Low 45 min, Low 5 h); it starts over when the core's chunk unloads or the server restarts
+  (#656).
 - Ward Crystal: the food store now keeps the food you put in and gives back exactly those items when the crystal is
   broken (it used to turn everything into cooked beef and dried kelp). It holds up to 54 stacks within its food points,
   takes only whole items that fit (an item too big for the room left is refused, not eaten for less), and feeds

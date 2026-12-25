@@ -253,4 +253,13 @@ class CoreMonitorLogicTest {
         assertFalse(CoreMonitorLogic.riftClear(low, CoreMonitorLogic.Channel.NONE, 20, 0, false, false), "not seen: nothing known");
         assertTrue(CoreMonitorLogic.riftClear(CoreMonitorLogic.RiftAlarm.OFFLINE, ch(0, 100, 0, 2, 2, true), 20, 0, true, false));
     }
+
+    @Test
+    void lowCardSaysHowFarBackUnderADay() {
+        // #656: the minute samples start over on a chunk unload or restart, so "Low 24 h" would claim a full day
+        assertFalse(CoreMonitorLogic.partialDay(0), "none yet: the card shows -");
+        assertTrue(CoreMonitorLogic.partialDay(1));
+        assertTrue(CoreMonitorLogic.partialDay(1439));
+        assertFalse(CoreMonitorLogic.partialDay(1440), "a full day: Low 24 h");
+    }
 }

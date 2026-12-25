@@ -184,6 +184,14 @@ class ScreenTextFitTest {
         assertEquals(List.of(), bad);
     }
 
+    /** #656: the Monitor Stats Low card's label under a day of samples, at its longest ("Low 59 min"). */
+    @Test
+    void lowSinceLabelFitsTheStatsCard() {
+        String text = LANG.get("screen.draconicascension.core_monitor.stats.low.since").getAsString().replace("%s", NumberFormat.durationShort(59 * 60));
+        int w = Math.max(FontWidths.pixel(text), FontWidths.smooth(text));
+        assertTrue(w <= 57, "\"" + text + "\" is " + w + " px, room 57");
+    }
+
     /** #210: the Charging page's column heads fit over their columns (state 60, names 180 with a two-digit count, P/B 18, priority 16). */
     @Test
     void chargingPageColumnHeadsFit() {

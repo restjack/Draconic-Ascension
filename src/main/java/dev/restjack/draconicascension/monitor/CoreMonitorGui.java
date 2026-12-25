@@ -1017,7 +1017,9 @@ public class CoreMonitorGui extends MonitorGuiBase {
 
         // cards
         boolean none = tile.statMinutes == 0;
-        String[] labels = {tr("stats.avg").getString(), tr("stats.peak_in").getString(), tr("stats.peak_out").getString(), tr("stats.low").getString()};
+        String low = CoreMonitorLogic.partialDay(tile.statMinutes) // #656: under a day of samples, say how far back
+                ? tr("stats.low.since", NumberFormat.durationShort(tile.statMinutes * 60L)).getString() : tr("stats.low").getString();
+        String[] labels = {tr("stats.avg").getString(), tr("stats.peak_in").getString(), tr("stats.peak_out").getString(), low};
         String[] values = {none ? "-" : signed(tile.statAvg) + "/t", none ? "-" : "+" + NumberFormat.shortNum(tile.toUnit(tile.statPeakIn)) + "/t",
                 none ? "-" : "-" + NumberFormat.shortNum(tile.toUnit(tile.statPeakOut)) + "/t",
                 tile.statLow < 0 ? "-" : String.format(Locale.ROOT, "%.1f%%", tile.statLow)};
