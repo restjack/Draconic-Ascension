@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -139,20 +140,25 @@ public final class LaserDrillTank {
         return state.getBlock() instanceof LiquidBlock && f.isSource() && (f.is(FluidTags.WATER) || f.is(FluidTags.LAVA));
     }
 
+    /** How a pull went: the source went in, the channel had no room, or the block may not be taken. */
+    public enum Pull { PULLED, FULL, REFUSED }
+
     /**
      * Pulls the source at {@code pos} into the channel: a bucket's worth (1,000 mB), only when the channel takes all of
-     * it. Returns false when it isn't a source, the player may not change that block, or the channel is full.
+     * it. As the player breaking it: not in spawn protection, and the block-break event (claims and other mods) may
+     * cancel it, as Liquid Void does; then the source stays and nothing goes in.
      */
-    public static boolean pull(ServerLevel level, ServerPlayer p, Access a, BlockPos pos, BlockState state) {
-        if (!a.ok() || !pullable(state) || !level.mayInteract(p, pos)) return false;
+    public static Pull pull(ServerLevel level, ServerPlayer p, Access a, BlockPos pos, BlockState state) {
+        if (!a.ok() || !pullable(state) || !level.mayInteract(p, pos)) return Pull.REFUSED;
         FluidResource r = FluidResource.of(state.getFluidState().getType());
         try (Transaction tx = Transaction.openRoot()) {
-            if (a.handler().insert(r, BUCKET, tx) < BUCKET) return false; // not committed: nothing went in
-            if (!level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3)) return false;
+            if (a.handler().insert(r, BUCKET, tx) < BUCKET) return Pull.FULL; // not committed: nothing went in
+            if (CommonHooks.fireBlockBreak(level, p.gameMode.getGameModeForPlayer(), p, pos, state).isCanceled()) return Pull.REFUSED;
+            if (!level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3)) return Pull.REFUSED;
             tx.commit();
         }
         a.channel().changed();
-        return true;
+        return Pull.PULLED;
     }
 
     /** Puts up to {@code points} XP into the channel's XP store; returns how many went in (the rest is the player's). */

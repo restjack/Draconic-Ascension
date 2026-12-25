@@ -7,6 +7,8 @@ import dev.restjack.draconicascension.tank.Tanks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -49,7 +51,9 @@ public final class LaserWorldGameTests {
                 new DAGameTests.Test("laser_liquid_void_lava", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidLava),
                 new DAGameTests.Test("laser_liquid_void_freeze_wins", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidFreezeWins),
                 new DAGameTests.Test("laser_liquid_void_tank_first", DAGameTests.AIR_9x5x9, 100, LaserWorldGameTests::liquidVoidTankFirst),
-                new DAGameTests.Test("laser_liquid_void_claim", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidClaim));
+                new DAGameTests.Test("laser_liquid_void_claim", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::liquidVoidClaim),
+                new DAGameTests.Test("laser_tank_link_claim", DAGameTests.AIR_9x5x9, 100, LaserWorldGameTests::tankLinkClaim),
+                new DAGameTests.Test("laser_freeze_fill_entity", DAGameTests.AIR_9x5x9, 40, LaserWorldGameTests::freezeFillEntity));
     }
 
     /** Light Placer: a torch on a dark spot, none within 6 blocks of it, none in the light, none without torches. */
@@ -306,6 +310,75 @@ public final class LaserWorldGameTests {
         }
         LaserDrillItem.drillTick(p, stack);
         h.assertBlockPresent(Blocks.AIR, side);
+        h.succeed();
+    }
+
+    /**
+     * Tank Link in a claim (any mod cancelling the break event, for this test's player only): the water source stays
+     * and the channel gets nothing; outside the claim the same source is pulled.
+     */
+    static void tankLinkClaim(GameTestHelper h) {
+        BlockPos tankAt = new BlockPos(7, 1, 7);
+        h.setBlock(tankAt, Tanks.block(0));
+        TankTile tank = h.getBlockEntity(tankAt, TankTile.class);
+        // a key of its own: channels are shared by key across every test
+        tank.keyForTest(DyeColor.WHITE.getId(), DyeColor.GRAY.getId(), DyeColor.PURPLE.getId());
+        h.startSequence().thenIdle(2).thenExecute(() -> {
+            ItemStack stack = areaDrill("drake_laser_tank_link");
+            FakePlayer p = player(h, stack);
+            h.assertTrue(LaserDrillTank.use(p, stack, h.absolutePos(tankAt)), "linked");
+            TankChannels.Channel ch = tank.channel();
+            BlockPos source = new BlockPos(3, 2, 4);
+            h.setBlock(source, Blocks.WATER);
+            h.setBlock(new BlockPos(4, 2, 4), Blocks.OBSIDIAN);
+            aim(h, p, new BlockPos(4, 2, 4));
+            LaserDrillGameTests.claimed(p.getUUID(), true);
+            try {
+                LaserDrillItem.drillTick(p, stack);
+                h.assertBlockPresent(Blocks.WATER, source);
+                h.assertValueEqual(LaserDrills.of(p).lastWorld.pulled(), 0, "nothing pulled in the claim");
+                h.assertValueEqual(ch.store.drain(FluidResource.of(Fluids.WATER), Long.MAX_VALUE, true), 0L, "the channel got nothing");
+            } finally {
+                LaserDrillGameTests.claimed(p.getUUID(), false);
+            }
+            LaserDrillItem.drillTick(p, stack);
+            h.assertBlockPresent(Blocks.AIR, source);
+            h.assertValueEqual(ch.store.drain(FluidResource.of(Fluids.WATER), Long.MAX_VALUE, true), 1000L, "outside the claim: a bucket");
+            h.assertTrue(LaserDrillTank.use(p, stack, h.absolutePos(tankAt)), "unlinked");
+        }).thenSucceed();
+    }
+
+    /**
+     * Freeze and Fill Holes never put a block where an armor stand is: the water it stands in stays water, the gap it
+     * stands in stays open (no cobblestone used); a free spot beside it is frozen and filled as usual.
+     */
+    static void freezeFillEntity(GameTestHelper h) {
+        ItemStack stack = drillWith(0, "drake_laser_freeze", "drake_laser_fill");
+        FakePlayer p = player(h, stack);
+        p.getInventory().add(new ItemStack(Items.COBBLESTONE, 1));
+        BlockPos wet = new BlockPos(3, 2, 6), dry = new BlockPos(5, 2, 6), gap = new BlockPos(3, 2, 7), open = new BlockPos(5, 2, 7);
+        h.setBlock(wet, Blocks.WATER);
+        h.setBlock(dry, Blocks.WATER);
+        ArmorStand stand = h.spawn(EntityType.ARMOR_STAND, new BlockPos(3, 2, 6));
+        ArmorStand other = h.spawn(EntityType.ARMOR_STAND, new BlockPos(3, 2, 7));
+        int filled;
+        boolean frozenWet, frozenDry;
+        try {
+            frozenWet = LaserDrillWorld.freeze(h.getLevel(), p, h.absolutePos(wet), h.getBlockState(wet));
+            frozenDry = LaserDrillWorld.freeze(h.getLevel(), p, h.absolutePos(dry), h.getBlockState(dry));
+            filled = LaserDrillWorld.fill(h.getLevel(), p, LaserDrills.of(p), 1, List.of(h.absolutePos(gap), h.absolutePos(open)), false);
+        } finally {
+            stand.discard();
+            other.discard();
+        }
+        h.assertTrue(!frozenWet, "not frozen around the stand");
+        h.assertBlockPresent(Blocks.WATER, wet);
+        h.assertTrue(frozenDry, "the free water froze");
+        h.assertBlockPresent(Blocks.PACKED_ICE, dry);
+        h.assertValueEqual(filled, 1, "one filled");
+        h.assertBlockPresent(Blocks.AIR, gap);
+        h.assertTrue(!h.getBlockState(open).isAir(), "the free gap is filled");
+        h.assertValueEqual(p.getInventory().countItem(Items.COBBLESTONE), 0, "the one cobblestone used there");
         h.succeed();
     }
 

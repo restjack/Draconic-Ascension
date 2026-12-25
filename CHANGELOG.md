@@ -198,6 +198,12 @@ moved here from the README (#475) as they were written there, without the Added 
   its pylons can be flipped (#652). On a Monitor watching a reactor, the computer's `getEta()` now gives -1 (#653).
   Panels of a big screen no longer search the whole screen every second (#655).
 - Fusion Conductor: Jade shows the speed line once while crafting, and none with no capacitor (#654).
+- Laser Drill Undo puts a block back from an item only as that item places it: grown plants such as nether wart come
+  back as new plants, and a resin clump, glow lichen or sculk vein takes one item per face it covers.
+- Laser Drill Tank Link checks build rights before it takes a water or lava source: where breaking blocks is not
+  allowed (claims and other protection mods), the source stays and nothing goes into the channel.
+- Laser Drill Undo, Freeze and Fill Holes check for players and mobs first: a spot someone stands in is left open (Undo
+  gives its item back and counts it as changed), as when placing a block by hand.
 
 ## [1.12.0] - 2026-12-22
 

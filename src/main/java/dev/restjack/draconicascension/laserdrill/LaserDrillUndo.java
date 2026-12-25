@@ -15,9 +15,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -40,7 +42,8 @@ import java.util.Map;
  *   <li>Only the player's own digs (the history is theirs, on the server), with a drill in the hand the packet names,
  *       in the dig's dimension, within {@link LaserUndo#REACH} blocks of its middle, at most once every
  *       {@link LaserUndo#COOLDOWN} ticks.</li>
- *   <li>A spot someone changed since the dig keeps their change ({@link LaserUndo#spotFree}); so does a spot not loaded.</li>
+ *   <li>A spot someone changed since the dig keeps their change ({@link LaserUndo#spotFree}); so does a spot not loaded,
+ *       and one a player, mob or armor stand is in ({@link LaserDrillWorld#clear}; its item is given back).</li>
  *   <li>Each block needs its own item ({@link LaserUndo#fromItem}), else its stand-in ({@link LaserUndo#standIn}: stone
  *       takes cobblestone, grass dirt); ores need the ore item. Items come from the inventory first, then the drill's
  *       Restore store (#479: where Keep fill put the dug dirt and stone), then the linked chest or Rift Vault (Rift
@@ -296,7 +299,10 @@ public final class LaserDrillUndo {
         for (Spot sp : all) {
             boolean viaStand = stand.contains(sp);
             BlockState put = viaStand ? sp.stand() : sp.own();
-            if (LaserDrillWorld.place(level, p, sp.pos(), put)) restored++;
+            if (!LaserDrillWorld.clear(level, sp.pos(), put)) { // a player, mob or armor stand in the spot: left as it is
+                changed++;
+                if (!free) pool.giveBack(viaStand ? sp.standItem() : sp.ownItem(), viaStand ? 1 : sp.count());
+            } else if (LaserDrillWorld.place(level, p, sp.pos(), put)) restored++;
             else {
                 blocked++;
                 if (!free) pool.giveBack(viaStand ? sp.standItem() : sp.ownItem(), viaStand ? 1 : sp.count());
@@ -316,19 +322,34 @@ public final class LaserDrillUndo {
         return s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || s.hasProperty(BlockStateProperties.BED_PART);
     }
 
-    /** Items one block takes ({@link LaserUndo#itemsFor}): a double slab two, candles and the like their count. */
+    /**
+     * Items one block takes ({@link LaserUndo#itemsFor}): a double slab two, candles and the like their count, and a
+     * block on several faces (resin clump, glow lichen, sculk vein) one item per face, as placing it by hand costs.
+     */
     static int count(BlockState s) {
         boolean dbl = s.hasProperty(BlockStateProperties.SLAB_TYPE) && s.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.DOUBLE;
         int n = 0;
         for (IntegerProperty prop : new IntegerProperty[]{BlockStateProperties.CANDLES, BlockStateProperties.PICKLES, BlockStateProperties.EGGS,
                 BlockStateProperties.LAYERS, BlockStateProperties.FLOWER_AMOUNT, BlockStateProperties.SEGMENT_AMOUNT})
             if (s.hasProperty(prop)) n = s.getValue(prop);
+        if (s.getBlock() instanceof MultifaceBlock) n = MultifaceBlock.availableFaces(s).size();
         return LaserUndo.itemsFor(dbl, n);
     }
 
-    /** The state put back from an item: as it was, but never waterlogged (an item makes no water). */
+    /**
+     * The state put back from an item: the state the item places. As it was, but never waterlogged (an item makes no
+     * water), and growth (age, stage, hatch) back at the block's start: nether wart from an item is a new plant.
+     */
     static BlockState plain(BlockState s) {
-        return s.hasProperty(BlockStateProperties.WATERLOGGED) ? s.setValue(BlockStateProperties.WATERLOGGED, false) : s;
+        if (s.hasProperty(BlockStateProperties.WATERLOGGED)) s = s.setValue(BlockStateProperties.WATERLOGGED, false);
+        BlockState start = s.getBlock().defaultBlockState();
+        for (Property<?> prop : s.getProperties())
+            if (LaserUndo.growth(prop.getName())) s = reset(s, prop, start);
+        return s;
+    }
+
+    private static <T extends Comparable<T>> BlockState reset(BlockState s, Property<T> prop, BlockState start) {
+        return start.hasProperty(prop) ? s.setValue(prop, start.getValue(prop)) : s;
     }
 
     private static Component name(Item item) {
