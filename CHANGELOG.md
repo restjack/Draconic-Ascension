@@ -95,6 +95,10 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Changed
 
+- Crystal Companion: a working Farmer or Collector still checks its chest once a second, but no longer posts a
+  right-click event on it each time (other mods could see that as a click every second). The once-a-second check now
+  uses the protection rules directly: spawn protection, another team's claim and a Ward Crystal that was there first.
+  Linking a chest with a hoe or hopper still asks claim mods as before (#686).
 - Needs Draconic Evolution `3.1.4-unofficial-1.50` (was 1.49). On an unlimited core fed by creative sources, the Monitor's
   1 h and 24 h graphs, "Avg 1 h" and the peak cards no longer show a big negative flow for a filling core (#651).
 - The Monitor's Stats page and the screen's Low card say how far back the lowest fill goes while the core has less
@@ -115,6 +119,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Crystal Quarry: a quarry paused by the Weave (its Pause port) now stays paused when the Relay's chunk unloads or the
+  server restarts. The pause is saved with the controller and lasts until the Relay gives it no signal, is broken or
+  unlinks the quarry; with the Weave built-in switch off it no longer counts (#683).
 - Laser Drill: Freeze now turns only lava and water sources solid; flowing lava and water are cleared without leaving
   a block, so flowing water no longer gives endless packed ice. With the drill in the off hand, the main-hand tool's
   Fortune or Silk Touch no longer counts (the drill's own modules still do) (#681).
@@ -174,6 +181,10 @@ moved here from the README (#475) as they were written there, without the Added 
   player's ward painted over them later; a ward that was there first still keeps new ones out. Each warded chunk now
   remembers when it was painted (chunks of crystals from older saves count as warded from the start, so nothing
   changes for them).
+- Chrono Crystal: a placed Chrono Crystal now follows the same rule. It keeps speeding up blocks in a chunk that
+  another player's Ward Crystal warded after the Chrono Crystal was placed; a ward that was there first still keeps it
+  out. The crystal remembers when it was placed (one picked up and placed again counts from then; one from an older
+  save counts from its first look after loading). The Chrono Burst Module still stops at any other player's ward.
 - Laser Drill config update: a Rift Link range a server owner had set by hand (any number of 0 or more, which used to
   mean "this dimension only") now keeps that tier in its own dimension, and a tier with `linkVaultAnywhere = false`
   keeps its old Rift Vault distance (Drake 64 stays 64) (#640, #641).

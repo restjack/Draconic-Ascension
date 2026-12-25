@@ -69,7 +69,7 @@ import static dev.restjack.draconicascension.chrono.ChronoLogic.*;
  * <p>
  * Once a second (and when any crystal changes) it looks again at what is in its cube: block entities with a ticker,
  * and blocks that take random ticks. It leaves out its own kind, the blocked list and tag, blocks in a chunk guarded
- * by someone else's Ward Crystal or FTB claim, unloaded and non-ticking chunks, and blocks a stronger crystal already
+ * by someone else's Ward Crystal (one that warded it before this crystal was placed) or FTB claim, unloaded and non-ticking chunks, and blocks a stronger crystal already
  * speeds up (no stacking, {@link ChronoLogic#beats}; only a crystal that runs, so has the power, claims: {@link #claims}). Saved: OP, the On switch, radius, mode, redstone mode and owner.
  */
 public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider, IInteractTile, dev.restjack.draconicascension.team.Owned {
@@ -672,7 +672,31 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
      * or an ally, or another team's FTB Chunks claim. An unowned crystal counts as a stranger everywhere a ward stands.
      */
     private boolean chunkGuarded(ServerLevel sl, LevelChunk chunk) {
-        return guarded(sl, chunk.getPos().x(), chunk.getPos().z(), worldPosition.getY(), owner.get());
+        return guarded(sl, chunk.getPos().x(), chunk.getPos().z(), worldPosition.getY(), owner.get(), placedSince());
+    }
+
+    /**
+     * When the crystal was placed here (game time; -1: not known yet, set on the next look): a stranger's Ward Crystal
+     * that warded a chunk after that does not keep it out of that chunk ({@link #guarded(ServerLevel, int, int, int, UUID, long)}).
+     * Saved on the block, not in the item: a crystal placed again counts from then. One from an older save counts from
+     * its first look after loading.
+     */
+    private long placedSince = -1;
+
+    /** Placed by a player or a machine: counts as placed now. */
+    void placedNow() {
+        if (level != null) {
+            placedSince = level.getGameTime();
+            setChanged();
+        }
+    }
+
+    private long placedSince() {
+        if (placedSince < 0 && level != null) {
+            placedSince = level.getGameTime();
+            setChanged();
+        }
+        return placedSince < 0 ? Long.MAX_VALUE : placedSince;
     }
 
     /**
@@ -681,9 +705,18 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
      * Chrono burst asks it for the wearer.
      */
     public static boolean guarded(ServerLevel sl, int cx, int cz, int y, @Nullable UUID o) {
+        return guarded(sl, cx, cz, y, o, Long.MAX_VALUE);
+    }
+
+    /**
+     * {@link #guarded(ServerLevel, int, int, int, UUID)} for a placed crystal set up at game time {@code from}: a
+     * stranger's Ward Crystal counts only where it warded the chunk first ({@link WardCrystalTile#guardsSince}); a claim
+     * always counts. {@link Long#MAX_VALUE}: every ward counts (the burst a player carries).
+     */
+    public static boolean guarded(ServerLevel sl, int cx, int cz, int y, @Nullable UUID o, long from) {
         if (o != null && PedestalTravel.blocked(sl, new BlockPos(cx << 4, y, cz << 4), o, true, false)) return true;
         for (WardCrystalTile w : WardIndex.at(sl, cx, cz)) {
-            if (!w.active()) continue;
+            if (!w.active() || !w.guardsSince(cx, cz, from)) continue;
             if (o == null || !TeamAccess.who(sl.getServer(), w.owner(), o).friend()) return true;
         }
         return false;
@@ -986,6 +1019,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);
         tag.putLong("chrono_e", opStorage.getOPStored());
+        if (placedSince >= 0) tag.putLong("chrono_since", placedSince);
         // #559: the rows' ticks and speeds (machines by position, growth by block id)
         if (!tickedMachines.isEmpty()) tag.putLongArray("chrono_tk", tickedMachines.stream().mapToLong(Long::longValue).toArray());
         if (!machineSpeed.isEmpty()) {
@@ -1017,6 +1051,7 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
         long e = Math.max(0, tag.getLongOr("chrono_e", 0L));
+        placedSince = tag.getLongOr("chrono_since", -1L);
         opStorage.setCapacity(Math.max(ChronoLogic.buffer(tuning(), tier), e));
         opStorage.modifyEnergyStored(e - opStorage.getOPStored());
         tickedMachines.clear();
@@ -1065,6 +1100,11 @@ public class ChronoTile extends TileBCore implements IRSSwitchable, MenuProvider
     }
 
     /** GameTests: look at the cube again now. */
+    /** GameTests: the crystal counts as placed at game time {@code t}. */
+    public void placedSinceForTest(long t) {
+        placedSince = t;
+    }
+
     public void scanForTest() {
         if (level instanceof ServerLevel sl) scan(sl);
     }

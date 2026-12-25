@@ -164,7 +164,7 @@ public final class CompanionWork {
         CompanionRules.WorkStatus base = c.workPlace(level);
         if (base != CompanionRules.WorkStatus.WORKING) return base;
         if (chest(level) == null) return CompanionRules.WorkStatus.CHEST_MISSING;
-        if (chestBlocked(level, c.chest().pos(), c.ownerId(), c.ownerName(), c.chestSince())) return CompanionRules.WorkStatus.CHEST_PROTECTED; // #619
+        if (chestGuarded(level, c.chest().pos(), c.ownerId(), c.ownerName(), c.chestSince())) return CompanionRules.WorkStatus.CHEST_PROTECTED; // #619, #686: no click event
         if (c.isOrderedToSit()) return CompanionRules.WorkStatus.SITTING;
         if (c.role() == CompanionRules.Role.FARMER && !farming()) return CompanionRules.WorkStatus.FARMING_OFF;
         return note != null ? note : CompanionRules.WorkStatus.WORKING;
@@ -210,23 +210,26 @@ public final class CompanionWork {
      * #619: true when the owner may not use the chest at {@code pos}: the Crystal Quarry's rules there (spawn
      * protection, another team's claim, a stranger's active Ward Crystal; {@link QuarryWorld#waitAt}), or another mod
      * (a claim or protection mod) cancels or denies a right-click on it by the owner's stand-in (a fake player with the
-     * owner's id, empty hand). Checked when linking and once a second while it works.
+     * owner's id, empty hand). Checked when linking; once a second while it works only {@link #chestGuarded} is checked
+     * (#686: no right-click event every second).
      */
     public static boolean chestBlocked(ServerLevel level, BlockPos pos, @Nullable UUID owner, String ownerName) {
-        return chestBlocked(level, pos, owner, ownerName, Long.MAX_VALUE);
-    }
-
-    /**
-     * {@link #chestBlocked} for a chest linked at game time {@code from}: a stranger's Ward Crystal counts only where it
-     * warded the chunk first ({@link QuarryWorld#waitAt}); {@link Long#MAX_VALUE}: a chest being linked now.
-     */
-    public static boolean chestBlocked(ServerLevel level, BlockPos pos, @Nullable UUID owner, String ownerName, long from) {
         FakePlayer as = QuarryWorld.as(level, owner, ownerName);
-        if (QuarryWorld.waitAt(level, pos, owner, as, from) != null) return true;
+        if (QuarryWorld.waitAt(level, pos, owner, as, Long.MAX_VALUE) != null) return true;
         as.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
         PlayerInteractEvent.RightClickBlock e = NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(as, InteractionHand.MAIN_HAND, pos, hit));
         return e.isCanceled() || e.getUseBlock() == TriState.FALSE;
+    }
+
+    /**
+     * #686: the check once a second while it works, with no event posted: the Crystal Quarry's rules at the chest
+     * (world border, spawn protection, another team's claim, a stranger's active Ward Crystal; {@link QuarryWorld#waitAt}),
+     * for a chest linked at game time {@code from}: a stranger's ward counts only where it warded the chunk first.
+     * {@link Long#MAX_VALUE}: a chest being linked now.
+     */
+    public static boolean chestGuarded(ServerLevel level, BlockPos pos, @Nullable UUID owner, String ownerName, long from) {
+        return QuarryWorld.waitAt(level, pos, owner, QuarryWorld.as(level, owner, ownerName), from) != null;
     }
 
     // ---- each server tick (from the companion) ----

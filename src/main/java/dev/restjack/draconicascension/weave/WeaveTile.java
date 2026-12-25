@@ -973,6 +973,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         for (BuiltInLink b : builtIns) {
             WeaveBuiltIn node = level.isLoaded(b.at) ? WeaveBuiltIns.at(level, b.at) : null;
             if (node == null || !worldPosition.equals(node.weaveRelay())) continue;
+            if (!forget && node.weaveKeepsPower()) continue; // #683: it keeps its power until this Relay says otherwise
             for (int k = 0; k < b.ports.length; k++)
                 if (b.kind.port(k).type() == WeaveSides.REDSTONE && b.kind.port(k).dir() == WeaveSides.OUT) node.weavePower(k, 0);
             if (forget) node.setWeaveRelay(null);
@@ -1197,7 +1198,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         WeaveStrands.forget(level, worldPosition); // #188
         for (BlockPos p : links)
             if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WeaveTile t) t.markDirty();
-        zeroPorts(false); // #669: an unloaded Relay gives its built-in blocks 0
+        zeroPorts(false); // #669: an unloaded Relay gives its built-in blocks 0 (#683: not those that keep it)
     }
 
     /** Broken: links on the other ends go, the threads with it; old card items not yet dropped drop. */

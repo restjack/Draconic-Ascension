@@ -139,7 +139,7 @@ public class CrystalCompanion extends TamableAnimal {
     private @Nullable GlobalPos chest;
     /**
      * When the chest was linked (game time; -1: not known yet, set at the next look): a stranger's Ward Crystal painted
-     * after that does not stop the work there ({@link CompanionWork#chestBlocked}). Saved; a companion placed from its
+     * after that does not stop the work there ({@link CompanionWork#chestGuarded}). Saved; a companion placed from its
      * item counts from then.
      */
     private long chestSince = -1;
@@ -342,6 +342,11 @@ public class CrystalCompanion extends TamableAnimal {
     long chestSince() {
         if (chestSince < 0) chestSince = level().getGameTime();
         return chestSince;
+    }
+
+    /** GameTests: the chest counts as linked at game time {@code t}. */
+    void chestSinceForTest(long t) {
+        chestSince = t;
     }
 
     public int storedXp() {

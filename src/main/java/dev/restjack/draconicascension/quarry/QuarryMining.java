@@ -83,7 +83,7 @@ final class QuarryMining {
         if (!tile.jobOn.get() || pl == null) return tile.finished.get() ? State.FINISHED : State.IDLE;
         showChunk(pl); // #528: also while stopped or waiting, so a reloaded job names its chunk (it was 0, 0 until it mined)
         if (!tile.running.get()) return State.STOPPED;
-        if (!tile.redstoneRuns() || tile.weavePause > 0) return State.REDSTONE; // #515: paused, the job kept; the mined chunk lets go (tickets); #669: or by the Weave
+        if (!tile.redstoneRuns() || tile.weavePause() > 0) return State.REDSTONE; // #515: paused, the job kept; the mined chunk lets go (tickets); #669: or by the Weave
         boolean online = tile.ownerOnline(sl);
         if (u.onlyOwnerOnline() && !online) {
             QuarryTickets.sleep(sl, tile.getBlockPos(), tile.owner.get());

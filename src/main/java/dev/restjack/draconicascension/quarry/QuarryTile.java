@@ -3248,7 +3248,10 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
 
     /** #669: the Weave Relay the quarry's crystal is linked to (saved on the controller, not on the dropped item), or null. */
     private @Nullable BlockPos weaveRelay;
-    /** #669: the Weave's pause power (not saved: the Relay gives it again when it loads) and the status port last told. */
+    /**
+     * #669: the Weave's pause power and the status port last told. #683: the pause is saved on the controller (not on
+     * the dropped item) and kept while the Relay is not loaded; it ends when the Relay gives 0, is broken or unlinked.
+     */
     int weavePause, weaveSent = -1;
 
     /** Each tick after the state is set: its Relay hears when running / stopped changes; once a second the link is checked. */
@@ -3310,9 +3313,14 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         setChanged();
     }
 
-    /** #669: the Weave's pause power now (0: not paused by the Weave). */
+    /** #669: the Weave's pause power now (0: not paused by the Weave, or the built-in switch is off). */
     public int weavePause() {
-        return weavePause;
+        return dev.restjack.draconicascension.weave.WeaveBuiltIns.enabled() ? weavePause : 0;
+    }
+
+    @Override
+    public boolean weaveKeepsPower() {
+        return true; // #683
     }
 
     @Override
@@ -3449,6 +3457,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         t.putBoolean("formed", formed.get());
         owner.save(t);
         if (weaveRelay != null) t.putLong("weave", weaveRelay.asLong()); // #669: not on the dropped item
+        if (weaveRelay != null && weavePause > 0) t.putInt("weave_pause", weavePause); // #683
         tag.put("quarry", t);
     }
 
@@ -3462,6 +3471,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
             formed.set(t.getBooleanOr("formed", false));
             owner.load(t);
             weaveRelay = t.getLong("weave").map(BlockPos::of).orElse(null); // #669
+            weavePause = weaveRelay != null ? Math.clamp(t.getIntOr("weave_pause", 0), 0, 15) : 0; // #683: an older save has none
         });
         dev.restjack.draconicascension.EnergyStores.clampToCapacity(energy);
     }
