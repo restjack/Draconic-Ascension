@@ -77,7 +77,7 @@ import java.util.UUID;
  * liquid XP (#11), the Spill target, the alert (#14) and the level history (#17).
  * <p>
  * Pipes act as the tank's owner: a Team tank whose owner left the team stops its pipes. A null side reads a Public tank
- * only and never moves fluid.
+ * only and never moves fluid. A side set Off or In of a Personal or Team tank shows its slots as empty (#677).
  */
 public class TankTile extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener,
         dev.restjack.draconicascension.team.Owned {
@@ -317,6 +317,11 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         return k != null && VaultNetwork.mayUse(p, k);
     }
 
+    /** #677: a computer reads the channel's fluids: a Public tank, or one with a side set Out or Both. */
+    public boolean computerReads() {
+        return VaultLogic.computerReads(scope == PUBLIC, sides);
+    }
+
     /** Pipes act as the owner (a Team tank whose owner left the team stops). */
     public boolean ownerOk() {
         VaultKey k = vaultKey();
@@ -457,6 +462,11 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             return player || side != null && TankLogic.mayExtract(sides[side.get3DDataValue()]) && sideAllows(side, r);
         }
 
+        /** #677: this side shows the channel's fluids (else its slots read as empty, size and capacity only). */
+        private boolean shows() {
+            return player || side != null && VaultLogic.showsContents(scope == PUBLIC, sides[side.get3DDataValue()]);
+        }
+
         /** mB the energy buffer pays for when away from home; Long.MAX when free. */
         private long affordable(TankChannels.Channel ch) {
             long per = TankLogic.crossCost(tuning(), tier, 1, away(ch));
@@ -476,7 +486,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         @Override
         public FluidResource getResource(int i) {
             TankChannels.Channel ch = ch();
-            if (ch == null || i < 0) return FluidResource.EMPTY;
+            if (ch == null || i < 0 || !shows()) return FluidResource.EMPTY;
             if (i == ch.store.size()) return ch.xp > 0 && XpTanks.liquid() ? FluidResource.of(XpTanks.fluid()) : FluidResource.EMPTY;
             if (i > ch.store.size()) return FluidResource.EMPTY;
             var s = ch.store.slot(i);
@@ -486,7 +496,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         @Override
         public long getAmountAsLong(int i) {
             TankChannels.Channel ch = ch();
-            if (ch == null || i < 0) return 0;
+            if (ch == null || i < 0 || !shows()) return 0;
             if (i == ch.store.size()) return ch.xp * TankLogic.MB_PER_POINT;
             if (i > ch.store.size()) return 0;
             var s = ch.store.slot(i);
@@ -506,7 +516,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             TankChannels.Channel ch = ch();
             if (ch == null || side == null && !player || !mayIn(r)) return false;
             if (i == ch.store.size()) return XpTanks.isXp(r);
-            return ch.store.accepts(i, r);
+            return shows() ? ch.store.accepts(i, r) : i >= 0 && i < ch.store.size() && ch.store.target(r) >= 0; // #677: as the insert below
         }
 
         @Override
@@ -515,7 +525,8 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             if (ch == null || side == null && !player || r.isEmpty()) return 0;
             if (!mayIn(r)) return !player && hasCard("void") && side != null && TankLogic.mayInsert(sides[side.get3DDataValue()], tankMode) && sideAllows(side, r) ? amount : 0;
             long n = Math.min(amount, affordable(ch));
-            int slot = i == ch.store.size() ? -1 : i;
+            // #677: a side that shows empty slots puts fluid where it goes (a pipe can't see which slot holds it)
+            int slot = i == ch.store.size() || !shows() ? -1 : i;
             long in = fill(ch, spillChannel(ch), r, n, slot, !player && hasCard("void"), tx);
             pay(ch, in, tx);
             return (int) in;

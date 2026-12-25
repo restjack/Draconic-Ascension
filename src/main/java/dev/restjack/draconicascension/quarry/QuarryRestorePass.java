@@ -961,7 +961,9 @@ final class QuarryRestorePass {
     Component whyNoBlocks(ServerLevel sl) {
         for (var o : tile.outputs()) {
             if (!sl.isLoaded(o.getKey()) || tile.sideMode(sl, o.getKey()) == SideControl.Mode.OFF) continue;
-            ResourceHandler<ItemResource> h = sl.getCapability(Capabilities.Item.BLOCK, o.getKey(), o.getValue());
+            // #677: a vault's In side shows its items only to a machine of someone who may use the vault
+            ResourceHandler<ItemResource> h = sl.getBlockEntity(o.getKey()) instanceof dev.restjack.draconicascension.vault.VaultTile v
+                    ? v.readerFor(tile.owner.get(), o.getValue()) : sl.getCapability(Capabilities.Item.BLOCK, o.getKey(), o.getValue());
             if (h == null) continue;
             int size = Math.min(h.size(), QuarryTile.FILL_SLOTS);
             for (int i = 0; i < size; i++) {

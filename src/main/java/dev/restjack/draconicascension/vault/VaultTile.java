@@ -131,6 +131,11 @@ public class VaultTile extends TileBCore implements IInteractTile {
         return sides.clone();
     }
 
+    /** #677: a computer reads the channel's items: a Public vault, or one with a side set Out or Both. */
+    public boolean computerReads() {
+        return key != null && VaultLogic.computerReads(key.scope() == VaultKey.Scope.PUBLIC, sides);
+    }
+
     /** The latch's side (the block's facing) as a 3D data value. */
     public int facing() {
         BlockState st = getBlockState();
@@ -530,8 +535,19 @@ public class VaultTile extends TileBCore implements IInteractTile {
         if (level == null || level.isClientSide()) return null;
         if (!mayUse(who)) return handler(side);
         int i = side.get3DDataValue();
-        if (ownerHandlers[i] == null) ownerHandlers[i] = new VaultSideHandler(this, side, true);
+        if (ownerHandlers[i] == null) ownerHandlers[i] = new VaultSideHandler(this, side, true, false);
         return ownerHandlers[i];
+    }
+
+    /**
+     * #677: the handler a machine owned by {@code who} looks through on {@code side}: it sees the channel's items on any
+     * side when {@code who} may use the channel (a side set Off or In hides them from others), while the side's setting
+     * still decides what goes in and out. Else the plain side handler. Null on the client.
+     */
+    public @Nullable ResourceHandler<ItemResource> readerFor(@Nullable java.util.UUID who, Direction side) {
+        if (level == null || level.isClientSide()) return null;
+        if (!mayUse(who)) return handler(side);
+        return new VaultSideHandler(this, side, false, true);
     }
 
     private final VaultSideHandler[] ownerHandlers = new VaultSideHandler[6];

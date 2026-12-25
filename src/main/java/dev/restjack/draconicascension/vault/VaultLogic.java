@@ -134,6 +134,24 @@ public final class VaultLogic {
     }
 
     /**
+     * #677: a side shows what the channel holds: always on a Public channel, else only on a side set Out or Both. A side
+     * set Off or In of a Personal or Team channel shows its slots as empty (their number and size only).
+     */
+    public static boolean showsContents(boolean isPublic, int mode) {
+        return isPublic || mayExtract(mode);
+    }
+
+    /**
+     * #677: a computer (which has no side of its own here) reads a channel's contents under the same rule: a Public
+     * channel, or a block with at least one side set Out or Both.
+     */
+    public static boolean computerReads(boolean isPublic, int[] modes) {
+        if (isPublic) return true;
+        for (int m : modes) if (mayExtract(m)) return true;
+        return false;
+    }
+
+    /**
      * A side saved before run 2f, with the old export switch: export off took away every side's output, so Both
      * becomes In and Out becomes Off (the same protection as before); export on keeps the mode.
      */

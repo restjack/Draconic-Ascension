@@ -115,6 +115,11 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Personal and Team Rift Vaults and Rift Tanks: a side set to Off or In now shows its slots as empty (only their
+  number and size), so a block put next to it can no longer read the channel's contents; a side set to Out or Both
+  and Public channels show them as before. Items and fluids put in through such a side still go where they belong.
+  The computer read methods follow the same rule: they show the contents only while a side is set to Out or Both
+  (#677).
 - Rift Tank upgrade: the channel's stored OP (up to the new tier's pool) now goes to the higher tier with the
   fluids and XP, and so do the slot locks, overflow modes, Spill target and alert when the higher channel has none of
   its own. A fluid keeps its slot, and the old channel is forgotten when no other tank uses it (#676).

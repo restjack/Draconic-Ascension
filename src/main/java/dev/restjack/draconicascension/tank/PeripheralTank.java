@@ -15,7 +15,8 @@ import java.util.Map;
 /**
  * CC: Tweaked generic peripheral "rift_tank" (#460), read only: state, the channel's fluids and liquid XP, and the
  * tank's power store. It reads the channel the way pipes do, as the tank's owner ({@link TankTile#ownerOk}): when the
- * owner may not use the key (a Team tank whose owner left the team) it sees no fluids. Moving fluid stays with pipes
+ * owner may not use the key (a Team tank whose owner left the team) it sees no fluids. A Personal or Team tank with no
+ * side set Out or Both shows its slots as empty, their number and size only (#677), as its sides do. Moving fluid stays with pipes
  * and the screen. Energy is in OP. Registered by DAComputers.registerSources only when computercraft is installed.
  */
 public class PeripheralTank implements GenericPeripheral {
@@ -44,6 +45,12 @@ public class PeripheralTank implements GenericPeripheral {
         return ch != null && tile.ownerOk() ? ch : null;
     }
 
+    /** #677: the channel when its fluids may be read here (see {@link TankTile#computerReads}), else null. */
+    private static TankChannels.Channel contents(TankTile tile) {
+        TankChannels.Channel ch = readable(tile);
+        return ch != null && tile.computerReads() ? ch : null;
+    }
+
     /** "ready", "not_linked", "no_power", "full", "owner_left", "disabled" or "idle". */
     @LuaFunction(mainThread = true)
     public static String getState(TankTile tile) {
@@ -68,7 +75,7 @@ public class PeripheralTank implements GenericPeripheral {
     /** Every slot that holds fluid: {slot, name = "minecraft:water", amount (mB)}; empty without access. */
     @LuaFunction(mainThread = true)
     public static List<Map<String, Object>> getFluids(TankTile tile) {
-        TankChannels.Channel ch = readable(tile);
+        TankChannels.Channel ch = contents(tile);
         List<Map<String, Object>> out = new ArrayList<>();
         if (ch == null) return out;
         for (int i = 0; i < ch.store.size(); i++) {
@@ -83,16 +90,19 @@ public class PeripheralTank implements GenericPeripheral {
         return out;
     }
 
-    /** {slots, slotCapacity (mB), used (mB), capacity (mB), xp (liquid XP points)}; all 0 without access. */
+    /**
+     * {slots, slotCapacity (mB), used (mB), capacity (mB), xp (liquid XP points)}; all 0 without access; used and xp
+     * 0 where the fluids may not be read (#677).
+     */
     @LuaFunction(mainThread = true)
     public static Map<String, Object> getFill(TankTile tile) {
-        TankChannels.Channel ch = readable(tile);
+        TankChannels.Channel ch = readable(tile), in = contents(tile);
         Map<String, Object> m = new HashMap<>();
         m.put("slots", ch == null ? 0 : ch.store.size());
         m.put("slotCapacity", ch == null ? 0L : ch.store.capacity());
-        m.put("used", ch == null ? 0L : ch.store.used());
+        m.put("used", in == null ? 0L : in.store.used());
         m.put("capacity", ch == null ? 0L : ch.store.total());
-        m.put("xp", ch == null ? 0L : ch.xp);
+        m.put("xp", in == null ? 0L : in.xp);
         return m;
     }
 }
