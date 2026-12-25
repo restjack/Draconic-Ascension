@@ -87,6 +87,7 @@ final class WeaveSave {
             c.putLong("at", th.at.asLong());
             c.putInt("face", th.face);
             c.putString("b", th.block);
+            if (th.since >= 0) c.putLong("since", th.since);
             for (int type = 0; type < WeaveSides.TYPES; type++) {
                 CompoundTag ty = new CompoundTag();
                 ty.putInt("face", th.parts[type][WeaveSides.IN].face);
@@ -161,6 +162,7 @@ final class WeaveSave {
                 for (int i = 0; i < l.size(); i++) {
                     CompoundTag c = l.getCompoundOrEmpty(i);
                     WeaveThread th = new WeaveThread(BlockPos.of(c.getLongOr("at", 0)), Math.clamp(c.getIntOr("face", 1), 0, 5), c.getStringOr("b", ""));
+                    th.since = c.getLongOr("since", -1L);
                     for (int type = 0; type < WeaveSides.TYPES; type++) {
                         CompoundTag ty = c.getCompoundOrEmpty(WeaveSides.TYPE_KEYS[type]);
                         for (int dir = 0; dir < 2; dir++) {

@@ -33,7 +33,7 @@ public final class WeaveThreadGameTests {
                 new DAGameTests.Test("weave_thread_broken_fixed", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::brokenFixed),
                 new DAGameTests.Test("weave_thread_old_wireless_card", DAGameTests.AIR_5x4x5, 100, WeaveThreadGameTests::oldWirelessCard),
                 new DAGameTests.Test("weave_thread_scroll", DAGameTests.AIR_9x5x9, 20, WeaveThreadGameTests::scroll),
-                new DAGameTests.Test("weave_thread_ward_later", DAGameTests.AIR_32x4x32, 300, WeaveThreadGameTests::wardLater),
+                new DAGameTests.Test("weave_thread_ward_later", DAGameTests.AIR_32x4x32, 500, WeaveThreadGameTests::wardLater),
                 new DAGameTests.Test("weave_strands_hidden_from_strangers", DAGameTests.AIR_9x5x9, 100, WeaveThreadGameTests::strandsHidden));
     }
 
@@ -210,9 +210,10 @@ public final class WeaveThreadGameTests {
     }
 
     /**
-     * #192: a chest's items In thread works; another player's Creative Ward Crystal is put in the chest's chunk later:
-     * within a few seconds the thread stops and says "protected" (Binder line code 2, Jade, status line) and moves
-     * nothing. The ward is taken away: the thread works again on the next check.
+     * #192: a chest's items In thread works; another player's Creative Ward Crystal is put in the chest's chunk later.
+     * The thread was there first, so it keeps working. The same crystal loaded as from a save made before paint times
+     * were kept counts as warded from the start: within a few seconds the thread stops and says "protected" (Binder
+     * line code 2, Jade, status line) and moves nothing. The ward is taken away: the thread works again on the next check.
      */
     static void wardLater(GameTestHelper h) {
         BlockPos zero = h.absolutePos(BlockPos.ZERO);
@@ -231,6 +232,7 @@ public final class WeaveThreadGameTests {
         int colour = io.test().threadDir(0, WeaveSides.ITEMS, WeaveSides.IN).colour();
         io.test().sidePartForTest(Direction.NORTH, false, colour, WeaveCard.Flow.DEFAULT.withMode(WeaveLogic.OUT));
         int[] before = new int[1];
+        String stranger = java.util.UUID.randomUUID().toString();
         h.startSequence()
                 .thenIdle(2)
                 .thenExecute(() -> {
@@ -240,8 +242,24 @@ public final class WeaveThreadGameTests {
                     h.assertTrue(io.threadRows().get(0)[4] == 0, "the thread works");
                     h.setBlock(ward, dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get());
                     CompoundTag wt = new CompoundTag();
-                    wt.putString("wc_owner", java.util.UUID.randomUUID().toString());
+                    wt.putString("wc_owner", stranger);
                     h.getBlockEntity(ward, dev.restjack.draconicascension.ward.WardCrystalTile.class).readExtraNBT(wt);
+                })
+                .thenWaitUntil(() -> h.assertTrue(h.getBlockEntity(ward, dev.restjack.draconicascension.ward.WardCrystalTile.class).active(), "the ward is on"))
+                .thenIdle(3 * WeaveThreads.WARD_GAP)
+                .thenExecute(() -> {
+                    h.assertTrue(io.threadRows().get(0)[4] == 0, "a ward painted after the thread was made: the thread keeps working");
+                    int n = WeaveFlowGameTests.count(h, b, Items.COBBLESTONE);
+                    io.test().moveForTest();
+                    h.assertTrue(WeaveFlowGameTests.count(h, b, Items.COBBLESTONE) > n, "it still moves items");
+                    h.assertTrue(WeaveThreadOps.foreignWard(h.getLevel(), chestAbs, WeaveGameTests.player(h)), "the ward was there first for a new thread: the Binder refuses it");
+                    // the same crystal as loaded from a save made before paint times: its chunk counts as warded first
+                    CompoundTag old = new CompoundTag();
+                    old.putString("wc_owner", stranger);
+                    old.putLongArray("wc_w", new long[]{dev.restjack.draconicascension.ward.WardLogic.key(0, 0)});
+                    var w = h.getBlockEntity(ward, dev.restjack.draconicascension.ward.WardCrystalTile.class);
+                    w.readExtraNBT(old);
+                    h.assertValueEqual(w.wardedSince(chestAbs.getX() >> 4, chestAbs.getZ() >> 4), 0L, "an old save's chunk: warded from the start");
                 })
                 .thenWaitUntil(() -> h.assertTrue(io.threadRows().get(0)[4] == 2, "the ward's chunk: the thread turns protected"))
                 .thenExecute(() -> {

@@ -126,6 +126,11 @@ moved here from the README (#475) as they were written there, without the Added 
 - Compact Energy Core: a core placed from an item is now owned by the player who places it, and keeps its saved
   channel storage only if that player may join the channel (placed by a machine, storage is off). A core joins a
   channel only while its owner may use it. Cores already placed keep their owner and channel.
+- Ward Crystal: what stood in a chunk before a Ward Crystal warded it keeps working for its owner. A Crystal Quarry job,
+  a Crystal Companion's chest link and a Weave thread that were set up first are no longer stopped by another
+  player's ward painted over them later; a ward that was there first still keeps new ones out. Each warded chunk now
+  remembers when it was painted (chunks of crystals from older saves count as warded from the start, so nothing
+  changes for them).
 - Laser Drill config update: a Rift Link range a server owner had set by hand (any number of 0 or more, which used to
   mean "this dimension only") now keeps that tier in its own dimension, and a tier with `linkVaultAnywhere = false`
   keeps its old Rift Vault distance (Drake 64 stays 64) (#640, #641).

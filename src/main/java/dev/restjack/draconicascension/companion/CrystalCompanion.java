@@ -137,6 +137,12 @@ public class CrystalCompanion extends TamableAnimal {
     private boolean stale;
     /** The linked chest of a Farmer or Collector (part 4), kept when the role changes; null when none was linked. */
     private @Nullable GlobalPos chest;
+    /**
+     * When the chest was linked (game time; -1: not known yet, set at the next look): a stranger's Ward Crystal painted
+     * after that does not stop the work there ({@link CompanionWork#chestBlocked}). Saved; a companion placed from its
+     * item counts from then.
+     */
+    private long chestSince = -1;
     /** XP points a Collector has picked up for its owner (given to them when they come near). */
     private int storedXp;
     /** True while a worker is at its chest (same dimension, near enough); checked once a second. */
@@ -315,7 +321,7 @@ public class CrystalCompanion extends TamableAnimal {
 
     /** Links the chest a Farmer or Collector works at (part 4). */
     public void link(@Nullable GlobalPos newChest) {
-        chest = newChest;
+        setChest(newChest);
         work.reset();
         updateAtWork();
         applyGuardArea();
@@ -324,6 +330,18 @@ public class CrystalCompanion extends TamableAnimal {
     /** The linked chest, or null. */
     public @Nullable GlobalPos chest() {
         return chest;
+    }
+
+    /** Links {@code to}; a different chest than before counts as linked now. */
+    private void setChest(@Nullable GlobalPos to) {
+        if (!java.util.Objects.equals(to, chest)) chestSince = level().getGameTime();
+        chest = to;
+    }
+
+    /** When the chest was linked (game time); one from an older save or a placed item counts from the first look. */
+    long chestSince() {
+        if (chestSince < 0) chestSince = level().getGameTime();
+        return chestSince;
     }
 
     public int storedXp() {
@@ -861,6 +879,7 @@ public class CrystalCompanion extends TamableAnimal {
         output.putLong("CompanionGen", gen);
         if (guardPos != null) output.store("GuardPos", BlockPos.CODEC, guardPos);
         if (chest != null) output.store("Chest", GlobalPos.CODEC, chest);
+        if (chest != null && chestSince >= 0) output.putLong("ChestSince", chestSince);
         if (storedXp > 0) output.putInt("StoredXp", storedXp);
         if (dye() != CompanionData.NO_DYE) output.putInt("Dye", dye());
         if (!settings.equals(CompanionSettings.DEFAULT)) output.store("Settings", CompanionSettings.Saved.CODEC, settings); // #671
@@ -878,6 +897,7 @@ public class CrystalCompanion extends TamableAnimal {
         role = CompanionRules.Role.fromId(input.getStringOr("Role", CompanionRules.Role.FOLLOW.id));
         guardPos = role == CompanionRules.Role.GUARD ? input.read("GuardPos", BlockPos.CODEC).orElse(blockPosition()) : null;
         chest = input.read("Chest", GlobalPos.CODEC).orElse(null);
+        chestSince = input.getLongOr("ChestSince", -1L);
         storedXp = Math.max(0, input.getIntOr("StoredXp", 0));
         setDye(input.getIntOr("Dye", CompanionData.NO_DYE));
         setSettings(input.read("Settings", CompanionSettings.Saved.CODEC).orElse(CompanionSettings.DEFAULT)); // #671
@@ -943,7 +963,7 @@ public class CrystalCompanion extends TamableAnimal {
                 else Feedback.bar(player, Feedback.Kind.FAIL, "msg.draconicascension.crystal_companion.no_chest", CompanionRules.LINK_REACH);
                 return InteractionResult.SUCCESS_SERVER;
             }
-            chest = to;
+            setChest(to);
         }
         setRole(newRole);
         int radius = newRole.works() ? workRadius() : guardRadius();

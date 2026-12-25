@@ -52,6 +52,7 @@ public final class CompanionAccessGameTests {
     public static List<DAGameTests.Test> tests() {
         return List.of(
                 new DAGameTests.Test("companion_chest_protected", DAGameTests.AIR_9x5x9, 400, CompanionAccessGameTests::chestProtected),
+                new DAGameTests.Test("companion_chest_ward_later", DAGameTests.AIR_32x4x32, 300, CompanionAccessGameTests::chestWardLater),
                 new DAGameTests.Test("companion_charger_team_only", DAGameTests.AIR_5x4x5, 40, CompanionAccessGameTests::chargerTeamOnly),
                 new DAGameTests.Test("companion_collector_others_drops", DAGameTests.AIR_9x5x9, 600, CompanionAccessGameTests::collectorOthersDrops),
                 new DAGameTests.Test("companion_old_copy_sits_still", DAGameTests.AIR_9x5x9, 300, CompanionAccessGameTests::oldCopySitsStill));
@@ -95,6 +96,47 @@ public final class CompanionAccessGameTests {
     private static final BlockPos NEAR = new BlockPos(3, 0, 3);
     private static final BlockPos CHEST = new BlockPos(4, 1, 4);
     private static final BlockPos OTHER = new BlockPos(6, 1, 3);
+
+    /**
+     * A Collector linked to its chest first; a stranger's Creative Ward Crystal is put in the chest's chunk afterwards. The
+     * link was there first, so the chest is not protected from it; a chest linked now would be.
+     */
+    static void chestWardLater(GameTestHelper h) {
+        BlockPos zero = h.absolutePos(BlockPos.ZERO);
+        // rel (16, 1, 16) always lies in a chunk the 32 x 32 box holds whole: chest, companion and ward all in that chunk
+        BlockPos mid = h.absolutePos(new BlockPos(16, 1, 16));
+        BlockPos corner = new BlockPos((mid.getX() >> 4) << 4, mid.getY(), (mid.getZ() >> 4) << 4).subtract(zero);
+        BlockPos chestAt = corner.offset(8, 0, 8), on = corner.offset(6, -1, 6), ward = corner.offset(3, 0, 12);
+        floor(h, 32);
+        h.setBlock(chestAt, Blocks.CHEST);
+        FakePlayer p = player(h);
+        CrystalCompanion c = placeAt(h, p, on, 32);
+        order(c, p, new ItemStack(Items.HOPPER));
+        h.assertTrue(c.chest() != null && c.chest().pos().equals(h.absolutePos(chestAt)), "linked to the chest, " + c.chest());
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.setBlock(ward, dev.restjack.draconicascension.ward.WardCrystals.CREATIVE.get());
+                    net.minecraft.nbt.CompoundTag wt = new net.minecraft.nbt.CompoundTag();
+                    wt.putString("wc_owner", UUID.randomUUID().toString());
+                    h.getBlockEntity(ward, dev.restjack.draconicascension.ward.WardCrystalTile.class).readExtraNBT(wt);
+                })
+                .thenWaitUntil(() -> h.assertTrue(h.getBlockEntity(ward, dev.restjack.draconicascension.ward.WardCrystalTile.class).active(), "the ward is on"))
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    try {
+                        BlockPos abs = h.absolutePos(chestAt);
+                        h.assertFalse(CompanionWork.chestBlocked(h.getLevel(), abs, p.getUUID(), c.ownerName(), c.chestSince()),
+                                "linked before the ward: the chest is not protected from it");
+                        h.assertTrue(c.work.status(h.getLevel()) != CompanionRules.WorkStatus.CHEST_PROTECTED, "it keeps working (" + c.work.describe() + ")");
+                        h.assertTrue(CompanionWork.chestBlocked(h.getLevel(), abs, p.getUUID(), c.ownerName()), "a chest linked now: the ward was first, it is protected");
+                    } finally {
+                        c.discard();
+                        h.setBlock(ward, Blocks.AIR);
+                    }
+                })
+                .thenSucceed();
+    }
 
     /**
      * #619: the nearest chest is claimed, so a hopper links the next one; once that one is claimed too it says so and

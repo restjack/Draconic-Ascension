@@ -353,6 +353,11 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
     int originX, originZ, floorY;
     /** When the owner was last seen online (wall clock, ms; 0: not yet), for the forgotten quarry check. */
     long ownerSeen;
+    /**
+     * When the job was set (game time; -1: not known yet, set on the next check): a stranger's Ward Crystal painted
+     * after it does not stop it ({@link QuarryWorld#chunkGuarded}).
+     */
+    long jobSince = -1;
     final QuarryMath.Cursor cursor = new QuarryMath.Cursor();
     /** Items mined that found no room yet: they wait here, never dropped. */
     final List<ItemStack> pending = new ArrayList<>();
@@ -1570,6 +1575,18 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         return begin(setup());
     }
 
+    /**
+     * When the job was set (game time). A job from a save made before this was kept, or from a dropped controller,
+     * counts from the first check after it loads.
+     */
+    long jobSince() {
+        if (jobSince < 0 && level != null) {
+            jobSince = level.getGameTime();
+            setChanged();
+        }
+        return jobSince < 0 ? Long.MAX_VALUE : jobSince;
+    }
+
     /** #519: why a fill (the Restore button) can't start ({@code s}: its area), or null. */
     @Nullable String onlyRefusal(Spec s) {
         if (!activeModules().restore()) return "restore_only.module";
@@ -1827,6 +1844,7 @@ public class QuarryTile extends TileBCore implements MenuProvider, IInteractTile
         }
         jobMode.set((byte) s.mode());
         ownerSeen = System.currentTimeMillis(); // a job just set counts as the owner's side being here
+        jobSince = level != null ? level.getGameTime() : -1;
         cursor.index = 0;
         cursor.top = QuarryMath.Cursor.UNSET;
         nextPiece = 1;
