@@ -298,4 +298,17 @@ class VaultLogicTest {
         assertFalse(VaultLogic.rendererDrawsLid(true, VaultLogic.LID_HANDOVER_TICKS), "then the chunk alone");
         assertFalse(VaultLogic.rendererDrawsLid(true, VaultLogic.since(100, Long.MIN_VALUE / 2, 0)), "a vault that never opened");
     }
+
+    @Test
+    void sidesShowContents() {
+        // #677: Off and In sides of a Personal or Team channel show empty slots; Public shows on every side
+        assertFalse(VaultLogic.showsContents(false, VaultLogic.OFF));
+        assertFalse(VaultLogic.showsContents(false, VaultLogic.INSERT));
+        assertTrue(VaultLogic.showsContents(false, VaultLogic.EXTRACT));
+        assertTrue(VaultLogic.showsContents(false, VaultLogic.BOTH));
+        assertTrue(VaultLogic.showsContents(true, VaultLogic.OFF));
+        assertFalse(VaultLogic.computerReads(false, new int[]{VaultLogic.OFF, VaultLogic.INSERT, VaultLogic.INSERT}));
+        assertTrue(VaultLogic.computerReads(false, new int[]{VaultLogic.INSERT, VaultLogic.EXTRACT}));
+        assertTrue(VaultLogic.computerReads(true, new int[]{VaultLogic.OFF}));
+    }
 }

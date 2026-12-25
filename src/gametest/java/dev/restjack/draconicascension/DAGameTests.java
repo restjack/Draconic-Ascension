@@ -109,6 +109,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.tank.TankGameTests.tests()); // issue #11
             list.addAll(dev.restjack.draconicascension.tank.TankAccessGameTests.tests());
             list.addAll(dev.restjack.draconicascension.tank.BucketCardGameTests.tests());
+            list.addAll(dev.restjack.draconicascension.tank.TankChannelGameTests.tests()); // issues #676 #677 #678
             list.addAll(dev.restjack.draconicascension.nexus.NexusGameTests.tests()); // issue #12
             list.addAll(FeatureCommandGameTests.tests()); // /da feature
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14
@@ -153,6 +154,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.ui.CreativeTierGameTests.tests()); // issue #181
             list.addAll(dev.restjack.draconicascension.vault.CreativeVaultGameTests.tests()); // issue #181
             list.addAll(dev.restjack.draconicascension.vault.VaultWeaveGameTests.tests()); // Weave I/O as the vault owner's hand
+            list.addAll(dev.restjack.draconicascension.vault.VaultReadGameTests.tests()); // issue #677
             list.addAll(dev.restjack.draconicascension.monitor.ExportComponentsGameTests.tests()); // issue #226
             list.addAll(dev.restjack.draconicascension.perf.PerfGameTests.tests()); // issue #223
             list.addAll(dev.restjack.draconicascension.perf.PerfInventoryGameTests.tests()); // issue #382

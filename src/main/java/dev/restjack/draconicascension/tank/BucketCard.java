@@ -30,7 +30,8 @@ import java.util.function.Consumer;
  * Bucket Card (#12): a held link to a Rift Tank channel. Sneak-use on a tank links it. Use on a fluid source picks it up
  * into the channel; sneak-use on a block face pours the picked fluid there; sneak-use in the air picks the next fluid.
  * Works within {@link #RANGE} blocks of the linked tank in its dimension, or anywhere while a tank on the channel holds a
- * Remote Range card. The player needs access to the channel, as at the tank.
+ * Remote Range card. The player needs access to the channel, as at the tank. Used away from the channel's home dimension
+ * it pays the other-dimension cost from the channel's power, as a tank there does for pipes (#678).
  */
 public class BucketCard extends Item {
     public static final int RANGE = 64;
@@ -80,11 +81,17 @@ public class BucketCard extends Item {
         }
         TankTile.CardAccess access = access(sp, stack);
         if (access == null) return InteractionResult.FAIL;
+        long per = costPerMb(sp, access.channel());
+        if (!TankLogic.affords(access.channel().op, per * 1000)) {
+            Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.no_power");
+            return InteractionResult.FAIL;
+        }
         var got = FluidUtil.tryPickupFluid(access.handler(), sp, level, hit.getBlockPos(), hit.getDirection());
         if (got.isEmpty()) {
             Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.no_pickup");
             return InteractionResult.FAIL;
         }
+        pay(access.channel(), per * got.getAmount());
         Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.bucket_card.picked", got.getHoverName(), TankLogic.amount(got.getAmount(), TankLogic.UNIT_MB));
         return InteractionResult.SUCCESS;
     }
@@ -153,12 +160,18 @@ public class BucketCard extends Item {
             Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.no_fluid");
             return;
         }
+        long cost = costPerMb(sp, access.channel()) * 1000;
+        if (!TankLogic.affords(access.channel().op, cost)) {
+            Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.no_power");
+            return;
+        }
         var fluid = store.slot(slot).fluid;
         if (!FluidUtil.tryPlaceFluid(fluid, sp, sp.level(), at, false)) {
             Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.no_place");
             return;
         }
         store.drain(slot, 1000, false);
+        pay(access.channel(), cost);
         access.channel().changed();
         Feedback.bar(sp, Feedback.Kind.DONE, "msg.draconicascension.bucket_card.poured", fluid.getFluidType().getDescription());
     }
@@ -197,6 +210,24 @@ public class BucketCard extends Item {
             return null;
         }
         return new TankTile.CardAccess(ch, TankTile.channelHandler(ch, (ServerLevel) sp.level()));
+    }
+
+    /**
+     * #678: OP per mB the card pays where the player is: the tier's other-dimension cost when the player is outside the
+     * channel's home dimension and no Rift Nexus links the channel's key (for a Public key, the player's own link).
+     */
+    static long costPerMb(ServerPlayer sp, TankChannels.Channel ch) {
+        TankLogic.Tuning u = TankConfig.tuning();
+        String dim = sp.level().dimension().identifier().toString();
+        if (!TankLogic.away(u.crosses(ch.tier), ch.home, dim, false)) return 0;
+        boolean nexus = dev.restjack.draconicascension.nexus.NexusLinks.coversKey(sp.level().getServer(), ch.vaultKey(), sp.getUUID());
+        return TankLogic.crossCost(u, ch.tier, 1, !nexus);
+    }
+
+    private static void pay(TankChannels.Channel ch, long cost) {
+        if (cost <= 0) return;
+        ch.op = Math.max(0, ch.op - cost);
+        ch.changed();
     }
 
     /** #675: is the tank the card was linked to still on {@code ch} at its saved place? */

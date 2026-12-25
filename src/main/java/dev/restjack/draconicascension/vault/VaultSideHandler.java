@@ -20,21 +20,27 @@ import org.jetbrains.annotations.Nullable;
  * While the channel has a Void card, pipes see one extra, always empty slot at the end (the "void slot"): hoppers skip a
  * full inventory, so without it a full channel would never see the items it should destroy. An insert into it is an
  * insert anywhere in the channel.
+ * <p>
+ * #677: on a Personal or Team channel, a side set Off or In shows every slot as empty (their number and size only), so
+ * a block next to it can't read the channel; an insert there goes wherever the item goes.
  */
 final class VaultSideHandler implements ResourceHandler<ItemResource> {
     private final VaultTile tile;
     private final @Nullable Direction side;
     /** A Weave I/O whose owner may use this channel: it works as its owner's hand, so the side's setting doesn't stop it. */
     private final boolean asOwner;
+    /** #677: a machine whose owner may use this channel: it sees the items on any side; the side's setting still decides what moves. */
+    private final boolean ownerSees;
 
     VaultSideHandler(VaultTile tile, @Nullable Direction side) {
-        this(tile, side, false);
+        this(tile, side, false, false);
     }
 
-    VaultSideHandler(VaultTile tile, @Nullable Direction side, boolean asOwner) {
+    VaultSideHandler(VaultTile tile, @Nullable Direction side, boolean asOwner, boolean ownerSees) {
         this.tile = tile;
         this.side = side;
         this.asOwner = asOwner;
+        this.ownerSees = ownerSees;
     }
 
     private int mode() {
@@ -48,6 +54,11 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
     private @Nullable VaultStorage st() {
         if (side == null && (tile.key() == null || tile.key().scope() != VaultKey.Scope.PUBLIC)) return null;
         return tile.storageForAutomation();
+    }
+
+    /** #677: this side shows the channel's items; else its slots read as empty (their number and size only). */
+    private boolean shows() {
+        return asOwner || ownerSees || side != null && VaultLogic.showsContents(tile.key() != null && tile.key().scope() == VaultKey.Scope.PUBLIC, mode());
     }
 
     private boolean mayInsert(ItemResource r) {
@@ -73,13 +84,13 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
     @Override
     public ItemResource getResource(int index) {
         VaultStorage st = st();
-        return st == null || index < 0 || index >= st.size() ? ItemResource.EMPTY : st.getResource(index);
+        return st == null || index < 0 || index >= st.size() || !shows() ? ItemResource.EMPTY : st.getResource(index);
     }
 
     @Override
     public long getAmountAsLong(int index) {
         VaultStorage st = st();
-        return st == null || index < 0 || index >= st.size() ? 0 : st.getAmountAsLong(index);
+        return st == null || index < 0 || index >= st.size() || !shows() ? 0 : st.getAmountAsLong(index);
     }
 
     @Override
@@ -93,7 +104,9 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
     public boolean isValid(int index, ItemResource resource) {
         VaultStorage st = st();
         if (st != null && index == voidSlot(st)) return !resource.isEmpty() && mayInsert(resource) && tile.voidFor(resource) != null;
-        return st != null && index >= 0 && index < st.size() && mayInsert(resource) && st.isValid(index, resource);
+        if (st == null || index < 0 || index >= st.size() || !mayInsert(resource)) return false;
+        // #677: a side that shows empty slots says any slot may take an item the side lets in (the insert finds its place)
+        return shows() ? st.isValid(index, resource) : !resource.isEmpty();
     }
 
     @Override
@@ -101,6 +114,7 @@ final class VaultSideHandler implements ResourceHandler<ItemResource> {
         VaultStorage st = st();
         if (st != null && index == voidSlot(st)) return insert(resource, amount, tx);
         if (st == null || index < 0 || index >= st.size() || !mayInsert(resource)) return 0;
+        if (!shows()) return insert(resource, amount, tx); // #677: a side that shows empty slots puts items where they go
         VaultVoid.Setup v = tile.voidFor(resource);
         if (v == null) return st.insert(index, resource, amount, tx);
         if (v.mode() == VaultVoid.ALWAYS) return destroy(st, resource, amount, tx);

@@ -77,13 +77,15 @@ import java.util.UUID;
  * liquid XP (#11), the Spill target, the alert (#14) and the level history (#17).
  * <p>
  * Pipes act as the tank's owner: a Team tank whose owner left the team stops its pipes. A null side reads a Public tank
- * only and never moves fluid.
+ * only and never moves fluid. A side set Off or In of a Personal or Team tank shows its slots as empty (#677).
  */
 public class TankTile extends TileBCore implements MenuProvider, IInteractTile, com.brandon3055.brandonscore.lib.ITilePlaceListener,
         dev.restjack.draconicascension.team.Owned {
     public static final int SLOT_IN = 0, SLOT_OUT = 1, SLOT_UPGRADE = 2, SLOT_CARD = 3, SLOTS = 7;
     /** Client to server: one JSON action (the screen). */
     public static final int PKT_ACT = 50;
+    /** Server to client: the screen's view, built for that player ({@link #view}). */
+    public static final int PKT_VIEW = 51;
     public static final int PUBLIC = 0, TEAM = 1, PERSONAL = 2;
 
     private final int tier;
@@ -97,8 +99,11 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
      * while the contents change; {@link #lookJson} puts the two together. Not saved.
      */
     public final ManagedString fill = register(new ManagedString("fill", "", DataFlags.SYNC_TILE, DataFlags.DONT_DIRTY));
-    /** The screen's copy of everything (only sent to players with the screen open). */
-    public final ManagedString view = register(new ManagedString("view", "{}", DataFlags.SYNC_CONTAINER));
+    /**
+     * The screen's copy of everything, on the client. Each player with the screen open gets their own ({@link #PKT_VIEW}):
+     * the channel's contents only for a player who may use the channel.
+     */
+    public final ManagedString view = register(new ManagedString("view", "{}", DataFlags.NONE));
 
     private final int[] colours = {-1, -1, -1};
     private int scope = PERSONAL;
@@ -115,8 +120,8 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
 
     private @Nullable String joined;
     private int lastComparator = -1;
-    /** Players with the screen open; the channel's contents are only in the view while every one of them may use it. */
-    private final java.util.Set<ServerPlayer> viewers = new java.util.HashSet<>();
+    /** Players with the screen open, each with the view last sent to them. */
+    private final java.util.Map<ServerPlayer, String> viewers = new java.util.LinkedHashMap<>();
     private long[] lastAmounts = new long[0];
     private String lastMsg = "";
     private boolean upgrading;
@@ -133,6 +138,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         items.setContentsChangeListener(slot -> setChanged());
         java.util.Arrays.fill(sides, TankLogic.IN);
         java.util.Arrays.fill(rates, 1000);
+        setClientSidePacketHandler(PKT_VIEW, in -> view.set(in.readString()));
     }
 
     public int tier() {
@@ -317,6 +323,11 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         return k != null && VaultNetwork.mayUse(p, k);
     }
 
+    /** #677: a computer reads the channel's fluids: a Public tank, or one with a side set Out or Both. */
+    public boolean computerReads() {
+        return VaultLogic.computerReads(scope == PUBLIC, sides);
+    }
+
     /** Pipes act as the owner (a Team tank whose owner left the team stops). */
     public boolean ownerOk() {
         VaultKey k = vaultKey();
@@ -457,6 +468,11 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             return player || side != null && TankLogic.mayExtract(sides[side.get3DDataValue()]) && sideAllows(side, r);
         }
 
+        /** #677: this side shows the channel's fluids (else its slots read as empty, size and capacity only). */
+        private boolean shows() {
+            return player || side != null && VaultLogic.showsContents(scope == PUBLIC, sides[side.get3DDataValue()]);
+        }
+
         /** mB the energy buffer pays for when away from home; Long.MAX when free. */
         private long affordable(TankChannels.Channel ch) {
             long per = TankLogic.crossCost(tuning(), tier, 1, away(ch));
@@ -476,7 +492,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         @Override
         public FluidResource getResource(int i) {
             TankChannels.Channel ch = ch();
-            if (ch == null || i < 0) return FluidResource.EMPTY;
+            if (ch == null || i < 0 || !shows()) return FluidResource.EMPTY;
             if (i == ch.store.size()) return ch.xp > 0 && XpTanks.liquid() ? FluidResource.of(XpTanks.fluid()) : FluidResource.EMPTY;
             if (i > ch.store.size()) return FluidResource.EMPTY;
             var s = ch.store.slot(i);
@@ -486,7 +502,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         @Override
         public long getAmountAsLong(int i) {
             TankChannels.Channel ch = ch();
-            if (ch == null || i < 0) return 0;
+            if (ch == null || i < 0 || !shows()) return 0;
             if (i == ch.store.size()) return ch.xp * TankLogic.MB_PER_POINT;
             if (i > ch.store.size()) return 0;
             var s = ch.store.slot(i);
@@ -506,7 +522,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             TankChannels.Channel ch = ch();
             if (ch == null || side == null && !player || !mayIn(r)) return false;
             if (i == ch.store.size()) return XpTanks.isXp(r);
-            return ch.store.accepts(i, r);
+            return shows() ? ch.store.accepts(i, r) : i >= 0 && i < ch.store.size() && ch.store.target(r) >= 0; // #677: as the insert below
         }
 
         @Override
@@ -515,7 +531,8 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             if (ch == null || side == null && !player || r.isEmpty()) return 0;
             if (!mayIn(r)) return !player && hasCard("void") && side != null && TankLogic.mayInsert(sides[side.get3DDataValue()], tankMode) && sideAllows(side, r) ? amount : 0;
             long n = Math.min(amount, affordable(ch));
-            int slot = i == ch.store.size() ? -1 : i;
+            // #677: a side that shows empty slots puts fluid where it goes (a pipe can't see which slot holds it)
+            int slot = i == ch.store.size() || !shows() ? -1 : i;
             long in = fill(ch, spillChannel(ch), r, n, slot, !player && hasCard("void"), tx);
             pay(ch, in, tx);
             return (int) in;
@@ -577,7 +594,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         return new Handler(null, true);
     }
 
-    /** A Bucket Card's access to a channel (no tank needed: plain player access, no energy). */
+    /** A Bucket Card's access to a channel (no tank needed: plain player access; the card pays its own other-dimension cost, #678). */
     public record CardAccess(TankChannels.Channel channel, ResourceHandler<FluidResource> handler) {}
 
     public static ResourceHandler<FluidResource> channelHandler(TankChannels.Channel ch, ServerLevel level) {
@@ -613,7 +630,10 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             feed(ch);
             boolean ok = ownerOk(); // the bucket slots, the upgrade slot and Cauldron mode act as the owner, like pipes
             if (ok && onInterval(5)) buckets(ch);
-            if (ok && onInterval(10)) upgrade(ch);
+            if (ok && onInterval(10)) {
+                upgrade(ch);
+                if (isRemoved()) return; // #676: upgraded; looking the channel up again would make the old one anew
+            }
             if (onInterval(u.pushInterval()) && hasCard("push") && ownerOk()) pushPull(ch, u);
             if (ok && onInterval(20) && tankMode == TankLogic.CAULDRON) cauldron(ch);
             if (onInterval(20) && hasCard("range")) ch.rangeSeen = now;
@@ -634,7 +654,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                 level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
             }
         }
-        if (!viewers.isEmpty() && onInterval(5)) view.set(buildView(ch));
+        if (!viewers.isEmpty() && onInterval(5)) sendViews(ch);
     }
 
     /** The bucket In slot: a full container is emptied into the channel, an empty one filled from the picked slot; the result goes Out. */
@@ -689,20 +709,33 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         TankLogic.Tuning u = tuning();
         String to = key.withTier(tier + 1).asString() + (u.crosses(tier + 1) ? "" : "@" + level.dimension().identifier());
         TankChannels.Channel up = TankChannels.get(sl.getServer()).channel(to, tier + 1, u);
+        // #676: the slot settings (locks, overflow, Spill, alert) go along when the higher channel has none of its own
+        boolean copy = up != ch && TankLogic.slotSettingsNew(up.store) && up.spill == null && !up.alertOn;
         try (Transaction tx = Transaction.openRoot()) {
+            if (copy) up.journal.touch(tx);
             for (int i = 0; i < ch.store.size(); i++) {
                 var s = ch.store.slot(i);
                 if (s.raw != null) {
                     message("upgrade_raw");
                     return;
                 }
+                // the setting goes on the same slot, so the fluid below lands where its lock and overflow are
+                int at = copy && i < up.store.size() && (s.shown() == null || up.store.accepts(i, s.shown())) ? i : -1;
+                if (at >= 0) {
+                    if (s.lock != null && up.store.slot(at).lock == null) up.store.slot(at).lock = s.lock;
+                    up.store.setOverflow(at, s.overflow);
+                }
                 if (s.fluid == null || s.amount <= 0) continue;
                 FluidResource f = s.fluid;
                 long have = s.amount;
-                if (fill(up, null, f, have, -1, false, tx) < have) {
+                // straight into the store: a slot's Void or Spill must not take what does not fit
+                int into = at >= 0 ? at : up.store.target(f);
+                if (up.store.fill(into, f, have, true) < have) {
                     message("upgrade_full");
                     return;
                 }
+                up.journal.touch(tx);
+                up.store.fill(into, f, have, false);
                 drain(ch, f, have, i, tx);
             }
             if (ch.xp > 0) {
@@ -718,6 +751,32 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             }
             tx.commit();
         }
+        // #676: the stored OP goes along (up to the new pool's cap; any rest stays on the old channel)
+        long op = TankLogic.opMoved(ch.op, up.op, Math.max(0, u.buffer()[tier + 1]));
+        if (op > 0) {
+            ch.op -= op;
+            up.op += op;
+        }
+        boolean alone = ch.members.size() == 1 && ch.members.contains(memberId());
+        if (copy) {
+            if (ch.spill != null) up.spill = ch.spill.clone();
+            up.alertOn = ch.alertOn;
+            up.alertAbove = ch.alertAbove;
+            up.alertPct = ch.alertPct;
+            up.alertTo = ch.alertTo;
+            if (alone) {
+                // no other tank uses the old channel: its settings went up, so it is left empty and forgotten below
+                for (int i = 0; i < ch.store.size(); i++) {
+                    ch.store.slot(i).lock = null;
+                    ch.store.setOverflow(i, TankLogic.STOP);
+                }
+                ch.spill = null;
+                ch.alertOn = false;
+                ch.alertTo = null;
+            }
+        }
+        ch.changed();
+        up.changed();
         CompoundTag saved = settings();
         owner.save(saved);
         CompoundTag inv = items.serializeNBT();
@@ -763,12 +822,15 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         }
     }
 
-    /** Cauldron mode (#20): fills the cauldron below with water or lava from the channel. */
+    /** Cauldron mode (#20): fills the cauldron below with water or lava from the channel, paying the other-dimension cost (#678). */
     private void cauldron(TankChannels.Channel ch) {
         BlockPos below = worldPosition.below();
         BlockState st = level.getBlockState(below);
         FluidResource water = FluidResource.of(Fluids.WATER), lava = FluidResource.of(Fluids.LAVA);
+        long cost;
         if (st.is(Blocks.CAULDRON)) {
+            cost = TankLogic.crossCost(tuning(), tier, 1000, away(ch));
+            if (!TankLogic.affords(ch.op, cost)) return;
             if (ch.store.drain(water, 1000, true) >= 1000) {
                 ch.store.drain(water, 1000, false);
                 level.setBlockAndUpdate(below, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
@@ -776,10 +838,12 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                 ch.store.drain(lava, 1000, false);
                 level.setBlockAndUpdate(below, Blocks.LAVA_CAULDRON.defaultBlockState());
             } else return;
-        } else if (st.is(Blocks.WATER_CAULDRON) && st.getValue(LayeredCauldronBlock.LEVEL) < 3 && ch.store.drain(water, 334, true) >= 334) {
+        } else if (st.is(Blocks.WATER_CAULDRON) && st.getValue(LayeredCauldronBlock.LEVEL) < 3 && ch.store.drain(water, 334, true) >= 334
+                && TankLogic.affords(ch.op, cost = TankLogic.crossCost(tuning(), tier, 334, away(ch)))) {
             ch.store.drain(water, 334, false);
             level.setBlockAndUpdate(below, st.setValue(LayeredCauldronBlock.LEVEL, st.getValue(LayeredCauldronBlock.LEVEL) + 1));
         } else return;
+        if (cost > 0) ch.op = Math.max(0, ch.op - cost);
         ch.changed();
         if (slosh) level.playSound(null, below, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.3F, 1F);
     }
@@ -899,24 +963,42 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     // ------------------------------------------------------------------ the screen's view
 
     void opened(ServerPlayer p) {
-        viewers.add(p);
-        if (level instanceof ServerLevel) view.set(buildView(channel()));
+        viewers.put(p, "");
+        if (level instanceof ServerLevel) sendViews(channel());
     }
 
     void closed(ServerPlayer p) {
         viewers.remove(p);
     }
 
-    /** The channel as the screen may show it: null while a viewer may not use the channel or the owner's key does not hold. */
-    private TankChannels.@Nullable Channel shown(TankChannels.@Nullable Channel ch) {
-        if (ch == null || !ownerOk()) return null;
-        for (ServerPlayer p : viewers) if (!mayUseChannel(p)) return null;
-        return ch;
+    /**
+     * Sends each player with the screen open their view, when it changed: with the channel's contents for a player who
+     * may use the channel (while the owner's key holds), without them for anyone else. Each kind is built once.
+     */
+    private void sendViews(TankChannels.@Nullable Channel linked) {
+        boolean ok = linked != null && ownerOk();
+        String with = null, without = null;
+        for (var e : viewers.entrySet()) {
+            ServerPlayer p = e.getKey();
+            String v;
+            if (ok && mayUseChannel(p)) v = with != null ? with : (with = buildView(linked, linked));
+            else v = without != null ? without : (without = buildView(linked, null));
+            if (v.equals(e.getValue())) continue;
+            e.setValue(v);
+            if (!(p instanceof net.neoforged.neoforge.common.util.FakePlayer)) sendPacketToClient(p, out -> out.writeString(v), PKT_VIEW);
+        }
+        lastMsg = ""; // shown once
     }
 
-    private String buildView(TankChannels.@Nullable Channel linked) {
+    /** The view last sent to {@code p} ("{}" when they have no screen open). */
+    String viewFor(ServerPlayer p) {
+        String v = viewers.get(p);
+        return v == null || v.isEmpty() ? "{}" : v;
+    }
+
+    /** {@code ch}: the channel to show, or null for a player who may not see it. */
+    private String buildView(TankChannels.@Nullable Channel linked, TankChannels.@Nullable Channel ch) {
         TankLogic.Tuning u = tuning();
-        TankChannels.Channel ch = shown(linked);
         JsonObject o = new JsonObject();
         JsonArray k = new JsonArray();
         for (int c : colours) k.add(c);
@@ -943,7 +1025,6 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         o.addProperty("cards", u.cardSlots()[tier]);
         o.addProperty("maxrate", u.maxRate()[tier]);
         o.addProperty("msg", lastMsg);
-        lastMsg = ""; // shown once
         JsonArray sd = new JsonArray(), rt = new JsonArray();
         for (int i = 0; i < 6; i++) {
             sd.add(sides[i]);
@@ -1094,7 +1175,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             return;
         }
         act(client, m);
-        view.set(buildView(channel()));
+        sendViews(channel());
     }
 
     private static int num(JsonObject m, String k) {
@@ -1151,6 +1232,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     private void jeiFill(ServerPlayer p, TankChannels.Channel ch, JsonArray want) {
         int filled = 0;
         String lack = null;
+        long cost = TankLogic.crossCost(tuning(), tier, 1000, away(ch)); // #678: each bucket pays the other-dimension cost
         for (var e : want) {
             if (!e.isJsonArray() || e.getAsJsonArray().size() != 2) continue;
             Identifier id = Identifier.tryParse(e.getAsJsonArray().get(0).getAsString());
@@ -1168,7 +1250,12 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                     lack = "no_fluid";
                     break;
                 }
+                if (!TankLogic.affords(ch.op, cost)) {
+                    lack = "no_power";
+                    break;
+                }
                 ch.store.drain(r, 1000, false);
+                if (cost > 0) ch.op -= cost;
                 p.getInventory().getItem(slot).shrink(1);
                 ItemStack full = new ItemStack(fluid.getBucket());
                 if (!p.getInventory().add(full)) p.drop(full, false);
@@ -1180,7 +1267,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             Feedback.bar(p, Feedback.Kind.DONE, "msg.draconicascension.rift_tank.jei_filled", filled);
             if (slosh) level.playSound(null, worldPosition, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 0.3F, 1F);
         } else Feedback.bar(p, Feedback.Kind.FAIL, "no_bucket".equals(lack) ? "msg.draconicascension.rift_tank.jei_no_bucket"
-                : "msg.draconicascension.rift_tank.jei_no_fluid");
+                : "no_power".equals(lack) ? "msg.draconicascension.rift_tank.jei_no_power" : "msg.draconicascension.rift_tank.jei_no_fluid");
     }
 
     private void settingAct(ServerPlayer p, String a, int i, int d, boolean back, @Nullable TankChannels.Channel ch, JsonObject m) {

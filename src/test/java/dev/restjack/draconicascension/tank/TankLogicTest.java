@@ -243,4 +243,35 @@ class TankLogicTest {
         assertEquals(1, TankLogic.cardSlot(s, 1, null), "a card set before the fix keeps its number");
         assertEquals(2, TankLogic.cardSlot(s, 2, "milk"::equals), "a fluid not in the tank keeps the number");
     }
+
+    @Test
+    void upgradeTakesSettingsAndPower() {
+        // #676
+        TankStore<String> s = new TankStore<>(2, 1000);
+        assertTrue(TankLogic.slotSettingsNew(s), "a new store has no slot settings");
+        s.fill(0, "water", 500, false);
+        assertTrue(TankLogic.slotSettingsNew(s), "fluid alone is not a setting");
+        s.setOverflow(1, TankLogic.VOID);
+        assertFalse(TankLogic.slotSettingsNew(s), "an overflow mode is a setting");
+        s.setOverflow(1, TankLogic.STOP);
+        s.toggleLock(0);
+        assertFalse(TankLogic.slotSettingsNew(s), "a lock is a setting");
+        assertEquals(1_600_000, TankLogic.opMoved(1_600_000, 0, 6_400_000), "all of it fits");
+        assertEquals(400_000, TankLogic.opMoved(1_600_000, 6_000_000, 6_400_000), "up to the new pool's cap");
+        assertEquals(0, TankLogic.opMoved(500, 7_000_000, 6_400_000), "a pool already over its cap takes nothing");
+        assertEquals(0, TankLogic.opMoved(0, 0, 6_400_000));
+    }
+
+    @Test
+    void awayFromHome() {
+        // #678: the cost the Bucket Card, Cauldron mode and JEI fill pay, as pipes do
+        assertTrue(TankLogic.away(true, "minecraft:overworld", "minecraft:the_nether", false));
+        assertFalse(TankLogic.away(true, "minecraft:overworld", "minecraft:overworld", false), "at home");
+        assertFalse(TankLogic.away(false, "minecraft:overworld", "minecraft:the_nether", false), "a one-dimension tier");
+        assertFalse(TankLogic.away(true, "", "minecraft:the_nether", false), "no home yet");
+        assertFalse(TankLogic.away(true, "minecraft:overworld", "minecraft:the_nether", true), "a Rift Nexus link");
+        assertTrue(TankLogic.affords(0, 0), "nothing to pay");
+        assertFalse(TankLogic.affords(1999, 2000));
+        assertTrue(TankLogic.affords(2000, 2000));
+    }
 }
