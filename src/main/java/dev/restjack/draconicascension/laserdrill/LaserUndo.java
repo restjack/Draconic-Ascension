@@ -275,6 +275,14 @@ public final class LaserUndo {
     }
 
     /**
+     * Is a block state property with this name growth (a crop's age, a sapling's stage, an egg's hatch): a block put
+     * back from an item starts it again, as the item places it.
+     */
+    public static boolean growth(String property) {
+        return property.equals("age") || property.equals("stage") || property.equals("hatch");
+    }
+
+    /**
      * Is the spot as the drill left it: air, or flowing (not source) water or lava that ran in. Anything else is
      * someone's change, and their change wins.
      */

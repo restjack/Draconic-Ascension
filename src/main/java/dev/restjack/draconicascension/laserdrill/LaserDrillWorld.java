@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
@@ -90,11 +91,12 @@ public final class LaserDrillWorld {
                             if (!LaserDrillTank.pullable(state)) continue;
                             if (access == null) access = LaserDrillTank.access(p, tier, link);
                             if (!access.ok()) continue;
-                            if (LaserDrillTank.pull(level, p, access, q, state)) {
+                            LaserDrillTank.Pull got = LaserDrillTank.pull(level, p, access, q, state);
+                            if (got == LaserDrillTank.Pull.PULLED) {
                                 pulled++;
                                 break steps;
                             }
-                            full = true;
+                            if (got == LaserDrillTank.Pull.FULL) full = true;
                         }
                         case FREEZE -> {
                             if (freeze(level, p, q, state)) {
@@ -144,6 +146,7 @@ public final class LaserDrillWorld {
         if (state.getFluidState().is(FluidTags.LAVA)) to = Blocks.STONE.defaultBlockState();
         else if (state.getFluidState().is(FluidTags.WATER)) to = Blocks.PACKED_ICE.defaultBlockState();
         else return false;
+        if (!clear(level, pos, to)) return false; // never around a player or mob in the fluid
         return place(level, p, pos, to);
     }
 
@@ -165,7 +168,7 @@ public final class LaserDrillWorld {
 
     /**
      * Fill Holes: puts the Fill tile's block ({@code fill}, 0 off) into every air or fluid block of {@code ring}, one
-     * item each from the inventory. Never where the player stands. Returns the blocks placed.
+     * item each from the inventory. Never where the player or anyone else stands ({@link #clear}). Returns the blocks placed.
      */
     static int fill(ServerLevel level, ServerPlayer p, LaserDrills.State s, int fill, List<BlockPos> ring, boolean creative) {
         String id = LaserDrillMath.fillBlock(fill);
@@ -178,7 +181,7 @@ public final class LaserDrillWorld {
         for (BlockPos q : ring) {
             BlockState at = level.getBlockState(q);
             if (!at.isAir() && !isFluid(at)) continue;
-            if (body.intersects(new AABB(q))) continue;
+            if (body.intersects(new AABB(q)) || !clear(level, q, block)) continue; // never into a player, mob or armor stand
             if (!creative && !has(p, item)) {
                 LaserDrillItem.note(level, p, s, Feedback.Kind.NOTICE, "msg.draconicascension.laser_drill.no_fill", new ItemStack(item).getHoverName());
                 break;
@@ -242,6 +245,14 @@ public final class LaserDrillWorld {
     /** The torches the Light Placer puts down: the beam leaves them alone while the module is in. */
     static boolean isTorch(BlockState state) {
         return state.is(Blocks.TORCH) || state.is(Blocks.WALL_TORCH);
+    }
+
+    /**
+     * Is {@code pos} free for {@code state}: no player, mob or armor stand inside its collision box, as a block placed by
+     * hand needs ({@link LaserDrillRestore} checks the same).
+     */
+    static boolean clear(ServerLevel level, BlockPos pos, BlockState state) {
+        return level.isUnobstructed(state, pos, CollisionContext.empty());
     }
 
     /**

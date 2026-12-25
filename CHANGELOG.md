@@ -206,6 +206,12 @@ moved here from the README (#475) as they were written there, without the Added 
 - Rift Magnet: it now leaves items whose pickup delay runs (also display items that never expire), items other mods
   mark not to be moved (`PreventRemoteMovement`), and items another player threw or dropped when they died, unless
   that player is the magnet's owner or on the owner's team (the Crystal Companion Collector's rule).
+- Laser Drill Undo puts a block back from an item only as that item places it: grown plants such as nether wart come
+  back as new plants, and a resin clump, glow lichen or sculk vein takes one item per face it covers.
+- Laser Drill Tank Link checks build rights before it takes a water or lava source: where breaking blocks is not
+  allowed (claims and other protection mods), the source stays and nothing goes into the channel.
+- Laser Drill Undo, Freeze and Fill Holes check for players and mobs first: a spot someone stands in is left open (Undo
+  gives its item back and counts it as changed), as when placing a block by hand.
 
 ## [1.12.0] - 2026-12-22
 
