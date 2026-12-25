@@ -261,4 +261,17 @@ class TankLogicTest {
         assertEquals(0, TankLogic.opMoved(500, 7_000_000, 6_400_000), "a pool already over its cap takes nothing");
         assertEquals(0, TankLogic.opMoved(0, 0, 6_400_000));
     }
+
+    @Test
+    void awayFromHome() {
+        // #678: the cost the Bucket Card, Cauldron mode and JEI fill pay, as pipes do
+        assertTrue(TankLogic.away(true, "minecraft:overworld", "minecraft:the_nether", false));
+        assertFalse(TankLogic.away(true, "minecraft:overworld", "minecraft:overworld", false), "at home");
+        assertFalse(TankLogic.away(false, "minecraft:overworld", "minecraft:the_nether", false), "a one-dimension tier");
+        assertFalse(TankLogic.away(true, "", "minecraft:the_nether", false), "no home yet");
+        assertFalse(TankLogic.away(true, "minecraft:overworld", "minecraft:the_nether", true), "a Rift Nexus link");
+        assertTrue(TankLogic.affords(0, 0), "nothing to pay");
+        assertFalse(TankLogic.affords(1999, 2000));
+        assertTrue(TankLogic.affords(2000, 2000));
+    }
 }

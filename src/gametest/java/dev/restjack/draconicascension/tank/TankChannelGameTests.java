@@ -6,7 +6,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -14,7 +19,10 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Rift Tank channels: what an upgrade takes along (#676), what a side shows (#677). */
+/**
+ * Rift Tank channels: what an upgrade takes along (#676), what a side shows (#677), and the other-dimension cost for
+ * Cauldron mode, JEI fill and the Bucket Card (#678).
+ */
 public final class TankChannelGameTests {
     private TankChannelGameTests() {}
 
@@ -22,6 +30,7 @@ public final class TankChannelGameTests {
         List<DAGameTests.Test> l = new ArrayList<>();
         l.add(new DAGameTests.Test("rift_tank_upgrade_takes_power_and_settings", DAGameTests.AIR_9x5x9, 200, TankChannelGameTests::upgrade)); // #676
         l.add(new DAGameTests.Test("rift_tank_closed_sides_show_empty", DAGameTests.AIR_9x5x9, 100, TankChannelGameTests::closedSides)); // #677
+        l.add(new DAGameTests.Test("rift_tank_away_cost_everywhere", DAGameTests.AIR_9x5x9, 200, TankChannelGameTests::awayCost)); // #678
         return l;
     }
 
@@ -106,5 +115,68 @@ public final class TankChannelGameTests {
                     h.assertTrue(pub.computerReads(), "a computer can't read a Public tank");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * #678: a Draconic tank whose channel's home is another dimension. With no power, Cauldron mode, JEI fill and the
+     * Bucket Card move nothing; with power each pays 2 OP per mB, as pipes do.
+     */
+    static void awayCost(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 2, 2), cauldron = at.below(), floor = new BlockPos(6, 1, 6);
+        TankTile t = TankGameTests.place(h, TankLogic.DRACONIC, at);
+        t.keyForTest(DyeColor.GRAY.getId(), DyeColor.PINK.getId(), DyeColor.LIME.getId());
+        h.setBlock(cauldron, Blocks.CAULDRON);
+        h.setBlock(floor, Blocks.STONE);
+        FluidResource water = FluidResource.of(Fluids.WATER);
+        var p = TankAccessGameTests.player(h, "da-tank-away");
+        long per = Math.max(0, TankConfig.tuning().crossCost()[TankLogic.DRACONIC]);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    TankChannels.Channel ch = t.channel();
+                    ch.home = "minecraft:the_nether";
+                    h.assertTrue(t.away(ch) && per > 0, "the tank is not away from home");
+                    ch.store.fill(water, 8000, false);
+                    ch.op = 0;
+                    t.modeForTest(TankLogic.CAULDRON);
+
+                    // JEI fill with no power: no bucket
+                    p.getInventory().add(new ItemStack(Items.BUCKET));
+                    t.act(p, jei());
+                    h.assertTrue(p.getInventory().countItem(Items.WATER_BUCKET) == 0, "JEI fill paid nothing");
+                    // the Bucket Card with no power: nothing poured
+                    ItemStack card = BucketCardGameTests.card(t);
+                    p.setItemInHand(InteractionHand.MAIN_HAND, card);
+                    p.setShiftKeyDown(true);
+                    BlockPos f = h.absolutePos(floor);
+                    p.snapTo(f.getX() + 0.5, f.getY() + 1.2, f.getZ() + 0.5, 0F, 90F);
+                    UseOnContext onFloor = new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(f.getCenter().add(0, 0.5, 0), Direction.UP, f, false));
+                    card.useOn(onFloor);
+                    h.assertTrue(h.getBlockState(floor.above()).isAir(), "the Bucket Card poured with no power");
+                    h.assertValueEqual(BucketCardGameTests.water(t), 8000L, "water left");
+                })
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    h.assertTrue(h.getBlockState(cauldron).is(Blocks.CAULDRON), "Cauldron mode filled the cauldron with no power");
+                    TankChannels.Channel ch = t.channel();
+                    ch.op = 1000 * per * 2;
+                    p.getInventory().add(new ItemStack(Items.BUCKET)); // the first went under the card in the hand
+                    t.act(p, jei());
+                    h.assertTrue(p.getInventory().countItem(Items.WATER_BUCKET) == 1, "JEI fill did not fill a bucket with power");
+                    h.assertValueEqual(ch.op, 1000 * per, "OP after JEI fill");
+                    ItemStack card = p.getMainHandItem();
+                    BlockPos f = h.absolutePos(floor);
+                    card.useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(f.getCenter().add(0, 0.5, 0), Direction.UP, f, false)));
+                    h.assertTrue(h.getBlockState(floor.above()).is(Blocks.WATER), "the Bucket Card did not pour with power");
+                    h.assertValueEqual(ch.op, 0L, "OP after the Bucket Card");
+                    ch.op = 1000 * per;
+                })
+                .thenWaitUntil(() -> h.assertTrue(h.getBlockState(cauldron).is(Blocks.WATER_CAULDRON), "Cauldron mode did not fill with power"))
+                .thenExecute(() -> h.assertValueEqual(t.channel().op, 0L, "OP after Cauldron mode"))
+                .thenSucceed();
+    }
+
+    private static com.google.gson.JsonObject jei() {
+        return com.google.gson.JsonParser.parseString("{\"a\":\"jei\",\"f\":[[\"minecraft:water\",1000]]}").getAsJsonObject();
     }
 }

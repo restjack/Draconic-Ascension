@@ -115,6 +115,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Rift Tank: Cauldron mode, JEI recipe fill and the Bucket Card now pay the other-dimension OP cost away from the
+  channel's home dimension, as pipes do. Without enough power they move nothing; JEI fill and the Bucket Card say so
+  (#678).
 - Personal and Team Rift Vaults and Rift Tanks: a side set to Off or In now shows its slots as empty (only their
   number and size), so a block put next to it can no longer read the channel's contents; a side set to Out or Both
   and Public channels show them as before. Items and fluids put in through such a side still go where they belong.

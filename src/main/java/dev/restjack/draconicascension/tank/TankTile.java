@@ -588,7 +588,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         return new Handler(null, true);
     }
 
-    /** A Bucket Card's access to a channel (no tank needed: plain player access, no energy). */
+    /** A Bucket Card's access to a channel (no tank needed: plain player access; the card pays its own other-dimension cost, #678). */
     public record CardAccess(TankChannels.Channel channel, ResourceHandler<FluidResource> handler) {}
 
     public static ResourceHandler<FluidResource> channelHandler(TankChannels.Channel ch, ServerLevel level) {
@@ -816,12 +816,15 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         }
     }
 
-    /** Cauldron mode (#20): fills the cauldron below with water or lava from the channel. */
+    /** Cauldron mode (#20): fills the cauldron below with water or lava from the channel, paying the other-dimension cost (#678). */
     private void cauldron(TankChannels.Channel ch) {
         BlockPos below = worldPosition.below();
         BlockState st = level.getBlockState(below);
         FluidResource water = FluidResource.of(Fluids.WATER), lava = FluidResource.of(Fluids.LAVA);
+        long cost;
         if (st.is(Blocks.CAULDRON)) {
+            cost = TankLogic.crossCost(tuning(), tier, 1000, away(ch));
+            if (!TankLogic.affords(ch.op, cost)) return;
             if (ch.store.drain(water, 1000, true) >= 1000) {
                 ch.store.drain(water, 1000, false);
                 level.setBlockAndUpdate(below, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
@@ -829,10 +832,12 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                 ch.store.drain(lava, 1000, false);
                 level.setBlockAndUpdate(below, Blocks.LAVA_CAULDRON.defaultBlockState());
             } else return;
-        } else if (st.is(Blocks.WATER_CAULDRON) && st.getValue(LayeredCauldronBlock.LEVEL) < 3 && ch.store.drain(water, 334, true) >= 334) {
+        } else if (st.is(Blocks.WATER_CAULDRON) && st.getValue(LayeredCauldronBlock.LEVEL) < 3 && ch.store.drain(water, 334, true) >= 334
+                && TankLogic.affords(ch.op, cost = TankLogic.crossCost(tuning(), tier, 334, away(ch)))) {
             ch.store.drain(water, 334, false);
             level.setBlockAndUpdate(below, st.setValue(LayeredCauldronBlock.LEVEL, st.getValue(LayeredCauldronBlock.LEVEL) + 1));
         } else return;
+        if (cost > 0) ch.op = Math.max(0, ch.op - cost);
         ch.changed();
         if (slosh) level.playSound(null, below, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.3F, 1F);
     }
@@ -1204,6 +1209,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
     private void jeiFill(ServerPlayer p, TankChannels.Channel ch, JsonArray want) {
         int filled = 0;
         String lack = null;
+        long cost = TankLogic.crossCost(tuning(), tier, 1000, away(ch)); // #678: each bucket pays the other-dimension cost
         for (var e : want) {
             if (!e.isJsonArray() || e.getAsJsonArray().size() != 2) continue;
             Identifier id = Identifier.tryParse(e.getAsJsonArray().get(0).getAsString());
@@ -1221,7 +1227,12 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                     lack = "no_fluid";
                     break;
                 }
+                if (!TankLogic.affords(ch.op, cost)) {
+                    lack = "no_power";
+                    break;
+                }
                 ch.store.drain(r, 1000, false);
+                if (cost > 0) ch.op -= cost;
                 p.getInventory().getItem(slot).shrink(1);
                 ItemStack full = new ItemStack(fluid.getBucket());
                 if (!p.getInventory().add(full)) p.drop(full, false);
@@ -1233,7 +1244,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             Feedback.bar(p, Feedback.Kind.DONE, "msg.draconicascension.rift_tank.jei_filled", filled);
             if (slosh) level.playSound(null, worldPosition, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 0.3F, 1F);
         } else Feedback.bar(p, Feedback.Kind.FAIL, "no_bucket".equals(lack) ? "msg.draconicascension.rift_tank.jei_no_bucket"
-                : "msg.draconicascension.rift_tank.jei_no_fluid");
+                : "no_power".equals(lack) ? "msg.draconicascension.rift_tank.jei_no_power" : "msg.draconicascension.rift_tank.jei_no_fluid");
     }
 
     private void settingAct(ServerPlayer p, String a, int i, int d, boolean back, @Nullable TankChannels.Channel ch, JsonObject m) {

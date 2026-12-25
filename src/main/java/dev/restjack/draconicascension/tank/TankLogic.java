@@ -115,6 +115,19 @@ public final class TankLogic {
         return (int) Math.clamp(used * 100 / capacity, used > 0 ? 1 : 0, 100);
     }
 
+    /**
+     * #678: away from the channel's home: the tier crosses dimensions, the channel has a home, {@code dim} is another
+     * dimension and no Rift Nexus link makes every dimension home.
+     */
+    public static boolean away(boolean crosses, String home, String dim, boolean nexus) {
+        return crosses && !home.isEmpty() && !home.equals(dim) && !nexus;
+    }
+
+    /** #678: the channel's pool pays {@code cost} (nothing to pay is always paid). */
+    public static boolean affords(long op, long cost) {
+        return cost <= 0 || op >= cost;
+    }
+
     /** OP a tank outside its channel's home dimension pays to move {@code mb}; 0 at home. */
     public static long crossCost(Tuning u, int tier, long mb, boolean away) {
         if (!away || mb <= 0) return 0;
