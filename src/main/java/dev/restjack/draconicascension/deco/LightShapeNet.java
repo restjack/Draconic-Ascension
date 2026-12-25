@@ -59,12 +59,18 @@ public final class LightShapeNet {
         });
     }
 
+    /** A placed light: not in someone else's claim or spawn protection, and not in adventure mode (as DecoCrystalNet). */
+    static boolean mayChange(ServerPlayer player, BlockPos pos) {
+        return player.mayBuild() && player.level().mayInteract(player, pos);
+    }
+
     /** The server half of a mode pick; false when refused. Only crystal lights have the screen. */
     public static boolean apply(ServerPlayer player, SetMode p) {
         if (p.mode() < 0 || p.mode() >= LightMode.values().length) return false;
         LightMode mode = LightMode.values()[p.mode()];
         if (p.hand() < 0) {
             if (!player.isWithinBlockInteractionRange(p.pos(), 1.0)) return false;
+            if (!mayChange(player, p.pos())) return false;
             if (!(player.level().getBlockState(p.pos()).getBlock() instanceof CrystalLightBlock)) return false;
             return LightMode.set(player.level(), p.pos(), mode);
         }
@@ -80,6 +86,7 @@ public final class LightShapeNet {
         if (p.shape() < 0 || p.shape() >= LightShapes.COUNT) return false;
         if (p.hand() < 0) {
             if (!player.isWithinBlockInteractionRange(p.pos(), 1.0)) return false;
+            if (!mayChange(player, p.pos())) return false;
             return setShape(player.level(), p.pos(), p.shape());
         }
         if (p.hand() > 1) return false;

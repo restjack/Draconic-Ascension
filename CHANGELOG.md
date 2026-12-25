@@ -115,6 +115,8 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Placed Crystal Lights: changing the shape or redstone mode now checks build rights (not in adventure mode, someone
+  else's claim or spawn protection), like the Decorative Crystal.
 - Compact Energy Core: a core placed from an item is now owned by the player who places it, and keeps its saved
   channel storage only if that player may join the channel (placed by a machine, storage is off). A core joins a
   channel only while its owner may use it. Cores already placed keep their owner and channel.
