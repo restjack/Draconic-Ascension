@@ -108,6 +108,7 @@ final class QuarrySave {
             if (!item && !tile.records.isEmpty()) t.put("restore", tile.records.save());
             if (!item && !tile.made.isEmpty()) t.putLongArray("made", tile.made.toLongArray()); // #519
             if (!item && tile.plugsMined > 0) t.putLong("plugs", tile.plugsMined);
+            if (!item && tile.jobSince >= 0) t.putLong("job_since", tile.jobSince); // not on the dropped controller: placed again, it counts from then
             if (!item && tile.flatDeep > 0) t.putLong("fdeep", tile.flatDeep); // #586
             if (!item && tile.swept > 0) t.putLong("swept", tile.swept); // #570
             if (tile.onlyJob) t.putInt("only", tile.onlyPrep); // #519: a Restore only job, the next piece to shape
@@ -353,6 +354,7 @@ final class QuarrySave {
                     }
             }
             tile.jobOn.set(true);
+            tile.jobSince = item ? -1 : t.getLongOr("job_since", -1L);
             tile.running.set(t.getBooleanOr("running", false));
             tile.total.set(tile.lane != null ? tile.lane.total() : Math.max(0, t.getIntOr("total", 0)));
             tile.index.set(tile.cursor.index);

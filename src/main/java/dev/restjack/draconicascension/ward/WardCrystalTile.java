@@ -18,6 +18,7 @@ import dev.restjack.draconicascension.Config;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.team.TeamAccess;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -79,6 +80,13 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     // Settings (saved; the ones the renderer needs are synced through the update tag)
     private final LongLinkedOpenHashSet warded = new LongLinkedOpenHashSet();
     private final LongLinkedOpenHashSet loaded = new LongLinkedOpenHashSet();
+    /**
+     * When each warded chunk was painted (game time; the crystal's place time for the chunks it came with). A machine or
+     * link that was already there keeps working for its owner ({@link #guardsSince}). Not in the item or a pattern: a
+     * moved or copied crystal starts again from where it is put. Saved; a save from before has none, and its chunks
+     * count as warded from the start.
+     */
+    private final Long2LongOpenHashMap since = new Long2LongOpenHashMap();
     private int opts = WardLogic.DEFAULT_OPTS;
     private int listMode = WardLogic.LIST_OFF;
     private final Set<String> mobs = new LinkedHashSet<>();
@@ -363,6 +371,7 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
     }
 
     private void reindex() {
+        stampSince();
         long[] abs = new long[warded.size()];
         int i = 0;
         for (long k : warded) abs[i++] = ChunkPos.pack(cx() + WardLogic.dx(k), cz() + WardLogic.dz(k));
@@ -542,6 +551,30 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
 
     public int foodPoints() {
         return foodPoints;
+    }
+
+    /** Gives each newly warded chunk the time now and forgets the times of chunks no longer warded. */
+    private void stampSince() {
+        if (level == null) return;
+        long now = level.getGameTime();
+        for (long k : warded) if (!since.containsKey(k)) since.put(k, now);
+        if (since.size() > warded.size()) since.keySet().removeIf(k -> !warded.contains(k));
+    }
+
+    /** When the chunk {@code (chunkX, chunkZ)} was warded by this crystal (game time), or {@link Long#MAX_VALUE} when it is not. */
+    public long wardedSince(int chunkX, int chunkZ) {
+        long k = WardLogic.key(chunkX - cx(), chunkZ - cz());
+        if (!warded.contains(k)) return Long.MAX_VALUE;
+        return since.getOrDefault(k, level == null ? 0 : level.getGameTime());
+    }
+
+    /**
+     * Does this crystal guard the chunk {@code (chunkX, chunkZ)} against a machine or link set up at game time
+     * {@code from}? Only when the chunk was warded first (at the same tick or before): what stood there before the
+     * ward keeps working. {@link Long#MAX_VALUE} asks about something new (a link being made now).
+     */
+    public boolean guardsSince(int chunkX, int chunkZ, long from) {
+        return wardedSince(chunkX, chunkZ) <= from;
     }
 
     /** Is this block inside one of this crystal's warded chunks? */
@@ -1438,6 +1471,13 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
         tag.putLong("wc_cap", opStorage.getMaxEnergyStored());
         tag.putLongArray("wc_w", warded.toLongArray());
         tag.putLongArray("wc_ld", loaded.toLongArray());
+        long[] ws = new long[since.size() * 2];
+        int wi = 0;
+        for (var e : since.long2LongEntrySet()) {
+            ws[wi++] = e.getLongKey();
+            ws[wi++] = e.getLongValue();
+        }
+        tag.putLongArray("wc_since", ws);
         tag.putInt("wc_opts", opts);
         tag.putInt("wc_ov", WardLogic.OPTS_VERSION);
         tag.putInt("wc_list", listMode);
@@ -1494,6 +1534,16 @@ public class WardCrystalTile extends TileCrystalBase implements dev.restjack.dra
             warded.clear();
             warded.add(WardLogic.key(0, 0));
             for (long k : w) if (WardLogic.inRange(WardLogic.dx(k), WardLogic.dz(k), t.range()[tier]) && warded.size() < t.budget()[tier]) warded.add(k);
+        }
+        long[] ws = tag.getLongArray("wc_since").orElse(null);
+        if (ws != null) {
+            since.clear();
+            for (int k = 0; k + 1 < ws.length; k += 2) since.put(ws[k], ws[k + 1]);
+        }
+        // a save from before the paint times: its chunks count as warded from the start (they guard as they did)
+        if (w != null && ws == null) {
+            since.clear();
+            for (long k : warded) since.put(k, 0L);
         }
         long[] l = tag.getLongArray("wc_ld").orElse(null);
         if (l != null) {

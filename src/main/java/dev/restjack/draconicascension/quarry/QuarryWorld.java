@@ -63,17 +63,42 @@ public final class QuarryWorld {
 
     /** Why the quarry waits at a block (the state it shows), or null when it may mine there. */
     public static @Nullable QuarryMath.State waitAt(ServerLevel level, BlockPos pos, @Nullable UUID owner, @Nullable FakePlayer as) {
+        return waitAt(level, pos, owner, as, Long.MAX_VALUE);
+    }
+
+    /**
+     * {@link #waitAt} for work set up at game time {@code from}: a stranger's Ward Crystal stops it only where its chunk
+     * was warded first ({@link WardCrystalTile#guardsSince}). {@link Long#MAX_VALUE}: something new, every ward counts.
+     */
+    public static @Nullable QuarryMath.State waitAt(ServerLevel level, BlockPos pos, @Nullable UUID owner, @Nullable FakePlayer as, long from) {
         if (!level.getWorldBorder().isWithinBounds(pos)) return QuarryMath.State.BORDER;
         if (as != null && level.getServer().isUnderSpawnProtection(level, pos, as)) return QuarryMath.State.PROTECTED;
-        if (chunkGuarded(level, pos, owner)) return QuarryMath.State.PROTECTED;
+        if (chunkGuarded(level, pos, owner, from)) return QuarryMath.State.PROTECTED;
         return null;
     }
 
     /** A claim of another team, or an active Ward Crystal of a stranger, over this block's chunk. */
     public static boolean chunkGuarded(ServerLevel level, BlockPos pos, @Nullable UUID owner) {
+        return chunkGuarded(level, pos, owner, Long.MAX_VALUE);
+    }
+
+    /**
+     * {@link #chunkGuarded} for work set up at game time {@code from}: a stranger's Ward Crystal counts only when it
+     * warded the chunk first; a claim always counts.
+     */
+    public static boolean chunkGuarded(ServerLevel level, BlockPos pos, @Nullable UUID owner, long from) {
         if (owner != null && PedestalTravel.blocked(level, pos, owner, true, false)) return true;
-        for (WardCrystalTile w : WardIndex.at(level, pos.getX() >> 4, pos.getZ() >> 4)) {
-            if (!w.active()) continue;
+        return strangerWard(level, pos, owner, from);
+    }
+
+    /**
+     * An active Ward Crystal of someone who is not {@code owner}, their team or an ally over this block's chunk, that
+     * warded it at or before game time {@code from} (no owner: every ward is a stranger's).
+     */
+    public static boolean strangerWard(ServerLevel level, BlockPos pos, @Nullable UUID owner, long from) {
+        int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
+        for (WardCrystalTile w : WardIndex.at(level, cx, cz)) {
+            if (!w.active() || !w.guardsSince(cx, cz, from)) continue;
             if (owner == null || !TeamAccess.who(level.getServer(), w.owner(), owner).friend()) return true;
         }
         return false;

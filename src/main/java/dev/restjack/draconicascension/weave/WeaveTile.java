@@ -227,6 +227,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
          * the owner's team or ally): the thread stops, as if broken. Checked on a slow timer, not saved.
          */
         boolean guarded;
+        /**
+         * When the thread was made (game time; -1: not known yet, set on the next tick): a stranger's Ward Crystal
+         * painted after that does not stop it ({@link WeaveTile#guardedAt}). Saved; a thread from an older save counts from its
+         * first tick after loading.
+         */
+        long since = -1;
         final Slot[][] parts = new Slot[WeaveSides.TYPES][2];
 
         WeaveThread(BlockPos at, int face, String block) {
@@ -492,6 +498,13 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         } else if (nextWake >= 0 && level.getGameTime() >= nextWake) {
             runTimers(level.getGameTime());
         }
+        if (stampThreads) {
+            stampThreads = false;
+            for (WeaveThread th : threads) if (th.since < 0) {
+                th.since = level.getGameTime();
+                setChanged();
+            }
+        }
         if (!threads.isEmpty()) checkThreads(); // #192: nothing to do without threads
         if (!builtIns.isEmpty() && (level.getGameTime() + worldPosition.asLong()) % 20 == 0) checkBuiltIns(); // #669
         // #69: item and fluid In cards, spread over the ticks by position (#669: and a Relay's built-in item ports)
@@ -559,7 +572,7 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         boolean flip = false;
         for (WeaveThread th : threads) {
             if (!level.isLoaded(th.at)) continue;
-            boolean g = guardedAt(th.at);
+            boolean g = guardedAt(th.at, th.since < 0 ? Long.MAX_VALUE : th.since);
             if (g == th.guarded) continue;
             th.guarded = g;
             flip = true;
@@ -572,13 +585,15 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
      * #192: is the block at {@code at} protected from this crystal's owner now? Another team's FTB claim, or an active
      * Ward Crystal of someone who is not the owner, their team or an FTB ally (the make-time rules of #189 / #191,
      * with the owner in place of the player who clicked; spawn protection needs a player online, so only the Binder
-     * checks it). A crystal with no owner counts as a stranger to every ward.
+     * checks it). A crystal with no owner counts as a stranger to every ward. A ward counts only when it warded the
+     * chunk at or before game time {@code from}, when the thread was made: a thread that was there first keeps working.
      */
-    boolean guardedAt(BlockPos at) {
+    boolean guardedAt(BlockPos at, long from) {
         if (!(level instanceof ServerLevel sl)) return false;
         if (owner != null && dev.restjack.draconicascension.pedestal.PedestalTravel.blocked(sl, at, owner, true, false)) return true;
-        for (dev.restjack.draconicascension.ward.WardCrystalTile w : dev.restjack.draconicascension.ward.WardIndex.at(sl, at.getX() >> 4, at.getZ() >> 4))
-            if (w.active() && !TeamAccess.who(sl.getServer(), w.owner(), owner).friend()) return true;
+        int cx = at.getX() >> 4, cz = at.getZ() >> 4;
+        for (dev.restjack.draconicascension.ward.WardCrystalTile w : dev.restjack.draconicascension.ward.WardIndex.at(sl, cx, cz))
+            if (w.active() && w.guardsSince(cx, cz, from) && !TeamAccess.who(sl.getServer(), w.owner(), owner).friend()) return true;
         return false;
     }
 
@@ -1063,8 +1078,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         setChanged();
     }
 
+    /** A thread may be new (or loaded without its time): give it the time now on the next tick. */
+    private boolean stampThreads = true;
+
     void changed() {
         dirty = true;
+        stampThreads = true;
         setChanged();
         updateBlock();
     }

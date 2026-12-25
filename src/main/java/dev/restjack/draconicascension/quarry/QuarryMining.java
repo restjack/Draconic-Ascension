@@ -249,7 +249,7 @@ final class QuarryMining {
         tile.budgets[h] = Math.min(tile.budgets[h] + speed, Math.max(20, speed + 20));
         if (tile.budgets[h] < 20) return State.RUNNING;
         BlockPos at = new BlockPos(cx << 4, 0, cz << 4);
-        if (QuarryWorld.chunkGuarded(sl, at, tile.owner.get())) return State.PROTECTED;
+        if (QuarryWorld.chunkGuarded(sl, at, tile.owner.get(), tile.jobSince())) return State.PROTECTED;
         long cost = QuarryModules.withPercent(QuarryMath.cost(u, tile.tier, tile.distance(part)), percent);
         boolean lavaPower = m.has(QuarryModules.Kind.LAVA_POWER), cleanCut = m.has(QuarryModules.Kind.CLEAN_CUT);
         int[] box = tile.liquids.areaBox(pl); // #516: always, for the liquid seal at the edge (#530: and the top under sand or gravel)
