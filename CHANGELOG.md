@@ -198,6 +198,14 @@ moved here from the README (#475) as they were written there, without the Added 
   its pylons can be flipped (#652). On a Monitor watching a reactor, the computer's `getEta()` now gives -1 (#653).
   Panels of a big screen no longer search the whole screen every second (#655).
 - Fusion Conductor: Jade shows the speed line once while crafting, and none with no capacitor (#654).
+- Rift Tank: the bucket slots, the upgrade slot and Cauldron mode now check that the tank's owner may use its
+  channel, as pipes do, and the screen shows the channel's fluids only to players who may use it. A tank placed by a
+  player who may not use its saved Personal or Team key starts unlinked on that player's own key.
+- Bucket Card: picking up and pouring now check build rights at that spot, as a bucket does (spawn protection, the
+  world border, Adventure mode).
+- Rift Magnet: it now leaves items whose pickup delay runs (also display items that never expire), items other mods
+  mark not to be moved (`PreventRemoteMovement`), and items another player threw or dropped when they died, unless
+  that player is the magnet's owner or on the owner's team (the Crystal Companion Collector's rule).
 - Laser Drill Undo puts a block back from an item only as that item places it: grown plants such as nether wart come
   back as new plants, and a resin clump, glow lichen or sculk vein takes one item per face it covers.
 - Laser Drill Tank Link checks build rights before it takes a water or lava source: where breaking blocks is not

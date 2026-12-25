@@ -6810,6 +6810,7 @@
   "msg.draconicascension.rift_tank.alert_above": "Above %s%% (now %s%%)",
   "msg.draconicascension.rift_tank.alert_below": "Below %s%% (now %s%%)",
   "msg.draconicascension.rift_tank.no_access": "You have no access to this tank channel",
+  "msg.draconicascension.rift_tank.key_reset": "This tank's saved key is not yours to use, so it starts unlinked on your own key",
   "msg.draconicascension.rift_tank.no_vault": "No Vault has these colours",
   "msg.draconicascension.rift_tank.not_linked": "Set the tank's three colours first",
   "screen.draconicascension.rift_tank.empty": "Empty",

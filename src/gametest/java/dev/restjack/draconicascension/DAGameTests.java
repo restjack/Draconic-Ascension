@@ -107,6 +107,8 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.quarry.QuarryWeaveGameTests.tests()); // issue #669: the quarry crystal on the Weave
             list.addAll(dev.restjack.draconicascension.weave.WeaveBuiltInBlockGameTests.tests()); // issue #669 part 2: Solar, Field Crystal, Companion Charger
             list.addAll(dev.restjack.draconicascension.tank.TankGameTests.tests()); // issue #11
+            list.addAll(dev.restjack.draconicascension.tank.TankAccessGameTests.tests());
+            list.addAll(dev.restjack.draconicascension.tank.BucketCardGameTests.tests());
             list.addAll(dev.restjack.draconicascension.nexus.NexusGameTests.tests()); // issue #12
             list.addAll(FeatureCommandGameTests.tests()); // /da feature
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14
@@ -132,6 +134,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.fusion.FusionConductorGameTests.tests()); // issue #114
             list.addAll(dev.restjack.draconicascension.compactcore.CompactCoreGameTests.tests()); // issue #116
             list.addAll(dev.restjack.draconicascension.riftmagnet.MagnetGameTests.tests()); // issue #121
+            list.addAll(dev.restjack.draconicascension.riftmagnet.MagnetPullGameTests.tests());
             list.addAll(ConfigMoveGameTests.tests()); // issue #134
             list.addAll(ConfigRestartGameTests.tests()); // issue #77
             list.addAll(ConfigFollowUpGameTests.tests()); // issue #165

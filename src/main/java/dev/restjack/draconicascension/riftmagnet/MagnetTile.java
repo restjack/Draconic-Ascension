@@ -11,11 +11,14 @@ import com.brandon3055.draconicevolution.inventory.ManagedItemHandler;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.restjack.draconicascension.DraconicAscension;
+import dev.restjack.draconicascension.companion.CompanionRules;
+import dev.restjack.draconicascension.companion.CompanionWork;
 import dev.restjack.draconicascension.fieldcrystal.FieldLogic;
 import dev.restjack.draconicascension.gadget.GadgetConfig;
 import dev.restjack.draconicascension.gadget.GadgetNet;
 import dev.restjack.draconicascension.gadget.Gadgets;
 import dev.restjack.draconicascension.rift.api.RiftApi;
+import dev.restjack.draconicascension.team.TeamAccess;
 import dev.restjack.draconicascension.ward.WardCrystalTile;
 import dev.restjack.draconicascension.ward.WardFtb;
 import dev.restjack.draconicascension.ward.WardIndex;
@@ -157,6 +160,9 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
     public boolean pullXp() { return pullXp; }
     public UUID owner() { return owner; }
 
+    /** GameTests: the magnet's owner, as placing it sets. */
+    public void ownerForTest(UUID id) { owner = id; }
+
     @Override
     public void setLevel(Level level) {
         super.setLevel(level);
@@ -249,7 +255,7 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
                 ItemStack stack = e.getItem();
                 if (stack.isEmpty()) continue;
                 if (MagnetLogic.thrownRecently(e.getOwner() instanceof Player, e.getAge(), delay)) continue;
-                if (e.hasPickUpDelay() && e.getAge() > 200) continue; // never-pick-up items (display drops, other mods' props)
+                if (leaves(sl, e)) continue;
                 if (!passes(stack)) continue;
                 if (forbidden(sl, e.blockPosition(), blocked)) continue;
                 int fits = insert(stack, stack.getCount(), true);
@@ -291,6 +297,19 @@ public class MagnetTile extends TileBCore implements IInteractTile, ITilePlaceLi
             updateBlock();
         }
         setChanged();
+    }
+
+    /**
+     * Items the magnet leaves alone: any item whose pickup delay runs (just dropped, or set never to be picked up, as
+     * display items are, whatever their age), an item flagged {@code PreventRemoteMovement} (the rule other mods'
+     * magnets follow), and an item another player threw or dropped when they died, unless that player is the magnet
+     * owner or on the owner's team (the Crystal Companion's Collector rule).
+     */
+    boolean leaves(ServerLevel sl, ItemEntity e) {
+        if (e.hasPickUpDelay()) return true;
+        if (e.getPersistentData().getBooleanOr(CompanionRules.PREVENT_REMOTE_MOVEMENT, false)) return true;
+        UUID by = CompanionWork.droppedBy(e);
+        return by != null && !TeamAccess.sameTeam(sl.getServer(), owner, by);
     }
 
     /** Insert up to {@code n} of the stack into the buffer; returns how many fit (simulated or done). */
