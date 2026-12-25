@@ -62,6 +62,8 @@ public final class CompanionAccessGameTests {
 
     /** Player id to the blocks (packed absolute positions) a stand-in claim keeps from them. */
     private static final Map<UUID, Set<Long>> CLAIMS = new ConcurrentHashMap<>();
+    /** #686: player id to the right-click events posted for them (the stand-in claim counts them). */
+    private static final Map<UUID, java.util.concurrent.atomic.AtomicInteger> CLICKS = new ConcurrentHashMap<>();
     private static boolean listening;
 
     /** A stand-in claim mod: a right-click of a player on a block in {@link #CLAIMS} is cancelled. */
@@ -69,6 +71,8 @@ public final class CompanionAccessGameTests {
         if (listening) return;
         listening = true;
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> {
+            java.util.concurrent.atomic.AtomicInteger n = CLICKS.get(e.getEntity().getUUID());
+            if (n != null) n.incrementAndGet();
             Set<Long> at = CLAIMS.get(e.getEntity().getUUID());
             if (at != null && at.contains(e.getPos().asLong())) e.setCanceled(true);
         });
@@ -126,28 +130,36 @@ public final class CompanionAccessGameTests {
                 .thenExecute(() -> {
                     try {
                         BlockPos abs = h.absolutePos(chestAt);
-                        h.assertFalse(CompanionWork.chestBlocked(h.getLevel(), abs, p.getUUID(), c.ownerName(), c.chestSince()),
+                        h.assertFalse(CompanionWork.chestGuarded(h.getLevel(), abs, p.getUUID(), c.ownerName(), c.chestSince()),
                                 "linked before the ward: the chest is not protected from it");
                         h.assertTrue(c.work.status(h.getLevel()) != CompanionRules.WorkStatus.CHEST_PROTECTED, "it keeps working (" + c.work.describe() + ")");
                         h.assertTrue(CompanionWork.chestBlocked(h.getLevel(), abs, p.getUUID(), c.ownerName()), "a chest linked now: the ward was first, it is protected");
-                    } finally {
+                        c.chestSinceForTest(h.getLevel().getGameTime()); // as if linked after the ward was painted
+                    } catch (RuntimeException e) {
                         c.discard();
                         h.setBlock(ward, Blocks.AIR);
+                        throw e;
                     }
+                })
+                // #686: the once-a-second check (no click event) still sees a ward that was there first
+                .thenWaitUntil(() -> h.assertValueEqual(c.work.status(h.getLevel()), CompanionRules.WorkStatus.CHEST_PROTECTED, "a ward there first stops it at its chest"))
+                .thenExecute(() -> {
+                    c.discard();
+                    h.setBlock(ward, Blocks.AIR);
                 })
                 .thenSucceed();
     }
 
     /**
-     * #619: the nearest chest is claimed, so a hopper links the next one; once that one is claimed too it says so and
-     * collects nothing; ordering again is refused and nothing changes.
+     * #619: the nearest chest is claimed, so a hopper links the next one; once that one is claimed too, ordering again
+     * is refused and nothing changes. #686: the once-a-second check while it works posts no right-click event (a
+     * ward there first still stops it: {@link #chestWardLater}).
      */
     static void chestProtected(GameTestHelper h) {
         listenForClaims();
         floor(h, 9);
         chest(h);
         h.setBlock(OTHER, Blocks.CHEST);
-        Container other = (Container) h.getBlockEntity(OTHER, net.minecraft.world.level.block.entity.ChestBlockEntity.class);
         FakePlayer p = player(h);
         claim(h, p, CHEST);
         CrystalCompanion c = placeAt(h, p, NEAR, 9);
@@ -158,21 +170,21 @@ public final class CompanionAccessGameTests {
         h.assertTrue(CompanionWork.chestBlocked(h.getLevel(), h.absolutePos(CHEST), p.getUUID(), c.ownerName()), "the claimed chest is blocked for the owner");
         h.assertFalse(CompanionWork.chestBlocked(h.getLevel(), h.absolutePos(CHEST), UUID.randomUUID(), "someone"), "but not for anyone else");
         claim(h, p, OTHER);
+        java.util.concurrent.atomic.AtomicInteger clicks = new java.util.concurrent.atomic.AtomicInteger();
+        CLICKS.put(p.getUUID(), clicks);
         h.startSequence()
-                .thenWaitUntil(() -> h.assertValueEqual(c.work.status(h.getLevel()), CompanionRules.WorkStatus.CHEST_PROTECTED, "a claim stops it at its chest"))
-                .thenExecute(() -> drop(h, new ItemStack(Items.COBBLESTONE, 4), new Vec3(7.5, 1.2, 5.5)))
-                .thenIdle(120)
+                .thenIdle(60)
                 .thenExecute(() -> {
                     try {
-                        h.assertValueEqual(count(other, Items.COBBLESTONE), 0, "nothing goes into the claimed chest (" + c.work.describe() + ")");
-                        h.assertValueEqual(items(h, 9, Items.COBBLESTONE).size(), 1, "the item stays on the ground");
+                        // #686: while it works, the once-a-second chest check posts no right-click event
+                        h.assertValueEqual(clicks.get(), 0, "right-click events posted while it works");
                         order(c, p, new ItemStack(Items.IRON_HOE));
                         h.assertValueEqual(c.role(), CompanionRules.Role.COLLECTOR, "every chest near is claimed: the hoe is refused");
                         h.assertValueEqual(c.chest().pos(), h.absolutePos(OTHER), "the link is unchanged");
                     } finally {
                         CLAIMS.remove(p.getUUID());
+                        CLICKS.remove(p.getUUID());
                         c.discard();
-                        items(h, 9, Items.COBBLESTONE).forEach(ItemEntity::discard);
                     }
                 })
                 .thenSucceed();

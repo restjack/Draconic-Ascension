@@ -95,6 +95,10 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Changed
 
+- Crystal Companion: a working Farmer or Collector still checks its chest once a second, but no longer posts a
+  right-click event on it each time (other mods could see that as a click every second). The once-a-second check now
+  uses the protection rules directly: spawn protection, another team's claim and a Ward Crystal that was there first.
+  Linking a chest with a hoe or hopper still asks claim mods as before (#686).
 - Needs Draconic Evolution `3.1.4-unofficial-1.50` (was 1.49). On an unlimited core fed by creative sources, the Monitor's
   1 h and 24 h graphs, "Avg 1 h" and the peak cards no longer show a big negative flow for a filling core (#651).
 - The Monitor's Stats page and the screen's Low card say how far back the lowest fill goes while the core has less
