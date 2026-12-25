@@ -480,7 +480,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
             return new Tick(Result.NO_POWER, broken, refused, end, sounds);
         }
         if (!free) lowWarning(level, p, s, drill.getEnergyStored(stack), maxEnergy(stack), set.humLevel());
-        miningBar(level, p, s, free ? 0 : cost, aim.left(s, working.size()), s.locked());
+        miningBar(level, p, s, free ? 0 : cost, () -> aim.left(s, working.size()), s.locked()); // #679: counted only when the bar is due
         return new Tick(Result.WORKING, broken, refused, end, sounds);
     }
 
@@ -618,6 +618,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
             double reach = (range + 1.0) * (range + 1.0);
             for (int k = 0; k < s.tunnelLength; k++) {
                 List<BlockPos> blocks = layer(s, k);
+                if (!loaded(level, blocks)) return List.of(); // #679: never load a chunk to look; nothing past it is dug
                 boolean any = false;
                 for (BlockPos q : blocks) {
                     if (takes(q, level.getBlockState(q))) {
@@ -633,7 +634,7 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
             return List.of();
         }
 
-        List<BlockPos> layer(LaserDrills.State s, int k) {
+        static List<BlockPos> layer(LaserDrills.State s, int k) {
             List<BlockPos> out = new ArrayList<>();
             for (LaserDrillMath.P q : LaserDrillMath.tunnelLayer(p(s.tunnelStart), s.tunnelFace.getAxis().ordinal(),
                     s.tunnelFace.getAxisDirection() == Direction.AxisDirection.POSITIVE, s.tunnelRadius, k))
@@ -646,9 +647,24 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
             if (set.mode() == LaserDrillMath.VEIN) return s.vein == null ? 0 : s.vein.size();
             if (set.mode() != LaserDrillMath.TUNNEL) return working;
             if (layer < 0 || s.tunnelStart == null) return 0;
+            return tunnelLeft(level, s, layer, this::takes);
+        }
+
+        /** #679: the tunnel's blocks still to go from layer {@code from} on; a layer in a chunk that is not loaded is skipped. */
+        static int tunnelLeft(ServerLevel level, LaserDrills.State s, int from, java.util.function.BiPredicate<BlockPos, BlockState> takes) {
             int n = 0;
-            for (int k = layer; k < s.tunnelLength; k++) for (BlockPos q : layer(s, k)) if (takes(q, level.getBlockState(q))) n++;
+            for (int k = Math.max(0, from); k < s.tunnelLength; k++) {
+                List<BlockPos> blocks = layer(s, k);
+                if (!loaded(level, blocks)) continue;
+                for (BlockPos q : blocks) if (takes.test(q, level.getBlockState(q))) n++;
+            }
             return n;
+        }
+
+        /** #679: is every block of {@code blocks} in a loaded chunk (asking does not load one)? */
+        static boolean loaded(ServerLevel level, List<BlockPos> blocks) {
+            for (BlockPos q : blocks) if (!level.hasChunk(q.getX() >> 4, q.getZ() >> 4)) return false;
+            return true;
         }
 
         static LaserDrillMath.P p(BlockPos b) {
@@ -918,10 +934,14 @@ public class LaserDrillItem extends Item implements IModularEnergyItem, dev.rest
      * ({@code perBlock}; 0 in creative, then the count alone). Nothing while no dig runs (aimed at air, nothing left), so
      * the last line fades out (see {@link LaserDrillHud}). It waits while a refusal or warning is still on the bar.
      */
-    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, long perBlock, int left, boolean locked) {
+    static void miningBar(ServerLevel level, ServerPlayer p, LaserDrills.State s, long perBlock, java.util.function.IntSupplier count, boolean locked) {
         long now = level.getGameTime();
         if (s.lastBar != Long.MIN_VALUE && now - s.lastBar < BAR_GAP && now >= s.lastBar) return;
         if (holding(s, now)) return;
+        // #679: "blocks left" is worked out only here, when the bar is due (a whole tunnel is up to thousands of blocks)
+        int left = count.getAsInt();
+        s.left = left;
+        s.leftCounts++;
         // #396: "blocks left" only while a dig is running; aimed at nothing, "0 blocks left" read like a used-up drill
         if (!LaserDrillMath.showLeft(left)) return;
         s.lastBar = now;
