@@ -115,6 +115,8 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Rift Tank: Take on a liquid XP channel holding more than about 2.1 billion points (only possible with a much raised
+  server setting) takes only the points asked for; the rest used to be lost (#674).
 - Ward Crystal: what stood in a chunk before a Ward Crystal warded it keeps working for its owner. A Crystal Quarry job,
   a Crystal Companion's chest link and a Weave thread that were set up first are no longer stopped by another
   player's ward painted over them later; a ward that was there first still keeps new ones out. Each warded chunk now

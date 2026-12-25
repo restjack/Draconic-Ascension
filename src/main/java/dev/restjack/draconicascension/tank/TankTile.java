@@ -1118,7 +1118,7 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
                 int now = (int) Math.min(Integer.MAX_VALUE, ch.xp);
                 int after = XpTanks.request(p, num(m, "op"), levels, now, (int) Math.min(Integer.MAX_VALUE, cap));
                 if (after != now) {
-                    ch.xp = after;
+                    ch.xp = TankLogic.xpAfter(ch.xp, now, after);
                     ch.changed();
                     if (slosh) level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.3F, 1F);
                 }

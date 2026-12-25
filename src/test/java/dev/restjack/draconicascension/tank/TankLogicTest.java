@@ -200,4 +200,18 @@ class TankLogicTest {
         assertFalse(TankLogic.alertClear(false, 10, 11));
         assertTrue(TankLogic.alertClear(false, 10, 12));
     }
+
+    @Test
+    void xpTakeKeepsPointsAboveTheIntLimit() {
+        long big = 5_000_000_000L;
+        int now = Integer.MAX_VALUE;
+        // Take 100 points: only 100 go
+        assertEquals(big - 100, TankLogic.xpAfter(big, now, now - 100));
+        // Take all the screen sees: the rest above the int limit stays
+        assertEquals(big - Integer.MAX_VALUE, TankLogic.xpAfter(big, now, 0));
+        // Small channels work as before
+        assertEquals(30, TankLogic.xpAfter(50, 50, 30));
+        assertEquals(80, TankLogic.xpAfter(50, 50, 80));
+        assertEquals(0, TankLogic.xpAfter(10, 10, 0));
+    }
 }

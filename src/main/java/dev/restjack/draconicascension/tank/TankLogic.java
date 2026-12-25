@@ -156,6 +156,14 @@ public final class TankLogic {
         return u.capacity(tier) / MB_PER_POINT;
     }
 
+    /**
+     * #674: the channel's XP after a screen Take or Store. The screen works in ints ({@code now} is the channel's XP
+     * capped at {@code Integer.MAX_VALUE}), so only the change is applied: points above the int limit stay.
+     */
+    public static long xpAfter(long xp, int now, int after) {
+        return Math.max(0, xp + ((long) after - now));
+    }
+
     // ------------------------------------------------------------------ history (#17)
 
     /** The level graph keeps one sample a minute for the last hour. */
