@@ -201,6 +201,8 @@ moved here from the README (#475) as they were written there, without the Added 
 - Rift Tank: the bucket slots, the upgrade slot and Cauldron mode now check that the tank's owner may use its
   channel, as pipes do, and the screen shows the channel's fluids only to players who may use it. A tank placed by a
   player who may not use its saved Personal or Team key starts unlinked on that player's own key.
+- Bucket Card: picking up and pouring now check build rights at that spot, as a bucket does (spawn protection, the
+  world border, Adventure mode).
 
 ## [1.12.0] - 2026-12-22
 

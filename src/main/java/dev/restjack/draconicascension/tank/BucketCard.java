@@ -3,6 +3,7 @@ package dev.restjack.draconicascension.tank;
 import dev.restjack.draconicascension.ui.Feedback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -56,7 +57,7 @@ public class BucketCard extends Item {
             return InteractionResult.SUCCESS;
         }
         if (player.isShiftKeyDown()) {
-            if (player instanceof ServerPlayer sp) pour(sp, ctx.getHand(), ctx.getItemInHand(), ctx.getClickedPos().relative(ctx.getClickedFace()));
+            if (player instanceof ServerPlayer sp) pour(sp, ctx.getItemInHand(), ctx.getClickedPos(), ctx.getClickedFace());
             return InteractionResult.SUCCESS;
         }
         return use(level, player, ctx.getHand());
@@ -72,6 +73,10 @@ public class BucketCard extends Item {
         }
         BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
         if (hit.getType() != HitResult.Type.BLOCK) return InteractionResult.PASS;
+        if (!mayBucket(sp, stack, hit.getBlockPos(), hit.getDirection())) {
+            Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.no_pickup");
+            return InteractionResult.FAIL;
+        }
         TankTile.CardAccess access = access(sp, stack);
         if (access == null) return InteractionResult.FAIL;
         var got = FluidUtil.tryPickupFluid(access.handler(), sp, level, hit.getBlockPos(), hit.getDirection());
@@ -115,7 +120,20 @@ public class BucketCard extends Item {
         Feedback.bar(sp, Feedback.Kind.ROW, "msg.draconicascension.bucket_card.slot", next + 1, what);
     }
 
-    private static void pour(ServerPlayer sp, InteractionHand hand, ItemStack stack, BlockPos at) {
+    /**
+     * The build checks a bucket makes: the player may change the block clicked ({@code pos}, not spawn protected or
+     * past the world border) and may use an item on the block on {@code face} of it (not Adventure mode).
+     */
+    static boolean mayBucket(ServerPlayer sp, ItemStack stack, BlockPos pos, Direction face) {
+        return sp.level().mayInteract(sp, pos) && sp.mayUseItemAt(pos.relative(face), face, stack);
+    }
+
+    private static void pour(ServerPlayer sp, ItemStack stack, BlockPos clicked, Direction face) {
+        BlockPos at = clicked.relative(face);
+        if (!mayBucket(sp, stack, clicked, face) || !sp.level().mayInteract(sp, at)) {
+            Feedback.bar(sp, Feedback.Kind.FAIL, "msg.draconicascension.bucket_card.no_place");
+            return;
+        }
         TankTile.CardAccess access = access(sp, stack);
         if (access == null) return;
         int slot = data(stack).getIntOr("slot", 0);
