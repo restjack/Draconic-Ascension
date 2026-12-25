@@ -115,6 +115,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Rift Tank upgrade: the channel's stored OP (up to the new tier's pool) now goes to the higher tier with the
+  fluids and XP, and so do the slot locks, overflow modes, Spill target and alert when the higher channel has none of
+  its own. A fluid keeps its slot, and the old channel is forgotten when no other tank uses it (#676).
 - Weave built-in links (with the `weaveBuiltIn` switch on): a linked block whose chunk unloads and loads again
   gets its Weave power back; turning the switch off now gives every linked block 0 (a paused quarry runs again); and
   the Binder can unlink a built-in block while the switch is off (#682).

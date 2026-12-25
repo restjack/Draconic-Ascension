@@ -613,7 +613,10 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             feed(ch);
             boolean ok = ownerOk(); // the bucket slots, the upgrade slot and Cauldron mode act as the owner, like pipes
             if (ok && onInterval(5)) buckets(ch);
-            if (ok && onInterval(10)) upgrade(ch);
+            if (ok && onInterval(10)) {
+                upgrade(ch);
+                if (isRemoved()) return; // #676: upgraded; looking the channel up again would make the old one anew
+            }
             if (onInterval(u.pushInterval()) && hasCard("push") && ownerOk()) pushPull(ch, u);
             if (ok && onInterval(20) && tankMode == TankLogic.CAULDRON) cauldron(ch);
             if (onInterval(20) && hasCard("range")) ch.rangeSeen = now;
@@ -689,20 +692,33 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
         TankLogic.Tuning u = tuning();
         String to = key.withTier(tier + 1).asString() + (u.crosses(tier + 1) ? "" : "@" + level.dimension().identifier());
         TankChannels.Channel up = TankChannels.get(sl.getServer()).channel(to, tier + 1, u);
+        // #676: the slot settings (locks, overflow, Spill, alert) go along when the higher channel has none of its own
+        boolean copy = up != ch && TankLogic.slotSettingsNew(up.store) && up.spill == null && !up.alertOn;
         try (Transaction tx = Transaction.openRoot()) {
+            if (copy) up.journal.touch(tx);
             for (int i = 0; i < ch.store.size(); i++) {
                 var s = ch.store.slot(i);
                 if (s.raw != null) {
                     message("upgrade_raw");
                     return;
                 }
+                // the setting goes on the same slot, so the fluid below lands where its lock and overflow are
+                int at = copy && i < up.store.size() && (s.shown() == null || up.store.accepts(i, s.shown())) ? i : -1;
+                if (at >= 0) {
+                    if (s.lock != null && up.store.slot(at).lock == null) up.store.slot(at).lock = s.lock;
+                    up.store.setOverflow(at, s.overflow);
+                }
                 if (s.fluid == null || s.amount <= 0) continue;
                 FluidResource f = s.fluid;
                 long have = s.amount;
-                if (fill(up, null, f, have, -1, false, tx) < have) {
+                // straight into the store: a slot's Void or Spill must not take what does not fit
+                int into = at >= 0 ? at : up.store.target(f);
+                if (up.store.fill(into, f, have, true) < have) {
                     message("upgrade_full");
                     return;
                 }
+                up.journal.touch(tx);
+                up.store.fill(into, f, have, false);
                 drain(ch, f, have, i, tx);
             }
             if (ch.xp > 0) {
@@ -718,6 +734,32 @@ public class TankTile extends TileBCore implements MenuProvider, IInteractTile, 
             }
             tx.commit();
         }
+        // #676: the stored OP goes along (up to the new pool's cap; any rest stays on the old channel)
+        long op = TankLogic.opMoved(ch.op, up.op, Math.max(0, u.buffer()[tier + 1]));
+        if (op > 0) {
+            ch.op -= op;
+            up.op += op;
+        }
+        boolean alone = ch.members.size() == 1 && ch.members.contains(memberId());
+        if (copy) {
+            if (ch.spill != null) up.spill = ch.spill.clone();
+            up.alertOn = ch.alertOn;
+            up.alertAbove = ch.alertAbove;
+            up.alertPct = ch.alertPct;
+            up.alertTo = ch.alertTo;
+            if (alone) {
+                // no other tank uses the old channel: its settings went up, so it is left empty and forgotten below
+                for (int i = 0; i < ch.store.size(); i++) {
+                    ch.store.slot(i).lock = null;
+                    ch.store.setOverflow(i, TankLogic.STOP);
+                }
+                ch.spill = null;
+                ch.alertOn = false;
+                ch.alertTo = null;
+            }
+        }
+        ch.changed();
+        up.changed();
         CompoundTag saved = settings();
         owner.save(saved);
         CompoundTag inv = items.serializeNBT();

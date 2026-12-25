@@ -164,6 +164,22 @@ public final class TankLogic {
         return Math.max(0, xp + ((long) after - now));
     }
 
+    // ------------------------------------------------------------------ upgrade (#676)
+
+    /** #676: no slot of {@code store} is locked or has an overflow mode other than Stop (its slot settings are as new). */
+    public static <F> boolean slotSettingsNew(TankStore<F> store) {
+        for (int i = 0; i < store.size(); i++) {
+            TankStore.Slot<F> s = store.slot(i);
+            if (s.lock != null || s.overflow != STOP) return false;
+        }
+        return true;
+    }
+
+    /** #676: OP an upgrade moves to the higher channel: what the old pool holds, up to the room left in the new pool. */
+    public static long opMoved(long have, long upHas, long upCap) {
+        return Math.max(0, Math.min(have, upCap - upHas));
+    }
+
     // ------------------------------------------------------------------ Sort (#675)
 
     /**

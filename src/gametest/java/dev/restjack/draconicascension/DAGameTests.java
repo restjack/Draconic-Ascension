@@ -109,6 +109,7 @@ public final class DAGameTests {
             list.addAll(dev.restjack.draconicascension.tank.TankGameTests.tests()); // issue #11
             list.addAll(dev.restjack.draconicascension.tank.TankAccessGameTests.tests());
             list.addAll(dev.restjack.draconicascension.tank.BucketCardGameTests.tests());
+            list.addAll(dev.restjack.draconicascension.tank.TankChannelGameTests.tests()); // issues #676 #677 #678
             list.addAll(dev.restjack.draconicascension.nexus.NexusGameTests.tests()); // issue #12
             list.addAll(FeatureCommandGameTests.tests()); // /da feature
             list.addAll(dev.restjack.draconicascension.team.TeamGameTests.tests()); // issue #14
