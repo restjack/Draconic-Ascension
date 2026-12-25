@@ -1407,6 +1407,15 @@ public class PedestalTile extends TileBCore implements IInteractTile, ITilePlace
         return o;
     }
 
+    /** The screen's actions (each checks its own rights in {@link #act}: some are open to visitors). */
+    private static final java.util.Set<String> ACTIONS = java.util.Set.of("open", "openp", "back", "close", "closeall", "openall", "spot", "onep",
+            "hold", "one", "pets", "access", "listed", "addteam", "name", "rename", "delete", "fav", "icon", "import", "capin", "tsync", "capout", "ch");
+
+    @Override
+    public boolean knows(String a) {
+        return ACTIONS.contains(a);
+    }
+
     @Override
     public void action(ServerPlayer player, JsonObject msg) {
         if (msg.has("v") && msg.get("v").isJsonObject()) views.put(player.getUUID(), msg.getAsJsonObject("v"));

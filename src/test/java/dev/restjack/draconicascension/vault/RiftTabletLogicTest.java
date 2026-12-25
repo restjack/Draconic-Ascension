@@ -101,4 +101,26 @@ class RiftTabletLogicTest {
         assertTrue(RiftTabletLogic.shows("team", "team"));
         assertFalse(RiftTabletLogic.shows("personal", "public"));
     }
+
+    private static RiftTabletLogic.Pair<String> p(String ch, boolean fav, long last, int order) {
+        return new RiftTabletLogic.Pair<>(ch, fav, last, order);
+    }
+
+    @Test
+    void terminalRoomGoesToTheOldestUnpinned() {
+        assertEquals(2, RiftTabletLogic.makeRoom(List.of(p("a", true, 1, 0), p("b", false, 50, 1), p("c", false, 10, 2), p("d", true, 0, 3))));
+        assertEquals(1, RiftTabletLogic.makeRoom(List.of(p("a", false, 5, 0), p("b", false, 0, 1))), "never opened counts as oldest");
+        assertEquals(-1, RiftTabletLogic.makeRoom(List.of(p("a", true, 5, 0), p("b", true, 0, 1))), "all pinned: no room");
+        assertEquals(-1, RiftTabletLogic.makeRoom(List.<RiftTabletLogic.Pair<String>>of()));
+    }
+
+    @Test
+    void terminalLoadKeepsLiveChannelsUpToTheCap() {
+        List<RiftTabletLogic.Pair<String>> pairs = List.of(p("old", false, 1, 0), p("gone", true, 9, 1), p("pin", true, 0, 2),
+                p("new", false, 8, 3), p("mid", false, 4, 4));
+        assertEquals(List.of("old", "pin", "new", "mid"), RiftTabletLogic.keep(pairs, c -> !c.equals("gone"), 10), "gone channels drop, order kept");
+        assertEquals(List.of("pin", "new", "mid"), RiftTabletLogic.keep(pairs, c -> !c.equals("gone"), 3), "pins first, then the most recent");
+        assertEquals(List.of("pin"), RiftTabletLogic.keep(pairs, c -> !c.equals("gone"), 1));
+        assertTrue(RiftTabletLogic.TERMINAL_PAIRS >= 24, "at least what the biggest tablet pairs");
+    }
 }

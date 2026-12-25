@@ -195,8 +195,9 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         online = ch != null && eng.role(ch, owner).send;
         if (ch == null) return;
         RiftChannel.Member m = ch.members.get(RiftChannel.key(sl.dimension().identifier().toString(), worldPosition.asLong()));
-        if (m == null) RiftMembers.join(this, sl, null);
-        else {
+        if (m == null) {
+            if (online) RiftMembers.join(this, sl, null); // joins only while the owner's role lets it send
+        } else {
             m.lastSeen = sl.getGameTime();
             if (!m.enabled) online = false;
         }
@@ -243,6 +244,26 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
             owner = context.getPlayer().getUUID();
             ownerName = context.getPlayer().getGameProfile().name();
         }
+    }
+
+    /**
+     * After the item's saved settings are on the core (CompactCoreBlock.setPlacedBy): the placer owns it, and its saved
+     * channel stays only if the placer may join it. With no placing player (a machine) storage and channel are cleared.
+     */
+    void placedBy(@org.jetbrains.annotations.Nullable ServerPlayer p) {
+        if (!(level instanceof ServerLevel)) return;
+        if (p != null) {
+            owner = p.getUUID();
+            ownerName = p.getGameProfile().name();
+        }
+        if (channel == null && !storage) return;
+        RiftChannel ch = channel == null ? null : RiftEngine.INSTANCE.channel(channel);
+        if (p != null && (channel == null || (ch != null && RiftMembers.mayJoin(p, ch, riftMode())))) return;
+        storage = false;
+        channel = null;
+        online = false;
+        RiftEngine.INSTANCE.unindex(this);
+        setChanged();
     }
 
     // issue #14: the shared owner model (dev.restjack.draconicascension.team)
@@ -296,10 +317,16 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         return o;
     }
 
+    private static final java.util.Set<String> ACTIONS = java.util.Set.of("side", "all", "red", "store", "chan");
+
+    @Override public boolean knows(String a) { return ACTIONS.contains(a); }
+
+    @Override public boolean mayChangeScreen(ServerPlayer p) { return dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, p); }
+
     @Override
     public void action(ServerPlayer player, JsonObject msg) {
         String a = msg.get("a").getAsString();
-        if (!java.util.Set.of("side", "all", "red", "store", "chan").contains(a)) return; // "get" and unknown: state only
+        if (!ACTIONS.contains(a)) return; // "get" and unknown: state only
         if (!dev.restjack.draconicascension.team.TeamAccess.mayEdit(owner, player)) return; // owner, owner's team or an op (audit #1); the screen says so
         if (owner == null) { // no owner yet (placed by a machine or an old save): the first editor claims it
             owner = player.getUUID();
@@ -351,19 +378,22 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
 
     // ------------------------------------------------------------------ save + item
 
-    private CompoundTag settings() {
+    /** The settings; the owner only for the block's own save (an item's data never carries it: the placer owns the core). */
+    private CompoundTag settings(boolean withOwner) {
         CompoundTag t = new CompoundTag();
         t.putLong("e", energy.getOPStored());
         t.putIntArray("sides", sides.clone());
         t.putInt("red", redstone);
         t.putBoolean("store", storage);
         if (channel != null) t.putString("chan", channel.toString());
-        if (owner != null) t.putString("own", owner.toString());
-        t.putString("ownn", ownerName);
+        if (withOwner) {
+            if (owner != null) t.putString("own", owner.toString());
+            t.putString("ownn", ownerName);
+        }
         return t;
     }
 
-    private void readSettings(CompoundTag t) {
+    private void readSettings(CompoundTag t, boolean withOwner) {
         // a lowered config cap never deletes energy: the cap stays above it until it is spent (tick() follows the config)
         long e = Math.max(0, t.getLongOr("e", 0L));
         energy.setCapacity(Math.max(capacity(tier), e));
@@ -375,15 +405,17 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
         storage = t.getBooleanOr("store", storage);
         UUID c = RiftChannel.uuid(t.getStringOr("chan", ""));
         if (c != null || t.contains("store")) channel = c;
-        UUID o = RiftChannel.uuid(t.getStringOr("own", ""));
-        if (o != null) owner = o;
-        ownerName = t.getStringOr("ownn", ownerName);
+        if (withOwner) { // an item's data (older items still carry an owner) never sets it
+            UUID o = RiftChannel.uuid(t.getStringOr("own", ""));
+            if (o != null) owner = o;
+            ownerName = t.getStringOr("ownn", ownerName);
+        }
         if (level instanceof ServerLevel && !isRemoved() && riftChannel() != null && !riftChannel().equals(old)) RiftEngine.INSTANCE.index(this, riftChannel());
     }
 
     /** A pre-rework Rift Cell turned into this core: its energy, channel (as Channel storage) and owner (audit #12). */
     public void adoptLegacy(CompoundTag t) {
-        readSettings(t);
+        readSettings(t, true);
         riftTimer = 19;
         setChanged();
         updateBlock();
@@ -431,14 +463,14 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        if (!isDefault()) components.set(Gadgets.CORE_DATA.get(), CustomData.of(settings()));
+        if (!isDefault()) components.set(Gadgets.CORE_DATA.get(), CustomData.of(settings(false)));
     }
 
     @Override
     protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         CustomData d = components.get(Gadgets.CORE_DATA.get());
-        if (d != null) readSettings(d.copyTag());
+        if (d != null) readSettings(d.copyTag(), false);
         else {
             // a carried pre-rework Rift Cell item (aliased to this core) kept its energy in the Rift settings (audit #12)
             CustomData cell = components.get(dev.restjack.draconicascension.rift.RiftContent.SETTINGS.get());
@@ -446,7 +478,7 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
             if (e > 0) {
                 CompoundTag t = new CompoundTag();
                 t.putLong("e", e);
-                readSettings(t);
+                readSettings(t, false);
             }
         }
     }
@@ -454,12 +486,12 @@ public class CompactCoreTile extends TileBCore implements IInteractTile, com.bra
     @Override
     public void writeExtraNBT(CompoundTag tag) {
         super.writeExtraNBT(tag);
-        tag.put("cc", settings());
+        tag.put("cc", settings(true));
     }
 
     @Override
     public void readExtraNBT(CompoundTag tag) {
         super.readExtraNBT(tag);
-        tag.getCompound("cc").ifPresent(this::readSettings);
+        tag.getCompound("cc").ifPresent(t -> readSettings(t, true));
     }
 }
