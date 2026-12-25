@@ -57,6 +57,14 @@ public class CompactCoreBlock extends EntityBlockBCore {
         return level.getBlockEntity(pos) instanceof CompactCoreTile t ? t.comparator() : 0;
     }
 
+    /** After the item's saved settings are on the core: the placer owns it and keeps a saved channel only if they may join it. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CompactCoreTile t)
+            t.placedBy(placer instanceof net.minecraft.server.level.ServerPlayer p ? p : null);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, List<Component> tooltip) {
         var tip = new dev.restjack.draconicascension.ui.ShiftTooltip();

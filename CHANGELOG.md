@@ -115,6 +115,9 @@ moved here from the README (#475) as they were written there, without the Added 
 
 ### Fixed
 
+- Compact Energy Core: a core placed from an item is now owned by the player who places it, and keeps its saved
+  channel storage only if that player may join the channel (placed by a machine, storage is off). A core joins a
+  channel only while its owner may use it. Cores already placed keep their owner and channel.
 - Laser Drill config update: a Rift Link range a server owner had set by hand (any number of 0 or more, which used to
   mean "this dimension only") now keeps that tier in its own dimension, and a tier with `linkVaultAnywhere = false`
   keeps its old Rift Vault distance (Drake 64 stays 64) (#640, #641).
