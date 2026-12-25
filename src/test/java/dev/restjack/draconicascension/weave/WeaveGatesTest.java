@@ -251,4 +251,20 @@ class WeaveGatesTest {
     void slotsByTier() {
         assertArrayEquals(new int[]{2, 4, 6, 8}, new int[]{WeaveGates.slots(0), WeaveGates.slots(1), WeaveGates.slots(2), WeaveGates.slots(3)});
     }
+
+    /** #685: a card moved into a lower tier: colours the tier can't use move to free ones, the same colour to the same one. */
+    @Test
+    void fitToTier() {
+        java.util.function.IntPredicate drake = c -> c == RED || c == BLUE || c == GREEN || c == YELLOW; // the first 4 in order
+        int[] spare = WeaveGates.spare(4, 1 << RED);
+        assertArrayEquals(new int[]{BLUE, GREEN, YELLOW, RED}, spare, "free colours first, then used ones");
+        int purple = 10, cyan = 9;
+        Settings s = new Settings(Gate.AND, purple, cyan, purple, 0, 0);
+        Settings f = WeaveGates.fit(s, drake, spare);
+        assertEquals(new Settings(Gate.AND, BLUE, GREEN, BLUE, 0, 0), f, "A and Out shared a colour and still do");
+        Settings ok = new Settings(Gate.AND, RED, BLUE, GREEN, 0, 0);
+        assertEquals(ok, WeaveGates.fit(ok, drake, spare), "a card that fits is left as it is");
+        Settings timer = new Settings(Gate.TIMER, RED, WeaveGates.NONE, purple, 20, 0);
+        assertEquals(new Settings(Gate.TIMER, RED, WeaveGates.NONE, BLUE, 20, 0), WeaveGates.fit(timer, drake, spare), "B's none stays");
+    }
 }

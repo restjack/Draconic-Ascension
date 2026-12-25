@@ -267,6 +267,9 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
         final Slot[] ports;
         /** What each redstone Out port last gave the block (-1: not yet), so the block hears only changes. */
         final int[] given;
+        /** #685: this link's row id for the screen (not saved; never reused while the server runs), so a click names it, not its place. */
+        final int id = IDS.incrementAndGet();
+        private static final java.util.concurrent.atomic.AtomicInteger IDS = new java.util.concurrent.atomic.AtomicInteger();
 
         BuiltInLink(BlockPos at, WeaveBuiltIns.Kind kind) {
             this.at = at.immutable();
@@ -937,7 +940,12 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 int v = node != null && sl.out() ? sl.st.output : 0;
                 sl.broken = sl.on && level.isLoaded(b.at) && node == null;
                 if (node == null) {
-                    b.given[sl.port] = -1; // given again once it works
+                    // #682: the block is there and still lists this Relay, but the switch is off: give it 0 once
+                    WeaveBuiltIn off = switchedOff(b);
+                    if (off != null && b.given[sl.port] != 0) {
+                        b.given[sl.port] = 0;
+                        off.weavePower(sl.port, 0);
+                    } else if (off == null) b.given[sl.port] = -1; // given again once it works
                     continue;
                 }
                 if (b.given[sl.port] == v) continue;
@@ -945,6 +953,19 @@ public class WeaveTile extends TileBCore implements IInteractTile, ITilePlaceLis
                 node.weavePower(sl.port, v);
             }
         }
+    }
+
+    /** #682: the block of {@code link} when it is loaded, of the same kind and lists this Relay, but the switch is off; else null. */
+    private @Nullable WeaveBuiltIn switchedOff(BuiltInLink link) {
+        if (WeaveBuiltIns.enabled() || level == null || !level.isLoaded(link.at)) return null;
+        WeaveBuiltIn b = WeaveBuiltIns.at(level, link.at);
+        return b != null && b.weaveKind() == link.kind && worldPosition.equals(b.weaveRelay()) ? b : null;
+    }
+
+    /** #682: the built-in block at {@code at} loaded again with no Weave power: what it was given is forgotten. */
+    void forgetGiven(BlockPos at) {
+        BuiltInLink b = builtInAt(at);
+        if (b != null) Arrays.fill(b.given, -1);
     }
 
     /** #669: tells every loaded built-in block linked here that its Weave power is 0 (this Relay goes or unloads). */

@@ -7582,6 +7582,7 @@
   "msg.draconicascension.weave.logic.none": "Only a Weave I/O has logic slots",
   "msg.draconicascension.weave.logic.full": "All %s logic slots are full",
   "msg.draconicascension.weave.logic.added": "%s card in: slot %s of %s (set it in the Logic view)",
+  "msg.draconicascension.weave.logic.added_moved": "%s card in: slot %s of %s. Colours this tier can't use were moved (check it in the Logic view)",
   "jade.draconicascension.weave.logic.head": "Logic cards: %s of %s",
   "jade.draconicascension.weave.logic.more": "+%s more cards",
   "jade.draconicascension.weave.logic.switched_off": "%s (logic switched off)",

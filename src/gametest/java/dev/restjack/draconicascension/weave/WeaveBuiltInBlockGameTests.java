@@ -38,7 +38,10 @@ public final class WeaveBuiltInBlockGameTests {
         return List.of(
                 new DAGameTests.Test("weave_builtin_solar", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::solar),
                 new DAGameTests.Test("weave_builtin_field", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::field),
-                new DAGameTests.Test("weave_builtin_charger", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::charger));
+                new DAGameTests.Test("weave_builtin_charger", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::charger),
+                new DAGameTests.Test("weave_builtin_field_reload", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::fieldReload), // #682
+                new DAGameTests.Test("weave_builtin_switch_off_power", DAGameTests.AIR_9x5x9, 200, WeaveBuiltInBlockGameTests::switchOff), // #682
+                new DAGameTests.Test("weave_builtin_click_ids", DAGameTests.AIR_9x5x9, 40, WeaveBuiltInBlockGameTests::clickIds)); // #685
     }
 
     /** A Chaotic Relay at (1,1,4) linked to an I/O at (4,1,4) whose east side lights a lamp on red. */
@@ -119,6 +122,111 @@ public final class WeaveBuiltInBlockGameTests {
                 })
                 .thenExecute(WeaveBuiltIns::releaseForTest)
                 .thenSucceed();
+    }
+
+    /**
+     * #682: a Field Crystal linked to a Relay, its Control port on red, red on (a redstone block at the I/O). The
+     * crystal's chunk unloads and loads again while the Relay stays loaded and no pass runs: the crystal comes back as a
+     * new block entity from its save (no Weave power, as in play) and must get its 15 back.
+     */
+    static void fieldReload(GameTestHelper h) {
+        WeaveBuiltIns.holdOnForTest();
+        ServerPlayer p = WeaveGameTests.player(h);
+        BlockPos at = new BlockPos(1, 1, 1);
+        FieldCrystalTile f = fieldOnRed(h, p, at);
+        WeaveTile relay = h.getBlockEntity(new BlockPos(1, 1, 4), WeaveTile.class);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertValueEqual(f.weaveControl(), 15, "the Weave gives the control port 15"))
+                .thenExecute(() -> {
+                    // the chunk unloads and loads again: the block entity is saved, dropped and made new from the save
+                    net.minecraft.server.level.ServerLevel sl = h.getLevel();
+                    BlockPos abs = h.absolutePos(at);
+                    CompoundTag tag = new CompoundTag();
+                    f.writeExtraNBT(tag);
+                    f.onChunkUnloaded();
+                    FieldCrystalTile copy = new FieldCrystalTile(abs, sl.getBlockState(abs));
+                    copy.readExtraNBT(tag);
+                    sl.setBlockEntity(copy);
+                    h.assertTrue(sl.getBlockEntity(abs) == copy, "the new block entity is in place");
+                    h.assertValueEqual(copy.weaveRelay(), relay.getBlockPos(), "the link came back from the save");
+                    h.assertValueEqual(copy.weaveControl(), 0, "a new block entity starts with no Weave power");
+                })
+                .thenWaitUntil(() -> h.assertValueEqual(h.getBlockEntity(at, FieldCrystalTile.class).weaveControl(), 15,
+                        "the reloaded Field Crystal gets its Weave power back"))
+                .thenExecute(WeaveBuiltIns::releaseForTest)
+                .thenSucceed();
+    }
+
+    /**
+     * #682: the same Field Crystal with red on. The switch goes off (the test-only override, never the shared config):
+     * the Relay's next pass gives it 0, and the Binder can still unlink it. On again, the power comes back first.
+     */
+    static void switchOff(GameTestHelper h) {
+        WeaveBuiltIns.holdOnForTest();
+        ServerPlayer p = WeaveGameTests.player(h);
+        BlockPos at = new BlockPos(1, 1, 1);
+        FieldCrystalTile f = fieldOnRed(h, p, at);
+        WeaveTile relay = h.getBlockEntity(new BlockPos(1, 1, 4), WeaveTile.class);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertValueEqual(f.weaveControl(), 15, "the Weave gives the control port 15"))
+                .thenExecute(() -> WeaveBuiltIns.withSwitchForTest(false, () -> {
+                    relay.test().passForTest();
+                    h.assertValueEqual(f.weaveControl(), 0, "switch off: the Relay gives the crystal 0");
+                    h.assertValueEqual(f.weaveRelay(), relay.getBlockPos(), "the link stays saved");
+                }))
+                .thenWaitUntil(() -> h.assertValueEqual(f.weaveControl(), 15, "switch on again: the power comes back"))
+                .thenExecute(() -> WeaveBuiltIns.withSwitchForTest(false, () -> {
+                    relay.test().builtInForTest(p, f.getBlockPos());
+                    h.assertTrue(relay.builtInLinks().isEmpty(), "switch off: the Binder unlinks on the Relay");
+                    h.assertTrue(f.weaveRelay() == null, "and on the crystal");
+                    h.assertValueEqual(f.weaveControl(), 0, "which has no Weave power left");
+                }))
+                .thenExecute(WeaveBuiltIns::releaseForTest)
+                .thenSucceed();
+    }
+
+    /**
+     * #685: Relay screen clicks name a built-in block by its row id, not its place in the list. Two Field Crystals
+     * linked; one player unlinks the first. A second player's screen still shows the old list and clicks Unlink on the
+     * second: the second goes, not a block that moved up. A click on a block that is gone changes nothing.
+     */
+    static void clickIds(GameTestHelper h) {
+        WeaveBuiltIns.holdOnForTest();
+        ServerPlayer p = WeaveGameTests.player(h);
+        BlockPos at1 = new BlockPos(1, 1, 1), at2 = new BlockPos(3, 1, 1), at3 = new BlockPos(5, 1, 1);
+        for (BlockPos at : List.of(at1, at2, at3)) h.setBlock(at, FieldCrystals.BLOCK_LIST.get(0).get());
+        WeaveTile relay = WeaveGameTests.place(h, false, 3, new BlockPos(1, 1, 4));
+        relay.test().builtInForTest(p, h.absolutePos(at1));
+        relay.test().builtInForTest(p, h.absolutePos(at2));
+        relay.test().builtInForTest(p, h.absolutePos(at3));
+        h.assertValueEqual(relay.builtInLinks().size(), 3, "three Field Crystals linked");
+        int id1 = relay.test().builtInId(0), id2 = relay.test().builtInId(1);
+        h.assertTrue(id1 != id2, "each link has its own id");
+        var bi = relay.screenState(p).getAsJsonArray("bi");
+        h.assertValueEqual(bi.get(1).getAsJsonObject().get("id").getAsInt(), id2, "the screen gets the second block's id");
+        relay.test().builtInClick(p, "bunlink", id1, -1); // the first player unlinks block 1
+        relay.test().builtInClick(p, "bunlink", id2, -1); // the second player's screen still shows the old list
+        h.assertValueEqual(relay.builtInLinks(), List.of(h.absolutePos(at3)), "the clicked block went, not the one that moved up");
+        relay.test().builtInClick(p, "bon", id1, WeaveBuiltIns.FIELD_CONTROL);
+        relay.test().builtInClick(p, "bunlink", id2, -1);
+        h.assertValueEqual(relay.builtInLinks(), List.of(h.absolutePos(at3)), "clicks on blocks that are gone do nothing");
+        h.assertValueEqual(relay.test().portState(0, WeaveBuiltIns.FIELD_CONTROL)[0], 0, "and turn no other block's port on");
+        WeaveBuiltIns.releaseForTest();
+        h.succeed();
+    }
+
+    /** A Field Crystal at {@code at} linked to a Relay at (1,1,4), its Control port on red; red is on (a redstone block at the I/O's west side). */
+    private static FieldCrystalTile fieldOnRed(GameTestHelper h, ServerPlayer p, BlockPos at) {
+        h.setBlock(at, FieldCrystals.BLOCK_LIST.get(0).get());
+        FieldCrystalTile f = h.getBlockEntity(at, FieldCrystalTile.class);
+        WeaveTile relay = WeaveGameTests.place(h, false, 0, new BlockPos(1, 1, 4));
+        WeaveTile io = WeaveGameTests.place(h, true, 0, new BlockPos(4, 1, 4));
+        io.test().sideForTest(Direction.WEST, false, RED); // redstone In on red
+        relay.test().linkForTest(io);
+        link(h, relay, p, f.getBlockPos(), "the Relay lists the Field Crystal");
+        relay.test().portForTest(p, 0, WeaveBuiltIns.FIELD_CONTROL, RED);
+        h.setBlock(new BlockPos(3, 1, 4), Blocks.REDSTONE_BLOCK);
+        return f;
     }
 
     /**

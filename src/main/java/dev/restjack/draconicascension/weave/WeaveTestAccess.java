@@ -42,9 +42,14 @@ public final class WeaveTestAccess {
 
     /** #670 GameTests: a Logic view click on card {@code i} ({@code ggate}, {@code gn}, {@code gtake} ...). */
     public void logicClick(ServerPlayer p, String a, int i, int d) {
+        logicClickId(p, a, i >= 0 && i < tile.logic.cards.size() ? tile.logic.cards.get(i).id : -1, d);
+    }
+
+    /** #685 GameTests: a Logic view click naming the card by its id, as the screen sends it. */
+    public void logicClickId(ServerPlayer p, String a, int id, int d) {
         com.google.gson.JsonObject m = new com.google.gson.JsonObject();
         m.addProperty("a", a);
-        m.addProperty("i", i);
+        m.addProperty("id", id);
         m.addProperty("d", d);
         tile.action(p, m);
     }
@@ -155,12 +160,26 @@ public final class WeaveTestAccess {
     public void portForTest(ServerPlayer p, int bi, int k, int colour) {
         com.google.gson.JsonObject m = new com.google.gson.JsonObject();
         m.addProperty("a", "bon");
-        m.addProperty("i", bi);
+        m.addProperty("id", builtInId(bi));
         m.addProperty("k", k);
         m.addProperty("v", true);
         tile.action(p, m);
         m.addProperty("a", "bcol");
         m.addProperty("c", colour);
+        tile.action(p, m);
+    }
+
+    /** #685: the row id of built-in block {@code bi} (the screen's clicks name it by this). */
+    public int builtInId(int bi) {
+        return tile.builtIns.get(bi).id;
+    }
+
+    /** #685 GameTests: a Relay screen click on a built-in block by its row id ({@code bunlink}, {@code bon}, {@code bcol}). */
+    public void builtInClick(ServerPlayer p, String a, int id, int k) {
+        com.google.gson.JsonObject m = new com.google.gson.JsonObject();
+        m.addProperty("a", a);
+        m.addProperty("id", id);
+        m.addProperty("k", k);
         tile.action(p, m);
     }
 
@@ -213,6 +232,12 @@ public final class WeaveTestAccess {
     public boolean[] energyLoneFarForTest(Direction d, int dir) {
         Slot sl = tile.parts[WeaveSides.ENERGY][d.ordinal()][dir];
         return new boolean[]{tile.lone(sl), tile.energyFar(sl)};
+    }
+
+    /** Test hook (#682): the Relay's slow check and a network pass now, as its next ticks would run them. */
+    public void passForTest() {
+        tile.checkBuiltIns();
+        WeaveNet.recompute(tile);
     }
 
     /** Test hook: run every item and fluid In card now. */

@@ -197,6 +197,7 @@ final class WeaveScreenState {
         for (WeaveTile.BuiltInLink b : tile.builtIns) {
             JsonObject l = new JsonObject();
             boolean loaded = tile.getLevel().isLoaded(b.at);
+            l.addProperty("id", b.id); // #685: clicks name the block by it
             l.addProperty("b", tile.targetBlock(b.at));
             l.addProperty("d", (int) Math.round(Math.sqrt(tile.getBlockPos().distSqr(b.at))));
             l.addProperty("loaded", loaded);

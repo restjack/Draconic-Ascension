@@ -29,10 +29,7 @@ final class CorePoller implements MonitorPoller<TileEnergyCore> {
         var io = core.energy.getIOInfo();
         m.input.set(io == null ? 0 : io.currentInput());
         m.output.set(io == null ? 0 : io.currentOutput());
-        if (!m.limitsChecked.get()) { // #649: a Monitor from before: limits already on its core count as its own
-            m.limitsChecked.set(true);
-            if (CoreLimits.any(core)) m.limitsSet.set(true);
-        }
+        if (!m.limitsChecked.get()) m.checkOldLimits(CoreLimits.any(core)); // #649: a Monitor from before: limits on its core are its screen's
         m.limIn.set(core.limitIn.get());
         m.limOut.set(core.limitOut.get());
         ManagedBytes.set(m.limReserve, core.reserve.get());

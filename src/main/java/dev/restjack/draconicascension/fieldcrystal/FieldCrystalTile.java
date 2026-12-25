@@ -239,7 +239,7 @@ public class FieldCrystalTile extends TileCrystalBase implements dev.restjack.dr
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && !level.isClientSide()) dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(level, worldPosition, this); // #669: its Relay gives it power again
+        if (level != null && !level.isClientSide()) dev.restjack.draconicascension.weave.WeaveBuiltIns.loaded(level, worldPosition, this); // #669: its Relay gives it power again
     }
 
     /** Broken: its Weave link goes on both ends (#669). */

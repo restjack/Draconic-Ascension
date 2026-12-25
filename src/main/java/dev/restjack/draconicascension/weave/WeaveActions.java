@@ -96,7 +96,7 @@ final class WeaveActions {
                 return;
             }
             case "bon", "bcol", "bunlink" -> { // #669: a built-in block's ports on a Relay
-                builtInAction(a, i, msg, d);
+                builtInAction(a, msg, d);
                 return;
             }
             case "ggate", "ga", "gb", "gout", "gn", "gop", "gtake" -> { // #670: a logic card in this I/O
@@ -147,13 +147,16 @@ final class WeaveActions {
     }
 
     /**
-     * #669: built-in block {@code i} on this Relay: {@code bunlink} unlinks it (both ends); {@code bon} turns port
+     * #669: built-in block {@code id} on this Relay: {@code bunlink} unlinks it (both ends); {@code bon} turns port
      * {@code k} on or off ({@code v}, else a flip; turned on without a picked colour it gets a free one); {@code bcol}
-     * picks its colour ({@code c}, else a step by {@code d}).
+     * picks its colour ({@code c}, else a step by {@code d}). #685: the block is named by its row id, not its place in
+     * the list, so a click after another player's change can't hit another block; an id that is gone is dropped.
      */
-    private void builtInAction(String a, int i, JsonObject msg, int d) {
-        if (i < 0 || i >= tile.builtIns.size()) return;
-        WeaveTile.BuiltInLink b = tile.builtIns.get(i);
+    private void builtInAction(String a, JsonObject msg, int d) {
+        int id = msg.has("id") ? msg.get("id").getAsInt() : -1;
+        WeaveTile.BuiltInLink b = null;
+        for (WeaveTile.BuiltInLink x : tile.builtIns) if (x.id == id) b = x;
+        if (b == null) return;
         if (a.equals("bunlink")) {
             tile.cutBuiltIn(b);
             return;

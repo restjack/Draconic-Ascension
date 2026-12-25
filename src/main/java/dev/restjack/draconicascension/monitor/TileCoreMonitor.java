@@ -355,6 +355,11 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
         }
     }
 
+    /** GameTests (#684): this panel joins {@code o}'s screen, as a panel added next to it does. */
+    void copyFromForTest(TileCoreMonitor o) {
+        copyFrom(o);
+    }
+
     private void copyFrom(TileCoreMonitor o) {
         copyWatch(o);
         linkDim.set(o.linkDim.get());
@@ -372,6 +377,10 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
         redstoneMode.set(o.redstoneMode.get());
         screenRange.set(o.screenRange.get());
         copyAlarms(o);
+        // #684: the core's limits stay with the screen: a new panel holds them as its neighbour does, and never runs
+        // the one-time check for old saves unless the screen it joins still has to
+        limitsSet.set(o.limitsSet.get());
+        limitsChecked.set(o.limitsChecked.get());
         tick = 0;
     }
 
@@ -438,18 +447,42 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
         if (level != null && !level.isClientSide()) panelsChanged++;
     }
 
-    /** #649: a panel broken (not a chunk unloading): the last one of its screen holding the core's limits clears them. */
+    /**
+     * #649: a panel broken (not a chunk unloading): the core's limits go only with the last panel of its screen linked to
+     * that core. #684: when other panels of the screen are left, they hold the limits from now on (a screen saved with
+     * the limits on its origin panel only hands them over when that panel goes).
+     */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (level instanceof ServerLevel && limitsSet.get() && linkedCore() != null) {
             GlobalPos at = linkedCore();
-            boolean others = false;
+            List<TileCoreMonitor> rest = new ArrayList<>();
             for (TileCoreMonitor p : connectedPanels(level, worldPosition))
-                if (p != this && p.limitsSet.get() && at.equals(p.linkedCore())) others = true;
+                if (p != this && at.equals(p.linkedCore())) rest.add(p);
             limitsSet.set(false);
-            if (!others) CoreLimits.clear(level.getServer(), at);
+            if (rest.isEmpty()) CoreLimits.clear(level.getServer(), at);
+            else for (TileCoreMonitor p : rest) {
+                p.limitsSet.set(true);
+                p.limitsChecked.set(true);
+            }
         }
         super.preRemoveSideEffects(pos, state);
+    }
+
+    /**
+     * #649 / #684: the one-time check of a panel saved before #649, for its whole screen: every panel linked to the same
+     * core is checked, and when the core has limits they all hold them (not only the origin panel that polled).
+     */
+    void checkOldLimits(boolean coreHasLimits) {
+        GlobalPos at = linkedCore();
+        limitsChecked.set(true);
+        if (coreHasLimits) limitsSet.set(true);
+        if (at == null || level == null) return;
+        for (TileCoreMonitor p : connectedPanels(level, worldPosition)) {
+            if (p == this || !at.equals(p.linkedCore()) || p.limitsChecked.get()) continue;
+            p.limitsChecked.set(true);
+            if (coreHasLimits) p.limitsSet.set(true);
+        }
     }
 
     /** #649: the Energy Core this panel is linked to (null: none, or it watches another kind). */
@@ -755,6 +788,7 @@ public class TileCoreMonitor extends TileBCore implements IInteractTile, ITilePl
             owner.set(context.getPlayer().getUUID());
             ownerName.set(context.getPlayer().getGameProfile().name());
         }
+        limitsChecked.set(true); // #684: a new panel is not from before #649: limits on a core it links to are not its own
     }
 
     @Override

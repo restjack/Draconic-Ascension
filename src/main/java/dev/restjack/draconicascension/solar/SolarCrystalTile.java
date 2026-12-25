@@ -270,7 +270,7 @@ public class SolarCrystalTile extends TileCrystalBase implements MenuProvider, d
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel) dev.restjack.draconicascension.weave.WeaveBuiltIns.changed(level, worldPosition, this); // #669: its Relay reads it again
+        if (level instanceof ServerLevel) dev.restjack.draconicascension.weave.WeaveBuiltIns.loaded(level, worldPosition, this); // #669: its Relay reads it again
     }
 
     @Override
